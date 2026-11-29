@@ -499,7 +499,7 @@ function updateWoodlock() {
         {
           kind: 'mdf', orient: 'FRENTE', name: "Painel Baffle Infinito [FRENTE / Tampão]",
           qty: 1, w: F_ext, h: E_ext, t, bev: 0.0, area: (F_ext * E_ext) / 1e6,
-          note: `Painel único plano (F=${F_ext.toFixed(0)} × E=${E_ext.toFixed(0)} mm) — vedar 100% frente/trás contra curto-circuito acústico`
+          note: `Painel único plano (F=${F_ext.toFixed(0)} × E=${E_ext.toFixed(0)} mm) — vedar perímetro frente/trás contra curto-circuito acústico`
         }
       ]
     : [
@@ -507,7 +507,7 @@ function updateWoodlock() {
         { kind: 'mdf', orient: 'BASE', name: "Base Inferior [BASE]", qty: 1, w: F_ext, h: D_ext_bot, t, bev: bev, area: (F_ext * D_ext_bot) / 1e6, note: isPlanar ? `Base completa câmara + boca planar (F × DG_ext=${D_ext_bot.toFixed(0)} mm)` : "Base estrutural completa (F × D_ext)" },
         { kind: 'mdf', orient: 'FRENTE', name: isSharedSlotVert ? "Baffles Frontais Duplos [2× A2×B]" : (isSlotFrontReduced ? "Painel Frontal Reduzido [Baffle A×C4]" : (isPlanar ? (planarGeom.style === 'triangle' ? "Baffle Octogonal Planar [4×45°]" : "Baffle Planar Recuado [A×C4]") : "Painel Frontal [FRENTE / Baffle]")), qty: frontQty, w: frontW, h: frontH, t, bev: (isPlanar && planarGeom.style === 'triangle') ? 45.0 : 0.0, area: (frontQty * frontW * frontH) / 1e6, note: frontNote },
         { kind: 'mdf', orient: 'TRÁS', name: "Painel Traseiro [TRÁS]", qty: 1, w: F_ext, h: rearH, t, bev: bev, area: (F_ext * rearH) / 1e6, note: isTrap ? "Inclinado com chanfro superior/inferior" : "Corte reto 90° (F × E)" },
-        { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: B, h: (isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5*(depthForShellTop + depthForShellBot) + t) : (0.5*(depthForShellTop + depthForShellBot)), t, bev: bev, area: 2.0 * (B * ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5 * (depthForShellTop + depthForShellBot) + t) : (0.5 * (depthForShellTop + depthForShellBot)))) / 1e6, note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar)` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm) fechando as quinas e permitindo baffle embutido/recuado (Euclides)` : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/D=${D_bot.toFixed(0)} mm)`) }
+        { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: B, h: (isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5*(depthForShellTop + depthForShellBot) + t) : (0.5*(depthForShellTop + depthForShellBot)), t, bev: bev, area: 2.0 * (B * ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5 * (depthForShellTop + depthForShellBot) + t) : (0.5 * (depthForShellTop + depthForShellBot)))) / 1e6, note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar)` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm) fechando as quinas para baffle embutido/recuado` : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/D=${D_bot.toFixed(0)} mm)`) }
       ];
 
   // Em Planar Horn: adiciona peças exclusivas da boca (Divisória A4×R no Quadrado ou 4×/8× Paredes Triangulares V×Z no Triângulo)
@@ -714,10 +714,10 @@ function updateWoodlock() {
           portBom.push(pLine1, pLine2);
         } else {
           const pLine = {
-            kind: 'port', orient: 'DUTO', name: (isSideSlot ? 'Divisória Duto Régua Lateral [Side-Firing]' : 'Divisória Duto Régua [A4×R]') + ` (${slotOrient === 'horizontal' ? 'Horiz.' : 'Vert.'})`,
+            kind: 'port', orient: 'DUTO', name: (isSideSlot ? 'Divisória Duto Régua Lateral' : 'Divisória Duto Régua [A4×R]') + ` (${slotOrient === 'horizontal' ? 'Horiz.' : 'Vert.'})`,
             qty: 1, w: a4Mm, h: lvMm, t: slotWallThick, bev: 0.0, area: (a4Mm * lvMm) / 1e6,
             note: isSideSlot
-              ? `MDF ${slotWallThick}mm — Side-Firing (Lateral Dir. · Eixo A): largura A4=${a4Mm.toFixed(0)} mm × Lv = ${lvMm} mm (${lvCmStr} cm)`
+              ? `MDF ${slotWallThick}mm — Lateral (Eixo A): largura A4=${a4Mm.toFixed(0)} mm × Lv = ${lvMm} mm (${lvCmStr} cm)`
               : `MDF ${slotWallThick}mm — largura A4=${a4Mm.toFixed(0)} mm × comprimento R = Lv = ${lvMm} mm (${lvCmStr} cm)`
           };
           pieces.push(pLine);
@@ -735,7 +735,7 @@ function updateWoodlock() {
       const cylNote = (portRoutingEff === 'l_bend' && rpCyl.l2Mm >= 10)
         ? `Montagem em L (90°): ${numDucts}× [Trecho 1: ${Math.round(rpCyl.l1Mm)} mm + Joelho 90° (${Math.round(rpCyl.bendArcMm)} mm) + Trecho 2: ${Math.round(rpCyl.l2Mm)} mm] · Lv = ${lvMm} mm`
         : (portRoutingEff === 'side_firing'
-          ? `Side-Firing (Lateral Dir. · Eixo A): cortar ${numDucts}× tubo(s) com Lv = ${lvMm} mm (${lvCmStr} cm)`
+          ? `Lateral (Eixo A): cortar ${numDucts}× tubo(s) com Lv = ${lvMm} mm (${lvCmStr} cm)`
           : `Cortar ${numDucts}× tubo(s) com comprimento exato Lv = ${lvMm} mm (${lvCmStr} cm)`);
       const pLine = {
         kind: 'port', orient: 'DUTO', name: (isBp ? `Tubo Frontal VF Ø ${ductDia}"` : `Tubo PVC/ABS Ø ${ductDia}"`) + ` (Int ${idMm.toFixed(1)} / Ext ${odMm.toFixed(1)} mm)`,
@@ -917,7 +917,7 @@ function updateWoodlock() {
     validation.issues.push({
       level: 'critical',
       code: 'PGS_G04_VOLUME_DRIFT',
-      msg: `Falha PGS G04 (desvio volumétrico > 0.35 L): ${g04Check.detail}.`
+      msg: `Desvio volumétrico (> 0.35 L): ${g04Check.detail}.`
     });
   }
   const g08Check = pgsChecks.find(c => c.code === 'G08');
@@ -932,7 +932,7 @@ function updateWoodlock() {
     validation.issues.push({
       level: 'critical',
       code: 'PGS_G08_3D_COLLISION',
-      msg: `Falha PGS G08 (colisão 3D): ${g08Check.detail}.`
+      msg: `Colisão 3D detectada: ${g08Check.detail}.`
     });
   }
   validation.criticalCount = validation.issues.filter(i => i.level === 'critical').length;
@@ -943,14 +943,14 @@ function updateWoodlock() {
   if (summaryBox) {
     summaryBox.innerHTML = `
       <div><b>Balanço Volumétrico:</b> ${isFreeAir ? '<span style="color:var(--accent);font-weight:700;">Baffle Infinito (Vb → ∞ · Painel Único)</span>' : `Vb=${Vb.toFixed(1)}L${VbpRear > 0 ? ` + VR=${VbpRear.toFixed(1)}L` : ''} + Vsub=${Vsub.toFixed(1)}L + Vduto=${(Vduto + VdutoRear).toFixed(2)}L + Vtravas=${VbracingExact.toFixed(2)}L = <span style="color:var(--accent);font-weight:700;">${VbrutoExact.toFixed(2)} L Brutos</span>`}</div>
-      <div><b>Cotas Internas [A×B×C/D]:</b> A=${A.toFixed(0)} mm | B=${B.toFixed(0)} mm | C=${C_top.toFixed(1)} mm | D=${D_bot.toFixed(1)} mm${planarGeom ? ` | <span style="color:#38bdf8;">CG=${planarGeom.CG} mm (Boca G=${planarGeom.recuoG} mm)</span>` : ''}</div>
+      <div><b>Cotas Internas [A×B×C/D]:</b> A=${A.toFixed(0)} mm | B=${B.toFixed(0)} mm | C=${C_top.toFixed(1)} mm | D=${D_bot.toFixed(1)} mm${planarGeom ? ` | <span style="color:var(--accent);">CG=${planarGeom.CG} mm (Boca G=${planarGeom.recuoG} mm)</span>` : ''}</div>
       <div><b>Cotas Externas [F×E]:</b> F=${F_ext.toFixed(0)} mm | E=${E_ext.toFixed(0)} mm | Vol. Externo=${V_ext.toFixed(1)} L</div>
-      <div><b>Modo Fundamental Painel (f₁₁):</b> s/ travas=${f11_unbraced.toFixed(0)} Hz ➔ <span style="color:#10b981;font-weight:700;">c/ travas=${f11_braced.toFixed(0)} Hz</span></div>
-      <div><b>Chapa MDF &amp; Orçamento:</b> Área=${totalArea.toFixed(3)} m² (${sheetsNeeded.toFixed(2)} chapa 2750×1830) | Peso=<b>${woodWeightKg.toFixed(1)} kg</b> | Custo Est.: <span style="color:#fbbf24;font-weight:700;">R$ ${estCost.toFixed(2)}</span></div>
+      <div><b>Modo Fundamental Painel (f₁₁):</b> s/ travas=${f11_unbraced.toFixed(0)} Hz → <span style="color:var(--success);font-weight:700;">c/ travas=${f11_braced.toFixed(0)} Hz</span></div>
+      <div><b>Chapa MDF &amp; Orçamento:</b> Área=${totalArea.toFixed(3)} m² (${sheetsNeeded.toFixed(2)} chapa 2750×1830) | Peso=<b>${woodWeightKg.toFixed(1)} kg</b> | Custo Est.: <span style="color:var(--warning);font-weight:700;">R$ ${estCost.toFixed(2)}</span></div>
     `;
   }
 
-  // Renderiza painel do Validador Geométrico P0 + trava botões de exportação se houver critical
+  // Renderiza painel do Validador Geométrico + trava botões de exportação se houver erro crítico
   const valBox = document.getElementById('wlValidationBox');
   // Ocultação contextual de controles irrelevantes para a topologia ativa (mantendo todos os IDs no DOM)
   const toggleFieldGroup = (elId, show) => {
@@ -964,11 +964,23 @@ function updateWoodlock() {
   toggleFieldGroup('wlSlotOrient', isSlotType && !isPlanar && !isFreeAir);
   toggleFieldGroup('wlPortLayout', nDrivers >= 2 && boxType === 'bass-reflex');
   toggleFieldGroup('wlPortRouting', boxType === 'bass-reflex');
+  toggleFieldGroup('wlPortOffset', isVented && !isFreeAir);
+  toggleFieldGroup('wlShape', !isFreeAir);
+  toggleFieldGroup('wlMountMode', !isFreeAir);
+  toggleFieldGroup('wlBattens', !isFreeAir);
+  toggleFieldGroup('wlWheelCut', !isFreeAir);
+  const grpBrace = document.getElementById('grpWlBracing');
+  if (grpBrace) grpBrace.style.display = isFreeAir ? 'none' : '';
+  const trunkCard = document.getElementById('wlTrunkCard');
+  if (trunkCard) trunkCard.style.display = isFreeAir ? 'none' : '';
+  const wheelArchChecked = Boolean(document.getElementById('wlWheelArch')?.checked);
+  const wheelDimsRow = document.getElementById('wlWheelDimsRow');
+  if (wheelDimsRow) wheelDimsRow.style.display = wheelArchChecked ? '' : 'none';
   if (valBox) {
     const hdrColor = validation.valid ? (validation.warnCount > 0 ? 'var(--warning)' : 'var(--success)') : 'var(--danger)';
     const hdrText = validation.valid
-      ? (validation.warnCount > 0 ? `VIÁVEL COM AVISOS (${validation.warnCount})` : 'GEOMETRIA APROVADA PARA CORTE E FURAÇÃO')
-      : `EXPORTAÇÃO BLOQUEADA — ${validation.criticalCount} ERRO(S) CRÍTICO(S) DE GEOMETRIA`;
+      ? (validation.warnCount > 0 ? `Viável com ${validation.warnCount} aviso(s)` : 'Geometria validada para corte e furação')
+      : `Exportação bloqueada (${validation.criticalCount} erro(s) crítico(s))`;
     valBox.style.borderColor = hdrColor;
     const hasDepthErr = validation.issues.some(i => i.code === 'PORT_DEPTH_COLLISION');
     let quickFixHtml = '';
@@ -990,14 +1002,14 @@ function updateWoodlock() {
       }
       btns.push(`<button type="button" class="chart-pill-btn" onclick="applyPortFix('stretch_depth')">Alongar Profundidade C</button>`);
       quickFixHtml = `<div style="margin-top:8px; padding-top:7px; border-top:1px dashed rgba(248,113,113,0.35);">` +
-        `<div style="font-size:10px; font-weight:600; color:#cbd5e1; margin-bottom:5px; text-transform:uppercase; letter-spacing:0.4px;">Correção Rápida (1 Clique):</div>` +
+        `<div style="font-size:10px; font-weight:600; color:var(--text-main); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.4px;">Correções sugeridas:</div>` +
         `<div style="display:flex; flex-wrap:wrap; gap:5px;">${btns.join('')}</div></div>`;
     }
     valBox.innerHTML =
       `<div style="font-weight:600; color:${hdrColor}; margin-bottom:4px;">${hdrText}</div>` +
       validation.issues.map(it => {
         const ic = it.level === 'critical' ? '[CRÍTICO]' : (it.level === 'warn' ? '[AVISO]' : '[INFO]');
-        const cl = it.level === 'critical' ? '#fca5a5' : (it.level === 'warn' ? '#fde68a' : '#94a3b8');
+        const cl = it.level === 'critical' ? '#fca5a5' : (it.level === 'warn' ? '#fde68a' : 'var(--text-muted)');
         return `<div style="color:${cl}; margin-top:2px;"><b>${ic}</b> ${escapeHtmlStr(it.msg)}</div>`;
       }).join('') + quickFixHtml;
   }
@@ -1010,7 +1022,7 @@ function updateWoodlock() {
   if (btnExpHtml) {
     btnExpHtml.disabled = !validation.valid;
     btnExpHtml.style.opacity = validation.valid ? '1' : '0.45';
-    btnExpHtml.title = validation.valid ? 'Exportar arquivo de obra HTML imprimível' : 'Bloqueado: corrija os erros críticos de geometria acima antes de exportar';
+    btnExpHtml.title = validation.valid ? 'Exportar arquivo de obra HTML imprimível' : 'Bloqueado por erro geométrico crítico.';
   }
   if (btnExpJson) {
     btnExpJson.disabled = !validation.valid;
@@ -1019,40 +1031,40 @@ function updateWoodlock() {
   if (btnExpDxf) {
     btnExpDxf.disabled = !validation.valid;
     btnExpDxf.style.opacity = validation.valid ? '1' : '0.45';
-    btnExpDxf.title = validation.valid ? 'Exportar desenho técnico 2D DXF R12 em milímetros (1:1) para CAD/CNC' : 'Bloqueado: corrija os erros críticos de geometria antes de exportar';
+    btnExpDxf.title = validation.valid ? 'Exportar desenho técnico 2D DXF R12 em milímetros (1:1) para CAD/CNC' : 'Bloqueado por erro geométrico crítico.';
   }
   if (btnExpDxf3d) {
     btnExpDxf3d.disabled = !validation.valid;
     btnExpDxf3d.style.opacity = validation.valid ? '1' : '0.45';
-    btnExpDxf3d.title = validation.valid ? 'Exportar modelo 3D wireframe/3DFACE (.dxf) para CAD' : 'Bloqueado: corrija os erros críticos de geometria antes de exportar';
+    btnExpDxf3d.title = validation.valid ? 'Exportar modelo 3D wireframe/3DFACE (.dxf) para CAD' : 'Bloqueado por erro geométrico crítico.';
   }
   if (btnExpObj) {
     btnExpObj.disabled = !validation.valid;
     btnExpObj.style.opacity = validation.valid ? '1' : '0.45';
-    btnExpObj.title = validation.valid ? 'Exportar modelo 3D sólido (.obj em mm) para SketchUp, Blender, FreeCAD ou Visualizador 3D' : 'Bloqueado: corrija os erros críticos de geometria antes de exportar';
+    btnExpObj.title = validation.valid ? 'Exportar modelo 3D sólido (.obj em mm) para SketchUp, Blender, FreeCAD ou Visualizador 3D' : 'Bloqueado por erro geométrico crítico.';
   }
   if (btnExpFc) {
     btnExpFc.disabled = !validation.valid;
     btnExpFc.style.opacity = validation.valid ? '1' : '0.45';
-    btnExpFc.title = validation.valid ? 'Exportar macro autocontida (.FCMacro) para construção 3D B-Rep no FreeCAD 1.1' : 'Bloqueado: corrija os erros críticos de geometria antes de exportar';
+    btnExpFc.title = validation.valid ? 'Exportar macro autocontida (.FCMacro) para construção 3D B-Rep no FreeCAD 1.1' : 'Bloqueado por erro geométrico crítico.';
   }
   const btnPrintA4 = document.getElementById('btnPrintDossierA4');
   if (btnPrintA4) {
     btnPrintA4.disabled = !validation.valid;
     btnPrintA4.style.opacity = validation.valid ? '1' : '0.45';
-    btnPrintA4.title = validation.valid ? 'Imprimir / Salvar Dossiê Técnico A4 em PDF' : 'Bloqueado: corrija os erros críticos de geometria antes de imprimir';
+    btnPrintA4.title = validation.valid ? 'Imprimir / Salvar Dossiê Técnico A4 em PDF' : 'Bloqueado por erro geométrico crítico.';
   }
   const menuExpHtml = document.getElementById('menuExportBuildPackHtml');
   if (menuExpHtml) {
     menuExpHtml.disabled = !validation.valid;
     menuExpHtml.style.opacity = validation.valid ? '1' : '0.45';
-    menuExpHtml.title = validation.valid ? 'Exportar Pacote de Obra (HTML)' : 'Bloqueado: corrija os erros críticos de geometria antes de exportar';
+    menuExpHtml.title = validation.valid ? 'Exportar Pacote de Obra (HTML)' : 'Bloqueado por erro geométrico crítico.';
   }
   const menuPrintA4 = document.getElementById('menuPrintBuildPackA4');
   if (menuPrintA4) {
     menuPrintA4.disabled = !validation.valid;
     menuPrintA4.style.opacity = validation.valid ? '1' : '0.45';
-    menuPrintA4.title = validation.valid ? 'Imprimir / Salvar Dossiê A4 (PDF)' : 'Bloqueado: corrija os erros críticos de geometria antes de imprimir';
+    menuPrintA4.title = validation.valid ? 'Imprimir / Salvar Dossiê A4 (PDF)' : 'Bloqueado por erro geométrico crítico.';
   }
 
   // Verificador de Alojamento no Veículo
@@ -1069,9 +1081,9 @@ function updateWoodlock() {
     const ok = fitsDims && fitsVol;
     trunkEl.innerHTML =
       `<div><b>Caixa Externa:</b> ${F_ext.toFixed(0)} × ${E_ext.toFixed(0)} × ${maxExtD.toFixed(0)} mm (${V_ext.toFixed(1)} L)</div>` +
-      `<div><b>Espaço Livre Veículo:</b> ${tW} × ${tH} × ${tD} mm − ${wCut}L = <b>${trunkAvailL.toFixed(1)} L</b></div>` +
-      `<div style="margin-top:4px; color:${ok ? '#4ade80' : '#f87171'}; font-weight:700;">` +
-      (ok ? `✅ CABE COM FOLGA (sobram ${(trunkAvailL - V_ext).toFixed(1)} L no alojamento)` : `⚠️ NÃO CABE: revise Largura A / Altura B ou reduza Vb (${!fitsDims ? 'excede cota externa' : 'excede volume'})`) + `</div>`;
+      `<div><b>Espaço Livre:</b> ${tW} × ${tH} × ${tD} mm − ${wCut}L = <b>${trunkAvailL.toFixed(1)} L</b></div>` +
+      `<div style="margin-top:4px; color:${ok ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">` +
+      (ok ? `✓ Compatível (folga de ${(trunkAvailL - V_ext).toFixed(1)} L)` : `⚠ Excede o compartimento: ajuste A/B ou Vb (${!fitsDims ? 'excede cota externa' : 'excede volume'})`) + `</div>`;
   }
   updateReverseVolume();
 
@@ -1085,7 +1097,7 @@ function updateWoodlock() {
         <td style="color:var(--accent); font-weight:700;">${p.h.toFixed(1)} mm</td>
         <td>${p.bev.toFixed(1)}°</td>
         <td>${p.area > 0 ? p.area.toFixed(3) + ' m²' : '—'}</td>
-        <td style="color:#9ca3af;">${escapeHtmlStr(p.note)}</td>
+        <td style="color:var(--text-muted);">${escapeHtmlStr(p.note)}</td>
       </tr>
     `).join('');
   }
@@ -1093,7 +1105,7 @@ function updateWoodlock() {
   // Tabela de Furação do Baffle
   const originNote = document.getElementById('wlBaffleOriginNote');
   if (originNote) {
-    originNote.textContent = `Painel Frontal externo F=${F_ext.toFixed(0)} × E=${E_ext.toFixed(0)} mm (MDF ${t} mm). Medir X a partir da borda ESQUERDA externa e Y a partir da borda INFERIOR externa.`;
+    originNote.textContent = `Painel Frontal externo F=${F_ext.toFixed(0)} × E=${E_ext.toFixed(0)} mm (MDF ${t} mm). Origem X=0 (borda esquerda) e Y=0 (borda inferior).`;
   }
   const hBody = document.getElementById('wlHolesTableBody');
   if (hBody) {
@@ -1104,10 +1116,10 @@ function updateWoodlock() {
       const flTxt = h.kind === 'driver'
         ? `Flange Ø ${h.flangeDia} mm (est.)`
         : (h.lvMm ? `Lv = ${h.lvMm.toFixed(0)} mm` : '—');
-      const statusColor = h.collision ? '#f87171' : '#e2e8f0';
+      const statusColor = h.collision ? 'var(--danger)' : 'var(--text-main)';
       return `
         <tr>
-          <td style="font-weight:600; color:${statusColor};">${h.collision ? '⛔ ' : ''}${escapeHtmlStr(h.label)}</td>
+          <td style="font-weight:600; color:${statusColor};">${h.collision ? '✕ ' : ''}${escapeHtmlStr(h.label)}</td>
           <td>${h.kind === 'driver' ? 'Transdutor' : 'Duto'} (${h.shape})</td>
           <td style="color:var(--accent); font-weight:700;">${h.xExt.toFixed(1)} mm</td>
           <td style="color:var(--accent); font-weight:700;">${h.yExt.toFixed(1)} mm</td>

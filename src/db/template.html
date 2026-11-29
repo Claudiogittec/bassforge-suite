@@ -51,7 +51,7 @@
     <aside class="pane-form">
       <div class="pane-header">
         <div class="pane-title">CADASTRO DO TRANSDUTOR</div>
-        <button type="button" class="btn" style="height:22px; padding:2px 8px; font-size:10.5px;" onclick="resetForm()">Limpar</button>
+        <button type="button" class="btn" onclick="resetForm()">Limpar</button>
       </div>
 
       <div class="form-scroll">
@@ -98,9 +98,9 @@
           <div class="field-group">
             <label class="field-label" for="inp-origin">ORIGEM DADOS</label>
             <select id="inp-origin" class="field-input" onchange="onParamInput()">
-              <option value="datasheet" selected>[D] Datasheet</option>
-              <option value="measured">[M] Medido (Lab)</option>
-              <option value="hybrid">[H] Híbrido</option>
+              <option value="datasheet" selected>Datasheet</option>
+              <option value="measured">Medido (Lab)</option>
+              <option value="hybrid">Híbrido</option>
             </select>
           </div>
         </div>
@@ -146,15 +146,15 @@
 
         <div class="field-grid-3">
           <div class="field-group">
-            <label class="field-label" for="inp-mms">MMS CAT. (g) <span style="color:var(--txt3); font-weight:400;">[OPC]</span></label>
+            <label class="field-label" for="inp-mms">MMS CAT. (g)</label>
             <input type="number" id="inp-mms" class="field-input" value="" step="0.1" placeholder="Opcional" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-bl">BL CAT. (T·m) <span style="color:var(--txt3); font-weight:400;">[OPC]</span></label>
+            <label class="field-label" for="inp-bl">BL CAT. (T·m)</label>
             <input type="number" id="inp-bl" class="field-input" value="" step="0.01" placeholder="Opcional" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-vsub">VSUB (L) <span style="color:var(--txt3); font-weight:400;">[OPC]</span></label>
+            <label class="field-label" for="inp-vsub">VSUB (L)</label>
             <input type="number" id="inp-vsub" class="field-input" value="" step="0.1" placeholder="Auto" oninput="onParamInput()">
           </div>
         </div>
@@ -172,7 +172,7 @@
         <div class="card-box">
           <div class="card-hdr">
             <span>01 · MECÂNICA, ACÚSTICA E MASSA</span>
-            <span id="badge-ebp" style="background:var(--bg-input); color:var(--acc); padding:1px 6px; border-radius:3px; font-size:10.5px;">EBP: 91.1</span>
+            <span id="badge-ebp" style="background:var(--bg-input); color:var(--acc); padding:1px 6px; border-radius:3px; font-size:11px; font-variant-numeric:tabular-nums;">EBP: 91.1</span>
           </div>
           <div class="grid-derived">
             <div class="row-derived"><span>Qts (Total):</span><span class="val-derived" id="drv-qts">0.438</span></div>
@@ -192,7 +192,7 @@
         <div class="card-box">
           <div class="card-hdr">
             <span>02 · MOTOR, DINÂMICA E TRANSIENTES</span>
-            <span id="drv-motor-dense" style="color:var(--txt2); font-size:10.5px;">Bl²/Re: 115.6 N²/W</span>
+            <span id="drv-motor-dense" style="color:var(--txt2); font-size:11px; font-variant-numeric:tabular-nums;">Bl²/Re: 115.6 N²/W</span>
           </div>
           <div class="grid-derived">
             <div class="row-derived"><span>Bl (Força Motor):</span><span class="val-derived" id="drv-bl">19.80 T·m</span></div>
@@ -208,7 +208,7 @@
         <div class="card-box">
           <div class="card-hdr">
             <span>03 · EFICIÊNCIA, POTÊNCIA E LIMITES</span>
-            <span id="drv-splmax-badge" style="color:var(--acc); font-size:10.5px;">SPL Max: 126.1 dB</span>
+            <span id="drv-splmax-badge" style="color:var(--acc); font-size:11px; font-variant-numeric:tabular-nums;">SPL Max: 126.1 dB</span>
           </div>
           <div class="grid-derived">
             <div class="row-derived"><span>η₀ (Eficiência):</span><span class="val-derived" id="drv-eta">2.24 %</span></div>
@@ -229,13 +229,12 @@
     <main class="pane-right">
 
       <!-- 1. SEÇÃO DE AUDITORIA CRUZADA (RECOLHÍVEL) -->
-      <details class="sec-audit" open>
+      <details class="sec-audit" id="sec-audit-details">
         <summary>
           <div style="font-family:var(--mono); font-weight:600; font-size:11px; color:var(--txt); display:flex; align-items:center; gap:6px;">
             <span>AUDITORIA CRUZADA DE DATASHEET (ISO 9613-1)</span>
-            <span style="font-size:10px; color:var(--txt3); font-weight:400;">[clique para recolher]</span>
           </div>
-          <div style="font-family:var(--mono); font-size:11px; color:var(--txt3);" id="lbl-atmo-cond">
+          <div style="font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--txt3);" id="lbl-atmo-cond">
             c = 343.21 m/s · ρ = 1.2041 kg/m³ · P₀ = 1013.25 hPa
           </div>
         </summary>
@@ -258,7 +257,7 @@
             </div>
             <div style="display:flex; justify-content:space-between;"><span>Pico Impedância (R0):</span><b id="aud-r0" style="color:var(--txt)">126.3 Ω</b></div>
             <div style="display:flex; justify-content:space-between;"><span>Largura Banda (Δf = f2 - f1):</span><b id="aud-deltaf" style="color:var(--acc)">15.3 Hz</b></div>
-            <div style="display:flex; justify-content:space-between;"><span>Pressão Implícita (ENV-05):</span><b id="aud-p-imp" style="color:var(--txt)">1013 hPa</b></div>
+            <div style="display:flex; justify-content:space-between;"><span>Pressão Atmosférica Implícita:</span><b id="aud-p-imp" style="color:var(--txt)">1013 hPa</b></div>
           </div>
 
           <!-- Card 3: Veredito de Consistência -->
@@ -280,22 +279,23 @@
           <div style="display:flex; align-items:center; gap:8px;">
             <span style="font-family:var(--mono); font-size:11px; color:var(--txt3);">TOTAL:</span>
             <b id="db-total-count" style="font-family:var(--mono); font-size:12.5px; color:var(--acc); font-variant-numeric:tabular-nums;">—</b>
-            <input type="text" id="db-search" class="field-input" placeholder="Buscar marca, modelo ou série..." style="width:210px;" oninput="renderTable()">
+            <input type="text" id="db-search" aria-label="Buscar driver por marca, modelo ou série" class="field-input" placeholder="Buscar marca, modelo ou série..." style="width:240px;" oninput="scheduleRenderTable()">
           </div>
 
-          <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap; flex:1; justify-content:flex-end;">
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; flex:1; justify-content:flex-end;">
             <button type="button" class="btn btn-primary" id="btn-load-driver" disabled onclick="carregarLinhaSelecionada()" title="Carregar driver selecionado no formulário (ou duplo clique na linha)">Carregar</button>
             <button type="button" class="btn btn-success" id="btn-send-sim" disabled onclick="enviarLinhaParaSimulador()" title="Enviar driver selecionado direto ao Simulador">Enviar ao Simulador</button>
             <button type="button" class="btn" id="btn-del-driver" disabled onclick="excluirSelecionado()">Excluir</button>
             <button type="button" class="btn" onclick="restaurarCatalogoFabrica()" title="Restaurar o catálogo padrão de fábrica">Restaurar</button>
-            <button type="button" class="btn btn-danger" onclick="excluirTodos()" style="margin-left:4px;">Excluir Todos</button>
+            <span style="width:1px; height:16px; background:var(--bdr); margin:0 4px;"></span>
+            <button type="button" class="btn btn-danger" onclick="excluirTodos()" title="Excluir permanentemente todos os drivers do banco local">Excluir Todos</button>
           </div>
         </div>
 
         <!-- FILTROS PARAMÉTRICOS COMBINADOS + APTIDÃO DE CAIXA -->
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:6px 14px; background:var(--bg0); border-bottom:1px solid var(--bdr); font-family:var(--mono); font-size:11px; color:var(--txt3);">
           <span>FILTROS:</span>
-          <select id="flt-topo" aria-label="Filtrar por topologia de caixa" class="field-input" style="width:146px;" onchange="renderTable()">
+          <select id="flt-topo" aria-label="Filtrar por topologia de caixa" class="field-input" style="width:146px;" onchange="dbCurrentPage=1; renderTable()">
             <option value="all">Caixa: Todas</option>
             <option value="sealed">Ideal p/ Selada</option>
             <option value="bass-reflex">Ideal p/ Dutada</option>
@@ -303,7 +303,7 @@
             <option value="bp6">Ideal p/ BP6</option>
             <option value="planar">Ideal p/ Planar</option>
           </select>
-          <select id="flt-dia" aria-label="Filtrar por diâmetro nominal" class="field-input" style="width:110px;" onchange="renderTable()">
+          <select id="flt-dia" aria-label="Filtrar por diâmetro nominal" class="field-input" style="width:110px;" onchange="dbCurrentPage=1; renderTable()">
             <option value="0">Diâm: Todos</option>
             <option value="8">8″</option>
             <option value="10">10″</option>
@@ -312,22 +312,23 @@
             <option value="18">18″</option>
             <option value="21">21″</option>
           </select>
-          <input type="number" id="flt-pe-min" class="field-input" placeholder="Pe ≥ (W)" style="width:86px;" oninput="renderTable()">
-          <input type="number" id="flt-fs-max" class="field-input" placeholder="Fs ≤ (Hz)" style="width:86px;" oninput="renderTable()">
-          <input type="number" id="flt-qts-max" class="field-input" placeholder="Qts ≤" step="0.05" style="width:78px;" oninput="renderTable()">
+          <input type="number" id="flt-pe-min" aria-label="Potência mínima Pe em Watts" class="field-input" placeholder="Pe ≥ (W)" style="width:88px;" oninput="scheduleRenderTable()">
+          <input type="number" id="flt-fs-max" aria-label="Frequência de ressonância máxima Fs em Hz" class="field-input" placeholder="Fs ≤ (Hz)" style="width:88px;" oninput="scheduleRenderTable()">
+          <input type="number" id="flt-qts-max" aria-label="Fator de qualidade total máximo Qts" class="field-input" placeholder="Qts ≤" step="0.05" style="width:78px;" oninput="scheduleRenderTable()">
           <button type="button" class="btn" onclick="resetDbFilters()">Limpar</button>
+          <button type="button" class="btn" id="btn-cols-mode" style="margin-left:auto;" onclick="toggleDbColumnMode()" title="Alternar entre 12 colunas essenciais e todas as 37 colunas">Colunas: Essencial (12)</button>
         </div>
 
         <div class="table-scroll">
-          <table class="db-table">
+          <table class="db-table db-table--essential" id="db-table">
             <thead>
               <tr>
-                <th>ID</th><th>Origem</th><th>Marca</th><th>Modelo</th><th>Série</th><th>Ano</th><th>Diâm</th>
-                <th>Znom</th><th>Pe</th><th>Sd</th><th>Fs</th><th>Vas</th><th>Qes</th><th>Qms</th>
-                <th>Xmax</th><th>Re</th><th>Le</th><th>Hvc</th><th>Hgap</th><th>Mms Cat</th><th>Bl Cat</th><th>Vsub</th>
-                <th>Qts</th><th>Cms</th><th>Kms</th><th>Mms</th><th>Bl</th><th>Rms</th>
-                <th>Bl²/Re</th><th>Γ (Acel)</th><th>η₀</th><th>SPL1W</th><th>SPL2.83</th><th>SPL_Max</th><th>Vd</th><th>EBP</th>
-                <th>Veredito</th>
+                <th class="col-ext">ID</th><th class="col-ext">Origem</th><th>Marca</th><th>Modelo</th><th class="col-ext">Série</th><th class="col-ext">Ano</th><th>Diâm</th>
+                <th class="col-ext">Znom</th><th>Pe</th><th class="col-ext">Sd</th><th>Fs</th><th>Vas</th><th class="col-ext">Qes</th><th class="col-ext">Qms</th>
+                <th>Xmax</th><th>Re</th><th class="col-ext">Le</th><th class="col-ext">Hvc</th><th class="col-ext">Hgap</th><th class="col-ext">Mms Cat</th><th class="col-ext">Bl Cat</th><th class="col-ext">Vsub</th>
+                <th>Qts</th><th class="col-ext">Cms</th><th class="col-ext">Kms</th><th class="col-ext">Mms</th><th class="col-ext">Bl</th><th class="col-ext">Rms</th>
+                <th class="col-ext">Bl²/Re</th><th class="col-ext">Γ (Acel)</th><th class="col-ext">η₀</th><th class="col-ext">SPL1W</th><th class="col-ext">SPL2.83</th><th>SPL_Max</th><th class="col-ext">Vd</th><th>EBP</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody id="db-table-body">
@@ -335,20 +336,28 @@
             </tbody>
           </table>
         </div>
+        <div class="db-pagination" id="db-pagination">
+          <span id="db-page-info">Exibindo 0 de 0</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn" id="btn-page-prev" onclick="changeDbPage(-1)">Anterior</button>
+            <span id="db-page-num" style="font-family:var(--mono); font-size:11px; color:var(--txt2);">Pág. 1 / 1</span>
+            <button type="button" class="btn" id="btn-page-next" onclick="changeDbPage(1)">Próxima</button>
+          </div>
+        </div>
       </div>
 
     </main>
   </div>
 
   <!-- ════════ MODAL: CATÁLOGO DE DRIVERS ════════ -->
-  <div class="modal-overlay" id="modal-catalog" onclick="if(event.target===this) closeModal('modal-catalog')">
+  <div class="modal-overlay" id="modal-catalog" role="dialog" aria-modal="true" aria-labelledby="modal-catalog-title" onclick="if(event.target===this) closeModal('modal-catalog')">
     <div class="modal-box">
       <div class="modal-hdr">
         <span id="modal-catalog-title">CATÁLOGO DE DRIVERS</span>
-        <button type="button" class="btn" style="height:22px; padding:2px 8px;" onclick="closeModal('modal-catalog')">Fechar</button>
+        <button type="button" class="btn" onclick="closeModal('modal-catalog')">Fechar</button>
       </div>
       <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
-        <input type="text" id="cat-search" class="field-input" placeholder="Filtrar marca, modelo ou série..." oninput="renderCatalogList()">
+        <input type="text" id="cat-search" aria-label="Filtrar catálogo por marca, modelo ou série" class="field-input" placeholder="Filtrar marca, modelo ou série..." oninput="renderCatalogList()">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; max-height:420px; overflow-y:auto;" id="cat-list-container">
           <!-- Drivers do Catálogo -->
         </div>
@@ -357,16 +366,16 @@
   </div>
 
   <!-- ════════ MODAL: IMPORTAÇÃO TSV / JSON COM PREVIEW SELETIVO ════════ -->
-  <div class="modal-overlay" id="modal-import" onclick="if(event.target===this) closeModal('modal-import')">
+  <div class="modal-overlay" id="modal-import" role="dialog" aria-modal="true" aria-labelledby="modal-import-title" onclick="if(event.target===this) closeModal('modal-import')">
     <div class="modal-box">
       <div class="modal-hdr">
-        <span>IMPORTAÇÃO TSV / JSON COM PRÉ-VISUALIZAÇÃO</span>
-        <button type="button" class="btn" style="height:22px; padding:2px 8px;" onclick="closeModal('modal-import')">Fechar</button>
+        <span id="modal-import-title">IMPORTAÇÃO TSV / JSON COM PRÉ-VISUALIZAÇÃO</span>
+        <button type="button" class="btn" onclick="closeModal('modal-import')">Fechar</button>
       </div>
       <div class="modal-body">
         <input type="file" id="tsvFileInput" aria-label="Selecionar arquivo TSV ou JSON" accept=".json,.tsv,.txt,.csv" onchange="handleTSVFileSelect(this)" style="margin-bottom:12px;">
         <div id="tsv-preview-area" style="font-family:var(--mono); font-size:11px; max-height:300px; overflow:auto;">
-          Selecione um arquivo .json (BassForge) ou .tsv para pré-visualizar os drivers antes de confirmar.
+          Selecione um arquivo .json ou .tsv para pré-visualização.
         </div>
       </div>
       <div class="modal-foot">
@@ -377,11 +386,11 @@
   </div>
 
   <!-- ════════ MODAL: RELATÓRIO TÉCNICO EM PDF ════════ -->
-  <div class="modal-overlay" id="modal-report" onclick="if(event.target===this) closeModal('modal-report')">
+  <div class="modal-overlay" id="modal-report" role="dialog" aria-modal="true" aria-labelledby="modal-report-title" onclick="if(event.target===this) closeModal('modal-report')">
     <div class="modal-box" style="width:900px;">
       <div class="modal-hdr">
-        <span>RELATÓRIO TÉCNICO DE TRANSDUTOR (PDF)</span>
-        <button type="button" class="btn" style="height:22px; padding:2px 8px;" onclick="closeModal('modal-report')">Fechar</button>
+        <span id="modal-report-title">RELATÓRIO TÉCNICO DE TRANSDUTOR (PDF)</span>
+        <button type="button" class="btn" onclick="closeModal('modal-report')">Fechar</button>
       </div>
       <div class="modal-body">
         <div id="report-printable" style="background:#fff; color:#000; padding:24px; font-family:var(--sans); border-radius:4px;">

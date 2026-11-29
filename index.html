@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
+    color-scheme: dark;
     /* ── Design System Unificado — BassForge Lab / CAD ── */
     --bg-base:       #0b0e13;
     --bg-surface:    #10141b;
@@ -24,10 +25,9 @@
     --accent-hover:  #4eb4df;
     --accent-muted:  rgba(56, 163, 209, 0.14);
     --accent-border: rgba(56, 163, 209, 0.40);
-    --accent-glow:   rgba(56, 163, 209, 0.18);
     --text-main:     #e6edf3;
     --text-muted:    #9aa6b5;
-    --text-dim:      #6b7788;
+    --text-dim:      #8492a6;
     --success:       #2ea070;
     --warning:       #d4942a;
     --danger:        #d94f57;
@@ -42,9 +42,12 @@
   ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 3px; }
   ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.38); }
 
+  input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
+  ::placeholder { color: #7e8d9f; opacity: 1; }
+  :focus:not(:focus-visible) { outline: none; }
   :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 1px; }
   button:disabled, input:disabled, select:disabled {
-    opacity: 0.38;
+    opacity: 0.48;
     cursor: not-allowed !important;
     pointer-events: none;
   }
@@ -114,10 +117,11 @@
   }
   .badge-tag {
     font-family: var(--mono);
+    font-variant-numeric: tabular-nums lining-nums;
     background: var(--accent-muted);
     color: var(--accent);
     border: 1px solid var(--accent-border);
-    font-size: 10.5px;
+    font-size: 11px;
     padding: 2px 7px;
     border-radius: 4px;
     font-weight: 600;
@@ -152,7 +156,7 @@
 
   /* SIDEBAR DE CONTROLES (CAD PROPERTY INSPECTOR RECOLHÍVEL) */
   .sidebar {
-    width: 264px;
+    width: 292px;
     height: 100%;
     min-height: 0;
     background: var(--bg-surface);
@@ -200,7 +204,7 @@
   .prop-body { padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; }
   .prop-row {
     display: grid;
-    grid-template-columns: 104px 1fr;
+    grid-template-columns: 96px 1fr;
     align-items: center;
     gap: 6px;
   }
@@ -222,15 +226,19 @@
     font-size: 11px;
     font-variant-numeric: tabular-nums lining-nums;
     padding: 3px 6px;
-    height: 25px;
-    outline: none;
+    height: 26px;
+  }
+  .prop-row select {
+    font-family: var(--font);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
   }
   .prop-row input:focus, .prop-row select:focus, #bp4SynthParams input:focus {
     border-color: var(--accent);
   }
   .prop-ro {
     display: grid;
-    grid-template-columns: 104px 1fr;
+    grid-template-columns: 96px 1fr;
     align-items: center;
     gap: 6px;
     font-family: var(--mono);
@@ -249,19 +257,20 @@
     background: #222b38 !important;
     border-radius: 3px;
   }
-  .prop-slider::-webkit-slider-thumb { width: 12px !important; height: 12px !important; }
+  .prop-slider::-webkit-slider-thumb { width: 14px !important; height: 14px !important; }
   .fb-lock-btn {
     background: var(--bg-input);
     border: 1px solid var(--border);
     border-radius: 3px;
     color: var(--success);
-    height: 25px;
-    min-width: 34px;
+    height: 26px;
+    min-width: 36px;
     padding: 0 5px;
     cursor: pointer;
     font-family: var(--mono);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -311,8 +320,9 @@
     border-radius: 4px;
     padding: 4px 4px;
     font-family: var(--mono);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
     color: var(--text-muted);
     cursor: pointer;
     text-align: center;
@@ -326,7 +336,7 @@
   .topo-pill:hover { border-color: var(--border-strong); color: var(--text-main); }
   .topo-pill.suit-ideal { border-bottom: 2px solid var(--success); }
   .topo-pill.suit-ok { border-bottom: 2px solid var(--warning); }
-  .topo-pill.suit-avoid { border-bottom: 2px solid var(--danger); opacity: 0.65; }
+  .topo-pill.suit-avoid { border-bottom: 2px solid var(--danger); opacity: 0.85; }
   .topo-pill.active {
     background: var(--accent-muted);
     border-color: var(--accent-border);
@@ -379,7 +389,7 @@
     border: 1px solid var(--border-strong);
     border-radius: 6px;
     padding: 4px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
     z-index: 100;
   }
   .menu-item.open .menu-dropdown { display: flex; flex-direction: column; gap: 1px; }
@@ -402,7 +412,7 @@
   .menu-action:hover { background: var(--accent-muted); color: var(--text-main); }
   .menu-action kbd {
     font-family: var(--mono);
-    font-size: 10.5px;
+    font-size: 11px;
     color: var(--text-dim);
   }
   .menu-sep { height: 1px; background: var(--border); margin: 4px 4px; }
@@ -417,8 +427,9 @@
     font-family: var(--mono);
     font-size: 11px;
     font-weight: 500;
-    height: 24px;
-    padding: 2px 8px;
+    font-variant-numeric: tabular-nums lining-nums;
+    height: 26px;
+    padding: 2px 9px;
     border-radius: 4px;
     cursor: pointer;
     transition: background 0.12s, border-color 0.12s, color 0.12s;
@@ -426,8 +437,8 @@
   }
   .tb-btn:hover { background: var(--bg-hover); border-color: var(--border-strong); color: var(--text-main); }
   .tb-btn.active { background: var(--accent-muted); border-color: var(--accent-border); color: var(--accent); }
-  .tb-btn.accent-wiz { background: rgba(46, 160, 112, 0.12); border-color: rgba(46, 160, 112, 0.42); color: var(--success); font-weight: 600; }
-  .tb-btn.accent-wiz:hover { background: rgba(46, 160, 112, 0.22); color: var(--text-main); }
+  .tb-btn.accent-wiz { background: var(--accent-muted); border-color: var(--accent-border); color: var(--accent); font-weight: 600; }
+  .tb-btn.accent-wiz:hover { background: rgba(56, 163, 209, 0.24); color: var(--text-main); }
   .tb-sep { width: 1px; height: 16px; background: var(--border); margin: 0 2px; }
 
   /* STATUS BAR INFERIOR */
@@ -458,9 +469,7 @@
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(5, 8, 12, 0.78);
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
+    background: rgba(6, 9, 14, 0.82);
     z-index: 200;
     align-items: center;
     justify-content: center;
@@ -476,7 +485,7 @@
     max-height: 88vh;
     display: flex;
     flex-direction: column;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
     overflow: hidden;
   }
   .bf-modal-hdr {
@@ -501,8 +510,11 @@
     background: transparent;
     border: 1px solid var(--border);
     color: var(--text-muted);
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 4px;
     cursor: pointer;
     font-size: 14px;
@@ -566,7 +578,7 @@
     border: 1px solid var(--border-strong);
     border-radius: 6px;
     padding: 4px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
     z-index: 300;
     flex-direction: column;
     gap: 1px;
@@ -623,7 +635,6 @@
     padding: 4px 8px;
     height: 28px;
     font-size: 11.5px;
-    outline: none;
     transition: border-color 0.12s;
   }
   .form-group input:focus, .form-group select:focus {
@@ -672,14 +683,13 @@
     background: #222b38;
     border-radius: 3px;
     height: 4px;
-    outline: none;
     margin: 4px 0 6px;
   }
   input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
     background: var(--accent);
     border: 2px solid var(--bg-base);
@@ -688,15 +698,11 @@
   }
   input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.12); }
 
-  /* KPI TELEMETRY STRIP (LINHA ÚNICA COMPACTA — SEM QUEBRA EM 1366/1440px) */
+  /* KPI TELEMETRY STRIP (FLEX RESPONSIVO SEM BURACO QUANDO DUTO OCULTO) */
   .kpi-row {
-    display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    display: flex;
     gap: 6px;
     flex-shrink: 0;
-  }
-  @media (max-width: 1180px) {
-    .kpi-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   .kpi-card {
     background: var(--bg-card);
@@ -705,13 +711,18 @@
     padding: 5px 8px;
     display: flex;
     flex-direction: column;
+    flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
   }
+  @media (max-width: 1180px) {
+    .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
   .kpi-card.warn { border-color: rgba(212, 148, 42, 0.45); }
+  .kpi-card.danger { border-color: rgba(217, 79, 87, 0.55); }
   .kpi-card.good { border-color: rgba(46, 160, 112, 0.35); }
   .kpi-label {
-    font-size: 10.5px;
+    font-size: 11px;
     color: var(--text-dim);
     font-weight: 600;
     text-transform: uppercase;
@@ -733,7 +744,7 @@
   }
   .kpi-sub {
     font-family: var(--mono);
-    font-size: 10.5px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums lining-nums;
     color: var(--text-muted);
     white-space: nowrap;
@@ -741,16 +752,16 @@
     text-overflow: ellipsis;
   }
 
-  /* TABS (LINHA ÚNICA COM CONTROLES DE AMBIENTE/BANDA À DIREITA) */
+  /* TABS (COM WRAP CONTROLADO EM 1280/1366px SEM CORTAR CONTROLES) */
   .tabs-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px 8px;
     border-bottom: 1px solid var(--border);
     padding-bottom: 5px;
     flex-shrink: 0;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
   .tab-btn {
     background: transparent;
@@ -769,7 +780,7 @@
 
   /* BARRA DE CONTROLE DOS GRÁFICOS */
   .chart-toolbar-label {
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -782,6 +793,8 @@
     font-family: var(--mono);
     font-size: 11px;
     font-weight: 500;
+    font-variant-numeric: tabular-nums lining-nums;
+    min-height: 26px;
     padding: 3px 7px;
     border-radius: 4px;
     cursor: pointer;
@@ -805,7 +818,7 @@
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: 5px;
-    padding: 6px 7px 5px 7px;
+    padding: 5px 6px 4px;
     display: flex;
     flex-direction: column;
     position: relative;
@@ -828,7 +841,9 @@
     background: transparent;
     border: 1px solid transparent;
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: 11.5px;
+    min-width: 24px;
+    min-height: 22px;
     padding: 1px 5px;
     border-radius: 3px;
     cursor: pointer;
@@ -844,8 +859,9 @@
     width: 100%;
     height: clamp(144px, calc((100vh - 210px) / 3 - 44px), 230px);
     background: var(--bg-base);
-    border: 1px solid var(--border-subtle);
-    border-radius: 4px;
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 2px;
     display: block;
     cursor: crosshair;
   }
@@ -867,7 +883,7 @@
     align-items: center;
     gap: 3px;
     font-family: var(--mono);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 600;
     padding: 1px 5px;
     border-radius: 3px;
@@ -898,7 +914,68 @@
     line-height: 1.45;
   }
   .chart-placeholder-body b { color: var(--text-main); font-size: 11.5px; }
-  .chart-placeholder-body small { font-family: var(--mono); font-size: 10.5px; color: var(--text-dim); max-width: 280px; }
+  .chart-placeholder-body small { font-family: var(--mono); font-size: 11px; color: var(--text-dim); max-width: 280px; }
+
+  /* UTILITÁRIOS SEMÂNTICOS & PAINÉIS DE TELEMETRIA */
+  .field-group-title {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+  }
+  .is-bypassed {
+    color: var(--text-dim) !important;
+    border-color: var(--border-subtle) !important;
+    background: var(--bg-base) !important;
+  }
+  .telemetry-box {
+    margin-top: 3px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--text-main);
+    line-height: 1.45;
+  }
+  .telemetry-box--vr { border-left: 2px solid var(--lab); }
+  .banner-info {
+    background: var(--accent-muted);
+    border: 1px solid var(--accent-border);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    color: var(--text-main);
+    line-height: 1.45;
+  }
+  .badge-db-active {
+    margin-bottom: 7px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    background: rgba(46, 160, 112, 0.10);
+    border: 1px solid rgba(46, 160, 112, 0.35);
+    font-size: 11px;
+    color: var(--text-main);
+    line-height: 1.35;
+  }
+  .panel-readout {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-left: 2px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 9px 11px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .text-accent { color: var(--accent); }
+  .text-ok { color: var(--success); }
+  .text-warn { color: var(--warning); }
+  .text-err { color: var(--danger); }
 
   /* MODAL EXPANDIDO (100% VISÍVEL EM 1440×900 SEM CORTAR EIXO X) */
   .expanded-view {
@@ -914,8 +991,9 @@
     width: 100%;
     height: clamp(320px, calc(100vh - 305px), 720px);
     background: var(--bg-base);
-    border: 1px solid var(--border-subtle);
-    border-radius: 5px;
+    border: none;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 3px;
     cursor: crosshair;
   }
 
@@ -976,7 +1054,7 @@
     <div class="menu-item">
       <button type="button" class="menu-trigger" onclick="toggleMenu(this)">Arquivo</button>
       <div class="menu-dropdown">
-        <button type="button" class="menu-action" onclick="resetCurrentProject(); closeAllMenus()"><span>Novo Projeto (Padrão)</span><kbd>Ctrl+N</kbd></button>
+        <button type="button" class="menu-action" onclick="resetCurrentProject(); closeAllMenus()"><span>Novo Projeto</span><kbd>Ctrl+N</kbd></button>
         <button type="button" class="menu-action" onclick="document.getElementById('projJsonInput').click(); closeAllMenus()"><span>Abrir Projeto (.json)...</span><kbd>Ctrl+O</kbd></button>
         <button type="button" class="menu-action" onclick="exportProjectJson(); closeAllMenus()"><span>Salvar Projeto (.json)</span><kbd>Ctrl+S</kbd></button>
         <button type="button" id="menuExportBuildPackHtml" class="menu-action" onclick="exportBuildPackHtml(); closeAllMenus()"><span>Exportar Pacote de Obra (HTML)</span><kbd>CAD</kbd></button>
@@ -1002,7 +1080,7 @@
       <button type="button" class="menu-trigger" onclick="toggleMenu(this)">Gráficos</button>
       <div class="menu-dropdown">
         <button type="button" class="menu-action" onclick="switchTab('grid'); closeAllMenus()"><span>Grade dos 13 Gráficos</span><kbd>1</kbd></button>
-        <button type="button" class="menu-action" onclick="switchTab('expanded'); closeAllMenus()"><span>Gráfico Expandido com Cursor</span><kbd>2</kbd></button>
+        <button type="button" class="menu-action" onclick="switchTab('expanded'); closeAllMenus()"><span>Gráfico Expandido</span><kbd>2</kbd></button>
         <div class="menu-sep"></div>
         <button type="button" class="menu-action" onclick="captureSnapshotA(); closeAllMenus()"><span>Congelar Curva A (A/B)</span><kbd>F8</kbd></button>
         <button type="button" class="menu-action" onclick="clearSnapshotA(); closeAllMenus()"><span>Limpar Curva A</span></button>
@@ -1022,7 +1100,7 @@
       <button type="button" class="menu-trigger" onclick="toggleMenu(this)">Exibir</button>
       <div class="menu-dropdown">
         <button type="button" class="menu-action" onclick="toggleQuickSidebar(); closeAllMenus()"><span>Mostrar / Ocultar Painel Lateral</span><kbd>F9</kbd></button>
-        <button type="button" class="menu-action" onclick="toggleChartOpt('autoScaleY'); closeAllMenus()"><span>Alternar Auto-Scale Y</span></button>
+        <button type="button" class="menu-action" onclick="toggleChartOpt('autoScaleY'); closeAllMenus()"><span>Alternar Escala Y Automática</span></button>
         <button type="button" class="menu-action" onclick="toggleChartOpt('showMarkers'); closeAllMenus()"><span>Alternar Marcadores (Fb/F3/Fs)</span></button>
         <button type="button" class="menu-action" onclick="toggleChartOpt('showLimits'); closeAllMenus()"><span>Alternar Limites (Xmax/Mach/20ms)</span></button>
       </div>
@@ -1039,7 +1117,6 @@
     <button type="button" class="menu-trigger" onclick="exportProjectJson()" title="Salvar Projeto .json (Ctrl+S)">Salvar</button>
     <span class="tb-sep"></span>
     <button type="button" class="menu-trigger" onclick="openConfigModal('modalDriver')" title="Propriedades do Driver e T/S (F2)">Driver (F2)</button>
-    <button type="button" class="menu-trigger" onclick="openConfigModal('modalBox')" title="Propriedades da Caixa e Dutos (F3)">Caixa (F3)</button>
   </div>
 </div>
 
@@ -1052,7 +1129,7 @@
       <button type="button" onclick="openConfigModal('modalDriver')" style="background:none; border:none; color:var(--accent); font-family:var(--mono); font-size:11px; font-weight:600; cursor:pointer;">T/S (F2) ▸</button>
     </div>
     <div style="margin-bottom:7px;">
-      <select id="driverPreset" aria-label="Selecionar Driver" onchange="loadPreset({ autoDesign: true })" style="width:100%; background:var(--bg-input); border:1px solid var(--border); border-radius:4px; color:var(--text-main); font-size:11.5px; padding:5px 7px;">
+      <select id="driverPreset" aria-label="Selecionar Driver" onchange="loadPreset({ autoDesign: true })" style="width:100%; height:28px; background:var(--bg-input); border:1px solid var(--border); border-radius:4px; color:var(--text-main); font-size:11.5px; padding:3px 7px;">
         <optgroup label="Drivers de Referência">
           <option value="oversound">Oversound 18 SUB 800 XT (18" · 800W)</option>
           <option value="alumapro">Alumapro Alchemy 12-8 (12" · 300W)</option>
@@ -1066,7 +1143,7 @@
       <input type="file" id="dbJsonInput" accept=".json" style="display:none" aria-label="Importar banco de drivers JSON" onchange="importDriversJsonFile(this)">
       <input type="file" id="projJsonInput" accept=".json" style="display:none" aria-label="Abrir projeto BassForge JSON" onchange="importProjectJsonFile(this)">
     </div>
-    <div id="dbDriverBadge" style="display:none; margin-bottom:7px; padding:5px 7px; border-radius:5px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); font-size:10px; color:#a7f3d0; line-height:1.35;"></div>
+    <div id="dbDriverBadge" class="badge-db-active" style="display:none;"></div>
 
     <!-- PÍLULAS DE TOPOLOGIAS DISPONÍVEIS / APTIDÃO DO DRIVER -->
     <div class="topo-pills" id="topoSuitPills" role="group" aria-label="Topologias recomendadas para este driver">
@@ -1081,8 +1158,8 @@
     <!-- MINIATURA VETORIAL DA TOPOLOGIA -->
     <div class="box-thumb-wrap">
       <div id="boxThumbSvg" style="width:46px; height:36px; display:flex; align-items:center; justify-content:center;"></div>
-      <div style="flex:1; font-family:var(--mono); font-size:10px; line-height:1.4; color:var(--text-muted);">
-        <div id="thumbBoxTitle" style="color:#fff; font-weight:700;">Bass-Reflex 4ª Ordem</div>
+      <div style="flex:1; font-family:var(--mono); font-size:11px; line-height:1.4; color:var(--text-muted);">
+        <div id="thumbBoxTitle" style="color:var(--text-main); font-weight:700;">Bass-Reflex 4ª Ordem</div>
         <div id="thumbBoxSub">Vb 130.0 L · Fb 44.6 Hz</div>
       </div>
     </div>
@@ -1091,7 +1168,7 @@
     <details class="prop-group" id="grpBoxData" open>
       <summary>Dados da Caixa</summary>
       <div class="prop-body">
-        <div class="prop-row">
+        <div class="prop-row" id="rowBoxTypeSelect" style="display:none;">
           <label for="boxType">Topologia:</label>
           <select id="boxType" onchange="selectTopology(this.value)">
             <option value="bass-reflex" selected>Bass-Reflex (Dutada)</option>
@@ -1103,7 +1180,7 @@
           </select>
         </div>
         <div class="prop-row">
-          <label for="simNumDrivers">Qtde. Subs:</label>
+          <label for="simNumDrivers">Qtde. Drivers:</label>
           <select id="simNumDrivers" onchange="onSimNumDriversChange()">
             <option value="1" selected>1x Driver</option>
             <option value="2">2x (+6 dB)</option>
@@ -1113,34 +1190,36 @@
             <option value="8">8x (+18 dB)</option>
           </select>
         </div>
-        <div class="prop-row" style="margin-top:4px; padding-top:6px; border-top:1px dashed var(--border);">
-          <label for="autoDesignProfile" title="Alinhamento alvo para dimensionamento automático">Perfil Auto:</label>
-          <select id="autoDesignProfile" onchange="onAutoDesignProfileChange()">
-            <option value="musical" selected>Musical / Plano (≤1 dB)</option>
-            <option value="subgrave">Subgrave / EBS Estendido</option>
-            <option value="spl">SPL / Ataque (+2 dB)</option>
-          </select>
+        <div id="autoDesignWrap">
+          <div class="prop-row" style="margin-top:4px; padding-top:6px; border-top:1px dashed var(--border);">
+            <label for="autoDesignProfile" title="Alinhamento alvo para dimensionamento automático">Alinhamento:</label>
+            <select id="autoDesignProfile" onchange="onAutoDesignProfileChange()">
+              <option value="musical" selected>Musical (≤1 dB)</option>
+              <option value="subgrave">Subgrave (EBS)</option>
+              <option value="spl">SPL / Ataque (+2 dB)</option>
+            </select>
+          </div>
+          <button type="button" id="btnAutoDesign" class="btn" style="width:100%; height:26px; margin:4px 0 3px; background:var(--accent-muted); border-color:var(--accent-border); color:var(--accent);" onclick="runAutoDesignForCurrentState('manual', { enableHpfIfNeeded: true })">Dimensionar Caixa</button>
+          <div id="autoDesignStatus" style="font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--text-muted); line-height:1.35; margin-bottom:6px; display:none;"></div>
         </div>
-        <button type="button" id="btnAutoDesign" class="btn" style="width:100%; margin:4px 0 3px; background:var(--accent-muted); border-color:var(--accent-border); color:var(--accent);" onclick="runAutoDesignForCurrentState('manual', { enableHpfIfNeeded: true })">Auto-Dimensionar Caixa</button>
-        <div id="autoDesignStatus" style="font-family:var(--mono); font-size:10.5px; font-variant-numeric:tabular-nums; color:var(--text-muted); line-height:1.35; margin-bottom:6px; display:none;"></div>
-        <div class="prop-row">
+        <div class="prop-row" id="rowVbInput">
           <label for="vbInput" id="vbInputLabel">Vol. Vb (L):</label>
-          <input type="number" id="vbInput" value="130" step="1" oninput="onVbInputChange(this.value)">
+          <input type="number" id="vbInput" value="130" step="0.1" oninput="onVbInputChange(this.value)">
         </div>
         <input type="range" id="vbRange" class="prop-slider" min="20" max="350" step="1" value="130" aria-label="Ajuste deslizante do volume Vb (L)" oninput="onVbRangeChange(this.value)">
 
         <!-- CONTROLES EXTRAS PARA BAND-PASS (BP4 / BP6) -->
         <div id="bpControls" style="display:none; flex-direction:column; gap:5px; padding:5px 0; border-top:1px dashed var(--border); border-bottom:1px dashed var(--border);">
           <div class="prop-row">
-            <label for="vrInput">Câm. Tras. VR (L):</label>
-            <input type="number" id="vrInput" value="60" min="5" step="1" oninput="onVrInputChange(this.value)">
+            <label for="vrInput">Câm. VR (L):</label>
+            <input type="number" id="vrInput" value="60" min="5" step="0.1" oninput="onVrInputChange(this.value)">
           </div>
           <input type="range" id="vrRange" class="prop-slider" min="10" max="300" step="1" value="60" aria-label="Ajuste deslizante do volume traseiro VR (L)" oninput="onVrRangeChange(this.value)">
           <div id="bp6ExtraRow" style="display:none; flex-direction:column; gap:5px;">
             <div class="prop-row">
               <label for="fbVrInput">Sint. VR (Hz):</label>
               <div style="display:flex; gap:4px; align-items:center;">
-                <input type="number" id="fbVrInput" value="35" min="15" max="120" step="0.5" oninput="onFbVrInputChange(this.value)">
+                <input type="number" id="fbVrInput" value="35" min="15" max="120" step="0.01" oninput="onFbVrInputChange(this.value)">
                 <button type="button" id="fbVrLockBtn" class="fb-lock-btn" onclick="setTuningMode(!isAutoTune)" title="Alternar Sintonia Automática BP6 (VR+VF) / Manual">AUTO</button>
               </div>
             </div>
@@ -1154,25 +1233,25 @@
               <select id="bpAlignPreset" onchange="onBpAlignPresetChange()">
                 <option value="butterworth" selected>Butterworth B4 (S=0.707, 0dB)</option>
                 <option value="bessel">Bessel Fase Linear (S=0.866)</option>
-                <option value="extended">Sub-Grave Estendido (Pa -2dB)</option>
+                <option value="extended">Subgrave Estendido (Pa -2dB)</option>
                 <option value="chebyshev_mild">Chebyshev Musical (S=0.60, +1.5dB)</option>
                 <option value="chebyshev_spl">Chebyshev SPL (S=0.50, +3dB)</option>
                 <option value="bp6_flat">BP6 Quasi-Plana (Equilibrada)</option>
-                <option value="bp6_ext">BP6 Sub-Grave Estendida</option>
+                <option value="bp6_ext">BP6 Subgrave Estendida</option>
                 <option value="bp6_spl">BP6 Alto Ganho (SPL)</option>
               </select>
             </div>
             <div id="bp4SynthParams" style="display:flex; gap:4px; align-items:center;">
-              <label for="bpTargetS" style="font-size:10px; color:var(--text-muted); white-space:nowrap;" title="Fator de forma S = 1/(2·Q't) = DF/2">S:</label>
+              <label for="bpTargetS" style="font-size:11px; color:var(--text-muted); white-space:nowrap;" title="Fator de forma S = 1/(2·Q't) = DF/2">S:</label>
               <input type="number" id="bpTargetS" value="0.707" min="0.35" max="1.20" step="0.01" style="width:54px;" title="Fator S (0.707=Butterworth, 0.50=Chebyshev, 0.866=Bessel)">
-              <label for="bpTargetPa" style="font-size:10px; color:var(--text-muted); white-space:nowrap;" title="Ganho acústico alvo Pa na banda passante (dB)">Pa:</label>
+              <label for="bpTargetPa" style="font-size:11px; color:var(--text-muted); white-space:nowrap;" title="Ganho acústico alvo Pa na banda passante (dB)">Pa:</label>
               <input type="number" id="bpTargetPa" value="0.0" min="-6.0" max="6.0" step="0.5" style="width:48px;" title="Ganho acústico alvo Pa (dB)">
-              <button type="button" id="bpSynthApplyBtn" class="fb-lock-btn" onclick="applyBandPassSynthesis()" title="Calcular VR, VF e Fb exatos para o alinhamento Band-Pass" style="width:auto; padding:0 7px; font-size:10px; font-weight:700; color:#38bdf8;">Aplicar</button>
+              <button type="button" id="bpSynthApplyBtn" class="fb-lock-btn" onclick="applyBandPassSynthesis()" title="Calcular VR, VF e Fb exatos para o alinhamento Band-Pass" style="width:auto; padding:0 7px; font-size:11px; font-weight:700; color:var(--accent);">Aplicar</button>
             </div>
             <div id="bp6SynthBtnRow" style="display:none; justify-content:flex-end;">
-              <button type="button" id="bp6SynthApplyBtn" class="fb-lock-btn" onclick="applyBandPassSynthesis()" title="Sintetizar VR, VF, FbVR e Fb para o perfil BP6 selecionado" style="width:100%; height:24px; font-size:10.5px; color:var(--accent);">Sintetizar Alinhamento BP6</button>
+              <button type="button" id="bp6SynthApplyBtn" class="fb-lock-btn" onclick="applyBandPassSynthesis()" title="Sintetizar VR, VF, FbVR e Fb para o perfil BP6 selecionado" style="width:100%; height:26px; font-size:11px; color:var(--accent);">Sintetizar Alinhamento BP6</button>
             </div>
-            <div id="bpTelemetryBox" style="padding:5px 7px; border-radius:4px; background:var(--bg-input); border:1px solid var(--border); font-family:var(--mono); font-size:10.5px; font-variant-numeric:tabular-nums; color:var(--text-muted); line-height:1.45;"></div>
+            <div id="bpTelemetryBox" class="telemetry-box"></div>
           </div>
         </div>
 
@@ -1180,7 +1259,7 @@
           <div class="prop-row">
             <label for="fbInput">Sintonia Fb (Hz):</label>
             <div style="display:flex; gap:4px; align-items:center;">
-              <input type="number" id="fbInput" value="44.62" step="0.1" oninput="onFbInputChange(this.value)">
+              <input type="number" id="fbInput" value="44.62" step="0.01" oninput="onFbInputChange(this.value)">
               <button type="button" id="fbLockBtn" class="fb-lock-btn" onclick="setTuningMode(!isAutoTune)" title="Alternar Sintonia Automática (α^0.31) / Manual">AUTO</button>
             </div>
           </div>
@@ -1190,7 +1269,7 @@
         <span id="fbValBadge" style="display:none;"></span>
         <div id="tuningModeContainer" style="display:none;"></div>
 
-        <div class="prop-row">
+        <div class="prop-row" id="rowQlInput">
           <label for="qlInput">Perda QL:</label>
           <input type="number" id="qlInput" value="15" step="0.5" oninput="recalculate()">
         </div>
@@ -1220,7 +1299,7 @@
             <select id="roomPlacement" onchange="recalculate()">
               <option value="free">Livre 4π (0 dB)</option>
               <option value="half">Piso / Parede 2π (+3 dB)</option>
-              <option value="quarter" selected>Parede+Piso π (+6 dB)</option>
+              <option value="quarter" selected>Parede + Piso π (+6 dB)</option>
               <option value="corner">Canto π/2 (+9 dB)</option>
             </select>
           </div>
@@ -1231,64 +1310,64 @@
         </div>
 
         <div style="border-top:1px dashed var(--border); margin-top:4px; padding-top:5px; display:flex; flex-direction:column; gap:2px;">
-          <div class="prop-ro"><span>EBP (Fs/Qes):</span><b id="propEbp" style="color:#38bdf8;">--</b></div>
-          <div class="prop-ro"><span>Razão α:</span><b id="propAlpha">--</b></div>
-          <div class="prop-ro"><span>Corte F3:</span><b id="propF3" style="color:#4ade80;">--</b></div>
-          <div class="prop-ro"><span>Vol. Total:</span><b id="propVtot">--</b></div>
+          <div class="prop-ro"><span>EBP (Fs/Qes):</span><b id="propEbp" class="text-accent">--</b></div>
+          <div class="prop-ro" style="display:none;"><span>Razão α:</span><b id="propAlpha">--</b></div>
+          <div class="prop-ro" style="display:none;"><span>Corte F3:</span><b id="propF3" class="text-ok">--</b></div>
+          <div class="prop-ro" style="display:none;"><span>Vol. Total:</span><b id="propVtot">--</b></div>
         </div>
       </div>
     </details>
 
     <!-- GRUPO 2: FILTROS HPF / LPF & TÉRMICA -->
-    <details class="prop-group" id="grpDspThermal" open>
+    <details class="prop-group" id="grpDspThermal">
       <summary>Filtros HPF / LPF &amp; Térmica</summary>
       <div class="prop-body">
         <div class="prop-row">
           <label for="hpfCutoff">HPF (Hz):</label>
           <div style="display:flex; gap:4px; align-items:center;">
-            <input type="number" id="hpfCutoff" value="36.0" min="5" max="500" step="1" oninput="recalculate()" style="opacity:0.45;" title="Frequência de corte do filtro passa-altas (subsônico)">
-            <button type="button" id="hpfToggleBtn" class="fb-lock-btn" onclick="toggleHpfEnabled()" title="Ativar/Desativar filtro passa-altas (HPF)" style="width:36px; font-family:var(--mono); font-size:10px; font-weight:600; color:var(--text-muted);">OFF</button>
+            <input type="number" id="hpfCutoff" value="36.0" min="5" max="500" step="0.5" oninput="recalculate()" class="is-bypassed" title="Frequência de corte do filtro passa-altas (subsônico)">
+            <button type="button" id="hpfToggleBtn" class="fb-lock-btn" onclick="toggleHpfEnabled()" title="Ativar/Desativar filtro passa-altas (HPF)" style="width:36px; font-family:var(--mono); font-size:11px; font-weight:600; color:var(--text-muted);">OFF</button>
           </div>
         </div>
         <div class="prop-row">
           <label for="hpfType">Tipo HPF:</label>
-          <select id="hpfType" onchange="recalculate()" style="opacity:0.45;">
-            <option value="BW6">BW 6 dB/oit (1ª)</option>
-            <option value="BW12">BW 12 dB/oit (2ª)</option>
-            <option value="LR12">LR 12 dB/oit (2ª)</option>
-            <option value="BS12">Bessel 12 dB/oit (2ª)</option>
-            <option value="BW18">BW 18 dB/oit (3ª)</option>
-            <option value="BW24">BW 24 dB/oit (4ª)</option>
-            <option value="LR24" selected>LR 24 dB/oit (4ª)</option>
-            <option value="BS24">Bessel 24 dB/oit (4ª)</option>
-            <option value="BW36">BW 36 dB/oit (6ª)</option>
-            <option value="LR36">LR 36 dB/oit (6ª)</option>
-            <option value="BW48">BW 48 dB/oit (8ª)</option>
-            <option value="LR48">LR 48 dB/oit (8ª)</option>
+          <select id="hpfType" onchange="recalculate()" class="is-bypassed">
+            <option value="BW6">BW 6 dB (1ª)</option>
+            <option value="BW12">BW 12 dB (2ª)</option>
+            <option value="LR12">LR 12 dB (2ª)</option>
+            <option value="BS12">Bessel 12 dB (2ª)</option>
+            <option value="BW18">BW 18 dB (3ª)</option>
+            <option value="BW24">BW 24 dB (4ª)</option>
+            <option value="LR24" selected>LR 24 dB (4ª)</option>
+            <option value="BS24">Bessel 24 dB (4ª)</option>
+            <option value="BW36">BW 36 dB (6ª)</option>
+            <option value="LR36">LR 36 dB (6ª)</option>
+            <option value="BW48">BW 48 dB (8ª)</option>
+            <option value="LR48">LR 48 dB (8ª)</option>
           </select>
         </div>
         <div class="prop-row" style="margin-top:3px; padding-top:5px; border-top:1px dashed var(--border);">
           <label for="lpfCutoff">LPF (Hz):</label>
           <div style="display:flex; gap:4px; align-items:center;">
-            <input type="number" id="lpfCutoff" value="80.0" min="25" max="2000" step="5" oninput="recalculate()" style="opacity:0.45;" title="Frequência de corte do filtro passa-baixas (LPF)">
-            <button type="button" id="lpfToggleBtn" class="fb-lock-btn" onclick="toggleLpfEnabled()" title="Ativar/Desativar filtro passa-baixas (LPF)" style="width:36px; font-family:var(--mono); font-size:10px; font-weight:600; color:var(--text-muted);">OFF</button>
+            <input type="number" id="lpfCutoff" value="80.0" min="25" max="2000" step="1" oninput="recalculate()" class="is-bypassed" title="Frequência de corte do filtro passa-baixas (LPF)">
+            <button type="button" id="lpfToggleBtn" class="fb-lock-btn" onclick="toggleLpfEnabled()" title="Ativar/Desativar filtro passa-baixas (LPF)" style="width:36px; font-family:var(--mono); font-size:11px; font-weight:600; color:var(--text-muted);">OFF</button>
           </div>
         </div>
         <div class="prop-row">
           <label for="lpfType">Tipo LPF:</label>
-          <select id="lpfType" onchange="recalculate()" style="opacity:0.45;">
-            <option value="BW6">BW 6 dB/oit (1ª)</option>
-            <option value="BW12">BW 12 dB/oit (2ª)</option>
-            <option value="LR12">LR 12 dB/oit (2ª)</option>
-            <option value="BS12">Bessel 12 dB/oit (2ª)</option>
-            <option value="BW18">BW 18 dB/oit (3ª)</option>
-            <option value="BW24">BW 24 dB/oit (4ª)</option>
-            <option value="LR24" selected>LR 24 dB/oit (4ª)</option>
-            <option value="BS24">Bessel 24 dB/oit (4ª)</option>
-            <option value="BW36">BW 36 dB/oit (6ª)</option>
-            <option value="LR36">LR 36 dB/oit (6ª)</option>
-            <option value="BW48">BW 48 dB/oit (8ª)</option>
-            <option value="LR48">LR 48 dB/oit (8ª)</option>
+          <select id="lpfType" onchange="recalculate()" class="is-bypassed">
+            <option value="BW6">BW 6 dB (1ª)</option>
+            <option value="BW12">BW 12 dB (2ª)</option>
+            <option value="LR12">LR 12 dB (2ª)</option>
+            <option value="BS12">Bessel 12 dB (2ª)</option>
+            <option value="BW18">BW 18 dB (3ª)</option>
+            <option value="BW24">BW 24 dB (4ª)</option>
+            <option value="LR24" selected>LR 24 dB (4ª)</option>
+            <option value="BS24">Bessel 24 dB (4ª)</option>
+            <option value="BW36">BW 36 dB (6ª)</option>
+            <option value="LR36">LR 36 dB (6ª)</option>
+            <option value="BW48">BW 48 dB (8ª)</option>
+            <option value="LR48">LR 48 dB (8ª)</option>
           </select>
         </div>
         <div class="prop-row" style="margin-top:3px; padding-top:5px; border-top:1px dashed var(--border);">
@@ -1300,7 +1379,7 @@
             <option value="130">+130 °C (+51.1% Re)</option>
           </select>
         </div>
-        <div id="thermalCompBadge" style="display:none; padding:4px 6px; border-radius:4px; background:rgba(212,148,42,0.10); border:1px solid rgba(212,148,42,0.35); font-family:var(--mono); font-size:10.5px; color:#fde68a; line-height:1.35;"></div>
+        <div id="thermalCompBadge" style="display:none; padding:4px 6px; border-radius:4px; background:rgba(212,148,42,0.10); border:1px solid rgba(212,148,42,0.35); font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:#fde68a; line-height:1.35;"></div>
       </div>
     </details>
 
@@ -1308,7 +1387,7 @@
     <details class="prop-group" id="portControls" open>
       <summary>Duto (Aerodinâmica)</summary>
       <div class="prop-body">
-        <div id="portVfHeader" style="display:none; font-size:10px; font-weight:700; color:#38bdf8; letter-spacing:0.4px; text-transform:uppercase; padding-bottom:2px; border-bottom:1px dashed var(--border);">Câmara Frontal (VF)</div>
+        <div id="portVfHeader" style="display:none; font-size:11px; font-weight:700; color:var(--accent); letter-spacing:0.4px; text-transform:uppercase; padding-bottom:2px; border-bottom:1px dashed var(--border);">Câmara Frontal (VF)</div>
         <div class="prop-row">
           <label for="portType">Geometria:</label>
           <select id="portType" onchange="onPortTypeChange()">
@@ -1334,17 +1413,17 @@
           <div class="prop-row"><label for="triA">Cateto A (cm):</label><input type="number" id="triA" value="14.0" min="2" step="0.5" oninput="recalculate()"></div>
           <div class="prop-row"><label for="triB">Cateto B (cm):</label><input type="number" id="triB" value="14.0" min="2" step="0.5" oninput="recalculate()"></div>
         </div>
-        <div id="portTelemetryBox" style="margin-top:3px; padding:6px 7px; border-radius:4px; background:rgba(6,9,15,0.85); border:1px solid var(--border); font-family:var(--mono); font-size:9.8px; color:#cbd5e1; line-height:1.45;"></div>
+        <div id="portTelemetryBox" class="telemetry-box"></div>
 
         <!-- GERENCIAMENTO INDEPENDENTE DE DUTO DA CÂMARA TRASEIRA VR (BP6) -->
         <div id="portVrSection" style="display:none; flex-direction:column; gap:5px; margin-top:7px; padding-top:7px; border-top:1px dashed var(--border);">
-          <div id="portVrHeader" style="font-size:10px; font-weight:700; color:#c084fc; letter-spacing:0.4px; text-transform:uppercase; padding-bottom:2px;">Câmara Traseira (VR)</div>
+          <div id="portVrHeader" style="font-size:11px; font-weight:700; color:var(--lab); letter-spacing:0.4px; text-transform:uppercase; padding-bottom:2px;">Câmara Traseira (VR)</div>
           <div id="portVrRoundFields" style="display:flex; flex-direction:column; gap:5px;">
             <div class="prop-row"><label for="numDuctsVr">Qtde. Dutos VR:</label><input type="number" id="numDuctsVr" value="1" min="1" max="4" step="1" oninput="recalculate()"></div>
             <div class="prop-row"><label for="ductDiaVr">Diâm. VR (pol):</label><input type="number" id="ductDiaVr" value="4.0" min="1" step="0.5" oninput="recalculate()"></div>
             <div class="prop-row"><label for="ductThickVr">Espess. VR (mm):</label><input type="number" id="ductThickVr" value="1.5" min="0.5" step="0.5" oninput="recalculate()"></div>
           </div>
-          <div id="portTelemetryBoxVr" style="margin-top:2px; padding:6px 7px; border-radius:4px; background:rgba(15,10,28,0.85); border:1px solid rgba(192,132,252,0.3); font-family:var(--mono); font-size:9.8px; color:#cbd5e1; line-height:1.45;"></div>
+          <div id="portTelemetryBoxVr" class="telemetry-box telemetry-box--vr"></div>
         </div>
       </div>
     </details>
@@ -1365,8 +1444,8 @@
         <div class="kpi-sub" id="kpi2Sub">F3/Fs = 1.168</div>
       </div>
       <div class="kpi-card" id="kpiAlignCard">
-        <div class="kpi-label" id="kpiAlignLabel">Alinhamento 4ª Ordem</div>
-        <div class="kpi-value" id="kpiAlignVal" style="font-size: 13px; color: #38bdf8;">SC4 / QB3 Ótimo</div>
+        <div class="kpi-label" id="kpiAlignLabel">Alinhamento</div>
+        <div class="kpi-value" id="kpiAlignVal" style="font-size: 13px; color: var(--accent);">SC4 / QB3</div>
         <div class="kpi-sub" id="kpiAlignSub">Fb = Fs · α^0.31</div>
       </div>
       <div class="kpi-card">
@@ -1377,39 +1456,39 @@
       <div class="kpi-card">
         <div class="kpi-label">Volume Total</div>
         <div class="kpi-value" id="kpiVtotVal">148.73 L</div>
-        <div class="kpi-sub" id="kpiVtotSub">Vb + Vsub + Vduto</div>
+        <div class="kpi-sub" id="kpiVtotSub">Vb+Vsub+Vduto</div>
       </div>
       <div class="kpi-card good" id="kpiPortCard">
-        <div class="kpi-label">Velocidade Duto</div>
+        <div class="kpi-label">Vel. Duto</div>
         <div class="kpi-value" id="kpiVelVal">12.6 m/s</div>
-        <div class="kpi-sub" id="kpiVelSub">3.67% Mach (Laminar)</div>
+        <div class="kpi-sub" id="kpiVelSub">Lv 16.9 cm · 4%</div>
       </div>
       <div class="kpi-card" id="kpiEpdrCard">
-        <div class="kpi-label">EPDR Mínimo (AES)</div>
+        <div class="kpi-label">EPDR Mín. (AES)</div>
         <div class="kpi-value" id="kpiEpdrVal">2.38 Ω</div>
-        <div class="kpi-sub" id="kpiEpdrSub">Carga Reativa Real</div>
+        <div class="kpi-sub" id="kpiEpdrSub">Carga Reativa</div>
       </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Cabine (F100)</div>
+      <div class="kpi-card" id="kpiEnvCard">
+        <div class="kpi-label" id="kpiEnvLabel">Cabine (F100)</div>
         <div class="kpi-value" id="kpiF100Val">100.99 Hz</div>
-        <div class="kpi-sub">L = 3.4 m @ 20°C</div>
+        <div class="kpi-sub" id="kpiEnvSub">L 3.4 m @ 20°C</div>
       </div>
     </div>
 
     <!-- DIAGNÓSTICO ACÚSTICO INTELIGENTE DO TRANSDUTOR -->
     <div id="driverInsightsBar" class="insights-bar"></div>
 
-    <!-- TABS BAR (LINHA ÚNICA) -->
+    <!-- TABS BAR (COM WRAP CONTROLADO) -->
     <div class="tabs-bar">
-      <div style="display:flex; gap:4px; flex-wrap:nowrap;">
-        <button type="button" class="tab-btn active" onclick="switchTab('grid')">Grade (13)</button>
-        <button type="button" class="tab-btn" onclick="switchTab('expanded')">Expandido</button>
-        <button type="button" class="tab-btn" onclick="switchTab('woodlock')">Marcenaria CAD</button>
-        <button type="button" class="tab-btn" onclick="switchTab('electrical')">Elétrica e DSP</button>
-        <button type="button" class="tab-btn" onclick="switchTab('audit')">Verificação</button>
+      <div role="tablist" aria-label="Áreas do Simulador" style="display:flex; gap:4px; flex-wrap:nowrap;">
+        <button type="button" role="tab" class="tab-btn active" onclick="switchTab('grid')">Grade (13)</button>
+        <button type="button" role="tab" class="tab-btn" onclick="switchTab('expanded')">Expandido</button>
+        <button type="button" role="tab" class="tab-btn" onclick="switchTab('woodlock')">Marcenaria CAD</button>
+        <button type="button" role="tab" class="tab-btn" onclick="switchTab('electrical')">Elétrica e DSP</button>
+        <button type="button" role="tab" class="tab-btn" onclick="switchTab('audit')">Verificação</button>
       </div>
-      <!-- CONTROLE COMPACTO DOS GRÁFICOS NA MESMA LINHA -->
-      <div id="chartToolbar" style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap;">
+      <!-- CONTROLE COMPACTO DOS GRÁFICOS -->
+      <div id="chartToolbar" style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
         <span class="chart-toolbar-label">Ambiente:</span>
         <button type="button" class="chart-pill-btn" data-env-btn="architectural" onclick="setAnalysisEnvironment('architectural')" title="Perfil Sala / Estúdio (fidelidade e resposta temporal)">Sala / Estúdio</button>
         <button type="button" class="chart-pill-btn active" data-env-btn="automotive" onclick="setAnalysisEnvironment('automotive')" title="Perfil Automotivo (ganho de cabine e limites SPL)">Automotivo</button>
@@ -1420,7 +1499,7 @@
         <button type="button" class="chart-pill-btn active" data-freq-btn="10-1000" onclick="setFreqRange(10, 1000, this)">10–1k</button>
         <button type="button" class="chart-pill-btn" data-freq-btn="10-2000" onclick="setFreqRange(10, 2000, this)">10–2k</button>
         <button type="button" class="chart-pill-btn" data-freq-btn="5-20000" onclick="setFreqRange(5, 20000, this)">5–20k</button>
-        <span id="snapshotABadge" style="display:none; font-family:var(--mono); font-size:10.5px; color:var(--warning); font-weight:600; margin-left:2px;"></span>
+        <span id="snapshotABadge" style="display:none; font-family:var(--mono); font-size:11px; color:var(--warning); font-weight:600; margin-left:2px;"></span>
         <button type="button" id="btnClearA" class="chart-pill-btn" style="display:none; border-color:rgba(212,148,42,0.5); color:var(--warning);" onclick="clearSnapshotA()">Limpar A</button>
         <button type="button" class="chart-pill-btn" onclick="openConfigModal('modalGraphPrefs')" title="Preferências dos Gráficos (F7)">Prefs (F7)</button>
       </div>
@@ -1435,7 +1514,7 @@
     <div id="tabExpanded" class="expanded-view">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-          <select id="expandedSelect" aria-label="Selecione o Gráfico Expandido" style="padding:6px 12px; background:var(--bg-input); border:1px solid var(--border); color:#fff; border-radius:6px;" onchange="renderExpanded()">
+          <select id="expandedSelect" aria-label="Selecione o Gráfico Expandido" style="height:28px; padding:3px 8px; background:var(--bg-input); border:1px solid var(--border); color:var(--text-main); border-radius:4px;" onchange="renderExpanded()">
             <option value="G1">#1 Max Power (Watts RMS)</option>
             <option value="G2">#2 Vent SPL (dB-SPL)</option>
             <option value="G3">#3 Free Air Impedance (Ohms)</option>
@@ -1450,7 +1529,7 @@
             <option value="G12">#12 Fase Acústica (Graus)</option>
             <option value="G13">#13 Group Delay (ms)</option>
           </select>
-          <select id="expandedOverlay" aria-label="Sobreposição de Curvas" style="padding:6px 12px; background:var(--bg-input); border:1px solid var(--border); color:#cbd5e1; border-radius:6px;" onchange="onExpandedOverlayChange()">
+          <select id="expandedOverlay" aria-label="Sobreposição de Curvas" style="height:28px; padding:3px 8px; background:var(--bg-input); border:1px solid var(--border); color:var(--text-main); border-radius:4px;" onchange="onExpandedOverlayChange()">
             <option value="none">Sobreposição: Nenhuma</option>
             <option value="spl_box">Composto SPL: Térmico + Cone + Duto</option>
             <option value="spl_car">Cabine vs Térmico: In-Car vs Térmico</option>
@@ -1458,7 +1537,7 @@
           </select>
           <button type="button" class="chart-pill-btn" onclick="exportExpandedPNG()" title="Salvar imagem PNG do gráfico atual">Exportar PNG</button>
         </div>
-        <span id="expandedCursorInfo" style="font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600;">Mova o mouse sobre a curva</span>
+        <span id="expandedCursorInfo" style="font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600;">Passe o cursor sobre a curva</span>
       </div>
       <canvas id="expandedCanvas" class="expanded-canvas"></canvas>
     </div>
@@ -1473,17 +1552,17 @@
             <div class="form-group">
               <label for="wlShape">Formato do Gabinete</label>
               <select id="wlShape" onchange="updateWoodlock()">
-                <option value="rectangular">Prismático Retangular (90°)</option>
-                <option value="trapezoidal">Trapezoidal Automotivo (Traseira Inclinada)</option>
+                <option value="rectangular">Retangular (90°)</option>
+                <option value="trapezoidal">Trapezoidal (Inclinada)</option>
               </select>
             </div>
             <div class="form-group">
               <label for="wlThickness">Espessura da Chapa MDF (mm)</label>
               <select id="wlThickness" onchange="updateWoodlock()">
-                <option value="15">15 mm (MDF Naval Leve)</option>
-                <option value="18" selected>18 mm (Padrão Profissional)</option>
+                <option value="15">15 mm (Leve)</option>
+                <option value="18" selected>18 mm (Padrão)</option>
                 <option value="20">20 mm (Alta Rigidez)</option>
-                <option value="25">25 mm (Subgrave Extremo)</option>
+                <option value="25">25 mm (Extra Rígido)</option>
               </select>
             </div>
           </div>
@@ -1491,21 +1570,21 @@
             <div class="form-group">
               <label for="wlMountMode">Montagem do Alto-Falante</label>
               <select id="wlMountMode" onchange="updateWoodlock()">
-                <option value="normal" selected>Normal (Ímã p/ Dentro · Desconta Vsub)</option>
-                <option value="inverted">Invertida (Ímã p/ Fora · Vsub = 0 L)</option>
+                <option value="normal" selected>Normal (Interno)</option>
+                <option value="inverted">Invertida (Externo)</option>
               </select>
             </div>
             <div class="form-group">
               <label for="wlSlotOrient">Orientação Duto Régua</label>
               <select id="wlSlotOrient" onchange="onSlotOrientChange()">
-                <option value="horizontal" selected>Horizontal (Base · Baffle A×C4)</option>
-                <option value="vertical">Vertical (Lateral · Baffle Reduzido)</option>
+                <option value="horizontal" selected>Horizontal (Base · A×C4)</option>
+                <option value="vertical">Vertical (Lateral · A4)</option>
               </select>
             </div>
             <div class="form-group">
               <label for="wlPortLayout">Arranjo 2 Subs / Duto</label>
               <select id="wlPortLayout" onchange="updateWoodlock()">
-                <option value="standard" selected>Padrão (Câmaras Independentes)</option>
+                <option value="standard" selected>Câmaras Independentes</option>
                 <option value="center_shared">Duto Único Central (2 Subs)</option>
               </select>
             </div>
@@ -1516,9 +1595,9 @@
             <div class="form-group">
               <label for="wlPortRouting" title="Roteamento interno do duto quando Lv excede a profundidade C">Roteamento do Duto</label>
               <select id="wlPortRouting" onchange="updateWoodlock()">
-                <option value="straight" selected>Reto (Frontal · Eixo C)</option>
-                <option value="l_bend">Duto em "L" (90° Interno)</option>
-                <option value="side_firing">Lateral (Side-Firing · Eixo A)</option>
+                <option value="straight" selected>Reto (Frontal)</option>
+                <option value="l_bend">Duto em "L" (90°)</option>
+                <option value="side_firing">Lateral (Eixo A)</option>
               </select>
             </div>
           </div>
@@ -1526,17 +1605,17 @@
             <div class="form-group">
               <label for="wlPlanarStyle">Geometria Planar Horn</label>
               <select id="wlPlanarStyle" onchange="onPlanarGeomChange()">
-                <option value="square" selected>Planar Quadrado (CG, Baffle A×C4, Div. A4×R)</option>
-                <option value="triangle">Planar Triângulo / Euclides (Octogonal + 4× 45° V×Z)</option>
+                <option value="square" selected>Planar Quadrado (CG · A×C4)</option>
+                <option value="triangle">Planar Triângulo (Octogonal 45°)</option>
               </select>
             </div>
             <div class="form-group">
               <label for="wlPlanarRecuoG" title="Profundidade do túnel frontal λ/4 (recuo do baffle). 0 = automático (~42% de B)">Recuo Túnel G (mm · 0=Auto)</label>
               <input type="number" id="wlPlanarRecuoG" value="0" min="0" max="600" step="5" onchange="onPlanarGeomChange()">
             </div>
-            <div class="form-group">
-              <label>Travamento Estrutural (6 Eixos)</label>
-              <div style="display:grid; grid-template-columns:repeat(3,auto); justify-content:start; gap:6px 14px; font-size:11px; color:#cbd5e1; padding-top:4px;">
+            <div class="form-group" id="grpWlBracing">
+              <span class="field-group-title">Travamento Estrutural (6 Eixos)</span>
+              <div style="display:grid; grid-template-columns:repeat(3,auto); justify-content:start; gap:6px 14px; font-size:11px; color:var(--text-main); padding-top:4px;">
                 <label style="display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;cursor:pointer;white-space:nowrap;margin:0;width:auto;"><input type="checkbox" id="wlBraceFF" style="width:auto;flex-shrink:0;margin:0;" onchange="onWoodlockBracingChange()">F–F</label>
                 <label style="display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;cursor:pointer;white-space:nowrap;margin:0;width:auto;"><input type="checkbox" id="wlBraceTB" style="width:auto;flex-shrink:0;margin:0;" onchange="onWoodlockBracingChange()">T–B</label>
                 <label style="display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;cursor:pointer;white-space:nowrap;margin:0;width:auto;"><input type="checkbox" id="wlBraceLR" style="width:auto;flex-shrink:0;margin:0;" onchange="onWoodlockBracingChange()">E–D</label>
@@ -1548,11 +1627,11 @@
           </div>
           <div class="input-row" style="margin-bottom:10px;">
             <div class="form-group">
-              <label for="wlWidthA">Cota [A] Largura Interna Livre (mm) <small id="wlMinALabel" style="color:var(--accent);"></small></label>
+              <label for="wlWidthA">Largura Int. A (mm) <small id="wlMinALabel" style="color:var(--accent);"></small></label>
               <input type="number" id="wlWidthA" value="150" min="150" max="2000" step="5" onchange="onWoodlockDimChange('A')">
             </div>
             <div class="form-group">
-              <label for="wlHeightB">Cota [B] Altura Interna Livre (mm) <small id="wlMinBLabel" style="color:var(--accent);"></small></label>
+              <label for="wlHeightB">Altura Int. B (mm) <small id="wlMinBLabel" style="color:var(--accent);"></small></label>
               <input type="number" id="wlHeightB" value="150" min="150" max="1500" step="5" onchange="onWoodlockDimChange('B')">
             </div>
           </div>
@@ -1576,17 +1655,17 @@
               <input type="number" id="wlWheelCut" value="0" min="0" max="200" step="1" onchange="updateWoodlock()">
             </div>
           </div>
-          <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:6px; padding:12px; font-size:12px; line-height:1.6;" id="wlSummaryBox">
+          <div class="panel-readout" id="wlSummaryBox">
             <!-- Resumo Volumétrico e Modal injetado via JS -->
           </div>
-          <div id="wlAutofixBanner" style="display:none; margin-top:8px; background:rgba(0,212,255,0.10); border:1px solid rgba(0,212,255,0.40); border-radius:6px; padding:8px 11px; font-size:11.5px; color:#bae6fd; line-height:1.45;"></div>
-          <div id="wlValidationBox" style="margin-top:10px; background:var(--bg-input); border:1px solid var(--border); border-radius:6px; padding:10px 12px; font-size:11.5px; line-height:1.5;">
+          <div id="wlAutofixBanner" class="banner-info" style="display:none; margin-top:8px;"></div>
+          <div id="wlValidationBox" class="panel-readout" style="margin-top:10px;">
             <!-- Validador Geométrico P0 injetado via JS -->
           </div>
           <div style="display:flex; gap:6px; margin-top:10px; flex-wrap:wrap;">
             <button type="button" id="btnPrintDossierA4" class="tb-btn active" onclick="printBuildPackA4()">Imprimir / PDF (Dossiê A4)</button>
             <button type="button" id="btnExportBuildPack" class="tb-btn accent-wiz" onclick="exportBuildPackHtml()">Pacote de Obra (.html)</button>
-            <button type="button" id="btnExportBuildJson" class="tb-btn" onclick="exportBuildPackJson()">BuildPack (.json)</button>
+            <button type="button" id="btnExportBuildJson" class="tb-btn" onclick="exportBuildPackJson()">Pacote CAD (.json)</button>
             <button type="button" id="btnExportBuildDxf" class="tb-btn" onclick="exportBuildPackDxf()">CAD 2D (.dxf)</button>
             <button type="button" id="btnExportBuildDxf3d" class="tb-btn" onclick="exportBuildPackDxf3d()">CAD 3D (.dxf)</button>
             <button type="button" id="btnExportBuildObj" class="tb-btn" onclick="exportBuildPackObj()">3D Sólido (.obj)</button>
@@ -1599,7 +1678,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
             <h3 id="wlCanvasTitle" style="font-size:12.5px; font-weight:600; color:var(--text-main); margin:0;">Vista 3D Montada (0%)</h3>
             <div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
-              <button type="button" class="tb-btn" data-wl-view="blueprint" onclick="setWoodlockViewMode('blueprint')">Blueprint 2D</button>
+              <button type="button" class="tb-btn" data-wl-view="blueprint" onclick="setWoodlockViewMode('blueprint')">Vistas 2D</button>
               <button type="button" class="tb-btn active" data-wl-view="exploded" onclick="setWoodlockViewMode('exploded')">3D / Explodida</button>
               <button type="button" class="tb-btn" data-wl-view="cutplan" onclick="setWoodlockViewMode('cutplan')">Planificação</button>
               <button type="button" class="tb-btn" data-wl-view="nesting" onclick="setWoodlockViewMode('nesting')">Chapa MDF</button>
@@ -1608,7 +1687,7 @@
                 <button type="button" class="tb-btn" data-wl-exp="0.5" onclick="setWoodlockExplode(0.5)">50%</button>
                 <button type="button" class="tb-btn" data-wl-exp="1" onclick="setWoodlockExplode(1)">100%</button>
                 <button type="button" id="btnWlXray" class="tb-btn active" onclick="toggleWoodlockXray()" title="Alternar transparência Raio-X para ver o interior">Raio-X</button>
-                <button type="button" class="tb-btn" onclick="resetWoodlockCam()" title="Resetar ângulo da câmera 3D">Reset</button>
+                <button type="button" class="tb-btn" onclick="resetWoodlockCam()" title="Redefinir câmera 3D">Redefinir</button>
               </span>
             </div>
           </div>
@@ -1618,7 +1697,7 @@
 
       <!-- Tabela de Plano de Corte (Cut-Sheet) -->
       <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:12px;">
-        <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">Plano de Corte Industrial — MDF, Sarrafos e Dutos (Laterais Embutidas)</h3>
+        <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">Plano de Corte — MDF, Travamentos e Dutos</h3>
         <table class="comparison-table">
           <thead>
             <tr>
@@ -1637,7 +1716,7 @@
 
       <!-- Gabarito de Furação do Baffle (Coordenadas Reais) -->
       <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:12px;">
-        <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:6px;">Gabarito de Furação do Painel Frontal (Origem X=0, Y=0 no canto inferior-esquerdo externo)</h3>
+        <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:6px;">Gabarito de Furação do Baffle Frontal</h3>
         <div id="wlBaffleOriginNote" style="font-size:11px; color:var(--text-muted); margin-bottom:8px;"></div>
         <table class="comparison-table">
           <thead>
@@ -1654,10 +1733,10 @@
         </table>
       </div>
 
-      <!-- ALOJAMENTO REAL NO VEÍCULO + ENGENHARIA REVERSA (DESCOBRIR LITRAGEM) -->
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:12px;">
-        <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:12px;">
-          <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">Verificador de Alojamento no Veículo (Porta-Malas / Caçamba)</h3>
+      <!-- ALOJAMENTO REAL NO VEÍCULO + VOLUME INTERNO EXTERNO -->
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:12px; align-items:start;">
+        <div id="wlTrunkCard" style="background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:12px;">
+          <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">Verificador de Alojamento (Compartimento / Porta-Malas)</h3>
           <div class="grid-3" style="margin-bottom:8px;">
             <div class="form-group"><label for="wlTrunkW">Larg. Máx (mm)</label><input type="number" id="wlTrunkW" value="950" min="200" step="10" oninput="updateWoodlock()"></div>
             <div class="form-group"><label for="wlTrunkH">Alt. Máx (mm)</label><input type="number" id="wlTrunkH" value="500" min="200" step="10" oninput="updateWoodlock()"></div>
@@ -1666,21 +1745,21 @@
           <div class="grid-3" style="margin-bottom:8px;">
             <div class="form-group"><label for="wlMatrixCols">Grade Colunas (DIV)</label><input type="number" id="wlMatrixCols" value="1" min="1" max="6" step="1" onchange="updateWoodlock()"></div>
             <div class="form-group"><label for="wlMatrixRows">Grade Linhas (DIV)</label><input type="number" id="wlMatrixRows" value="1" min="1" max="6" step="1" onchange="updateWoodlock()"></div>
-            <div class="form-group" style="display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:11px;color:#cbd5e1;">
+            <div class="form-group" style="display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:11px;color:var(--text-main);">
               <label style="display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;cursor:pointer;white-space:nowrap;margin:0;width:auto;"><input type="checkbox" id="wlWheelArch" style="width:auto;flex-shrink:0;margin:0;" onchange="updateWoodlock()">Cx. Rodas</label>
               <label style="display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;cursor:pointer;white-space:nowrap;margin:0;width:auto;"><input type="checkbox" id="wlProtectBar" style="width:auto;flex-shrink:0;margin:0;" onchange="updateWoodlock()">Barra Prot.</label>
             </div>
           </div>
-          <div class="grid-3" style="margin-bottom:8px;">
+          <div class="grid-3" id="wlWheelDimsRow" style="margin-bottom:8px;">
             <div class="form-group"><label for="wlWheelK">Roda Intrusão K (mm)</label><input type="number" id="wlWheelK" value="120" min="40" max="350" step="10" onchange="updateWoodlock()"></div>
             <div class="form-group"><label for="wlWheelH">Roda Compr. H (mm)</label><input type="number" id="wlWheelH" value="260" min="80" max="600" step="10" onchange="updateWoodlock()"></div>
             <div class="form-group"><label for="wlWheelJ">Roda Altura J (mm)</label><input type="number" id="wlWheelJ" value="180" min="60" max="450" step="10" onchange="updateWoodlock()"></div>
           </div>
-          <div id="wlTrunkResult" style="background:var(--bg-input); border:1px solid var(--border); border-radius:6px; padding:10px; font-family:var(--mono); font-size:11.5px; line-height:1.55;"></div>
+          <div id="wlTrunkResult" class="panel-readout" style="font-family:var(--mono);"></div>
         </div>
 
         <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:12px;">
-          <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">Engenharia Reversa — Volume Interno de Caixa Pronta</h3>
+          <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">Volume Interno por Medidas Externas</h3>
           <div class="grid-3" style="margin-bottom:8px;">
             <div class="form-group"><label for="revW">Larg. Ext (cm)</label><input type="number" id="revW" value="80" min="10" step="0.5" oninput="updateReverseVolume()"></div>
             <div class="form-group"><label for="revH">Alt. Ext (cm)</label><input type="number" id="revH" value="42" min="10" step="0.5" oninput="updateReverseVolume()"></div>
@@ -1690,14 +1769,14 @@
             <div class="form-group"><label for="revD1">Prof. Superior Ext (cm)</label><input type="number" id="revD1" value="32" min="10" step="0.5" oninput="updateReverseVolume()"></div>
             <div class="form-group"><label for="revD2">Prof. Inferior Ext (cm)</label><input type="number" id="revD2" value="44" min="10" step="0.5" oninput="updateReverseVolume()"></div>
           </div>
-          <div id="revVolResult" style="background:var(--bg-input); border:1px solid var(--border); border-radius:6px; padding:10px; font-family:var(--mono); font-size:11.5px; line-height:1.55;"></div>
+          <div id="revVolResult" class="panel-readout" style="font-family:var(--mono);"></div>
         </div>
       </div>
     </div>
 
     <!-- TAB 4: ENGENHARIA ELÉTRICA, CABOS, GANHO & DSP -->
     <div id="tabElectrical" style="display:none; flex-direction:column; gap:12px;">
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:12px;">
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:12px; align-items:start;">
         <!-- Card 1: Associação de Alto-Falantes e Bobinas -->
         <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:12px;">
           <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">01 · Associação de Transdutores e Bobinas (Lei de Ohm)</h3>
@@ -1739,7 +1818,7 @@
               <option value="series-parallel">Série-Paralelo (Grupos Balanceados)</option>
             </select>
           </div>
-          <div id="elWiringResult" style="background:var(--bg-input); border:1px solid var(--border); border-radius:6px; padding:10px; font-size:12px; line-height:1.6;"></div>
+          <div id="elWiringResult" class="panel-readout"></div>
         </div>
 
         <!-- Card 2: Dimensionamento de Cabos DC 12V e Áudio -->
@@ -1788,12 +1867,12 @@
               </select>
             </div>
           </div>
-          <div id="elCableResult" style="background:var(--bg-input); border:1px solid var(--border); border-radius:6px; padding:10px; font-size:12px; line-height:1.6;"></div>
+          <div id="elCableResult" class="panel-readout"></div>
         </div>
 
         <!-- Card 3: Estrutura de Ganho RMS, Limiter DSP & Crossover Passivo + Zobel -->
         <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:6px; padding:12px;">
-          <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">03 · Estrutura de Ganho True-RMS, Limiter DSP e Rede Zobel</h3>
+          <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">03 · Estrutura de Ganho RMS, Limiter DSP e Rede Zobel</h3>
           <div class="input-row" style="margin-bottom:8px;">
             <div class="form-group">
               <label for="elPreoutV">Tensão Saída Player/DSP (V RMS)</label>
@@ -1802,7 +1881,7 @@
             <div class="form-group">
               <label for="elLimProfile">Perfil Dinâmico Limiter RMS/Peak</label>
               <select id="elLimProfile" onchange="updateElectrical()">
-                <option value="sq_slow">Subgrave Macio (SQ - 0.50T)</option>
+                <option value="sq_slow">Suave / SQ (0.50·T)</option>
                 <option value="musical" selected>Musical Balanceado (0.25T)</option>
                 <option value="fast_trio">Proteção Estrita Trio (0.15T)</option>
               </select>
@@ -1821,14 +1900,14 @@
           <div class="input-row" style="margin-bottom:10px; align-items:center;">
             <div class="form-group">
               <label for="elMeasV">Tensão Medida Multímetro (V RMS)</label>
-              <input type="number" id="elMeasV" value="" min="0" max="300" step="0.5" placeholder="opc. p/ temp. bobina" oninput="updateElectrical()">
+              <input type="number" id="elMeasV" value="" min="0" max="300" step="0.5" placeholder="Opcional p/ temp. bobina" oninput="updateElectrical()">
             </div>
             <div class="form-group" style="display:flex; align-items:center; gap:6px; padding-top:16px;">
               <input type="checkbox" id="elDerate70" style="width:auto;" onchange="updateElectrical()">
-              <label for="elDerate70" style="margin:0; cursor:pointer; font-size:11px; color:#fbbf24;">Derating 70% (Proteção IEC/NBR)</label>
+              <label for="elDerate70" style="margin:0; cursor:pointer; font-size:11px; color:var(--warning);">Derating 70% (Proteção IEC/NBR)</label>
             </div>
           </div>
-          <div id="elDspResult" style="background:var(--bg-input); border:1px solid var(--border); border-radius:6px; padding:10px; font-size:12px; line-height:1.6;"></div>
+          <div id="elDspResult" class="panel-readout"></div>
         </div>
       </div>
     </div>
@@ -1875,10 +1954,10 @@
 </footer>
 
 <!-- JANELA MODAL 1: PROPRIEDADES DO DRIVER (F2) -->
-<div class="bf-modal-backdrop" id="modalDriver" onclick="if(event.target===this) closeConfigModals()">
+<div class="bf-modal-backdrop" id="modalDriver" role="dialog" aria-modal="true" aria-labelledby="modalDriverTitle" onclick="if(event.target===this) closeConfigModals()">
   <div class="bf-modal">
     <div class="bf-modal-hdr">
-      <div class="bf-modal-title">Propriedades do Driver — Parâmetros Thiele-Small e Motor (F2)</div>
+      <div class="bf-modal-title" id="modalDriverTitle">Propriedades do Driver — Parâmetros Thiele-Small e Motor (F2)</div>
       <button type="button" class="bf-modal-close" onclick="closeConfigModals()" aria-label="Fechar">×</button>
     </div>
     <div class="bf-modal-body">
@@ -1915,9 +1994,9 @@
           <div class="form-group"><label for="tsBlCat">Bl Cat. <small>(T·m)</small></label><input type="number" id="tsBlCat" value="" step="0.01" placeholder="opc." oninput="recalculate()"></div>
         </div>
       </div>
-      <div id="simAdvancedGrid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px 10px; font-family:var(--mono); font-size:11px; background:var(--bg-card); border:1px solid var(--border); border-radius:7px; padding:10px 12px; color:#cbd5e1;">
-        <div>Qts: <b id="sim-qts" style="color:#4ade80;">--</b></div>
-        <div>EBP: <b id="sim-ebp" style="color:#38bdf8;">--</b></div>
+      <div id="simAdvancedGrid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px 10px; font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; background:var(--bg-card); border:1px solid var(--border); border-radius:7px; padding:10px 12px; color:var(--text-main);">
+        <div>Qts: <b id="sim-qts" class="text-ok">--</b></div>
+        <div>EBP: <b id="sim-ebp" class="text-accent">--</b></div>
         <div>Mms (deriv.): <b id="sim-mms">--</b></div>
         <div>Mmd (s/ ar): <b id="sim-mmd">--</b></div>
         <div>Cms: <b id="sim-cms">--</b></div>
@@ -1928,12 +2007,12 @@
         <div>SPL 1W/2.83V: <b id="sim-spl1w">--</b></div>
         <div>Vd / Xgeom: <b id="sim-vd">--</b></div>
         <div>Pico R0: <b id="sim-r0">--</b></div>
-        <div style="grid-column:1 / -1; border-top:1px dashed var(--border); padding-top:6px; color:#94a3b8;" id="sim-audit">Auditoria: --</div>
+        <div style="grid-column:1 / -1; border-top:1px dashed var(--border); padding-top:6px; color:var(--text-muted);" id="sim-audit">Auditoria: --</div>
       </div>
     </div>
     <div class="bf-modal-ftr">
       <button type="button" class="tb-btn" onclick="window.open('./drivers-db.html', '_blank')">Abrir Banco de Drivers</button>
-      <button type="button" class="tb-btn active" onclick="closeConfigModals()">Concluir (Esc)</button>
+      <button type="button" class="tb-btn active" onclick="closeConfigModals()">Fechar (Esc)</button>
     </div>
   </div>
 </div>
@@ -1941,15 +2020,15 @@
 <!-- (Caixa/Dutos F3 e Ambiente/Térmica F4 ficam no Inspetor Lateral sem duplicar IDs) -->
 
 <!-- JANELA MODAL 4: PREFERÊNCIAS DOS GRÁFICOS (F7) -->
-<div class="bf-modal-backdrop" id="modalGraphPrefs" onclick="if(event.target===this) closeConfigModals()">
+<div class="bf-modal-backdrop" id="modalGraphPrefs" role="dialog" aria-modal="true" aria-labelledby="modalGraphPrefsTitle" onclick="if(event.target===this) closeConfigModals()">
   <div class="bf-modal" style="max-width:540px;">
     <div class="bf-modal-hdr">
-      <div class="bf-modal-title">Preferências dos Gráficos e Comparador A/B (F7)</div>
+      <div class="bf-modal-title" id="modalGraphPrefsTitle">Preferências dos Gráficos e Comparador A/B (F7)</div>
       <button type="button" class="bf-modal-close" onclick="closeConfigModals()" aria-label="Fechar">×</button>
     </div>
     <div class="bf-modal-body">
       <div class="form-group">
-        <label>Banda de Frequência (Eixo X Logarítmico)</label>
+        <span class="field-group-title">Banda de Frequência (Eixo X Logarítmico)</span>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
           <button type="button" class="chart-pill-btn" data-freq-btn-modal="15-200" onclick="setFreqRange(15, 200, document.querySelector('[data-freq-btn=&quot;15-200&quot;]'))">15–200 Hz</button>
           <button type="button" class="chart-pill-btn" data-freq-btn-modal="15-500" onclick="setFreqRange(15, 500, document.querySelector('[data-freq-btn=&quot;15-500&quot;]'))">15–500 Hz</button>
@@ -1959,15 +2038,15 @@
         </div>
       </div>
       <div class="form-group">
-        <label>Camadas de Diagnóstico (Eixo Y e Engenharia)</label>
+        <span class="field-group-title">Camadas de Diagnóstico (Eixo Y e Engenharia)</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
-          <button type="button" id="btnAutoScaleY" class="chart-pill-btn active" onclick="toggleChartOpt('autoScaleY')">Auto-Scale Y</button>
+          <button type="button" id="btnAutoScaleY" class="chart-pill-btn active" onclick="toggleChartOpt('autoScaleY')">Escala Y Automática</button>
           <button type="button" id="btnShowMarkers" class="chart-pill-btn" onclick="toggleChartOpt('showMarkers')">Marcadores (Fb/F3/Fs/HPF)</button>
           <button type="button" id="btnShowLimits" class="chart-pill-btn active" onclick="toggleChartOpt('showLimits')">Limites (Xmax/Mach/20ms)</button>
         </div>
       </div>
       <div class="form-group">
-        <label>Comparador A/B e Exportação</label>
+        <span class="field-group-title">Comparador A/B e Exportação</span>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
           <button type="button" id="btnFreezeA" class="chart-pill-btn" onclick="captureSnapshotA()">Congelar Curva A (F8)</button>
           <button type="button" class="chart-pill-btn" onclick="clearSnapshotA()">Limpar Curva A</button>
@@ -1976,23 +2055,23 @@
       </div>
     </div>
     <div class="bf-modal-ftr">
-      <span style="font-size:11px; color:var(--text-dim);">Clique com o botão direito sobre qualquer gráfico para ações rápidas.</span>
-      <button type="button" class="tb-btn active" onclick="closeConfigModals()">Concluir (Esc)</button>
+      <span style="font-size:11px; color:var(--text-dim);">Menu de contexto disponível via botão direito nos gráficos.</span>
+      <button type="button" class="tb-btn active" onclick="closeConfigModals()">Fechar (Esc)</button>
     </div>
   </div>
 </div>
 
 <!-- JANELA MODAL 5: ASSISTENTE DE PROJETO (F6) -->
-<div class="bf-modal-backdrop" id="modalWizard" onclick="if(event.target===this) closeConfigModals()">
+<div class="bf-modal-backdrop" id="modalWizard" role="dialog" aria-modal="true" aria-labelledby="modalWizardTitle" onclick="if(event.target===this) closeConfigModals()">
   <div class="bf-modal" style="max-width:640px;">
     <div class="bf-modal-hdr">
-      <div class="bf-modal-title">Assistente de Projeto (F6)</div>
+      <div class="bf-modal-title" id="modalWizardTitle">Assistente de Projeto (F6)</div>
       <button type="button" class="bf-modal-close" onclick="closeConfigModals()" aria-label="Fechar">×</button>
     </div>
     <div class="bf-modal-body">
-      <div id="wizDriverSummary" style="background:var(--bg-card); border:1px solid var(--border); border-radius:5px; padding:10px 12px; font-family:var(--mono); font-size:11px; color:var(--text-muted); line-height:1.55;"></div>
+      <div id="wizDriverSummary" style="background:var(--bg-card); border:1px solid var(--border); border-radius:5px; padding:10px 12px; font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--text-muted); line-height:1.55;"></div>
       <div class="form-group" style="margin-bottom:4px;">
-        <label>1. Perfil de Sintonia (6 Alvos Acústicos)</label>
+        <span class="field-group-title">1. Perfil de Sintonia (6 Alvos Acústicos)</span>
         <div class="wiz-goal-grid">
           <button type="button" class="wiz-goal-card active" data-wiz-goal="optimum" onclick="selectWizardGoal('optimum', this)">
             <div style="font-weight:600; color:var(--text-main); font-size:11.5px;">Equilibrado (Flat)</div>
@@ -2041,7 +2120,7 @@
           </select>
         </div>
       </div>
-      <div id="wizPreviewBox" style="background:rgba(46,160,112,0.08); border:1px solid rgba(46,160,112,0.35); border-radius:5px; padding:10px 12px; font-family:var(--mono); font-size:11px; color:var(--text-main); line-height:1.6;"></div>
+      <div id="wizPreviewBox" class="banner-info" style="font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; line-height:1.6;"></div>
     </div>
     <div class="bf-modal-ftr">
       <button type="button" class="tb-btn" onclick="closeConfigModals()">Cancelar</button>
@@ -2051,10 +2130,10 @@
 </div>
 
 <!-- JANELA MODAL 6: ATALHOS & GUIA RÁPIDO (F1) -->
-<div class="bf-modal-backdrop" id="modalShortcuts" onclick="if(event.target===this) closeConfigModals()">
+<div class="bf-modal-backdrop" id="modalShortcuts" role="dialog" aria-modal="true" aria-labelledby="modalShortcutsTitle" onclick="if(event.target===this) closeConfigModals()">
   <div class="bf-modal" style="max-width:520px;">
     <div class="bf-modal-hdr">
-      <div class="bf-modal-title">Atalhos de Teclado e Guia Rápido — BassForge</div>
+      <div class="bf-modal-title" id="modalShortcutsTitle">Atalhos de Teclado e Guia Rápido — BassForge</div>
       <button type="button" class="bf-modal-close" onclick="closeConfigModals()" aria-label="Fechar">×</button>
     </div>
     <div class="bf-modal-body" style="font-family:var(--mono); font-size:11.5px; color:var(--text-muted); line-height:1.7;">
@@ -2075,7 +2154,7 @@
     </div>
     <div class="bf-modal-ftr">
       <span style="font-size:11px; color:var(--text-dim);">BassForge · Simulador Eletroacústico</span>
-      <button type="button" class="tb-btn active" onclick="closeConfigModals()">Fechar</button>
+      <button type="button" class="tb-btn active" onclick="closeConfigModals()">Fechar (Esc)</button>
     </div>
   </div>
 </div>
@@ -2087,7 +2166,7 @@
   <button type="button" class="menu-action" id="ctxClearA" style="display:none;" onclick="ctxAction('clearA')"><span>Limpar Curva A</span></button>
   <div class="menu-sep"></div>
   <button type="button" class="menu-action" onclick="ctxAction('exportPng')"><span>Exportar este Gráfico (PNG)</span></button>
-  <button type="button" class="menu-action" onclick="ctxAction('autoScale')"><span>Alternar Auto-Scale Y</span></button>
+  <button type="button" class="menu-action" onclick="ctxAction('autoScale')"><span>Alternar Escala Y Automática</span></button>
   <button type="button" class="menu-action" onclick="ctxAction('prefs')"><span>Preferências dos Gráficos</span><kbd>F7</kbd></button>
 </div>
 
@@ -2206,15 +2285,13 @@ const CHART_REGISTRY = (() => {
 const ENV_PROFILES = {
   architectural: {
     id: 'architectural',
-    label: 'Architectural',
-    icon: '🏛️',
+    label: 'Sala / Estúdio',
     description: 'Ambientes residenciais e profissionais: resposta acústica e qualidade sonora.',
     order: ['G4', 'G6', 'G8', 'G11', 'G9', 'G13', 'G1', 'G2', 'G12', 'G3', 'G10', 'SLOT_ROOM_GAIN', 'SLOT_SPL_ROOM']
   },
   automotive: {
     id: 'automotive',
-    label: 'Automotive',
-    icon: '🚗',
+    label: 'Automotivo',
     description: 'Aplicação automotiva: pressão sonora e capacidade operacional.',
     order: ['G4', 'G6', 'G8', 'G11', 'G9', 'G13', 'G5', 'G7', 'G1', 'G2', 'G12', 'G3', 'G10']
   }
@@ -2295,10 +2372,10 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
         subCode: noHpfRisk ? 'ELE_NO_HPF_XMAX_RISK' : null,
         severity: 'critical',
         noHpfProtection: noHpfRisk,
-        badge: noHpfRisk ? `Xmax ${(ratio * 100).toFixed(0)}% (SEM HPF!)` : `Xmax ${(ratio * 100).toFixed(0)}%`,
+        badge: noHpfRisk ? `Xmax ${(ratio * 100).toFixed(0)}% (sem HPF)` : `Xmax ${(ratio * 100).toFixed(0)}%`,
         value: exc.value, limit: xmax, freq: exc.freq,
         message: noHpfRisk
-          ? `Risco mecânico P0 (ELE-03): caixa ventilada sem filtro subsônico (HPF OFF) com excursão ${exc.value.toFixed(1)} mm > Xmax (${xmax.toFixed(1)} mm) em ${exc.freq.toFixed(0)} Hz — ative o HPF.`
+          ? `Caixa ventilada sem HPF ativo com excursão ${exc.value.toFixed(1)} mm > Xmax (${xmax.toFixed(1)} mm) em ${exc.freq.toFixed(0)} Hz — ative o HPF.`
           : `Excursão de ${exc.value.toFixed(1)} mm em ${exc.freq.toFixed(0)} Hz excede o Xmax de ${xmax.toFixed(1)} mm.`
       });
     } else if (ratio >= T.excursionWarnRatio) {
@@ -2379,7 +2456,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     out.push({
       id: 'G11', code: 'FIS_PASSIVITY_VIOLATION', severity: 'critical',
       badge: '|Z| < Re', value: m.minZMag, limit: m.Re, freq: null,
-      message: `Violação de passividade (FIS-07): impedância mínima |Z| (${Number.isFinite(m.minZMag) ? m.minZMag.toFixed(2) : 'NaN'} Ω) abaixo de Re(T) (${Number.isFinite(m.Re) ? m.Re.toFixed(2) : '—'} Ω).`
+      message: `Violação de passividade: impedância mínima |Z| (${Number.isFinite(m.minZMag) ? m.minZMag.toFixed(2) : 'NaN'} Ω) abaixo de Re(T) (${Number.isFinite(m.Re) ? m.Re.toFixed(2) : '—'} Ω).`
     });
   }
 
@@ -2391,7 +2468,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
         id: 'G11', code: 'ELE_EPDR_SOA_STRESS', severity: 'warn',
         badge: `EPDR ${m.minEpdrVal.toFixed(2)}Ω`, value: m.minEpdrVal, limit: epdrLimit,
         freq: Number.isFinite(m.minEpdrFreq) ? m.minEpdrFreq : null,
-        message: `Estresse SOA no amplificador (ELE-05): EPDR mínimo de ${m.minEpdrVal.toFixed(2)} Ω abaixo do limiar seguro (${epdrLimit.toFixed(2)} Ω).`
+        message: `Estresse SOA no amplificador: EPDR mínimo de ${m.minEpdrVal.toFixed(2)} Ω abaixo do limiar seguro (${epdrLimit.toFixed(2)} Ω).`
       });
     }
   }
@@ -2402,7 +2479,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     out.push({
       id: 'G9', code: 'PORT_ORGAN_PIPE_RESONANCE', severity: 'warn',
       badge: `f₁ ${m.fPipe1.toFixed(0)}Hz`, value: m.fPipe1, limit: 400, freq: m.fPipe1,
-      message: `Ressonância longitudinal de tubo de órgão baixa (CAD-07): f₁ = ${m.fPipe1.toFixed(0)} Hz (< 400 Hz) pode colorir a banda útil.`
+      message: `Ressonância longitudinal de tubo de órgão baixa: f₁ = ${m.fPipe1.toFixed(0)} Hz (< 400 Hz) pode colorir a banda útil.`
     });
   }
 
@@ -2411,7 +2488,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     out.push({
       id: 'G9', code: 'PORT_SLOT_AR_HIGH', severity: 'warn',
       badge: `AR ${m.slotAR.toFixed(1)}:1`, value: m.slotAR, limit: 8.0, freq: null,
-      message: `Razão de aspecto excessiva no duto régua (CAD-07): ${m.slotAR.toFixed(1)}:1 (> 8:1) aumenta perdas viscosas e turbulência.`
+      message: `Razão de aspecto excessiva no duto régua: ${m.slotAR.toFixed(1)}:1 (> 8:1) aumenta perdas viscosas e turbulência.`
     });
   }
 
@@ -2436,7 +2513,7 @@ function updateChartConstraintBadges(constraints) {
       el.setAttribute('title', '');
       return;
     }
-    const icon = hit.severity === 'critical' ? '⛔' : (hit.severity === 'warn' ? '⚠️' : 'ℹ️');
+    const icon = hit.severity === 'critical' ? '✕' : (hit.severity === 'warn' ? '⚠' : 'i');
     el.style.display = 'inline-flex';
     el.className = 'chart-alert chart-alert-' + hit.severity;
     el.textContent = icon + ' ' + hit.badge;
@@ -2484,7 +2561,7 @@ function buildChartGridForEnv() {
         </span>
       </div>
       <canvas id="cv_${entry.id}" class="chart-canvas" ondblclick="openExpandedChart('${entry.id}')"></canvas>
-      <div class="chart-info" id="info_${entry.id}"><span>Pico: --</span><span>Passe o cursor · Duplo-clique ⤢</span></div>
+      <div class="chart-info" id="info_${entry.id}"><span>Pico: --</span><span>Passe o cursor</span></div>
     `;
     grid.appendChild(box);
   });
@@ -2525,6 +2602,7 @@ function setAnalysisEnvironment(env, opts = {}) {
   const roomCtrls = document.getElementById('roomControls');
   if (rowCab) rowCab.style.display = isArch ? 'none' : '';
   if (roomCtrls) roomCtrls.style.display = isArch ? 'flex' : 'none';
+  if (typeof updateEnvKpiCard === 'function') updateEnvKpiCard();
   if (opts.skipRender) return analysisEnv;
   buildChartGridForEnv();
   if (currentCurves) {
@@ -2573,7 +2651,7 @@ function captureSnapshotA() {
   if (tbFrz) tbFrz.classList.add('active');
   if (badge) { badge.style.display = 'inline'; badge.textContent = referenceSnapshot.label; }
   const sbAB = document.getElementById('sbAB');
-  if (sbAB) { sbAB.style.display = 'inline-flex'; sbAB.textContent = '📌 A/B Ativo'; }
+  if (sbAB) { sbAB.style.display = 'inline-flex'; sbAB.textContent = 'A/B Ativo'; }
   drawAllCharts();
   renderExpanded();
 }
@@ -2714,9 +2792,9 @@ function importProjectJsonFile(input) {
       const parsed = JSON.parse(e.target.result);
       if (parsed && parsed.schema === 'bassforge-project/v1' && parsed.fields) {
         applyProjectData(parsed);
-        alert(`Projeto "${parsed.name || file.name}" restaurado com sucesso!`);
+        alert(`Projeto "${parsed.name || file.name}" carregado.`);
       } else {
-        alert('Este arquivo não é um Projeto BassForge (bassforge-project/v1).');
+        alert('Formato inválido: esperado schema bassforge-project/v1.');
       }
     } catch (err) {
       alert('Erro ao abrir projeto JSON: ' + err.message);
@@ -2774,8 +2852,8 @@ function updateFbLockButtonUI(boxTypeOverride) {
     lockBtn.textContent = isAutoTune ? 'AUTO' : 'MAN';
     lockBtn.classList.toggle('manual', !isAutoTune);
     lockBtn.title = isAutoTune
-      ? `Sintonia Automática (${formulaHint}) — clique para travar em Manual`
-      : `Sintonia Manual — clique para voltar ao Automático (${formulaHint})`;
+      ? `Modo Automático (${formulaHint}). Alternar para Manual.`
+      : `Modo Manual. Alternar para Automático (${formulaHint}).`;
   });
 }
 
@@ -2855,13 +2933,18 @@ function setHpfEnabled(enabled, shouldRecalc = true) {
     btn.style.borderColor = isHpfEnabled ? 'rgba(46, 160, 112, 0.5)' : 'var(--border)';
     btn.style.background = isHpfEnabled ? 'rgba(46, 160, 112, 0.14)' : 'var(--bg-input)';
   }
-  if (inp) inp.style.opacity = isHpfEnabled ? '1' : '0.45';
-  if (sel) sel.style.opacity = isHpfEnabled ? '1' : '0.45';
+  if (inp) { inp.style.opacity = ''; if (inp.classList) inp.classList.toggle('is-bypassed', !isHpfEnabled); }
+  if (sel) { sel.style.opacity = ''; if (sel.classList) sel.classList.toggle('is-bypassed', !isHpfEnabled); }
   if (shouldRecalc) recalculate();
 }
 
 function toggleHpfEnabled() {
-  setHpfEnabled(!isHpfEnabled);
+  const next = !isHpfEnabled;
+  if (next) {
+    const grp = document.getElementById('grpDspThermal');
+    if (grp) grp.open = true;
+  }
+  setHpfEnabled(next);
 }
 
 function setLpfEnabled(enabled, shouldRecalc = true) {
@@ -2875,13 +2958,18 @@ function setLpfEnabled(enabled, shouldRecalc = true) {
     btn.style.borderColor = isLpfEnabled ? 'var(--accent-border)' : 'var(--border)';
     btn.style.background = isLpfEnabled ? 'var(--accent-muted)' : 'var(--bg-input)';
   }
-  if (inp) inp.style.opacity = isLpfEnabled ? '1' : '0.45';
-  if (sel) sel.style.opacity = isLpfEnabled ? '1' : '0.45';
+  if (inp) { inp.style.opacity = ''; if (inp.classList) inp.classList.toggle('is-bypassed', !isLpfEnabled); }
+  if (sel) { sel.style.opacity = ''; if (sel.classList) sel.classList.toggle('is-bypassed', !isLpfEnabled); }
   if (shouldRecalc) recalculate();
 }
 
 function toggleLpfEnabled() {
-  setLpfEnabled(!isLpfEnabled);
+  const next = !isLpfEnabled;
+  if (next) {
+    const grp = document.getElementById('grpDspThermal');
+    if (grp) grp.open = true;
+  }
+  setLpfEnabled(next);
 }
 
 function setTuningMode(auto) {
@@ -2895,18 +2983,18 @@ function setTuningMode(auto) {
     if (btnAuto) btnAuto.classList.add('active');
     if (btnManual) btnManual.classList.remove('active');
     if (badge) {
-      badge.textContent = '⚡ AUTO (α^0.31)';
-      badge.style.background = 'rgba(34, 197, 94, 0.2)';
-      badge.style.color = '#4ade80';
+      badge.textContent = 'AUTO (α^0.31)';
+      badge.style.background = 'rgba(46, 160, 112, 0.18)';
+      badge.style.color = 'var(--success)';
     }
     if (btnReset) btnReset.style.display = 'none';
   } else {
     if (btnManual) btnManual.classList.add('active');
     if (btnAuto) btnAuto.classList.remove('active');
     if (badge) {
-      badge.textContent = '🛠️ MANUAL (Livre)';
-      badge.style.background = 'rgba(234, 179, 8, 0.2)';
-      badge.style.color = '#facc15';
+      badge.textContent = 'MANUAL';
+      badge.style.background = 'rgba(212, 148, 42, 0.18)';
+      badge.style.color = 'var(--warning)';
     }
     if (btnReset) btnReset.style.display = 'inline-block';
   }
@@ -3186,7 +3274,7 @@ function applyDbDriver(drv) {
     if (drv.mms_cat > 0) extras.push(`Mms Cat: ${drv.mms_cat}g`);
     if (drv.bl_cat > 0) extras.push(`Bl Cat: ${drv.bl_cat}T·m`);
     if (drv.hvc && drv.hgap) extras.push(`Hvc/Hgap: ${drv.hvc}/${drv.hgap}mm`);
-    badge.innerHTML = `<b>✅ Banco Oficial:</b> ${escapeHtmlStr(nome)} (${dia}″ · ${Znom}Ω · Le ${Le}mH)${extras.length ? '<br>' + escapeHtmlStr(extras.join(' · ')) : ''}`;
+    badge.innerHTML = `<b>Banco Oficial:</b> ${escapeHtmlStr(nome)} (${dia}″ · ${Znom}Ω · Le ${Le}mH)${extras.length ? '<br>' + escapeHtmlStr(extras.join(' · ')) : ''}`;
   }
 
   document.getElementById('boxType').value = bestTopo;
@@ -3211,7 +3299,7 @@ function importDriversJsonFile(input) {
       const parsed = JSON.parse(e.target.result);
       if (parsed && parsed.schema === 'bassforge-project/v1' && parsed.fields) {
         applyProjectData(parsed);
-        alert(`Projeto "${parsed.name || file.name}" restaurado com sucesso!`);
+        alert(`Projeto "${parsed.name || file.name}" carregado.`);
         return;
       }
       const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.drivers) ? parsed.drivers : [parsed]);
@@ -4187,7 +4275,7 @@ function selectTopology(topo) {
     fbR.max = 80;
   }
 
-  // Com Modo Automático (⚡) ligado ao trocar de topologia, sintetiza automaticamente o melhor Vb/VR/Fb/duto p/ a nova topologia
+  // Com Modo Automático ligado ao trocar de topologia, sintetiza automaticamente o melhor Vb/VR/Fb/duto p/ a nova topologia
   if (isAutoTune && prevTopo !== topo && !isTinyDriverBp4 && typeof runAutoDesignForCurrentState === 'function') {
     runAutoDesignForCurrentState('topology', { enableHpfIfNeeded: false });
     return;
@@ -4900,9 +4988,9 @@ function applyBandPassSynthesis() {
     Vr = Math.max(2.0, vrRaw);
     Fb = Fs * Math.sqrt(1.0 + Vas / Vr);
     if (qtcRaw < qtcMin - 1e-3) {
-      bpSynthClampNote = `⚠️ Limitado por Qts=${Qts.toFixed(2)} (Qtc mín ${qtcMin.toFixed(2)} vs alvo ${qtcRaw.toFixed(2)})`;
+      bpSynthClampNote = `⚠ Limitado por Qts=${Qts.toFixed(2)} (Qtc mín ${qtcMin.toFixed(2)} vs alvo ${qtcRaw.toFixed(2)})`;
     } else if (vfRaw < 2.0 || vrRaw < 2.0) {
-      bpSynthClampNote = `⚠️ Volume mínimo de 2.0 L atingido (S/Pa ajustados)`;
+      bpSynthClampNote = `⚠ Volume mínimo de 2.0 L atingido (S/Pa ajustados)`;
     }
   } else {
     const preset = document.getElementById('bpAlignPreset')?.value || 'bp6_flat';
@@ -5165,7 +5253,18 @@ function recalculate() {
   const boxType = document.getElementById('boxType').value;
   const isVented = (boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6' || boxType === 'planar');
   const isBP = (boxType === 'bp4' || boxType === 'bp6');
+  const isFreeAir = (boxType === 'free-air');
+  const isSealedOrFree = (boxType === 'sealed' || isFreeAir);
   document.getElementById('portControls').style.display = (isVented ? 'block' : 'none');
+
+  const rowQl = document.getElementById('rowQlInput');
+  const rowVb = document.getElementById('rowVbInput');
+  const rngVb = document.getElementById('vbRange');
+  const autoWrap = document.getElementById('autoDesignWrap');
+  if (rowQl) rowQl.style.display = isSealedOrFree ? 'none' : '';
+  if (rowVb) rowVb.style.display = isFreeAir ? 'none' : '';
+  if (rngVb) rngVb.style.display = isFreeAir ? 'none' : '';
+  if (autoWrap) autoWrap.style.display = isFreeAir ? 'none' : '';
 
   const bpCtrl = document.getElementById('bpControls');
   const bp6Extra = document.getElementById('bp6ExtraRow');
@@ -5414,34 +5513,34 @@ function recalculate() {
         : (isAutoTune ? optimalF3 : optimalF3 * Math.sqrt(Fb / optimalFb));
 
       if (boxType === 'planar') {
-        const styleTag = (planarStyle === 'triangle') ? 'Triângulo/Euclides' : 'Quadrada';
-        alignName = `Planar ${styleTag} (TMM)`;
+        const styleTag = (planarStyle === 'triangle') ? 'Triângulo' : 'Quadrada';
+        alignName = `Planar ${styleTag}`;
         alignColor = '#14b8a6';
         alignSub = `Fb ${Fb.toFixed(1)}Hz · λ/4 ${fQuarterWave.toFixed(0)}Hz · λ/2 ${fHalfWave.toFixed(0)}Hz (G=${planarTunnelMm}mm)`;
-        kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)} · λ/4 ${fQuarterWave.toFixed(0)}Hz (+${brEval.peakDb.toFixed(1)}dB)`;
+        kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)}`;
       } else if (brEval.peakDb > 2.5) {
-        alignName = `C4 Pico Alto (+${brEval.peakDb.toFixed(1)} dB)`;
+        alignName = 'C4 Pico Alto';
         alignColor = '#f59e0b';
       } else if (brEval.peakDb > 0.65) {
-        alignName = `C4 Chebyshev (+${brEval.peakDb.toFixed(1)} dB)`;
+        alignName = 'C4 Chebyshev';
         alignColor = '#38bdf8';
       } else if (isAutoTune) {
-        if (h_ratio < 0.94) alignName = 'SC4 / EBS Estendido';
-        else if (Qts < 0.38 && Math.abs(h_ratio - 1.0) <= 0.08) alignName = 'SBB4 (Baixo Atraso)';
-        else if (Qts < 0.38) alignName = 'QB3 (Quasi-Butterworth)';
-        else alignName = 'Alinhamento Ótimo (SC4/QB3)';
+        if (h_ratio < 0.94) alignName = 'SC4 / EBS';
+        else if (Qts < 0.38 && Math.abs(h_ratio - 1.0) <= 0.08) alignName = 'SBB4';
+        else if (Qts < 0.38) alignName = 'QB3';
+        else alignName = 'SC4 / QB3';
       } else {
-        if (Math.abs(h_ratio - 1.0) < 0.06 && Qts >= 0.36 && Qts <= 0.43) alignName = 'B4 / QB3 (Plana)';
-        else if (h_ratio < 0.94) alignName = 'SC4 / EBS (Manual)';
-        else if (Qts < 0.38 && Math.abs(h_ratio - 1.0) <= 0.08) alignName = 'SBB4 (Baixo Atraso)';
-        else alignName = 'Sintonia Manual (h=' + h_ratio.toFixed(2) + ')';
+        if (Math.abs(h_ratio - 1.0) < 0.06 && Qts >= 0.36 && Qts <= 0.43) alignName = 'B4 / QB3';
+        else if (h_ratio < 0.94) alignName = 'SC4 / EBS';
+        else if (Qts < 0.38 && Math.abs(h_ratio - 1.0) <= 0.08) alignName = 'SBB4';
+        else alignName = 'Manual h=' + h_ratio.toFixed(2);
       }
 
       if (boxType !== 'planar') {
         alignSub = isAutoTune
-          ? (brEval.peakDb > 2.5 ? `Fb = Fs·α^0.31 · Pico @ ${brEval.fPeak.toFixed(0)}Hz` : 'Fb = Fs · α^0.31')
-          : `Manual · h = ${h_ratio.toFixed(3)}` + (brEval.peakDb >= 0.4 ? ` · +${brEval.peakDb.toFixed(1)}dB` : ' · Plano');
-        kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)}` + (brEval.peakDb > 0.6 ? ` · Pico +${brEval.peakDb.toFixed(1)}dB` : '');
+          ? (brEval.peakDb > 0.65 ? `Pico +${brEval.peakDb.toFixed(1)} dB` : 'Fb = Fs · α^0.31')
+          : `h = ${h_ratio.toFixed(3)}` + (brEval.peakDb >= 0.4 ? ` · +${brEval.peakDb.toFixed(1)}dB` : ' · Plano');
+        kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)}`;
       }
     } else if (boxType === 'bp4') {
       alignLabel = 'Alinhamento BP4 (4ª)';
@@ -5524,12 +5623,12 @@ function recalculate() {
         ? `<div><b>Qtc:</b> ${bpEval.qtcR.toFixed(2)} | <b>Fc:</b> ${bpEval.fcR.toFixed(1)} Hz | <b>Fb/Fc:</b> ${bpEval.symRatio.toFixed(2)}</div>`
         : `<div><b>FbR/FbF:</b> ${FbVr.toFixed(0)}/${Fb.toFixed(0)} Hz (${bpEval.symRatio.toFixed(2)}×) | <b>VR/VF:</b> ${(Vr / Math.max(0.5, Vb)).toFixed(2)}</div>`;
       const warnLines = [];
-      if (bpSynthClampNote) warnLines.push(`<div style="color:#facc15; margin-top:2px;">${bpSynthClampNote}</div>`);
+      if (bpSynthClampNote) warnLines.push(`<div style="color:var(--warning); margin-top:2px;">${bpSynthClampNote}</div>`);
       if (boxType === 'bp4' && Math.abs(bpEval.symRatio - 1.0) > 0.08) {
-        warnLines.push(`<div style="color:#facc15;">⚠️ Sintonia assimétrica (Fb/Fc=${bpEval.symRatio.toFixed(2)})</div>`);
+        warnLines.push(`<div style="color:var(--warning);">⚠ Sintonia assimétrica (Fb/Fc=${bpEval.symRatio.toFixed(2)})</div>`);
       }
       bpTelBox.innerHTML =
-        `<div><b>Q't:</b> <span style="color:#38bdf8;font-weight:700;">${bpEval.qtPrime.toFixed(3)}</span> | <b>DF:</b> <span style="color:#4ade80;font-weight:700;">${bpEval.df.toFixed(3)}</span> | <b>S:</b> <span style="color:#facc15;font-weight:700;">${bpEval.sFactor.toFixed(3)}</span></div>` +
+        `<div><b>Q't:</b> <span style="color:var(--accent);font-weight:700;">${bpEval.qtPrime.toFixed(3)}</span> | <b>DF:</b> <span style="color:var(--success);font-weight:700;">${bpEval.df.toFixed(3)}</span> | <b>S:</b> <span style="color:var(--warning);font-weight:700;">${bpEval.sFactor.toFixed(3)}</span></div>` +
         `<div><b>Pa:</b> ${paSign}${bpEval.paCenterDb.toFixed(1)} dB | <b>Pico:</b> ${bpEval.peakDb >= 0 ? '+' : ''}${bpEval.peakDb.toFixed(1)} dB | <b>Rip:</b> ${bpEval.rippleDb.toFixed(1)} dB</div>` +
         `<div><b>F₀:</b> ${bpEval.f0.toFixed(1)} Hz | <b>BW:</b> ${bpEval.bw.toFixed(0)} Hz (${bpEval.octaves.toFixed(2)} oit)</div>` +
         row2 + warnLines.join('');
@@ -5574,17 +5673,17 @@ function recalculate() {
     if (ptBox) {
       const spCm2 = portGeom.Sp * 10000.0;
       const warns = [];
-      if (LvCm < 1.0) warns.push('<span style="color:#f87171;">⚠️ Lv curto/negativo (aumente área ou baixe Fb)</span>');
-      if (portGeom.isSlot && portGeom.aspectRatio > 8.0) warns.push(`<span style="color:#facc15;">⚠️ Razão ${portGeom.aspectRatio.toFixed(1)}:1 (&gt;8:1 atrito alto)</span>`);
-      if (fPipe1 > 0 && fPipe1 < 400) warns.push(`<span style="color:#facc15;">⚠️ Tubo órgão baixo (${fPipe1.toFixed(0)} Hz)</span>`);
-      if (airVel > velLimit) warns.push(`<span style="color:#f87171;">⚠️ Sopro/Chuffing (&gt;${velLimit} m/s)</span>`);
+      if (LvCm < 1.0) warns.push('<span style="color:var(--danger);">⚠ Lv curto/negativo (aumente área ou baixe Fb)</span>');
+      if (portGeom.isSlot && portGeom.aspectRatio > 8.0) warns.push(`<span style="color:var(--warning);">⚠ Razão ${portGeom.aspectRatio.toFixed(1)}:1 (&gt;8:1 atrito alto)</span>`);
+      if (fPipe1 > 0 && fPipe1 < 400) warns.push(`<span style="color:var(--warning);">⚠ Tubo órgão baixo (${fPipe1.toFixed(0)} Hz)</span>`);
+      if (airVel > velLimit) warns.push(`<span style="color:var(--danger);">⚠ Sopro/Chuffing (&gt;${velLimit} m/s)</span>`);
       const dimExtra = portGeom.isTri
         ? ` | <b>Hip:</b> ${portGeom.hypCm.toFixed(1)}cm`
         : (portGeom.isSlot ? ` | <b>AR:</b> ${portGeom.aspectRatio.toFixed(1)}:1` : ` | <b>Deq:</b> ${DeqIn.toFixed(2)}"`);
       ptBox.innerHTML =
         `<div><b>Sp:</b> ${spCm2.toFixed(1)} cm² | <b>Lv:</b> <span style="color:var(--accent);font-weight:700;">${LvCm.toFixed(2)} cm</span> (k=${portGeom.kEnd})</div>` +
-        `<div><b>Tubo Órgão f₁:</b> <span style="color:#38bdf8;">${fPipe1.toFixed(0)} Hz</span>${dimExtra}</div>` +
-        (warns.length ? `<div style="margin-top:2px;">${warns.join('<br>')}</div>` : `<div style="color:#4ade80;">✓ Escoamento limpo (&lt;${velLimit} m/s)</div>`);
+        `<div><b>Tubo Órgão f₁:</b> <span style="color:var(--accent);">${fPipe1.toFixed(0)} Hz</span>${dimExtra}</div>` +
+        (warns.length ? `<div style="margin-top:2px;">${warns.join('<br>')}</div>` : `<div style="color:var(--success);">✓ Escoamento limpo (&lt;${velLimit} m/s)</div>`);
     }
 
     const ptBoxVr = document.getElementById('portTelemetryBoxVr');
@@ -5593,13 +5692,13 @@ function recalculate() {
       const lvVrCm = portGeomVr.LvCm;
       const fPipeVr = portGeomVr.fPipe1;
       const warnsVr = [];
-      if (lvVrCm < 1.0) warnsVr.push('<span style="color:#f87171;">⚠️ Lv VR curto/negativo (ajuste Ø VR ou Fb VR)</span>');
-      if (fPipeVr > 0 && fPipeVr < 400) warnsVr.push(`<span style="color:#facc15;">⚠️ Tubo órgão VR baixo (${fPipeVr.toFixed(0)} Hz)</span>`);
-      if (airVelVr > portGeomVr.velLimit) warnsVr.push(`<span style="color:#f87171;">⚠️ Sopro VR (${airVelVr.toFixed(1)} m/s &gt; ${portGeomVr.velLimit})</span>`);
+      if (lvVrCm < 1.0) warnsVr.push('<span style="color:var(--danger);">⚠ Lv VR curto/negativo (ajuste Ø VR ou Fb VR)</span>');
+      if (fPipeVr > 0 && fPipeVr < 400) warnsVr.push(`<span style="color:var(--warning);">⚠ Tubo órgão VR baixo (${fPipeVr.toFixed(0)} Hz)</span>`);
+      if (airVelVr > portGeomVr.velLimit) warnsVr.push(`<span style="color:var(--danger);">⚠ Sopro VR (${airVelVr.toFixed(1)} m/s &gt; ${portGeomVr.velLimit})</span>`);
       ptBoxVr.innerHTML =
-        `<div><b>Sp VR:</b> ${spVrCm2.toFixed(1)} cm² | <b>Lv VR:</b> <span style="color:#c084fc;font-weight:700;">${lvVrCm.toFixed(2)} cm</span></div>` +
-        `<div><b>Ar VR:</b> <span style="color:#38bdf8;">${airVelVr.toFixed(1)} m/s</span> | <b>f₁:</b> ${fPipeVr.toFixed(0)} Hz</div>` +
-        (warnsVr.length ? `<div style="margin-top:2px;">${warnsVr.join('<br>')}</div>` : `<div style="color:#4ade80;">✓ Escoamento VR limpo (&lt;${portGeomVr.velLimit} m/s)</div>`);
+        `<div><b>Sp VR:</b> ${spVrCm2.toFixed(1)} cm² | <b>Lv VR:</b> <span style="color:var(--lab);font-weight:700;">${lvVrCm.toFixed(2)} cm</span></div>` +
+        `<div><b>Ar VR:</b> <span style="color:var(--accent);">${airVelVr.toFixed(1)} m/s</span> | <b>f₁:</b> ${fPipeVr.toFixed(0)} Hz</div>` +
+        (warnsVr.length ? `<div style="margin-top:2px;">${warnsVr.join('<br>')}</div>` : `<div style="color:var(--success);">✓ Escoamento VR limpo (&lt;${portGeomVr.velLimit} m/s)</div>`);
     }
 
     document.getElementById('kpi1Label').textContent = isBP ? 'Sintonia VF (Fb)' : 'Sintonia Fb';
@@ -5627,11 +5726,11 @@ function recalculate() {
       portCard.classList.remove('good', 'warn', 'danger');
       portCard.classList.add(worstVel <= velLimit * 0.85 ? 'good' : (worstVel <= velLimit ? 'warn' : 'danger'));
       if (portGeomVr) {
-        document.getElementById('kpiVelVal').textContent = `VF ${LvCm.toFixed(1)} · VR ${portGeomVr.LvCm.toFixed(1)} cm`;
-        document.getElementById('kpiVelSub').textContent = `Ar VF ${airVel.toFixed(1)} · VR ${airVelVr.toFixed(1)} m/s`;
+        document.getElementById('kpiVelVal').textContent = `VF ${airVel.toFixed(1)} · VR ${airVelVr.toFixed(1)}`;
+        document.getElementById('kpiVelSub').textContent = `m/s · Lv ${LvCm.toFixed(1)}/${portGeomVr.LvCm.toFixed(1)} cm`;
       } else {
-        document.getElementById('kpiVelVal').textContent = LvCm.toFixed(1) + ' cm (Lv)';
-        document.getElementById('kpiVelSub').textContent = `Ar: ${airVel.toFixed(1)} m/s (${machPct.toFixed(1)}% Mach · f₁=${fPipe1.toFixed(0)}Hz)`;
+        document.getElementById('kpiVelVal').textContent = airVel.toFixed(1) + ' m/s';
+        document.getElementById('kpiVelSub').textContent = `Lv ${LvCm.toFixed(1)} cm · ${machPct.toFixed(0)}%`;
       }
     }
   } else {
@@ -5676,7 +5775,7 @@ function recalculate() {
         alignName = 'Planar Câmara Grande';
         alignSub = `Qtc=${qtc.toFixed(2)} · Controle suave`;
       } else if (qtc <= 0.82) {
-        alignName = 'Planar Horn Ótimo';
+        alignName = 'Planar Horn';
         alignSub = `Qtc=${qtc.toFixed(2)} · Boca +3.2dB @ ${(fc * 2.1).toFixed(0)}Hz`;
       } else {
         alignName = 'Planar Câmara Compacta';
@@ -5723,7 +5822,7 @@ function recalculate() {
 
     document.getElementById('kpi1Label').textContent = boxType === 'free-air' ? 'Free-Air Qts' : 'Fator Q (Qtc)';
     document.getElementById('kpi1Val').textContent = qtc.toFixed(3);
-    document.getElementById('kpi1Sub').textContent = 'Fc = ' + fc.toFixed(2) + ' Hz' + (nDrivers > 1 ? ` · ${nDrivers}x` : '');
+    document.getElementById('kpi1Sub').textContent = 'Fc ' + fc.toFixed(1) + ' Hz' + (nDrivers > 1 ? ` · ${nDrivers}x` : '');
     document.getElementById('kpi2Label').textContent = 'Corte F3 (-3dB)';
     document.getElementById('kpi2Val').textContent = F3.toFixed(2) + ' Hz';
     const kpi2SubEl = document.getElementById('kpi2Sub');
@@ -5733,10 +5832,16 @@ function recalculate() {
 
   document.getElementById('kpiAlfaVal').textContent = alpha.toFixed(2);
   document.getElementById('kpiAlfaSub').textContent = boxType === 'free-air'
-    ? 'Vb → ∞ (Baffle Infinito)'
-    : ('Vb = ' + Vb.toFixed(1) + ' L' + (nDrivers > 1 ? ` (${(Vb/nDrivers).toFixed(1)}L/un)` : ''));
+    ? 'Vb → ∞'
+    : ('Vb ' + Vb.toFixed(1) + ' L' + (nDrivers > 1 ? ` (${(Vb/nDrivers).toFixed(1)}/un)` : ''));
   document.getElementById('kpiVtotVal').textContent = Vtot.toFixed(2) + ' L';
-  document.getElementById('kpiF100Val').textContent = F100.toFixed(2) + ' Hz';
+  const kpiVtotSubEl = document.getElementById('kpiVtotSub');
+  if (kpiVtotSubEl) {
+    kpiVtotSubEl.textContent = boxType === 'free-air'
+      ? 'Baffle Infinito'
+      : (boxType === 'sealed' ? 'Vb + Vsub' : 'Vb+Vsub+Vduto');
+  }
+  updateEnvKpiCard({ F100, c, cabinM, tempC });
 
   // Síntese dos 13 Gráficos (suporta Selada, Dutada, BP4, BP6 e Planar TMM)
   const zNomMeta = Math.max(0.5, parseFloat(document.getElementById('tsZnom')?.value) || 4.0);
@@ -5763,8 +5868,35 @@ function recalculate() {
   syncKpiAndInsightTooltips();
 }
 
+function updateEnvKpiCard(metaOverride) {
+  const lblEl = document.getElementById('kpiEnvLabel');
+  const valEl = document.getElementById('kpiF100Val');
+  const subEl = document.getElementById('kpiEnvSub');
+  if (!valEl) return;
+  const env = (typeof getAnalysisEnv === 'function') ? getAnalysisEnv() : 'automotive';
+  const m = metaOverride || (typeof currentCurves !== 'undefined' && currentCurves && currentCurves.meta) || {};
+  const tempC = Number.isFinite(m.tempC) ? m.tempC : (parseFloat(document.getElementById('tempInput')?.value) || 20);
+  const cSound = Number.isFinite(m.c) ? m.c : (331.3 * Math.sqrt(1.0 + tempC / 273.15));
+  if (env === 'architectural') {
+    const rL = Math.max(1.0, parseFloat(document.getElementById('roomLen')?.value) || 5.0);
+    const rW = Math.max(1.0, parseFloat(document.getElementById('roomWid')?.value) || 4.0);
+    const rH = Math.max(1.0, parseFloat(document.getElementById('roomHgt')?.value) || 2.7);
+    const rt60 = Math.max(0.1, parseFloat(document.getElementById('roomRt60')?.value) || 0.45);
+    const fRoom1 = cSound / (2.0 * rL);
+    if (lblEl) lblEl.textContent = 'Modo Sala (f₁)';
+    valEl.textContent = fRoom1.toFixed(1) + ' Hz';
+    if (subEl) subEl.textContent = `${rL.toFixed(1)}×${rW.toFixed(1)}×${rH.toFixed(1)} m`;
+  } else {
+    const cabinM = Number.isFinite(m.cabinM) ? m.cabinM : Math.max(0.5, parseFloat(document.getElementById('cabinLen')?.value) || 3.4);
+    const f100 = Number.isFinite(m.F100) ? m.F100 : (cSound / cabinM);
+    if (lblEl) lblEl.textContent = 'Cabine (F100)';
+    valEl.textContent = f100.toFixed(2) + ' Hz';
+    if (subEl) subEl.textContent = `L ${cabinM.toFixed(1)} m @ ${tempC}°C`;
+  }
+}
+
 function syncKpiAndInsightTooltips() {
-  const ids = ['kpi1Val', 'kpi1Sub', 'kpi2Val', 'kpi2Sub', 'kpiAlignVal', 'kpiAlignSub', 'kpiVelVal', 'kpiVelSub', 'kpiAlfaVal', 'kpiAlfaSub', 'kpiVtotVal', 'kpiF100Val', 'kpiEpdrVal', 'kpiEpdrSub', 'driverInsightsBar'];
+  const ids = ['kpi1Val', 'kpi1Sub', 'kpi2Val', 'kpi2Sub', 'kpiAlignVal', 'kpiAlignSub', 'kpiVelVal', 'kpiVelSub', 'kpiAlfaVal', 'kpiAlfaSub', 'kpiVtotVal', 'kpiVtotSub', 'kpiF100Val', 'kpiEnvSub', 'kpiEpdrVal', 'kpiEpdrSub', 'driverInsightsBar'];
   for (const id of ids) {
     const el = document.getElementById(id);
     if (el && el.textContent) el.title = el.textContent.trim();
@@ -6145,7 +6277,7 @@ function generateSimulationData(p) {
   const epdrSub = document.getElementById('kpiEpdrSub');
   if (epdrEl && epdrSub) {
     epdrEl.textContent = safeMinEpdr > 0 ? (safeMinEpdr.toFixed(2) + ' Ω') : '—';
-    epdrSub.textContent = safeMinEpdr > 0 ? ('@ ' + minEpdrFreq.toFixed(1) + ' Hz (Re=' + p.Re.toFixed(1) + 'Ω)') : '—';
+    epdrSub.textContent = safeMinEpdr > 0 ? ('@ ' + minEpdrFreq.toFixed(0) + ' Hz') : '—';
   }
 
   // G6_SPLMaxReal: SPL máximo acústico real limitado por min(Pe térmico, Xmax mecânico)
@@ -6874,7 +7006,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
 
     // Tooltip flutuante no gráfico expandido
     if (isExpanded) {
-      const lines = [`${isPinned ? '📌 ' : ''}${fCur.toFixed(1)} Hz`];
+      const lines = [`${isPinned ? '[FIXO] ' : ''}${fCur.toFixed(1)} Hz`];
       seriesList.forEach(s => {
         const sv = interpolateSeriesAtFreq(freqs, s.values, fCur);
         const prefix = seriesList.length > 1 ? s.shortLabel + ': ' : '';
@@ -7096,11 +7228,11 @@ function drawAllCharts() {
         return;
       }
       const pk = computeVisiblePeak(currentCurves.frequencies, currentCurves[c.key], chartOpts.fMin, chartOpts.fMax);
-      infoEl.innerHTML = `<span>Pico: <b style="color:${c.color}">${pk.maxV.toFixed(1)} ${c.unit}</b> @ ${pk.maxF.toFixed(0)} Hz</span><span>${hasRefA ? 'A/B Ativo · ⤢' : 'Duplo-clique ⤢'}</span>`;
+      infoEl.innerHTML = `<span>Pico: <b style="color:${c.color}">${pk.maxV.toFixed(1)} ${c.unit}</b> @ ${pk.maxF.toFixed(0)} Hz</span><span>${hasRefA ? 'A/B Ativo' : 'Passe o cursor'}</span>`;
     };
     const setReadout = (f, _x, pinned) => {
       const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[c.key], f);
-      const pinTag = pinned ? '📌 ' : '';
+      const pinTag = pinned ? '[FIXO] ' : '';
       if (bp6VelSeries && c.id === 'G6') {
         const vReal = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vTh = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
@@ -7154,7 +7286,7 @@ function renderExpanded() {
 
   const { cfg, series } = getExpandedOverlayConfig(baseCfg);
   const setExpReadout = (f, _x, pinned) => {
-    const pinTag = pinned ? '📌 ' : '';
+    const pinTag = pinned ? '[FIXO] ' : '';
     if (series && series.length > 1) {
       let txt = series.map(s => `${s.shortLabel}: ${interpolateSeriesAtFreq(currentCurves.frequencies, s.values, f).toFixed(2)} ${cfg.unit}`).join(' | ');
       if (series.length === 2 && series[1].isRefA) {
@@ -9076,7 +9208,7 @@ function updateWoodlock() {
         {
           kind: 'mdf', orient: 'FRENTE', name: "Painel Baffle Infinito [FRENTE / Tampão]",
           qty: 1, w: F_ext, h: E_ext, t, bev: 0.0, area: (F_ext * E_ext) / 1e6,
-          note: `Painel único plano (F=${F_ext.toFixed(0)} × E=${E_ext.toFixed(0)} mm) — vedar 100% frente/trás contra curto-circuito acústico`
+          note: `Painel único plano (F=${F_ext.toFixed(0)} × E=${E_ext.toFixed(0)} mm) — vedar perímetro frente/trás contra curto-circuito acústico`
         }
       ]
     : [
@@ -9084,7 +9216,7 @@ function updateWoodlock() {
         { kind: 'mdf', orient: 'BASE', name: "Base Inferior [BASE]", qty: 1, w: F_ext, h: D_ext_bot, t, bev: bev, area: (F_ext * D_ext_bot) / 1e6, note: isPlanar ? `Base completa câmara + boca planar (F × DG_ext=${D_ext_bot.toFixed(0)} mm)` : "Base estrutural completa (F × D_ext)" },
         { kind: 'mdf', orient: 'FRENTE', name: isSharedSlotVert ? "Baffles Frontais Duplos [2× A2×B]" : (isSlotFrontReduced ? "Painel Frontal Reduzido [Baffle A×C4]" : (isPlanar ? (planarGeom.style === 'triangle' ? "Baffle Octogonal Planar [4×45°]" : "Baffle Planar Recuado [A×C4]") : "Painel Frontal [FRENTE / Baffle]")), qty: frontQty, w: frontW, h: frontH, t, bev: (isPlanar && planarGeom.style === 'triangle') ? 45.0 : 0.0, area: (frontQty * frontW * frontH) / 1e6, note: frontNote },
         { kind: 'mdf', orient: 'TRÁS', name: "Painel Traseiro [TRÁS]", qty: 1, w: F_ext, h: rearH, t, bev: bev, area: (F_ext * rearH) / 1e6, note: isTrap ? "Inclinado com chanfro superior/inferior" : "Corte reto 90° (F × E)" },
-        { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: B, h: (isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5*(depthForShellTop + depthForShellBot) + t) : (0.5*(depthForShellTop + depthForShellBot)), t, bev: bev, area: 2.0 * (B * ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5 * (depthForShellTop + depthForShellBot) + t) : (0.5 * (depthForShellTop + depthForShellBot)))) / 1e6, note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar)` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm) fechando as quinas e permitindo baffle embutido/recuado (Euclides)` : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/D=${D_bot.toFixed(0)} mm)`) }
+        { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: B, h: (isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5*(depthForShellTop + depthForShellBot) + t) : (0.5*(depthForShellTop + depthForShellBot)), t, bev: bev, area: 2.0 * (B * ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5 * (depthForShellTop + depthForShellBot) + t) : (0.5 * (depthForShellTop + depthForShellBot)))) / 1e6, note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar)` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm) fechando as quinas para baffle embutido/recuado` : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/D=${D_bot.toFixed(0)} mm)`) }
       ];
 
   // Em Planar Horn: adiciona peças exclusivas da boca (Divisória A4×R no Quadrado ou 4×/8× Paredes Triangulares V×Z no Triângulo)
@@ -9291,10 +9423,10 @@ function updateWoodlock() {
           portBom.push(pLine1, pLine2);
         } else {
           const pLine = {
-            kind: 'port', orient: 'DUTO', name: (isSideSlot ? 'Divisória Duto Régua Lateral [Side-Firing]' : 'Divisória Duto Régua [A4×R]') + ` (${slotOrient === 'horizontal' ? 'Horiz.' : 'Vert.'})`,
+            kind: 'port', orient: 'DUTO', name: (isSideSlot ? 'Divisória Duto Régua Lateral' : 'Divisória Duto Régua [A4×R]') + ` (${slotOrient === 'horizontal' ? 'Horiz.' : 'Vert.'})`,
             qty: 1, w: a4Mm, h: lvMm, t: slotWallThick, bev: 0.0, area: (a4Mm * lvMm) / 1e6,
             note: isSideSlot
-              ? `MDF ${slotWallThick}mm — Side-Firing (Lateral Dir. · Eixo A): largura A4=${a4Mm.toFixed(0)} mm × Lv = ${lvMm} mm (${lvCmStr} cm)`
+              ? `MDF ${slotWallThick}mm — Lateral (Eixo A): largura A4=${a4Mm.toFixed(0)} mm × Lv = ${lvMm} mm (${lvCmStr} cm)`
               : `MDF ${slotWallThick}mm — largura A4=${a4Mm.toFixed(0)} mm × comprimento R = Lv = ${lvMm} mm (${lvCmStr} cm)`
           };
           pieces.push(pLine);
@@ -9312,7 +9444,7 @@ function updateWoodlock() {
       const cylNote = (portRoutingEff === 'l_bend' && rpCyl.l2Mm >= 10)
         ? `Montagem em L (90°): ${numDucts}× [Trecho 1: ${Math.round(rpCyl.l1Mm)} mm + Joelho 90° (${Math.round(rpCyl.bendArcMm)} mm) + Trecho 2: ${Math.round(rpCyl.l2Mm)} mm] · Lv = ${lvMm} mm`
         : (portRoutingEff === 'side_firing'
-          ? `Side-Firing (Lateral Dir. · Eixo A): cortar ${numDucts}× tubo(s) com Lv = ${lvMm} mm (${lvCmStr} cm)`
+          ? `Lateral (Eixo A): cortar ${numDucts}× tubo(s) com Lv = ${lvMm} mm (${lvCmStr} cm)`
           : `Cortar ${numDucts}× tubo(s) com comprimento exato Lv = ${lvMm} mm (${lvCmStr} cm)`);
       const pLine = {
         kind: 'port', orient: 'DUTO', name: (isBp ? `Tubo Frontal VF Ø ${ductDia}"` : `Tubo PVC/ABS Ø ${ductDia}"`) + ` (Int ${idMm.toFixed(1)} / Ext ${odMm.toFixed(1)} mm)`,
@@ -9494,7 +9626,7 @@ function updateWoodlock() {
     validation.issues.push({
       level: 'critical',
       code: 'PGS_G04_VOLUME_DRIFT',
-      msg: `Falha PGS G04 (desvio volumétrico > 0.35 L): ${g04Check.detail}.`
+      msg: `Desvio volumétrico (> 0.35 L): ${g04Check.detail}.`
     });
   }
   const g08Check = pgsChecks.find(c => c.code === 'G08');
@@ -9509,7 +9641,7 @@ function updateWoodlock() {
     validation.issues.push({
       level: 'critical',
       code: 'PGS_G08_3D_COLLISION',
-      msg: `Falha PGS G08 (colisão 3D): ${g08Check.detail}.`
+      msg: `Colisão 3D detectada: ${g08Check.detail}.`
     });
   }
   validation.criticalCount = validation.issues.filter(i => i.level === 'critical').length;
@@ -9520,14 +9652,14 @@ function updateWoodlock() {
   if (summaryBox) {
     summaryBox.innerHTML = `
       <div><b>Balanço Volumétrico:</b> ${isFreeAir ? '<span style="color:var(--accent);font-weight:700;">Baffle Infinito (Vb → ∞ · Painel Único)</span>' : `Vb=${Vb.toFixed(1)}L${VbpRear > 0 ? ` + VR=${VbpRear.toFixed(1)}L` : ''} + Vsub=${Vsub.toFixed(1)}L + Vduto=${(Vduto + VdutoRear).toFixed(2)}L + Vtravas=${VbracingExact.toFixed(2)}L = <span style="color:var(--accent);font-weight:700;">${VbrutoExact.toFixed(2)} L Brutos</span>`}</div>
-      <div><b>Cotas Internas [A×B×C/D]:</b> A=${A.toFixed(0)} mm | B=${B.toFixed(0)} mm | C=${C_top.toFixed(1)} mm | D=${D_bot.toFixed(1)} mm${planarGeom ? ` | <span style="color:#38bdf8;">CG=${planarGeom.CG} mm (Boca G=${planarGeom.recuoG} mm)</span>` : ''}</div>
+      <div><b>Cotas Internas [A×B×C/D]:</b> A=${A.toFixed(0)} mm | B=${B.toFixed(0)} mm | C=${C_top.toFixed(1)} mm | D=${D_bot.toFixed(1)} mm${planarGeom ? ` | <span style="color:var(--accent);">CG=${planarGeom.CG} mm (Boca G=${planarGeom.recuoG} mm)</span>` : ''}</div>
       <div><b>Cotas Externas [F×E]:</b> F=${F_ext.toFixed(0)} mm | E=${E_ext.toFixed(0)} mm | Vol. Externo=${V_ext.toFixed(1)} L</div>
-      <div><b>Modo Fundamental Painel (f₁₁):</b> s/ travas=${f11_unbraced.toFixed(0)} Hz ➔ <span style="color:#10b981;font-weight:700;">c/ travas=${f11_braced.toFixed(0)} Hz</span></div>
-      <div><b>Chapa MDF &amp; Orçamento:</b> Área=${totalArea.toFixed(3)} m² (${sheetsNeeded.toFixed(2)} chapa 2750×1830) | Peso=<b>${woodWeightKg.toFixed(1)} kg</b> | Custo Est.: <span style="color:#fbbf24;font-weight:700;">R$ ${estCost.toFixed(2)}</span></div>
+      <div><b>Modo Fundamental Painel (f₁₁):</b> s/ travas=${f11_unbraced.toFixed(0)} Hz → <span style="color:var(--success);font-weight:700;">c/ travas=${f11_braced.toFixed(0)} Hz</span></div>
+      <div><b>Chapa MDF &amp; Orçamento:</b> Área=${totalArea.toFixed(3)} m² (${sheetsNeeded.toFixed(2)} chapa 2750×1830) | Peso=<b>${woodWeightKg.toFixed(1)} kg</b> | Custo Est.: <span style="color:var(--warning);font-weight:700;">R$ ${estCost.toFixed(2)}</span></div>
     `;
   }
 
-  // Renderiza painel do Validador Geométrico P0 + trava botões de exportação se houver critical
+  // Renderiza painel do Validador Geométrico + trava botões de exportação se houver erro crítico
   const valBox = document.getElementById('wlValidationBox');
   // Ocultação contextual de controles irrelevantes para a topologia ativa (mantendo todos os IDs no DOM)
   const toggleFieldGroup = (elId, show) => {
@@ -9541,11 +9673,23 @@ function updateWoodlock() {
   toggleFieldGroup('wlSlotOrient', isSlotType && !isPlanar && !isFreeAir);
   toggleFieldGroup('wlPortLayout', nDrivers >= 2 && boxType === 'bass-reflex');
   toggleFieldGroup('wlPortRouting', boxType === 'bass-reflex');
+  toggleFieldGroup('wlPortOffset', isVented && !isFreeAir);
+  toggleFieldGroup('wlShape', !isFreeAir);
+  toggleFieldGroup('wlMountMode', !isFreeAir);
+  toggleFieldGroup('wlBattens', !isFreeAir);
+  toggleFieldGroup('wlWheelCut', !isFreeAir);
+  const grpBrace = document.getElementById('grpWlBracing');
+  if (grpBrace) grpBrace.style.display = isFreeAir ? 'none' : '';
+  const trunkCard = document.getElementById('wlTrunkCard');
+  if (trunkCard) trunkCard.style.display = isFreeAir ? 'none' : '';
+  const wheelArchChecked = Boolean(document.getElementById('wlWheelArch')?.checked);
+  const wheelDimsRow = document.getElementById('wlWheelDimsRow');
+  if (wheelDimsRow) wheelDimsRow.style.display = wheelArchChecked ? '' : 'none';
   if (valBox) {
     const hdrColor = validation.valid ? (validation.warnCount > 0 ? 'var(--warning)' : 'var(--success)') : 'var(--danger)';
     const hdrText = validation.valid
-      ? (validation.warnCount > 0 ? `VIÁVEL COM AVISOS (${validation.warnCount})` : 'GEOMETRIA APROVADA PARA CORTE E FURAÇÃO')
-      : `EXPORTAÇÃO BLOQUEADA — ${validation.criticalCount} ERRO(S) CRÍTICO(S) DE GEOMETRIA`;
+      ? (validation.warnCount > 0 ? `Viável com ${validation.warnCount} aviso(s)` : 'Geometria validada para corte e furação')
+      : `Exportação bloqueada (${validation.criticalCount} erro(s) crítico(s))`;
     valBox.style.borderColor = hdrColor;
     const hasDepthErr = validation.issues.some(i => i.code === 'PORT_DEPTH_COLLISION');
     let quickFixHtml = '';
@@ -9567,14 +9711,14 @@ function updateWoodlock() {
       }
       btns.push(`<button type="button" class="chart-pill-btn" onclick="applyPortFix('stretch_depth')">Alongar Profundidade C</button>`);
       quickFixHtml = `<div style="margin-top:8px; padding-top:7px; border-top:1px dashed rgba(248,113,113,0.35);">` +
-        `<div style="font-size:10px; font-weight:600; color:#cbd5e1; margin-bottom:5px; text-transform:uppercase; letter-spacing:0.4px;">Correção Rápida (1 Clique):</div>` +
+        `<div style="font-size:10px; font-weight:600; color:var(--text-main); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.4px;">Correções sugeridas:</div>` +
         `<div style="display:flex; flex-wrap:wrap; gap:5px;">${btns.join('')}</div></div>`;
     }
     valBox.innerHTML =
       `<div style="font-weight:600; color:${hdrColor}; margin-bottom:4px;">${hdrText}</div>` +
       validation.issues.map(it => {
         const ic = it.level === 'critical' ? '[CRÍTICO]' : (it.level === 'warn' ? '[AVISO]' : '[INFO]');
-        const cl = it.level === 'critical' ? '#fca5a5' : (it.level === 'warn' ? '#fde68a' : '#94a3b8');
+        const cl = it.level === 'critical' ? '#fca5a5' : (it.level === 'warn' ? '#fde68a' : 'var(--text-muted)');
         return `<div style="color:${cl}; margin-top:2px;"><b>${ic}</b> ${escapeHtmlStr(it.msg)}</div>`;
       }).join('') + quickFixHtml;
   }
@@ -9587,7 +9731,7 @@ function updateWoodlock() {
   if (btnExpHtml) {
     btnExpHtml.disabled = !validation.valid;
     btnExpHtml.style.opacity = validation.valid ? '1' : '0.45';
-    btnExpHtml.title = validation.valid ? 'Exportar arquivo de obra HTML imprimível' : 'Bloqueado: corrija os erros críticos de geometria acima antes de exportar';
+    btnExpHtml.title = validation.valid ? 'Exportar arquivo de obra HTML imprimível' : 'Bloqueado por erro geométrico crítico.';
   }
   if (btnExpJson) {
     btnExpJson.disabled = !validation.valid;
@@ -9596,40 +9740,40 @@ function updateWoodlock() {
   if (btnExpDxf) {
     btnExpDxf.disabled = !validation.valid;
     btnExpDxf.style.opacity = validation.valid ? '1' : '0.45';
-    btnExpDxf.title = validation.valid ? 'Exportar desenho técnico 2D DXF R12 em milímetros (1:1) para CAD/CNC' : 'Bloqueado: corrija os erros críticos de geometria antes de exportar';
+    btnExpDxf.title = validation.valid ? 'Exportar desenho técnico 2D DXF R12 em milímetros (1:1) para CAD/CNC' : 'Bloqueado por erro geométrico crítico.';
   }
   if (btnExpDxf3d) {
     btnExpDxf3d.disabled = !validation.valid;
     btnExpDxf3d.style.opacity = validation.valid ? '1' : '0.45';
-    btnExpDxf3d.title = validation.valid ? 'Exportar modelo 3D wireframe/3DFACE (.dxf) para CAD' : 'Bloqueado: corrija os erros críticos de geometria antes de exportar';
+    btnExpDxf3d.title = validation.valid ? 'Exportar modelo 3D wireframe/3DFACE (.dxf) para CAD' : 'Bloqueado por erro geométrico crítico.';
   }
   if (btnExpObj) {
     btnExpObj.disabled = !validation.valid;
     btnExpObj.style.opacity = validation.valid ? '1' : '0.45';
-    btnExpObj.title = validation.valid ? 'Exportar modelo 3D sólido (.obj em mm) para SketchUp, Blender, FreeCAD ou Visualizador 3D' : 'Bloqueado: corrija os erros críticos de geometria antes de exportar';
+    btnExpObj.title = validation.valid ? 'Exportar modelo 3D sólido (.obj em mm) para SketchUp, Blender, FreeCAD ou Visualizador 3D' : 'Bloqueado por erro geométrico crítico.';
   }
   if (btnExpFc) {
     btnExpFc.disabled = !validation.valid;
     btnExpFc.style.opacity = validation.valid ? '1' : '0.45';
-    btnExpFc.title = validation.valid ? 'Exportar macro autocontida (.FCMacro) para construção 3D B-Rep no FreeCAD 1.1' : 'Bloqueado: corrija os erros críticos de geometria antes de exportar';
+    btnExpFc.title = validation.valid ? 'Exportar macro autocontida (.FCMacro) para construção 3D B-Rep no FreeCAD 1.1' : 'Bloqueado por erro geométrico crítico.';
   }
   const btnPrintA4 = document.getElementById('btnPrintDossierA4');
   if (btnPrintA4) {
     btnPrintA4.disabled = !validation.valid;
     btnPrintA4.style.opacity = validation.valid ? '1' : '0.45';
-    btnPrintA4.title = validation.valid ? 'Imprimir / Salvar Dossiê Técnico A4 em PDF' : 'Bloqueado: corrija os erros críticos de geometria antes de imprimir';
+    btnPrintA4.title = validation.valid ? 'Imprimir / Salvar Dossiê Técnico A4 em PDF' : 'Bloqueado por erro geométrico crítico.';
   }
   const menuExpHtml = document.getElementById('menuExportBuildPackHtml');
   if (menuExpHtml) {
     menuExpHtml.disabled = !validation.valid;
     menuExpHtml.style.opacity = validation.valid ? '1' : '0.45';
-    menuExpHtml.title = validation.valid ? 'Exportar Pacote de Obra (HTML)' : 'Bloqueado: corrija os erros críticos de geometria antes de exportar';
+    menuExpHtml.title = validation.valid ? 'Exportar Pacote de Obra (HTML)' : 'Bloqueado por erro geométrico crítico.';
   }
   const menuPrintA4 = document.getElementById('menuPrintBuildPackA4');
   if (menuPrintA4) {
     menuPrintA4.disabled = !validation.valid;
     menuPrintA4.style.opacity = validation.valid ? '1' : '0.45';
-    menuPrintA4.title = validation.valid ? 'Imprimir / Salvar Dossiê A4 (PDF)' : 'Bloqueado: corrija os erros críticos de geometria antes de imprimir';
+    menuPrintA4.title = validation.valid ? 'Imprimir / Salvar Dossiê A4 (PDF)' : 'Bloqueado por erro geométrico crítico.';
   }
 
   // Verificador de Alojamento no Veículo
@@ -9646,9 +9790,9 @@ function updateWoodlock() {
     const ok = fitsDims && fitsVol;
     trunkEl.innerHTML =
       `<div><b>Caixa Externa:</b> ${F_ext.toFixed(0)} × ${E_ext.toFixed(0)} × ${maxExtD.toFixed(0)} mm (${V_ext.toFixed(1)} L)</div>` +
-      `<div><b>Espaço Livre Veículo:</b> ${tW} × ${tH} × ${tD} mm − ${wCut}L = <b>${trunkAvailL.toFixed(1)} L</b></div>` +
-      `<div style="margin-top:4px; color:${ok ? '#4ade80' : '#f87171'}; font-weight:700;">` +
-      (ok ? `✅ CABE COM FOLGA (sobram ${(trunkAvailL - V_ext).toFixed(1)} L no alojamento)` : `⚠️ NÃO CABE: revise Largura A / Altura B ou reduza Vb (${!fitsDims ? 'excede cota externa' : 'excede volume'})`) + `</div>`;
+      `<div><b>Espaço Livre:</b> ${tW} × ${tH} × ${tD} mm − ${wCut}L = <b>${trunkAvailL.toFixed(1)} L</b></div>` +
+      `<div style="margin-top:4px; color:${ok ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">` +
+      (ok ? `✓ Compatível (folga de ${(trunkAvailL - V_ext).toFixed(1)} L)` : `⚠ Excede o compartimento: ajuste A/B ou Vb (${!fitsDims ? 'excede cota externa' : 'excede volume'})`) + `</div>`;
   }
   updateReverseVolume();
 
@@ -9662,7 +9806,7 @@ function updateWoodlock() {
         <td style="color:var(--accent); font-weight:700;">${p.h.toFixed(1)} mm</td>
         <td>${p.bev.toFixed(1)}°</td>
         <td>${p.area > 0 ? p.area.toFixed(3) + ' m²' : '—'}</td>
-        <td style="color:#9ca3af;">${escapeHtmlStr(p.note)}</td>
+        <td style="color:var(--text-muted);">${escapeHtmlStr(p.note)}</td>
       </tr>
     `).join('');
   }
@@ -9670,7 +9814,7 @@ function updateWoodlock() {
   // Tabela de Furação do Baffle
   const originNote = document.getElementById('wlBaffleOriginNote');
   if (originNote) {
-    originNote.textContent = `Painel Frontal externo F=${F_ext.toFixed(0)} × E=${E_ext.toFixed(0)} mm (MDF ${t} mm). Medir X a partir da borda ESQUERDA externa e Y a partir da borda INFERIOR externa.`;
+    originNote.textContent = `Painel Frontal externo F=${F_ext.toFixed(0)} × E=${E_ext.toFixed(0)} mm (MDF ${t} mm). Origem X=0 (borda esquerda) e Y=0 (borda inferior).`;
   }
   const hBody = document.getElementById('wlHolesTableBody');
   if (hBody) {
@@ -9681,10 +9825,10 @@ function updateWoodlock() {
       const flTxt = h.kind === 'driver'
         ? `Flange Ø ${h.flangeDia} mm (est.)`
         : (h.lvMm ? `Lv = ${h.lvMm.toFixed(0)} mm` : '—');
-      const statusColor = h.collision ? '#f87171' : '#e2e8f0';
+      const statusColor = h.collision ? 'var(--danger)' : 'var(--text-main)';
       return `
         <tr>
-          <td style="font-weight:600; color:${statusColor};">${h.collision ? '⛔ ' : ''}${escapeHtmlStr(h.label)}</td>
+          <td style="font-weight:600; color:${statusColor};">${h.collision ? '✕ ' : ''}${escapeHtmlStr(h.label)}</td>
           <td>${h.kind === 'driver' ? 'Transdutor' : 'Duto'} (${h.shape})</td>
           <td style="color:var(--accent); font-weight:700;">${h.xExt.toFixed(1)} mm</td>
           <td style="color:var(--accent); font-weight:700;">${h.yExt.toFixed(1)} mm</td>
@@ -9983,7 +10127,7 @@ function detectPgs3dCollisions(model, ac) {
             code: 'PORT_DRIVER_3D_COLLISION',
             ductId: du.id,
             targetId: drv.id,
-            msg: `Colisão 3D (CAD-03): ${du.label} intercepta ${drv.part} do ${drv.label} no interior da caixa. Reposicione o duto, reduza Lv ou aumente a profundidade C.`
+            msg: `Colisão 3D: ${du.label} intercepta ${drv.part} do ${drv.label} no interior da caixa. Reposicione o duto, reduza Lv ou aumente a profundidade C.`
           });
         }
       });
@@ -10024,7 +10168,7 @@ function detectPgs3dCollisions(model, ac) {
           code: 'PORT_BRACE_3D_COLLISION',
           ductId: du.id,
           targetId: br.id,
-          msg: `Colisão 3D (CAD-03): ${du.label} intercepta travamento/divisória interna (${br.label}). Ajuste o travamento ou o roteamento do duto.`
+          msg: `Colisão 3D: ${du.label} intercepta travamento/divisória interna (${br.label}). Ajuste o travamento ou o roteamento do duto.`
         });
       }
     });
@@ -11264,8 +11408,8 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   ctx.font = 'bold 11px var(--font)';
   ctx.fillText(`3D INTERATIVO (${Math.round(er * 100)}% EXPLOSÃO${xray ? ' · RAIO-X' : ''}) — ${ac.boxType.toUpperCase()} · PGS ${gPassCount}/${geom.validation.length}`, 14, 18);
   ctx.fillStyle = '#94a3b8';
-  ctx.font = '10px var(--font)';
-  ctx.fillText('🖱️ Arraste para girar 360° · Scroll = Zoom · Duplo-clique = Reset', 14, 33);
+  ctx.font = '10.5px var(--font)';
+  ctx.fillText('Arraste: Girar 360° · Scroll: Zoom · Duplo-clique: Redefinir', 14, 33);
   ctx.fillStyle = '#38bdf8';
   ctx.font = '10px var(--mono)';
   const bpTxt = (ac.bpChambers && ac.bpChambers.isBp) ? ` | VR(A)=${ac.bpChambers.A_rear.toFixed(0)} · VF(G)=${ac.bpChambers.A_front.toFixed(0)}mm` : '';
@@ -11361,13 +11505,13 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
     const row = Math.floor(idx / cols);
     const x0 = 12 + col * cellW;
     const y0 = 26 + row * cellH;
-    const maxW = cellW - 22;
-    const maxH = cellH - 36;
+    const maxW = cellW - 24;
+    const maxH = cellH - 42;
     const sc = Math.min(maxW / maxDim, maxH / maxDim) * 1.15;
     const rw = Math.max(22, Math.min(maxW, p.w * sc));
     const rh = Math.max(16, Math.min(maxH, p.h * sc));
     const rx = x0 + (cellW - rw) / 2;
-    const ry = y0 + (cellH - 22 - rh) / 2;
+    const ry = y0 + (cellH - 30 - rh) / 2;
 
     const stroke = p.kind === 'port' ? '#fb923c' : (p.kind === 'divider' ? '#c4b5fd' : (p.kind === 'batten' ? '#a78bfa' : '#38bdf8'));
     const fill = p.kind === 'port' ? 'rgba(249,115,22,0.18)' : (p.kind === 'divider' ? 'rgba(139,92,246,0.22)' : 'rgba(56,189,248,0.12)');
@@ -11377,19 +11521,52 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
     ctx.fillRect(rx, ry, rw, rh);
     ctx.strokeRect(rx, ry, rw, rh);
 
-    // Quantidade + etiqueta curta
+    // Desenha recortes reais no Painel Frontal (driver + dutos) proporcionalmente
+    if ((p.orient === 'FRENTE' || /Frontal|Baffle/i.test(p.name)) && pack.validation && Array.isArray(pack.validation.holes) && p.w > 0 && p.h > 0) {
+      const fExt = Math.max(1, pack.dimensions?.F_ext || p.w);
+      const eExt = Math.max(1, pack.dimensions?.E_ext || p.h);
+      ctx.save();
+      ctx.strokeStyle = '#38a3d1';
+      ctx.fillStyle = 'rgba(6, 9, 15, 0.72)';
+      ctx.lineWidth = 1.1;
+      for (const h of pack.validation.holes) {
+        if (h.portRouting === 'side_firing') continue;
+        const hx = rx + (h.xExt / fExt) * rw;
+        const hy = ry + rh - (h.yExt / eExt) * rh;
+        if (h.shape === 'round' && h.dia > 0) {
+          const rPx = Math.max(2, ((h.dia / 2) / fExt) * rw);
+          ctx.beginPath();
+          ctx.arc(hx, hy, Math.min(rPx, rw * 0.45, rh * 0.45), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (h.shape === 'slot' && h.w > 0 && h.h > 0) {
+          const sw = Math.max(3, (h.w / fExt) * rw);
+          const sh = Math.max(3, (h.h / eExt) * rh);
+          ctx.fillRect(hx - sw / 2, hy - sh / 2, sw, sh);
+          ctx.strokeRect(hx - sw / 2, hy - sh / 2, sw, sh);
+        }
+      }
+      ctx.restore();
+    }
+
+    // Quantidade + etiqueta limpa centralizada sob a peça
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 10px var(--mono)';
+    ctx.font = 'bold 10.5px var(--mono)';
     ctx.fillText(`${p.qty}x`, rx + 4, ry + 12);
 
+    const cxCell = x0 + cellW / 2;
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#e2e8f0';
-    ctx.font = '9.5px var(--font)';
-    const shortName = p.name.replace(/\s*\[.*?\]/g, '').slice(0, 22);
-    ctx.fillText(shortName, x0 + 6, y0 + cellH - 14);
+    ctx.font = '10.5px var(--font)';
+    const cleanName = p.name.replace(/\s*\(Int.*?\)/g, '').replace(/\s*\[.*?\]/g, '').trim();
+    const shortName = cleanName.length > 26 ? cleanName.slice(0, 25) + '…' : cleanName;
+    ctx.fillText(shortName, cxCell, y0 + cellH - 16);
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '9px var(--mono)';
-    ctx.fillText(`${p.w.toFixed(0)}×${p.h.toFixed(0)} mm`, x0 + 6, y0 + cellH - 4);
+    ctx.font = '10px var(--mono)';
+    ctx.fillText(`${p.w.toFixed(0)}×${p.h.toFixed(0)} mm`, cxCell, y0 + cellH - 4);
   });
+  ctx.textAlign = 'left';
 }
 
 function drawWoodlockBlueprint(g, targetCanvas) {
@@ -12010,12 +12187,12 @@ function checkCadExportGate(pack, opts) {
     const msgs = (pack && pack.validation && pack.validation.issues)
       ? pack.validation.issues.filter(i => i.level === 'critical').map(i => '• ' + i.msg).join('\n')
       : 'Geometria inválida.';
-    return { ok: false, reason: 'GEOMETRY_CRITICAL', msg: '⛔ Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.' };
+    return { ok: false, reason: 'GEOMETRY_CRITICAL', msg: 'Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.' };
   }
   const aeroIssue = (pack.validation.issues || []).find(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL');
   if (aeroIssue && !(opts && opts.confirmAeroOverride === true)) {
     if (typeof confirm === 'function' && !(opts && opts.noPrompt)) {
-      const accepted = confirm('⚠️ CAD-06 — ALERTA CRÍTICO DE SOPRO (CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja confirmar explicitamente a exportação CAD mesmo com velocidade do ar acima do limite laminar?');
+      const accepted = confirm('ALERTA DE VELOCIDADE NO DUTO (SOPRO/CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja confirmar a exportação CAD mesmo com velocidade acima do limite laminar?');
       if (!accepted) {
         return { ok: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED', msg: aeroIssue.msg };
       }
@@ -12030,7 +12207,7 @@ function exportBuildPackHtml(opts) {
   const res = generateBuildPackHtml();
   if (!res.ok) {
     const msgs = res.validation ? res.validation.issues.filter(i => i.level === 'critical').map(i => '• ' + i.msg).join('\n') : 'Geometria inválida.';
-    alert('⛔ Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.');
+    alert('Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.');
     return false;
   }
   const gate = checkCadExportGate(res.pack, opts);
@@ -12052,7 +12229,7 @@ function exportBuildPackJson(opts) {
   if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
-    if (gate.reason === 'GEOMETRY_CRITICAL') alert('⛔ Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
   const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 36);
@@ -12283,7 +12460,7 @@ function exportBuildPackDxf(opts) {
   if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
-    if (gate.reason === 'GEOMETRY_CRITICAL') alert('⛔ Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
   const dxf = buildPgsDxfString(lastBuildPack);
@@ -12620,7 +12797,7 @@ function exportBuildPackDxf3d(opts) {
   if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
-    if (gate.reason === 'GEOMETRY_CRITICAL') alert('⛔ Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
   const dxf = buildPgs3dDxfString(lastBuildPack, wlViewMode === 'exploded' ? wlExplodeRatio : 0.0);
@@ -12923,7 +13100,7 @@ function exportBuildPackObj(opts) {
   if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
-    if (gate.reason === 'GEOMETRY_CRITICAL') alert('⛔ Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
   const obj = buildPgsObjString(lastBuildPack, wlViewMode === 'exploded' ? wlExplodeRatio : 0.0);
@@ -13556,7 +13733,7 @@ function exportBuildPackFreeCadMacro(opts) {
   if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
-    if (gate.reason === 'GEOMETRY_CRITICAL') alert('⛔ Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
   const macro = buildFreeCadMacroString(lastBuildPack, wlViewMode === 'exploded' ? wlExplodeRatio : 0.0);
@@ -13603,8 +13780,12 @@ function updateElectrical(fromUser) {
   const reDriver = Math.max(0.1, parseFloat(document.getElementById('tsRe').value) || 5.1);
   // ELE-10: reCoil representa a resistência por bobina (sem dupla divisão em DVC paralelo)
   const reCoil = reDriver;
-  const coilMode = document.getElementById('elCoilMode').value;
-  const spkMode = document.getElementById('elSpkMode').value;
+  const coilModeEl = document.getElementById('elCoilMode');
+  const spkModeEl = document.getElementById('elSpkMode');
+  if (coilModeEl) coilModeEl.disabled = (coils === 1);
+  if (spkModeEl) spkModeEl.disabled = (nSpk <= 1);
+  const coilMode = coilModeEl ? coilModeEl.value : 'parallel';
+  const spkMode = spkModeEl ? spkModeEl.value : 'parallel';
 
   const zPerSpk = (coils === 1) ? zCoil : (coilMode === 'series' ? zCoil * 2.0 : zCoil / 2.0);
   const rePerSpk = (coils === 1) ? reCoil : (coilMode === 'series' ? reCoil * 2.0 : reCoil / 2.0);
@@ -13640,7 +13821,7 @@ function updateElectrical(fromUser) {
       elIssues.push({
         code: 'ELE_EPDR_SOA_STRESS',
         severity: 'warn',
-        msg: `Estresse SOA (ELE-05): EPDR escalado (~${epdrScaled.toFixed(2)} Ω) abaixo de ${epdrLim.toFixed(2)} Ω.`
+        msg: `Estresse SOA: EPDR escalado (~${epdrScaled.toFixed(2)} Ω) abaixo de ${epdrLim.toFixed(2)} Ω.`
       });
     }
   }
@@ -13650,13 +13831,13 @@ function updateElectrical(fromUser) {
     const wiringAlerts = elIssues
       .filter(i => i.code === 'ELE_INVALID_SERIES_PARALLEL' || i.code === 'ELE_IMPEDANCE_TOO_LOW' || i.code === 'ELE_EPDR_SOA_STRESS')
       .map(i => i.severity === 'critical'
-        ? `<div style="color:#f87171; font-weight:700; font-size:11px; margin-top:4px;">⛔ ${escapeHtmlStr(i.msg)}</div>`
-        : `<div style="color:#facc15; font-weight:700; font-size:11px; margin-top:4px;">⚠️ ${escapeHtmlStr(i.msg)}</div>`)
+        ? `<div style="color:var(--danger); font-weight:700; font-size:11px; margin-top:4px;">✕ ${escapeHtmlStr(i.msg)}</div>`
+        : `<div style="color:var(--warning); font-weight:700; font-size:11px; margin-top:4px;">⚠ ${escapeHtmlStr(i.msg)}</div>`)
       .join('');
     wiringBox.innerHTML = `
       <div><b>Por Alto-Falante:</b> Z_spk = ${zPerSpk.toFixed(2)} Ω | Re_spk = ${rePerSpk.toFixed(2)} Ω</div>
-      <div><b>Carga Final no Amplificador:</b> <span style="color:${zTotal < 0.5 ? '#f87171' : 'var(--accent)'}; font-weight:800; font-size:14px;">Z_final = ${zTotal.toFixed(2)} Ω</span> (Re_total = ${reTotal.toFixed(2)} Ω)</div>
-      <div style="color:#9ca3af; font-size:11px;">Verifica compatibilidade com a impedância mínima de ponte (Bridge) do amplificador.</div>
+      <div><b>Carga Final no Amplificador:</b> <span style="color:${zTotal < 0.5 ? 'var(--danger)' : 'var(--accent)'}; font-weight:800; font-size:14px;">Z_final = ${zTotal.toFixed(2)} Ω</span> (Re_total = ${reTotal.toFixed(2)} Ω)</div>
+      <div style="color:var(--text-muted); font-size:11px;">Verifica compatibilidade com a impedância mínima de ponte (Bridge) do amplificador.</div>
       ${wiringAlerts}
     `;
   }
@@ -13705,24 +13886,24 @@ function updateElectrical(fromUser) {
     elIssues.push({
       code: 'ELE_AUDIO_CABLE_LOSS',
       severity: 'warn',
-      msg: `Perda excessiva no cabo de áudio (ELE-09): ${lossDb.toFixed(2)} dB (${lossPct.toFixed(1)}%), DF_eff = ${dfEff.toFixed(1)}. Engrosse ou encurte o cabo.`
+      msg: `Perda excessiva no cabo de áudio: ${lossDb.toFixed(2)} dB (${lossPct.toFixed(1)}%), DF_eff = ${dfEff.toFixed(1)}. Aumente a bitola ou reduza o comprimento.`
     });
   }
 
   const cableBox = document.getElementById('elCableResult');
   if (cableBox) {
-    const dropColor = vDropPct <= 3.0 ? '#10b981' : (vDropPct <= 5.0 ? '#f59e0b' : '#f87171');
+    const dropColor = vDropPct <= 3.0 ? 'var(--success)' : (vDropPct <= 5.0 ? 'var(--warning)' : 'var(--danger)');
     const cableAlerts = elIssues
       .filter(i => i.code === 'ELE_CABLE_AMPACITY' || i.code === 'ELE_VOLTAGE_DROP_CRITICAL' || i.code === 'ELE_AUDIO_CABLE_LOSS')
       .map(i => i.severity === 'critical'
-        ? `<div style="color:#f87171; font-weight:700; font-size:11px; margin-top:4px;">⛔ ${escapeHtmlStr(i.msg)}</div>`
-        : `<div style="color:#facc15; font-weight:700; font-size:11px; margin-top:4px;">⚠️ ${escapeHtmlStr(i.msg)}</div>`)
+        ? `<div style="color:var(--danger); font-weight:700; font-size:11px; margin-top:4px;">✕ ${escapeHtmlStr(i.msg)}</div>`
+        : `<div style="color:var(--warning); font-weight:700; font-size:11px; margin-top:4px;">⚠ ${escapeHtmlStr(i.msg)}</div>`)
       .join('');
     cableBox.innerHTML = `
       <div><b>Corrente Máxima DC:</b> ${iMax.toFixed(1)} A (Máx. cabo ${pwrGauge}mm²: ~${maxAmp.toFixed(0)} A) | <b>Fusível ANL:</b> ${Math.ceil((iMax*0.85)/10)*10} A</div>
       <div><b>Queda de Tensão DC (Loop 2×L):</b> <span style="color:${dropColor};font-weight:700;">${vDrop.toFixed(2)} V (${vDropPct.toFixed(2)}% · V_amp=${vAmp.toFixed(2)}V)</span> | Mín. p/ ≤3%: <b>${Math.ceil(sMin3Pct)} mm²</b></div>
       <div><b>Cabo de Áudio (Loop):</b> R=${rLoopSpk.toFixed(4)} Ω | Perda=${lossDb.toFixed(2)} dB (${lossPct.toFixed(1)}%)</div>
-      <div><b>Fator de Amortecimento Real (DF_eff):</b> <span style="color:#38bdf8;font-weight:700;">${dfEff.toFixed(1)}</span></div>
+      <div><b>Fator de Amortecimento Real (DF_eff):</b> <span style="color:var(--accent);font-weight:700;">${dfEff.toFixed(1)}</span></div>
       ${cableAlerts}
     `;
   }
@@ -13734,7 +13915,7 @@ function updateElectrical(fromUser) {
     elIssues.push({
       code: 'ELE_AMP_OVERPOWER',
       severity: 'critical',
-      msg: `Sobrecarga destrutiva (ELE-06): Amplificador (${pwrW.toFixed(0)} W) excede 2× a potência RMS total (${peTotal.toFixed(0)} W).`
+      msg: `Sobrecarga elétrica: amplificador (${pwrW.toFixed(0)} W) excede 2× a potência RMS total (${peTotal.toFixed(0)} W).`
     });
   }
 
@@ -13757,13 +13938,13 @@ function updateElectrical(fromUser) {
     elIssues.push({
       code: 'ELE_GAIN_SATURATION',
       severity: 'warn',
-      msg: `Saturação na entrada do amplificador (ELE-11): V_alvo (${vRmsTarget.toFixed(1)} V) < Pre-out (${preoutV.toFixed(1)} V) ➔ ganho ${gainDb.toFixed(1)} dB.`
+      msg: `Saturação na entrada do amplificador: V_alvo (${vRmsTarget.toFixed(1)} V) < Pre-out (${preoutV.toFixed(1)} V) → ganho ${gainDb.toFixed(1)} dB.`
     });
   } else if (gainDb > 40) {
     elIssues.push({
       code: 'ELE_GAIN_EXCESSIVE',
       severity: 'warn',
-      msg: `Ganho muito alto (ELE-11): +${gainDb.toFixed(1)} dB (> 40 dB) aumenta o piso de ruído (Pre-out ${preoutV.toFixed(2)} V).`
+      msg: `Ganho elevado: +${gainDb.toFixed(1)} dB (> 40 dB) aumenta o piso de ruído (Pre-out ${preoutV.toFixed(2)} V).`
     });
   }
 
@@ -13778,11 +13959,11 @@ function updateElectrical(fromUser) {
       elIssues.push({
         code: 'ELE_COIL_OVERTEMP',
         severity: 'critical',
-        msg: `Alarme térmico crítico (ELE-07): Temperatura estimada da bobina (${estCoilC.toFixed(0)} °C) excede 250 °C (risco de fusão do verniz).`
+        msg: `Alarme térmico crítico: temperatura estimada da bobina (${estCoilC.toFixed(0)} °C) excede 250 °C.`
       });
     }
-    const tColor = estCoilC <= 120 ? '#4ade80' : (estCoilC <= 165 ? '#facc15' : '#f87171');
-    coilTempHtml = `<div><b>Multímetro (${measV.toFixed(1)}V ➔ ${pwrApplied.toFixed(0)}W / Pe=${peTotal.toFixed(0)}W):</b> Temp. Provável Bobina ≈ <span style="color:${tColor};font-weight:700;">${estCoilC.toFixed(0)} °C</span></div>`;
+    const tColor = estCoilC <= 120 ? 'var(--success)' : (estCoilC <= 165 ? 'var(--warning)' : 'var(--danger)');
+    coilTempHtml = `<div><b>Multímetro (${measV.toFixed(1)}V → ${pwrApplied.toFixed(0)}W / Pe=${peTotal.toFixed(0)}W):</b> Temp. estimada da bobina ≈ <span style="color:${tColor};font-weight:700;">${estCoilC.toFixed(0)} °C</span></div>`;
   }
 
   const tPeriodMs = 1000.0 / Math.max(10.0, hpfHz);
@@ -13809,12 +13990,12 @@ function updateElectrical(fromUser) {
     const dspAlerts = elIssues
       .filter(i => i.code === 'ELE_AMP_OVERPOWER' || i.code === 'ELE_COIL_OVERTEMP' || i.code === 'ELE_GAIN_SATURATION' || i.code === 'ELE_GAIN_EXCESSIVE')
       .map(i => i.severity === 'critical'
-        ? `<div style="color:#f87171; font-weight:700; font-size:11px; margin-top:4px;">⛔ ${escapeHtmlStr(i.msg)}</div>`
-        : `<div style="color:#facc15; font-weight:700; font-size:11px; margin-top:4px;">⚠️ ${escapeHtmlStr(i.msg)}</div>`)
+        ? `<div style="color:var(--danger); font-weight:700; font-size:11px; margin-top:4px;">✕ ${escapeHtmlStr(i.msg)}</div>`
+        : `<div style="color:var(--warning); font-weight:700; font-size:11px; margin-top:4px;">⚠ ${escapeHtmlStr(i.msg)}</div>`)
       .join('');
     const hpfTag = isHpfEnabled ? `HPF ${hpfHz.toFixed(0)} Hz` : 'HPF OFF (ref. 20 Hz)';
     dspBox.innerHTML = `
-      <div><b>Alvo de Ganho${derate70 ? ' (Derating 70%)' : ''}:</b> <span style="color:#10b981;font-weight:800;font-size:14px;">${vRmsTarget.toFixed(1)} V_rms</span> (${vPeakTarget.toFixed(1)} V_pico | ${iRmsTarget.toFixed(1)} A_rms)</div>
+      <div><b>Alvo de Ganho${derate70 ? ' (Derating 70%)' : ''}:</b> <span style="color:var(--success);font-weight:800;font-size:14px;">${vRmsTarget.toFixed(1)} V_rms</span> (${vPeakTarget.toFixed(1)} V_pico | ${iRmsTarget.toFixed(1)} A_rms)</div>
       ${coilTempHtml}
       <div><b>Ganho de Tensão Exigido:</b> ${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB (Entrada ${preoutV.toFixed(1)} V)</div>
       <div><b>Limiter DSP (${hpfTag}):</b> Attack = <b>${attMs.toFixed(2)} ms</b> | Release = <b>${relMs.toFixed(0)} ms</b></div>
@@ -14065,12 +14246,12 @@ function computeWizardPlan() {
   let LvCm = 0, airVel = 0, fPipe1 = 0, alignDesc = '', warnNote = '';
 
   const goalMap = {
-    optimum: { kVol: 0.90, kFb: 1.00, vel: 13.5, label: 'Optimum (Equilíbrio Musical)' },
-    lowbass: { kVol: 1.25, kFb: 0.86, vel: 12.0, label: 'Low Bass (Subgrave Estendido)' },
-    attack:  { kVol: 0.80, kFb: 1.06, vel: 14.5, label: 'Attack (Grave Encorpado)' },
-    trio:    { kVol: 0.70, kFb: 1.28, vel: 16.0, label: 'Trio / Ataque (70–110 Hz)' },
-    subext:  { kVol: 1.35, kFb: 0.78, vel: 13.5, label: 'Sub-Extremo (30–40 Hz)', warn: '⚠️ Sintonia sub-extrema: projetada para subgrave dedicado, não para música aberta.' },
-    spl:     { kVol: 1.10, kFb: 1.18, vel: 17.0, label: 'SPL Máximo (Competição)', warn: '⚠️ Perfil de competição SPL: pico estreito de alta pressão.' }
+    optimum: { kVol: 0.90, kFb: 1.00, vel: 13.5, label: 'Equilibrado (Flat)' },
+    lowbass: { kVol: 1.25, kFb: 0.86, vel: 12.0, label: 'Subgrave Estendido' },
+    attack:  { kVol: 0.80, kFb: 1.06, vel: 14.5, label: 'Ataque / Transiente' },
+    trio:    { kVol: 0.70, kFb: 1.28, vel: 16.0, label: 'Trio (70–110 Hz)' },
+    subext:  { kVol: 1.35, kFb: 0.78, vel: 13.5, label: 'Subgrave Profundo (30–40 Hz)', warn: '⚠ Sintonia dedicada a subgrave (30–40 Hz); inadequada para resposta musical plena.' },
+    spl:     { kVol: 1.10, kFb: 1.18, vel: 17.0, label: 'SPL Máximo (Pico)', warn: '⚠ Perfil de pico estreito com ganho elevado na sintonia.' }
   };
   const cfg = goalMap[g] || goalMap.optimum;
   warnNote = cfg.warn || '';
@@ -14170,17 +14351,17 @@ function updateWizardPreview() {
   const sel = document.getElementById('driverPreset');
   const dName = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'Driver Atual';
   if (drvEl) {
-    const ebpVerdict = p.EBP < 50 ? 'Ideal p/ Selada ou BP4' : (p.EBP <= 85 ? 'Versátil (Dutada / BP4 / Planar)' : 'Ideal p/ Dutada, BP6 ou Planar');
+    const ebpVerdict = p.EBP < 50 ? 'Indicado para Selada ou BP4' : (p.EBP <= 85 ? 'Apto para Dutada, BP4 ou Planar' : 'Indicado para Dutada, BP6 ou Planar');
     drvEl.innerHTML =
       `<div><b>Transdutor:</b> ${dName} (${p.nDrivers}x)</div>` +
-      `<div><b>Diagnóstico EBP:</b> <span style="color:var(--accent);font-weight:700;">${p.EBP.toFixed(1)} Hz</span> | <b>Qts:</b> ${p.Qts.toFixed(3)} ➔ <span style="color:#4ade80;">${ebpVerdict}</span></div>`;
+      `<div><b>Diagnóstico EBP:</b> <span style="color:var(--accent);font-weight:700;">${p.EBP.toFixed(1)} Hz</span> | <b>Qts:</b> ${p.Qts.toFixed(3)} → <span style="color:var(--success);">${ebpVerdict}</span></div>`;
   }
   if (prevEl) {
     if (p.boxType === 'sealed' || p.boxType === 'planar') {
       prevEl.innerHTML =
-        `<div><b>Alinhamento Sugerido:</b> ${p.alignDesc}</div>` +
-        `<div><b>Volume Útil (Vb):</b> <span style="color:#fff;font-weight:700;">${p.Vb.toFixed(1)} L</span> | <b>HPF Protetor:</b> ${p.hpf} Hz</div>` +
-        (p.warnNote ? `<div style="color:#fde68a;margin-top:4px;">${p.warnNote}</div>` : '');
+        `<div><b>Alinhamento:</b> ${p.alignDesc}</div>` +
+        `<div><b>Volume Útil (Vb):</b> <span style="color:var(--text-main);font-weight:700;">${p.Vb.toFixed(1)} L</span> | <b>HPF recomendado:</b> ${p.hpf} Hz</div>` +
+        (p.warnNote ? `<div style="color:var(--warning);margin-top:4px;">${p.warnNote}</div>` : '');
     } else {
       const dutoTxt = p.portType === 'triangle'
         ? `${p.triCount}× Triângulo ${p.triA}×${p.triB} cm (Lv = ${p.LvCm.toFixed(1)} cm)`
@@ -14188,11 +14369,11 @@ function updateWizardPreview() {
           ? `Duto Régua em Parede ${p.slotW}×${p.slotH} cm (Lv = ${p.LvCm.toFixed(1)} cm)`
           : `${p.numDucts}× Cilíndrico ${p.ductDia}" (Lv = ${p.LvCm.toFixed(1)} cm)`);
       prevEl.innerHTML =
-        `<div><b>Alinhamento Sugerido:</b> ${p.alignDesc}</div>` +
-        `<div><b>Volume &amp; Sintonia:</b> <span style="color:#fff;font-weight:700;">${(p.boxType==='bp4'||p.boxType==='bp6') ? `VR=${p.Vr}L / VF=${p.Vb}L` : `Vb=${p.Vb.toFixed(1)}L`} @ Fb=${p.Fb.toFixed(1)} Hz</span> | <b>HPF:</b> ${p.hpf} Hz</div>` +
-        `<div><b>Duto Calculado:</b> ${dutoTxt}</div>` +
-        `<div><b>Aerodinâmica:</b> Vel. Ar = <b>${p.airVel.toFixed(1)} m/s</b> | Tubo de Órgão f₁ = <b>${p.fPipe1.toFixed(0)} Hz</b></div>` +
-        (p.warnNote ? `<div style="color:#fde68a;margin-top:4px;">${p.warnNote}</div>` : '');
+        `<div><b>Alinhamento:</b> ${p.alignDesc}</div>` +
+        `<div><b>Volume &amp; Sintonia:</b> <span style="color:var(--text-main);font-weight:700;">${(p.boxType==='bp4'||p.boxType==='bp6') ? `VR=${p.Vr}L / VF=${p.Vb}L` : `Vb=${p.Vb.toFixed(1)}L`} @ Fb=${p.Fb.toFixed(1)} Hz</span> | <b>HPF:</b> ${p.hpf} Hz</div>` +
+        `<div><b>Duto:</b> ${dutoTxt}</div>` +
+        `<div><b>Aerodinâmica:</b> Vel. Ar = <b>${p.airVel.toFixed(1)} m/s</b> | Ressonância de tubo f₁ = <b>${p.fPipe1.toFixed(0)} Hz</b></div>` +
+        (p.warnNote ? `<div style="color:var(--warning);margin-top:4px;">${p.warnNote}</div>` : '');
     }
   }
 }

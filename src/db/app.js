@@ -357,9 +357,11 @@
         const parts = [];
         if (c.dev_mms_pct !== null) parts.push(`ΔMms: ${c.dev_mms_pct >= 0 ? '+' : ''}${c.dev_mms_pct.toFixed(2)}%`);
         if (c.dev_bl_pct !== null) parts.push(`ΔBl: ${c.dev_bl_pct >= 0 ? '+' : ''}${c.dev_bl_pct.toFixed(2)}%`);
-        document.getElementById('aud-ver-desc').textContent = `Auditoria não-tautológica · Desvio máx. Fs: ${c.worst_dev.toFixed(1)}%${parts.length ? ' · ' + parts.join(' · ') : ''}`;
+        document.getElementById('aud-ver-desc').textContent = `Auditoria independente (Mms/Bl) · Desvio máx. Fs: ${c.worst_dev.toFixed(1)}%${parts.length ? ' · ' + parts.join(' · ') : ''}`;
+        const secAud = document.getElementById('sec-audit-details');
+        if (secAud && c.vereditoClass !== 'good') secAud.open = true;
       } else {
-        document.getElementById('aud-ver-desc').textContent = `Modo derivação (0.0% por identidade algébrica). Informe Mms/Bl de catálogo para auditoria não-tautológica · Aceleração: ${c.accel_factor.toFixed(0)} m/s²/A.`;
+        document.getElementById('aud-ver-desc').textContent = `Modo derivado (Mms/Bl calculados de Vas/Qes). Informe Mms/Bl de catálogo para validação cruzada · Aceleração: ${c.accel_factor.toFixed(0)} m/s²/A.`;
       }
     }
 
@@ -409,10 +411,35 @@
       return res;
     }
 
+    let dbCurrentPage = 1;
+    const DB_PAGE_SIZE = 100;
+    let dbColsEssential = true;
+    let _dbSearchTimer = null;
+
+    function scheduleRenderTable() {
+      dbCurrentPage = 1;
+      clearTimeout(_dbSearchTimer);
+      _dbSearchTimer = setTimeout(() => renderTable(), 120);
+    }
+
+    function changeDbPage(delta) {
+      dbCurrentPage = Math.max(1, dbCurrentPage + delta);
+      renderTable();
+    }
+
+    function toggleDbColumnMode() {
+      dbColsEssential = !dbColsEssential;
+      const tbl = document.getElementById('db-table');
+      if (tbl) tbl.classList.toggle('db-table--essential', dbColsEssential);
+      const btn = document.getElementById('btn-cols-mode');
+      if (btn) btn.textContent = dbColsEssential ? 'Colunas: Essencial (12)' : 'Colunas: Completo (37)';
+    }
+
     function resetDbFilters() {
       ['db-search', 'flt-pe-min', 'flt-fs-max', 'flt-qts-max'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
       const t = document.getElementById('flt-topo'); if (t) t.value = 'all';
       const d = document.getElementById('flt-dia'); if (d) d.value = '0';
+      dbCurrentPage = 1;
       renderTable();
     }
 
@@ -451,9 +478,45 @@
         return driverMatchesTopo(d, fltTopo);
       });
 
-      document.getElementById('db-total-count').textContent = filtered.length;
+      const countEl = document.getElementById('db-total-count');
+      if (countEl) {
+        countEl.textContent = filtered.length < DRIVER_CATALOG.length
+          ? `${filtered.length} / ${DRIVER_CATALOG.length}`
+          : String(filtered.length);
+      }
 
-      tbody.innerHTML = filtered.map(d => {
+      if (selectedDBId !== null && !filtered.some(d => d.id === selectedDBId)) {
+        selectedDBId = null;
+        const bLoad = document.getElementById('btn-load-driver'); if (bLoad) bLoad.disabled = true;
+        const bDel = document.getElementById('btn-del-driver'); if (bDel) bDel.disabled = true;
+        const bSim = document.getElementById('btn-send-sim'); if (bSim) bSim.disabled = true;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / DB_PAGE_SIZE));
+      if (dbCurrentPage > totalPages) dbCurrentPage = totalPages;
+      if (dbCurrentPage < 1) dbCurrentPage = 1;
+      const startIdx = (dbCurrentPage - 1) * DB_PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + DB_PAGE_SIZE);
+
+      const pageInfoEl = document.getElementById('db-page-info');
+      const pageNumEl = document.getElementById('db-page-num');
+      const prevBtn = document.getElementById('btn-page-prev');
+      const nextBtn = document.getElementById('btn-page-next');
+      if (pageInfoEl) {
+        pageInfoEl.textContent = filtered.length === 0
+          ? `Exibindo 0 de ${DRIVER_CATALOG.length}`
+          : `Exibindo ${startIdx + 1}–${startIdx + pageItems.length} de ${filtered.length}`;
+      }
+      if (pageNumEl) pageNumEl.textContent = `Pág. ${dbCurrentPage} / ${totalPages}`;
+      if (prevBtn) prevBtn.disabled = (dbCurrentPage <= 1 || filtered.length === 0);
+      if (nextBtn) nextBtn.disabled = (dbCurrentPage >= totalPages || filtered.length === 0);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr class="db-empty-row"><td colspan="37" class="db-empty-state"><span class="db-empty-inner">Nenhum driver encontrado para os filtros atuais. <button type="button" class="btn" onclick="resetDbFilters()">Limpar filtros</button></span></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = pageItems.map(d => {
         const isSel = (d.id === selectedDBId);
         const aud = getCachedAudit(d);
         const origCode = d.origin === 'measured' ? 'M' : (d.origin === 'hybrid' ? 'H' : 'D');
@@ -462,25 +525,25 @@
 
         return `
           <tr data-id="${d.id}" class="${isSel ? 'selected' : ''}" onclick="selectRow(${d.id})" ondblclick="selectRow(${d.id}); carregarLinhaSelecionada();" title="Duplo clique para carregar no formulário">
-            <td>${d.id}</td>
-            <td><span style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
-            <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}</td><td>${escapeHtmlStr(d.series || '—')}</td><td>${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
-            <td>${fmtNumSafe(d.znom || 4, 1)}</td><td>${fmtNumSafe(d.pe, 0)}</td><td>${fmtNumSafe(d.sd, 0)}</td><td>${fmtNumSafe(d.fs, 1)}</td><td>${fmtNumSafe(d.vas, 1)}</td><td>${fmtNumSafe(d.qes, 3)}</td><td>${fmtNumSafe(d.qms, 2)}</td>
-            <td>${fmtNumSafe(d.xmax, 1)}</td><td>${fmtNumSafe(d.re, 2)}</td><td>${fmtNumSafe(d.le, 2)}</td><td>${fmtNumSafe(d.hvc || 0, 1)}</td><td>${fmtNumSafe(d.hgap || 0, 1)}</td>
-            <td>${d.mms_cat > 0 ? fmtNumSafe(d.mms_cat, 1) : '—'}</td><td>${d.bl_cat > 0 ? fmtNumSafe(d.bl_cat, 2) : '—'}</td><td>${fmtNumSafe(d.vsub || CLAudioDatabaseAgent.estimateVsub(d.diameter_in), 1)}</td>
+            <td class="col-ext">${d.id}</td>
+            <td class="col-ext"><span style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
+            <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}</td><td class="col-ext">${escapeHtmlStr(d.series || '—')}</td><td class="col-ext">${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
+            <td class="col-ext">${fmtNumSafe(d.znom || 4, 1)}</td><td>${fmtNumSafe(d.pe, 0)}</td><td class="col-ext">${fmtNumSafe(d.sd, 0)}</td><td>${fmtNumSafe(d.fs, 1)}</td><td>${fmtNumSafe(d.vas, 1)}</td><td class="col-ext">${fmtNumSafe(d.qes, 3)}</td><td class="col-ext">${fmtNumSafe(d.qms, 2)}</td>
+            <td>${fmtNumSafe(d.xmax, 1)}</td><td>${fmtNumSafe(d.re, 2)}</td><td class="col-ext">${fmtNumSafe(d.le, 2)}</td><td class="col-ext">${fmtNumSafe(d.hvc || 0, 1)}</td><td class="col-ext">${fmtNumSafe(d.hgap || 0, 1)}</td>
+            <td class="col-ext">${d.mms_cat > 0 ? fmtNumSafe(d.mms_cat, 1) : '—'}</td><td class="col-ext">${d.bl_cat > 0 ? fmtNumSafe(d.bl_cat, 2) : '—'}</td><td class="col-ext">${fmtNumSafe(d.vsub || CLAudioDatabaseAgent.estimateVsub(d.diameter_in), 1)}</td>
             <td class="calc">${fmtNumSafe(aud.Qts, 3)}</td>
-            <td class="calc">${fmtNumSafe(aud.Cms_mm_N, 3)}</td>
-            <td class="calc">${fmtNumSafe(aud.Kms_N_mm, 1)}</td>
-            <td class="calc">${fmtNumSafe(aud.Mms_g, 1)}</td>
-            <td class="calc">${fmtNumSafe(aud.Bl, 2)}</td>
-            <td class="calc">${fmtNumSafe(aud.Rms, 2)}</td>
-            <td class="calc">${fmtNumSafe(aud.bl2_re, 1)}</td>
-            <td class="calc">${fmtNumSafe(aud.accel_factor, 0)}</td>
-            <td class="calc">${fmtNumSafe(aud.eta0_pct, 2)}%</td>
-            <td class="calc">${fmtNumSafe(aud.SPL1W, 1)}</td>
-            <td class="calc">${fmtNumSafe(aud.SPL2_83, 1)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Cms_mm_N, 3)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Kms_N_mm, 1)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Mms_g, 1)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Bl, 2)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Rms, 2)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.bl2_re, 1)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.accel_factor, 0)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.eta0_pct, 2)}%</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.SPL1W, 1)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.SPL2_83, 1)}</td>
             <td class="calc" style="color:var(--acc)">${fmtNumSafe(aud.SPL_max_term, 1)}</td>
-            <td class="calc">${fmtNumSafe(aud.Vd, 3)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Vd, 3)}</td>
             <td class="calc">${fmtNumSafe(aud.EBP, 0)}</td>
             <td style="color:${aud.vereditoClass === 'good' ? 'var(--status-ok)' : (aud.vereditoClass === 'warn' ? 'var(--status-warn)' : 'var(--status-err)')}">${escapeHtmlStr(aud.vereditoLabel)}</td>
           </tr>
@@ -545,7 +608,7 @@
     }
 
     function excluirTodos() {
-      if (confirm('Tem certeza de que deseja limpar TODOS os drivers do banco de dados?')) {
+      if (confirm('Excluir todos os drivers do banco local? Esta ação é irreversível.')) {
         DRIVER_CATALOG = [];
         selectedDBId = null;
         document.getElementById('btn-load-driver').disabled = true;
@@ -635,7 +698,7 @@
         ? './index.html'
         : '../../../../bassforge-pro-x/index.html';
       const targetUrl = `${simRel}#driver=${encodePayloadBase64Url(payload)}`;
-      window.open(targetUrl, '_blank');
+      window.open(targetUrl, 'BassForgeSimulator');
     }
 
     function enviarFormularioParaSimulador() {
@@ -746,9 +809,10 @@
           importedCount++;
         });
         saveCatalogStorage();
+        dbCurrentPage = 1;
         renderTable();
         closeModal('modal-import');
-        alert(`${importedCount} driver(s) importado(s) com sucesso!${rejectedCount > 0 ? ` (${rejectedCount} rejeitado(s) por parâmetros físicos inválidos).` : ''}`);
+        alert(`${importedCount} driver(s) importado(s).${rejectedCount > 0 ? ` (${rejectedCount} rejeitado(s) por parâmetros físicos inválidos).` : ''}`);
       }
     }
 
@@ -786,7 +850,7 @@
           a.fs_1.toFixed(2), a.fs_2.toFixed(2), a.fs_3.toFixed(2), a.worst_dev.toFixed(2), a.veredito
         ].join(',') + '\n';
       });
-      downloadFile('drivers_complete_advanced.csv', csv, 'text/csv');
+      downloadFile('bassforge_drivers_completo.csv', csv, 'text/csv');
     }
 
     function exportJSON() {
@@ -797,7 +861,7 @@
         count: DRIVER_CATALOG.length,
         drivers: DRIVER_CATALOG.map(d => buildSimulatorPayload(d))
       };
-      downloadFile('drivers_db_official.json', JSON.stringify(payload, null, 2), 'application/json');
+      downloadFile('bassforge_drivers_db.json', JSON.stringify(payload, null, 2), 'application/json');
     }
 
     function downloadFile(name, content, type) {
@@ -838,7 +902,7 @@
       ).slice(0, 150);
 
       cont.innerHTML = filtered.map(d => `
-        <div style="background:var(--bg2); border:1px solid var(--bdr); border-radius:4px; padding:9px 10px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selectCatalogDriverById(${d.id})">
+        <div role="button" tabindex="0" style="background:var(--bg2); border:1px solid var(--bdr); border-radius:4px; padding:9px 10px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selectCatalogDriverById(${d.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCatalogDriverById(${d.id});}">
           <div>
             <div style="font-weight:600; color:var(--txt); font-family:var(--mono); font-size:11.5px;">${escapeHtmlStr(d.brand)} ${escapeHtmlStr(d.model)}</div>
             <div style="font-size:11px; color:var(--txt3); font-family:var(--mono); font-variant-numeric:tabular-nums;">${fmtNumSafe(d.diameter_in, 1)}″ · ${fmtNumSafe(d.znom || 4, 1)}Ω · ${fmtNumSafe(d.pe, 0)}W RMS</div>
@@ -923,7 +987,7 @@
       const d = getFormValues();
       const val = CLAudioDatabaseAgent.validate(d);
       if (!val.valid) {
-        alert('Exportação PDF bloqueada — corrija os parâmetros obrigatórios:\n- ' + val.errors.join('\n- '));
+        alert('Exportação bloqueada. Preencha os campos obrigatórios:\n- ' + val.errors.join('\n- '));
         return false;
       }
       const el = document.getElementById('report-printable');

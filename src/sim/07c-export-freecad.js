@@ -613,7 +613,7 @@ function exportBuildPackFreeCadMacro(opts) {
   if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
-    if (gate.reason === 'GEOMETRY_CRITICAL') alert('⛔ Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
   const macro = buildFreeCadMacroString(lastBuildPack, wlViewMode === 'exploded' ? wlExplodeRatio : 0.0);

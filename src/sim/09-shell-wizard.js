@@ -219,12 +219,12 @@ function computeWizardPlan() {
   let LvCm = 0, airVel = 0, fPipe1 = 0, alignDesc = '', warnNote = '';
 
   const goalMap = {
-    optimum: { kVol: 0.90, kFb: 1.00, vel: 13.5, label: 'Optimum (Equilíbrio Musical)' },
-    lowbass: { kVol: 1.25, kFb: 0.86, vel: 12.0, label: 'Low Bass (Subgrave Estendido)' },
-    attack:  { kVol: 0.80, kFb: 1.06, vel: 14.5, label: 'Attack (Grave Encorpado)' },
-    trio:    { kVol: 0.70, kFb: 1.28, vel: 16.0, label: 'Trio / Ataque (70–110 Hz)' },
-    subext:  { kVol: 1.35, kFb: 0.78, vel: 13.5, label: 'Sub-Extremo (30–40 Hz)', warn: '⚠️ Sintonia sub-extrema: projetada para subgrave dedicado, não para música aberta.' },
-    spl:     { kVol: 1.10, kFb: 1.18, vel: 17.0, label: 'SPL Máximo (Competição)', warn: '⚠️ Perfil de competição SPL: pico estreito de alta pressão.' }
+    optimum: { kVol: 0.90, kFb: 1.00, vel: 13.5, label: 'Equilibrado (Flat)' },
+    lowbass: { kVol: 1.25, kFb: 0.86, vel: 12.0, label: 'Subgrave Estendido' },
+    attack:  { kVol: 0.80, kFb: 1.06, vel: 14.5, label: 'Ataque / Transiente' },
+    trio:    { kVol: 0.70, kFb: 1.28, vel: 16.0, label: 'Trio (70–110 Hz)' },
+    subext:  { kVol: 1.35, kFb: 0.78, vel: 13.5, label: 'Subgrave Profundo (30–40 Hz)', warn: '⚠ Sintonia dedicada a subgrave (30–40 Hz); inadequada para resposta musical plena.' },
+    spl:     { kVol: 1.10, kFb: 1.18, vel: 17.0, label: 'SPL Máximo (Pico)', warn: '⚠ Perfil de pico estreito com ganho elevado na sintonia.' }
   };
   const cfg = goalMap[g] || goalMap.optimum;
   warnNote = cfg.warn || '';
@@ -324,17 +324,17 @@ function updateWizardPreview() {
   const sel = document.getElementById('driverPreset');
   const dName = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'Driver Atual';
   if (drvEl) {
-    const ebpVerdict = p.EBP < 50 ? 'Ideal p/ Selada ou BP4' : (p.EBP <= 85 ? 'Versátil (Dutada / BP4 / Planar)' : 'Ideal p/ Dutada, BP6 ou Planar');
+    const ebpVerdict = p.EBP < 50 ? 'Indicado para Selada ou BP4' : (p.EBP <= 85 ? 'Apto para Dutada, BP4 ou Planar' : 'Indicado para Dutada, BP6 ou Planar');
     drvEl.innerHTML =
       `<div><b>Transdutor:</b> ${dName} (${p.nDrivers}x)</div>` +
-      `<div><b>Diagnóstico EBP:</b> <span style="color:var(--accent);font-weight:700;">${p.EBP.toFixed(1)} Hz</span> | <b>Qts:</b> ${p.Qts.toFixed(3)} ➔ <span style="color:#4ade80;">${ebpVerdict}</span></div>`;
+      `<div><b>Diagnóstico EBP:</b> <span style="color:var(--accent);font-weight:700;">${p.EBP.toFixed(1)} Hz</span> | <b>Qts:</b> ${p.Qts.toFixed(3)} → <span style="color:var(--success);">${ebpVerdict}</span></div>`;
   }
   if (prevEl) {
     if (p.boxType === 'sealed' || p.boxType === 'planar') {
       prevEl.innerHTML =
-        `<div><b>Alinhamento Sugerido:</b> ${p.alignDesc}</div>` +
-        `<div><b>Volume Útil (Vb):</b> <span style="color:#fff;font-weight:700;">${p.Vb.toFixed(1)} L</span> | <b>HPF Protetor:</b> ${p.hpf} Hz</div>` +
-        (p.warnNote ? `<div style="color:#fde68a;margin-top:4px;">${p.warnNote}</div>` : '');
+        `<div><b>Alinhamento:</b> ${p.alignDesc}</div>` +
+        `<div><b>Volume Útil (Vb):</b> <span style="color:var(--text-main);font-weight:700;">${p.Vb.toFixed(1)} L</span> | <b>HPF recomendado:</b> ${p.hpf} Hz</div>` +
+        (p.warnNote ? `<div style="color:var(--warning);margin-top:4px;">${p.warnNote}</div>` : '');
     } else {
       const dutoTxt = p.portType === 'triangle'
         ? `${p.triCount}× Triângulo ${p.triA}×${p.triB} cm (Lv = ${p.LvCm.toFixed(1)} cm)`
@@ -342,11 +342,11 @@ function updateWizardPreview() {
           ? `Duto Régua em Parede ${p.slotW}×${p.slotH} cm (Lv = ${p.LvCm.toFixed(1)} cm)`
           : `${p.numDucts}× Cilíndrico ${p.ductDia}" (Lv = ${p.LvCm.toFixed(1)} cm)`);
       prevEl.innerHTML =
-        `<div><b>Alinhamento Sugerido:</b> ${p.alignDesc}</div>` +
-        `<div><b>Volume &amp; Sintonia:</b> <span style="color:#fff;font-weight:700;">${(p.boxType==='bp4'||p.boxType==='bp6') ? `VR=${p.Vr}L / VF=${p.Vb}L` : `Vb=${p.Vb.toFixed(1)}L`} @ Fb=${p.Fb.toFixed(1)} Hz</span> | <b>HPF:</b> ${p.hpf} Hz</div>` +
-        `<div><b>Duto Calculado:</b> ${dutoTxt}</div>` +
-        `<div><b>Aerodinâmica:</b> Vel. Ar = <b>${p.airVel.toFixed(1)} m/s</b> | Tubo de Órgão f₁ = <b>${p.fPipe1.toFixed(0)} Hz</b></div>` +
-        (p.warnNote ? `<div style="color:#fde68a;margin-top:4px;">${p.warnNote}</div>` : '');
+        `<div><b>Alinhamento:</b> ${p.alignDesc}</div>` +
+        `<div><b>Volume &amp; Sintonia:</b> <span style="color:var(--text-main);font-weight:700;">${(p.boxType==='bp4'||p.boxType==='bp6') ? `VR=${p.Vr}L / VF=${p.Vb}L` : `Vb=${p.Vb.toFixed(1)}L`} @ Fb=${p.Fb.toFixed(1)} Hz</span> | <b>HPF:</b> ${p.hpf} Hz</div>` +
+        `<div><b>Duto:</b> ${dutoTxt}</div>` +
+        `<div><b>Aerodinâmica:</b> Vel. Ar = <b>${p.airVel.toFixed(1)} m/s</b> | Ressonância de tubo f₁ = <b>${p.fPipe1.toFixed(0)} Hz</b></div>` +
+        (p.warnNote ? `<div style="color:var(--warning);margin-top:4px;">${p.warnNote}</div>` : '');
     }
   }
 }

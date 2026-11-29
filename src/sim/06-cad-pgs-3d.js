@@ -280,7 +280,7 @@ function detectPgs3dCollisions(model, ac) {
             code: 'PORT_DRIVER_3D_COLLISION',
             ductId: du.id,
             targetId: drv.id,
-            msg: `Colisão 3D (CAD-03): ${du.label} intercepta ${drv.part} do ${drv.label} no interior da caixa. Reposicione o duto, reduza Lv ou aumente a profundidade C.`
+            msg: `Colisão 3D: ${du.label} intercepta ${drv.part} do ${drv.label} no interior da caixa. Reposicione o duto, reduza Lv ou aumente a profundidade C.`
           });
         }
       });
@@ -321,7 +321,7 @@ function detectPgs3dCollisions(model, ac) {
           code: 'PORT_BRACE_3D_COLLISION',
           ductId: du.id,
           targetId: br.id,
-          msg: `Colisão 3D (CAD-03): ${du.label} intercepta travamento/divisória interna (${br.label}). Ajuste o travamento ou o roteamento do duto.`
+          msg: `Colisão 3D: ${du.label} intercepta travamento/divisória interna (${br.label}). Ajuste o travamento ou o roteamento do duto.`
         });
       }
     });
@@ -1561,8 +1561,8 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   ctx.font = 'bold 11px var(--font)';
   ctx.fillText(`3D INTERATIVO (${Math.round(er * 100)}% EXPLOSÃO${xray ? ' · RAIO-X' : ''}) — ${ac.boxType.toUpperCase()} · PGS ${gPassCount}/${geom.validation.length}`, 14, 18);
   ctx.fillStyle = '#94a3b8';
-  ctx.font = '10px var(--font)';
-  ctx.fillText('🖱️ Arraste para girar 360° · Scroll = Zoom · Duplo-clique = Reset', 14, 33);
+  ctx.font = '10.5px var(--font)';
+  ctx.fillText('Arraste: Girar 360° · Scroll: Zoom · Duplo-clique: Redefinir', 14, 33);
   ctx.fillStyle = '#38bdf8';
   ctx.font = '10px var(--mono)';
   const bpTxt = (ac.bpChambers && ac.bpChambers.isBp) ? ` | VR(A)=${ac.bpChambers.A_rear.toFixed(0)} · VF(G)=${ac.bpChambers.A_front.toFixed(0)}mm` : '';
@@ -1658,13 +1658,13 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
     const row = Math.floor(idx / cols);
     const x0 = 12 + col * cellW;
     const y0 = 26 + row * cellH;
-    const maxW = cellW - 22;
-    const maxH = cellH - 36;
+    const maxW = cellW - 24;
+    const maxH = cellH - 42;
     const sc = Math.min(maxW / maxDim, maxH / maxDim) * 1.15;
     const rw = Math.max(22, Math.min(maxW, p.w * sc));
     const rh = Math.max(16, Math.min(maxH, p.h * sc));
     const rx = x0 + (cellW - rw) / 2;
-    const ry = y0 + (cellH - 22 - rh) / 2;
+    const ry = y0 + (cellH - 30 - rh) / 2;
 
     const stroke = p.kind === 'port' ? '#fb923c' : (p.kind === 'divider' ? '#c4b5fd' : (p.kind === 'batten' ? '#a78bfa' : '#38bdf8'));
     const fill = p.kind === 'port' ? 'rgba(249,115,22,0.18)' : (p.kind === 'divider' ? 'rgba(139,92,246,0.22)' : 'rgba(56,189,248,0.12)');
@@ -1674,19 +1674,52 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
     ctx.fillRect(rx, ry, rw, rh);
     ctx.strokeRect(rx, ry, rw, rh);
 
-    // Quantidade + etiqueta curta
+    // Desenha recortes reais no Painel Frontal (driver + dutos) proporcionalmente
+    if ((p.orient === 'FRENTE' || /Frontal|Baffle/i.test(p.name)) && pack.validation && Array.isArray(pack.validation.holes) && p.w > 0 && p.h > 0) {
+      const fExt = Math.max(1, pack.dimensions?.F_ext || p.w);
+      const eExt = Math.max(1, pack.dimensions?.E_ext || p.h);
+      ctx.save();
+      ctx.strokeStyle = '#38a3d1';
+      ctx.fillStyle = 'rgba(6, 9, 15, 0.72)';
+      ctx.lineWidth = 1.1;
+      for (const h of pack.validation.holes) {
+        if (h.portRouting === 'side_firing') continue;
+        const hx = rx + (h.xExt / fExt) * rw;
+        const hy = ry + rh - (h.yExt / eExt) * rh;
+        if (h.shape === 'round' && h.dia > 0) {
+          const rPx = Math.max(2, ((h.dia / 2) / fExt) * rw);
+          ctx.beginPath();
+          ctx.arc(hx, hy, Math.min(rPx, rw * 0.45, rh * 0.45), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (h.shape === 'slot' && h.w > 0 && h.h > 0) {
+          const sw = Math.max(3, (h.w / fExt) * rw);
+          const sh = Math.max(3, (h.h / eExt) * rh);
+          ctx.fillRect(hx - sw / 2, hy - sh / 2, sw, sh);
+          ctx.strokeRect(hx - sw / 2, hy - sh / 2, sw, sh);
+        }
+      }
+      ctx.restore();
+    }
+
+    // Quantidade + etiqueta limpa centralizada sob a peça
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 10px var(--mono)';
+    ctx.font = 'bold 10.5px var(--mono)';
     ctx.fillText(`${p.qty}x`, rx + 4, ry + 12);
 
+    const cxCell = x0 + cellW / 2;
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#e2e8f0';
-    ctx.font = '9.5px var(--font)';
-    const shortName = p.name.replace(/\s*\[.*?\]/g, '').slice(0, 22);
-    ctx.fillText(shortName, x0 + 6, y0 + cellH - 14);
+    ctx.font = '10.5px var(--font)';
+    const cleanName = p.name.replace(/\s*\(Int.*?\)/g, '').replace(/\s*\[.*?\]/g, '').trim();
+    const shortName = cleanName.length > 26 ? cleanName.slice(0, 25) + '…' : cleanName;
+    ctx.fillText(shortName, cxCell, y0 + cellH - 16);
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '9px var(--mono)';
-    ctx.fillText(`${p.w.toFixed(0)}×${p.h.toFixed(0)} mm`, x0 + 6, y0 + cellH - 4);
+    ctx.font = '10px var(--mono)';
+    ctx.fillText(`${p.w.toFixed(0)}×${p.h.toFixed(0)} mm`, cxCell, y0 + cellH - 4);
   });
+  ctx.textAlign = 'left';
 }
 
 function drawWoodlockBlueprint(g, targetCanvas) {

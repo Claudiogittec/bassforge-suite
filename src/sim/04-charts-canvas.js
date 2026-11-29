@@ -594,7 +594,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
 
     // Tooltip flutuante no gráfico expandido
     if (isExpanded) {
-      const lines = [`${isPinned ? '📌 ' : ''}${fCur.toFixed(1)} Hz`];
+      const lines = [`${isPinned ? '[FIXO] ' : ''}${fCur.toFixed(1)} Hz`];
       seriesList.forEach(s => {
         const sv = interpolateSeriesAtFreq(freqs, s.values, fCur);
         const prefix = seriesList.length > 1 ? s.shortLabel + ': ' : '';
@@ -816,11 +816,11 @@ function drawAllCharts() {
         return;
       }
       const pk = computeVisiblePeak(currentCurves.frequencies, currentCurves[c.key], chartOpts.fMin, chartOpts.fMax);
-      infoEl.innerHTML = `<span>Pico: <b style="color:${c.color}">${pk.maxV.toFixed(1)} ${c.unit}</b> @ ${pk.maxF.toFixed(0)} Hz</span><span>${hasRefA ? 'A/B Ativo · ⤢' : 'Duplo-clique ⤢'}</span>`;
+      infoEl.innerHTML = `<span>Pico: <b style="color:${c.color}">${pk.maxV.toFixed(1)} ${c.unit}</b> @ ${pk.maxF.toFixed(0)} Hz</span><span>${hasRefA ? 'A/B Ativo' : 'Passe o cursor'}</span>`;
     };
     const setReadout = (f, _x, pinned) => {
       const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[c.key], f);
-      const pinTag = pinned ? '📌 ' : '';
+      const pinTag = pinned ? '[FIXO] ' : '';
       if (bp6VelSeries && c.id === 'G6') {
         const vReal = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vTh = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
@@ -874,7 +874,7 @@ function renderExpanded() {
 
   const { cfg, series } = getExpandedOverlayConfig(baseCfg);
   const setExpReadout = (f, _x, pinned) => {
-    const pinTag = pinned ? '📌 ' : '';
+    const pinTag = pinned ? '[FIXO] ' : '';
     if (series && series.length > 1) {
       let txt = series.map(s => `${s.shortLabel}: ${interpolateSeriesAtFreq(currentCurves.frequencies, s.values, f).toFixed(2)} ${cfg.unit}`).join(' | ');
       if (series.length === 2 && series[1].isRefA) {

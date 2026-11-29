@@ -538,9 +538,9 @@ function applyBandPassSynthesis() {
     Vr = Math.max(2.0, vrRaw);
     Fb = Fs * Math.sqrt(1.0 + Vas / Vr);
     if (qtcRaw < qtcMin - 1e-3) {
-      bpSynthClampNote = `⚠️ Limitado por Qts=${Qts.toFixed(2)} (Qtc mín ${qtcMin.toFixed(2)} vs alvo ${qtcRaw.toFixed(2)})`;
+      bpSynthClampNote = `⚠ Limitado por Qts=${Qts.toFixed(2)} (Qtc mín ${qtcMin.toFixed(2)} vs alvo ${qtcRaw.toFixed(2)})`;
     } else if (vfRaw < 2.0 || vrRaw < 2.0) {
-      bpSynthClampNote = `⚠️ Volume mínimo de 2.0 L atingido (S/Pa ajustados)`;
+      bpSynthClampNote = `⚠ Volume mínimo de 2.0 L atingido (S/Pa ajustados)`;
     }
   } else {
     const preset = document.getElementById('bpAlignPreset')?.value || 'bp6_flat';

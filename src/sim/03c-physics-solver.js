@@ -217,7 +217,18 @@ function recalculate() {
   const boxType = document.getElementById('boxType').value;
   const isVented = (boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6' || boxType === 'planar');
   const isBP = (boxType === 'bp4' || boxType === 'bp6');
+  const isFreeAir = (boxType === 'free-air');
+  const isSealedOrFree = (boxType === 'sealed' || isFreeAir);
   document.getElementById('portControls').style.display = (isVented ? 'block' : 'none');
+
+  const rowQl = document.getElementById('rowQlInput');
+  const rowVb = document.getElementById('rowVbInput');
+  const rngVb = document.getElementById('vbRange');
+  const autoWrap = document.getElementById('autoDesignWrap');
+  if (rowQl) rowQl.style.display = isSealedOrFree ? 'none' : '';
+  if (rowVb) rowVb.style.display = isFreeAir ? 'none' : '';
+  if (rngVb) rngVb.style.display = isFreeAir ? 'none' : '';
+  if (autoWrap) autoWrap.style.display = isFreeAir ? 'none' : '';
 
   const bpCtrl = document.getElementById('bpControls');
   const bp6Extra = document.getElementById('bp6ExtraRow');
@@ -466,34 +477,34 @@ function recalculate() {
         : (isAutoTune ? optimalF3 : optimalF3 * Math.sqrt(Fb / optimalFb));
 
       if (boxType === 'planar') {
-        const styleTag = (planarStyle === 'triangle') ? 'Triângulo/Euclides' : 'Quadrada';
-        alignName = `Planar ${styleTag} (TMM)`;
+        const styleTag = (planarStyle === 'triangle') ? 'Triângulo' : 'Quadrada';
+        alignName = `Planar ${styleTag}`;
         alignColor = '#14b8a6';
         alignSub = `Fb ${Fb.toFixed(1)}Hz · λ/4 ${fQuarterWave.toFixed(0)}Hz · λ/2 ${fHalfWave.toFixed(0)}Hz (G=${planarTunnelMm}mm)`;
-        kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)} · λ/4 ${fQuarterWave.toFixed(0)}Hz (+${brEval.peakDb.toFixed(1)}dB)`;
+        kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)}`;
       } else if (brEval.peakDb > 2.5) {
-        alignName = `C4 Pico Alto (+${brEval.peakDb.toFixed(1)} dB)`;
+        alignName = 'C4 Pico Alto';
         alignColor = '#f59e0b';
       } else if (brEval.peakDb > 0.65) {
-        alignName = `C4 Chebyshev (+${brEval.peakDb.toFixed(1)} dB)`;
+        alignName = 'C4 Chebyshev';
         alignColor = '#38bdf8';
       } else if (isAutoTune) {
-        if (h_ratio < 0.94) alignName = 'SC4 / EBS Estendido';
-        else if (Qts < 0.38 && Math.abs(h_ratio - 1.0) <= 0.08) alignName = 'SBB4 (Baixo Atraso)';
-        else if (Qts < 0.38) alignName = 'QB3 (Quasi-Butterworth)';
-        else alignName = 'Alinhamento Ótimo (SC4/QB3)';
+        if (h_ratio < 0.94) alignName = 'SC4 / EBS';
+        else if (Qts < 0.38 && Math.abs(h_ratio - 1.0) <= 0.08) alignName = 'SBB4';
+        else if (Qts < 0.38) alignName = 'QB3';
+        else alignName = 'SC4 / QB3';
       } else {
-        if (Math.abs(h_ratio - 1.0) < 0.06 && Qts >= 0.36 && Qts <= 0.43) alignName = 'B4 / QB3 (Plana)';
-        else if (h_ratio < 0.94) alignName = 'SC4 / EBS (Manual)';
-        else if (Qts < 0.38 && Math.abs(h_ratio - 1.0) <= 0.08) alignName = 'SBB4 (Baixo Atraso)';
-        else alignName = 'Sintonia Manual (h=' + h_ratio.toFixed(2) + ')';
+        if (Math.abs(h_ratio - 1.0) < 0.06 && Qts >= 0.36 && Qts <= 0.43) alignName = 'B4 / QB3';
+        else if (h_ratio < 0.94) alignName = 'SC4 / EBS';
+        else if (Qts < 0.38 && Math.abs(h_ratio - 1.0) <= 0.08) alignName = 'SBB4';
+        else alignName = 'Manual h=' + h_ratio.toFixed(2);
       }
 
       if (boxType !== 'planar') {
         alignSub = isAutoTune
-          ? (brEval.peakDb > 2.5 ? `Fb = Fs·α^0.31 · Pico @ ${brEval.fPeak.toFixed(0)}Hz` : 'Fb = Fs · α^0.31')
-          : `Manual · h = ${h_ratio.toFixed(3)}` + (brEval.peakDb >= 0.4 ? ` · +${brEval.peakDb.toFixed(1)}dB` : ' · Plano');
-        kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)}` + (brEval.peakDb > 0.6 ? ` · Pico +${brEval.peakDb.toFixed(1)}dB` : '');
+          ? (brEval.peakDb > 0.65 ? `Pico +${brEval.peakDb.toFixed(1)} dB` : 'Fb = Fs · α^0.31')
+          : `h = ${h_ratio.toFixed(3)}` + (brEval.peakDb >= 0.4 ? ` · +${brEval.peakDb.toFixed(1)}dB` : ' · Plano');
+        kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)}`;
       }
     } else if (boxType === 'bp4') {
       alignLabel = 'Alinhamento BP4 (4ª)';
@@ -576,12 +587,12 @@ function recalculate() {
         ? `<div><b>Qtc:</b> ${bpEval.qtcR.toFixed(2)} | <b>Fc:</b> ${bpEval.fcR.toFixed(1)} Hz | <b>Fb/Fc:</b> ${bpEval.symRatio.toFixed(2)}</div>`
         : `<div><b>FbR/FbF:</b> ${FbVr.toFixed(0)}/${Fb.toFixed(0)} Hz (${bpEval.symRatio.toFixed(2)}×) | <b>VR/VF:</b> ${(Vr / Math.max(0.5, Vb)).toFixed(2)}</div>`;
       const warnLines = [];
-      if (bpSynthClampNote) warnLines.push(`<div style="color:#facc15; margin-top:2px;">${bpSynthClampNote}</div>`);
+      if (bpSynthClampNote) warnLines.push(`<div style="color:var(--warning); margin-top:2px;">${bpSynthClampNote}</div>`);
       if (boxType === 'bp4' && Math.abs(bpEval.symRatio - 1.0) > 0.08) {
-        warnLines.push(`<div style="color:#facc15;">⚠️ Sintonia assimétrica (Fb/Fc=${bpEval.symRatio.toFixed(2)})</div>`);
+        warnLines.push(`<div style="color:var(--warning);">⚠ Sintonia assimétrica (Fb/Fc=${bpEval.symRatio.toFixed(2)})</div>`);
       }
       bpTelBox.innerHTML =
-        `<div><b>Q't:</b> <span style="color:#38bdf8;font-weight:700;">${bpEval.qtPrime.toFixed(3)}</span> | <b>DF:</b> <span style="color:#4ade80;font-weight:700;">${bpEval.df.toFixed(3)}</span> | <b>S:</b> <span style="color:#facc15;font-weight:700;">${bpEval.sFactor.toFixed(3)}</span></div>` +
+        `<div><b>Q't:</b> <span style="color:var(--accent);font-weight:700;">${bpEval.qtPrime.toFixed(3)}</span> | <b>DF:</b> <span style="color:var(--success);font-weight:700;">${bpEval.df.toFixed(3)}</span> | <b>S:</b> <span style="color:var(--warning);font-weight:700;">${bpEval.sFactor.toFixed(3)}</span></div>` +
         `<div><b>Pa:</b> ${paSign}${bpEval.paCenterDb.toFixed(1)} dB | <b>Pico:</b> ${bpEval.peakDb >= 0 ? '+' : ''}${bpEval.peakDb.toFixed(1)} dB | <b>Rip:</b> ${bpEval.rippleDb.toFixed(1)} dB</div>` +
         `<div><b>F₀:</b> ${bpEval.f0.toFixed(1)} Hz | <b>BW:</b> ${bpEval.bw.toFixed(0)} Hz (${bpEval.octaves.toFixed(2)} oit)</div>` +
         row2 + warnLines.join('');
@@ -626,17 +637,17 @@ function recalculate() {
     if (ptBox) {
       const spCm2 = portGeom.Sp * 10000.0;
       const warns = [];
-      if (LvCm < 1.0) warns.push('<span style="color:#f87171;">⚠️ Lv curto/negativo (aumente área ou baixe Fb)</span>');
-      if (portGeom.isSlot && portGeom.aspectRatio > 8.0) warns.push(`<span style="color:#facc15;">⚠️ Razão ${portGeom.aspectRatio.toFixed(1)}:1 (&gt;8:1 atrito alto)</span>`);
-      if (fPipe1 > 0 && fPipe1 < 400) warns.push(`<span style="color:#facc15;">⚠️ Tubo órgão baixo (${fPipe1.toFixed(0)} Hz)</span>`);
-      if (airVel > velLimit) warns.push(`<span style="color:#f87171;">⚠️ Sopro/Chuffing (&gt;${velLimit} m/s)</span>`);
+      if (LvCm < 1.0) warns.push('<span style="color:var(--danger);">⚠ Lv curto/negativo (aumente área ou baixe Fb)</span>');
+      if (portGeom.isSlot && portGeom.aspectRatio > 8.0) warns.push(`<span style="color:var(--warning);">⚠ Razão ${portGeom.aspectRatio.toFixed(1)}:1 (&gt;8:1 atrito alto)</span>`);
+      if (fPipe1 > 0 && fPipe1 < 400) warns.push(`<span style="color:var(--warning);">⚠ Tubo órgão baixo (${fPipe1.toFixed(0)} Hz)</span>`);
+      if (airVel > velLimit) warns.push(`<span style="color:var(--danger);">⚠ Sopro/Chuffing (&gt;${velLimit} m/s)</span>`);
       const dimExtra = portGeom.isTri
         ? ` | <b>Hip:</b> ${portGeom.hypCm.toFixed(1)}cm`
         : (portGeom.isSlot ? ` | <b>AR:</b> ${portGeom.aspectRatio.toFixed(1)}:1` : ` | <b>Deq:</b> ${DeqIn.toFixed(2)}"`);
       ptBox.innerHTML =
         `<div><b>Sp:</b> ${spCm2.toFixed(1)} cm² | <b>Lv:</b> <span style="color:var(--accent);font-weight:700;">${LvCm.toFixed(2)} cm</span> (k=${portGeom.kEnd})</div>` +
-        `<div><b>Tubo Órgão f₁:</b> <span style="color:#38bdf8;">${fPipe1.toFixed(0)} Hz</span>${dimExtra}</div>` +
-        (warns.length ? `<div style="margin-top:2px;">${warns.join('<br>')}</div>` : `<div style="color:#4ade80;">✓ Escoamento limpo (&lt;${velLimit} m/s)</div>`);
+        `<div><b>Tubo Órgão f₁:</b> <span style="color:var(--accent);">${fPipe1.toFixed(0)} Hz</span>${dimExtra}</div>` +
+        (warns.length ? `<div style="margin-top:2px;">${warns.join('<br>')}</div>` : `<div style="color:var(--success);">✓ Escoamento limpo (&lt;${velLimit} m/s)</div>`);
     }
 
     const ptBoxVr = document.getElementById('portTelemetryBoxVr');
@@ -645,13 +656,13 @@ function recalculate() {
       const lvVrCm = portGeomVr.LvCm;
       const fPipeVr = portGeomVr.fPipe1;
       const warnsVr = [];
-      if (lvVrCm < 1.0) warnsVr.push('<span style="color:#f87171;">⚠️ Lv VR curto/negativo (ajuste Ø VR ou Fb VR)</span>');
-      if (fPipeVr > 0 && fPipeVr < 400) warnsVr.push(`<span style="color:#facc15;">⚠️ Tubo órgão VR baixo (${fPipeVr.toFixed(0)} Hz)</span>`);
-      if (airVelVr > portGeomVr.velLimit) warnsVr.push(`<span style="color:#f87171;">⚠️ Sopro VR (${airVelVr.toFixed(1)} m/s &gt; ${portGeomVr.velLimit})</span>`);
+      if (lvVrCm < 1.0) warnsVr.push('<span style="color:var(--danger);">⚠ Lv VR curto/negativo (ajuste Ø VR ou Fb VR)</span>');
+      if (fPipeVr > 0 && fPipeVr < 400) warnsVr.push(`<span style="color:var(--warning);">⚠ Tubo órgão VR baixo (${fPipeVr.toFixed(0)} Hz)</span>`);
+      if (airVelVr > portGeomVr.velLimit) warnsVr.push(`<span style="color:var(--danger);">⚠ Sopro VR (${airVelVr.toFixed(1)} m/s &gt; ${portGeomVr.velLimit})</span>`);
       ptBoxVr.innerHTML =
-        `<div><b>Sp VR:</b> ${spVrCm2.toFixed(1)} cm² | <b>Lv VR:</b> <span style="color:#c084fc;font-weight:700;">${lvVrCm.toFixed(2)} cm</span></div>` +
-        `<div><b>Ar VR:</b> <span style="color:#38bdf8;">${airVelVr.toFixed(1)} m/s</span> | <b>f₁:</b> ${fPipeVr.toFixed(0)} Hz</div>` +
-        (warnsVr.length ? `<div style="margin-top:2px;">${warnsVr.join('<br>')}</div>` : `<div style="color:#4ade80;">✓ Escoamento VR limpo (&lt;${portGeomVr.velLimit} m/s)</div>`);
+        `<div><b>Sp VR:</b> ${spVrCm2.toFixed(1)} cm² | <b>Lv VR:</b> <span style="color:var(--lab);font-weight:700;">${lvVrCm.toFixed(2)} cm</span></div>` +
+        `<div><b>Ar VR:</b> <span style="color:var(--accent);">${airVelVr.toFixed(1)} m/s</span> | <b>f₁:</b> ${fPipeVr.toFixed(0)} Hz</div>` +
+        (warnsVr.length ? `<div style="margin-top:2px;">${warnsVr.join('<br>')}</div>` : `<div style="color:var(--success);">✓ Escoamento VR limpo (&lt;${portGeomVr.velLimit} m/s)</div>`);
     }
 
     document.getElementById('kpi1Label').textContent = isBP ? 'Sintonia VF (Fb)' : 'Sintonia Fb';
@@ -679,11 +690,11 @@ function recalculate() {
       portCard.classList.remove('good', 'warn', 'danger');
       portCard.classList.add(worstVel <= velLimit * 0.85 ? 'good' : (worstVel <= velLimit ? 'warn' : 'danger'));
       if (portGeomVr) {
-        document.getElementById('kpiVelVal').textContent = `VF ${LvCm.toFixed(1)} · VR ${portGeomVr.LvCm.toFixed(1)} cm`;
-        document.getElementById('kpiVelSub').textContent = `Ar VF ${airVel.toFixed(1)} · VR ${airVelVr.toFixed(1)} m/s`;
+        document.getElementById('kpiVelVal').textContent = `VF ${airVel.toFixed(1)} · VR ${airVelVr.toFixed(1)}`;
+        document.getElementById('kpiVelSub').textContent = `m/s · Lv ${LvCm.toFixed(1)}/${portGeomVr.LvCm.toFixed(1)} cm`;
       } else {
-        document.getElementById('kpiVelVal').textContent = LvCm.toFixed(1) + ' cm (Lv)';
-        document.getElementById('kpiVelSub').textContent = `Ar: ${airVel.toFixed(1)} m/s (${machPct.toFixed(1)}% Mach · f₁=${fPipe1.toFixed(0)}Hz)`;
+        document.getElementById('kpiVelVal').textContent = airVel.toFixed(1) + ' m/s';
+        document.getElementById('kpiVelSub').textContent = `Lv ${LvCm.toFixed(1)} cm · ${machPct.toFixed(0)}%`;
       }
     }
   } else {
@@ -728,7 +739,7 @@ function recalculate() {
         alignName = 'Planar Câmara Grande';
         alignSub = `Qtc=${qtc.toFixed(2)} · Controle suave`;
       } else if (qtc <= 0.82) {
-        alignName = 'Planar Horn Ótimo';
+        alignName = 'Planar Horn';
         alignSub = `Qtc=${qtc.toFixed(2)} · Boca +3.2dB @ ${(fc * 2.1).toFixed(0)}Hz`;
       } else {
         alignName = 'Planar Câmara Compacta';
@@ -775,7 +786,7 @@ function recalculate() {
 
     document.getElementById('kpi1Label').textContent = boxType === 'free-air' ? 'Free-Air Qts' : 'Fator Q (Qtc)';
     document.getElementById('kpi1Val').textContent = qtc.toFixed(3);
-    document.getElementById('kpi1Sub').textContent = 'Fc = ' + fc.toFixed(2) + ' Hz' + (nDrivers > 1 ? ` · ${nDrivers}x` : '');
+    document.getElementById('kpi1Sub').textContent = 'Fc ' + fc.toFixed(1) + ' Hz' + (nDrivers > 1 ? ` · ${nDrivers}x` : '');
     document.getElementById('kpi2Label').textContent = 'Corte F3 (-3dB)';
     document.getElementById('kpi2Val').textContent = F3.toFixed(2) + ' Hz';
     const kpi2SubEl = document.getElementById('kpi2Sub');
@@ -785,10 +796,16 @@ function recalculate() {
 
   document.getElementById('kpiAlfaVal').textContent = alpha.toFixed(2);
   document.getElementById('kpiAlfaSub').textContent = boxType === 'free-air'
-    ? 'Vb → ∞ (Baffle Infinito)'
-    : ('Vb = ' + Vb.toFixed(1) + ' L' + (nDrivers > 1 ? ` (${(Vb/nDrivers).toFixed(1)}L/un)` : ''));
+    ? 'Vb → ∞'
+    : ('Vb ' + Vb.toFixed(1) + ' L' + (nDrivers > 1 ? ` (${(Vb/nDrivers).toFixed(1)}/un)` : ''));
   document.getElementById('kpiVtotVal').textContent = Vtot.toFixed(2) + ' L';
-  document.getElementById('kpiF100Val').textContent = F100.toFixed(2) + ' Hz';
+  const kpiVtotSubEl = document.getElementById('kpiVtotSub');
+  if (kpiVtotSubEl) {
+    kpiVtotSubEl.textContent = boxType === 'free-air'
+      ? 'Baffle Infinito'
+      : (boxType === 'sealed' ? 'Vb + Vsub' : 'Vb+Vsub+Vduto');
+  }
+  updateEnvKpiCard({ F100, c, cabinM, tempC });
 
   // Síntese dos 13 Gráficos (suporta Selada, Dutada, BP4, BP6 e Planar TMM)
   const zNomMeta = Math.max(0.5, parseFloat(document.getElementById('tsZnom')?.value) || 4.0);
@@ -815,8 +832,35 @@ function recalculate() {
   syncKpiAndInsightTooltips();
 }
 
+function updateEnvKpiCard(metaOverride) {
+  const lblEl = document.getElementById('kpiEnvLabel');
+  const valEl = document.getElementById('kpiF100Val');
+  const subEl = document.getElementById('kpiEnvSub');
+  if (!valEl) return;
+  const env = (typeof getAnalysisEnv === 'function') ? getAnalysisEnv() : 'automotive';
+  const m = metaOverride || (typeof currentCurves !== 'undefined' && currentCurves && currentCurves.meta) || {};
+  const tempC = Number.isFinite(m.tempC) ? m.tempC : (parseFloat(document.getElementById('tempInput')?.value) || 20);
+  const cSound = Number.isFinite(m.c) ? m.c : (331.3 * Math.sqrt(1.0 + tempC / 273.15));
+  if (env === 'architectural') {
+    const rL = Math.max(1.0, parseFloat(document.getElementById('roomLen')?.value) || 5.0);
+    const rW = Math.max(1.0, parseFloat(document.getElementById('roomWid')?.value) || 4.0);
+    const rH = Math.max(1.0, parseFloat(document.getElementById('roomHgt')?.value) || 2.7);
+    const rt60 = Math.max(0.1, parseFloat(document.getElementById('roomRt60')?.value) || 0.45);
+    const fRoom1 = cSound / (2.0 * rL);
+    if (lblEl) lblEl.textContent = 'Modo Sala (f₁)';
+    valEl.textContent = fRoom1.toFixed(1) + ' Hz';
+    if (subEl) subEl.textContent = `${rL.toFixed(1)}×${rW.toFixed(1)}×${rH.toFixed(1)} m`;
+  } else {
+    const cabinM = Number.isFinite(m.cabinM) ? m.cabinM : Math.max(0.5, parseFloat(document.getElementById('cabinLen')?.value) || 3.4);
+    const f100 = Number.isFinite(m.F100) ? m.F100 : (cSound / cabinM);
+    if (lblEl) lblEl.textContent = 'Cabine (F100)';
+    valEl.textContent = f100.toFixed(2) + ' Hz';
+    if (subEl) subEl.textContent = `L ${cabinM.toFixed(1)} m @ ${tempC}°C`;
+  }
+}
+
 function syncKpiAndInsightTooltips() {
-  const ids = ['kpi1Val', 'kpi1Sub', 'kpi2Val', 'kpi2Sub', 'kpiAlignVal', 'kpiAlignSub', 'kpiVelVal', 'kpiVelSub', 'kpiAlfaVal', 'kpiAlfaSub', 'kpiVtotVal', 'kpiF100Val', 'kpiEpdrVal', 'kpiEpdrSub', 'driverInsightsBar'];
+  const ids = ['kpi1Val', 'kpi1Sub', 'kpi2Val', 'kpi2Sub', 'kpiAlignVal', 'kpiAlignSub', 'kpiVelVal', 'kpiVelSub', 'kpiAlfaVal', 'kpiAlfaSub', 'kpiVtotVal', 'kpiVtotSub', 'kpiF100Val', 'kpiEnvSub', 'kpiEpdrVal', 'kpiEpdrSub', 'driverInsightsBar'];
   for (const id of ids) {
     const el = document.getElementById(id);
     if (el && el.textContent) el.title = el.textContent.trim();
@@ -1197,7 +1241,7 @@ function generateSimulationData(p) {
   const epdrSub = document.getElementById('kpiEpdrSub');
   if (epdrEl && epdrSub) {
     epdrEl.textContent = safeMinEpdr > 0 ? (safeMinEpdr.toFixed(2) + ' Ω') : '—';
-    epdrSub.textContent = safeMinEpdr > 0 ? ('@ ' + minEpdrFreq.toFixed(1) + ' Hz (Re=' + p.Re.toFixed(1) + 'Ω)') : '—';
+    epdrSub.textContent = safeMinEpdr > 0 ? ('@ ' + minEpdrFreq.toFixed(0) + ' Hz') : '—';
   }
 
   // G6_SPLMaxReal: SPL máximo acústico real limitado por min(Pe térmico, Xmax mecânico)

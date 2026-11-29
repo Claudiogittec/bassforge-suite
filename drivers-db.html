@@ -11,6 +11,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
+      color-scheme: dark;
       /* ── Design System Unificado — BassForge Lab / CAD ── */
       --bg-canvas:     #0b0e13;
       --bg-app:        #10141b;
@@ -43,7 +44,7 @@
       --dng: var(--status-err);
       --txt: #e6edf3;
       --txt2: #9aa6b5;
-      --txt3: #6b7788;
+      --txt3: #8492a6;
       --sans: 'Inter', 'Segoe UI', -apple-system, sans-serif;
       --mono: 'JetBrains Mono', 'Consolas', monospace;
     }
@@ -54,9 +55,12 @@
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 3px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.38); }
 
+    input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
+    ::placeholder { color: #7e8d9f; opacity: 1; }
+    :focus:not(:focus-visible) { outline: none; }
     :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 1px; }
     button:disabled, input:disabled, select:disabled {
-      opacity: 0.38;
+      opacity: 0.48;
       cursor: not-allowed !important;
       pointer-events: none;
     }
@@ -68,6 +72,7 @@
       font-size: 12px;
       line-height: 1.4;
       height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -133,6 +138,7 @@
       font-family: var(--mono);
       font-size: 11px;
       font-weight: 500;
+      font-variant-numeric: tabular-nums lining-nums;
       padding: 4px 9px;
       height: 26px;
       border-radius: 4px;
@@ -171,17 +177,17 @@
     .btn-success:hover {
       background: rgba(46, 160, 112, 0.18);
       border-color: var(--status-ok);
-      color: #4ade80;
+      color: var(--txt);
     }
     .btn-danger {
-      border-color: rgba(217, 79, 87, 0.42);
-      color: var(--status-err);
-      background: rgba(217, 79, 87, 0.08);
+      border-color: rgba(217, 79, 87, 0.45);
+      color: #f0767d;
+      background: rgba(217, 79, 87, 0.09);
     }
     .btn-danger:hover {
       background: rgba(217, 79, 87, 0.16);
       border-color: var(--status-err);
-      color: #f87171;
+      color: var(--txt);
     }
 
     /* ═══════════ MAIN LAYOUT ═══════════ */
@@ -257,7 +263,6 @@
     }
     .field-input:focus {
       border-color: var(--acc);
-      outline: none;
     }
     .field-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: end; }
     .field-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: end; }
@@ -286,8 +291,8 @@
     }
     .grid-derived {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 3px 10px;
+      grid-template-columns: 1fr;
+      gap: 2px;
       font-family: var(--mono);
       font-size: 11px;
       font-variant-numeric: tabular-nums lining-nums;
@@ -408,30 +413,59 @@
       border-bottom: 1px solid var(--border-subtle);
       color: var(--txt2);
     }
+    .db-table--essential .col-ext { display: none; }
     .db-table th:nth-child(3), .db-table td:nth-child(3) {
-      position: sticky; left: 0; z-index: 3; background: var(--bg1); text-align: left;
-      border-right: 1px solid var(--border-subtle);
+      position: sticky; left: 0; min-width: 118px; max-width: 140px; overflow: hidden; text-overflow: ellipsis;
+      z-index: 3; background: var(--bg1); text-align: left; border-right: 1px solid var(--border-subtle);
     }
-    .db-table th:nth-child(3) { z-index: 5; background: var(--bg2); }
     .db-table th:nth-child(4), .db-table td:nth-child(4) {
-      text-align: left;
+      position: sticky; left: 118px; min-width: 150px; max-width: 220px; overflow: hidden; text-overflow: ellipsis;
+      z-index: 3; background: var(--bg1); text-align: left; border-right: 1px solid var(--bdr);
     }
+    .db-table th:nth-child(3), .db-table th:nth-child(4) { z-index: 5; background: var(--bg2); }
     .db-table tbody tr { cursor: pointer; }
     .db-table tbody tr:hover { background: rgba(56, 163, 209, 0.08); }
-    .db-table tbody tr:hover td:nth-child(3) { background: #16202d; }
+    .db-table tbody tr:hover td:nth-child(3), .db-table tbody tr:hover td:nth-child(4) { background: #16202d; }
     .db-table tbody tr.selected { background: rgba(56, 163, 209, 0.16); }
-    .db-table tbody tr.selected td:nth-child(3) { background: #172736; color: var(--txt); }
+    .db-table tbody tr.selected td:nth-child(3), .db-table tbody tr.selected td:nth-child(4) { background: #172736; color: var(--txt); }
     .db-table td.calc { color: var(--txt); font-weight: 500; }
     .db-table td.cell-warn { color: var(--acc2) !important; font-weight: 600; }
     .db-table td.cell-err { color: var(--dng) !important; font-weight: 600; }
+    .db-empty-state {
+      text-align: left !important;
+      padding: 24px 18px !important;
+      color: var(--txt2);
+      font-family: var(--sans);
+      font-size: 12px;
+      white-space: normal;
+    }
+    .db-empty-inner {
+      position: sticky;
+      left: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .db-pagination {
+      background: var(--bg1);
+      border-top: 1px solid var(--bdr);
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--txt2);
+      flex-shrink: 0;
+    }
 
     /* Modais */
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(5, 8, 12, 0.80);
-      -webkit-backdrop-filter: blur(3px);
-      backdrop-filter: blur(3px);
+      background: rgba(6, 9, 14, 0.82);
       z-index: 1000;
       display: none;
       align-items: center;
@@ -449,7 +483,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.60);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
     }
     .modal-hdr {
       background: var(--bg2);
@@ -476,8 +510,9 @@
       position: fixed; right: 16px; bottom: 16px; z-index: 2000;
       background: var(--bg3); border: 1px solid var(--accent-border);
       color: var(--txt); font-family: var(--mono); font-size: 11.5px;
+      font-variant-numeric: tabular-nums lining-nums;
       padding: 9px 14px; border-radius: 5px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
       opacity: 0; transform: translateY(8px); pointer-events: none;
       transition: opacity 0.18s ease, transform 0.18s ease;
     }
@@ -486,6 +521,11 @@
     @media (max-width: 1200px) {
       .pane-form { width: 320px; }
       header { height: auto; min-height: 44px; padding: 6px 12px; flex-wrap: wrap; }
+    }
+    @media (max-width: 900px) {
+      body { height: auto; overflow-y: auto; }
+      .app-body { flex-direction: column; overflow: visible; }
+      .pane-form { width: 100%; border-right: none; border-bottom: 1px solid var(--bdr); }
     }
   </style>
 </head>
@@ -527,7 +567,7 @@
     <aside class="pane-form">
       <div class="pane-header">
         <div class="pane-title">CADASTRO DO TRANSDUTOR</div>
-        <button type="button" class="btn" style="height:22px; padding:2px 8px; font-size:10.5px;" onclick="resetForm()">Limpar</button>
+        <button type="button" class="btn" onclick="resetForm()">Limpar</button>
       </div>
 
       <div class="form-scroll">
@@ -574,9 +614,9 @@
           <div class="field-group">
             <label class="field-label" for="inp-origin">ORIGEM DADOS</label>
             <select id="inp-origin" class="field-input" onchange="onParamInput()">
-              <option value="datasheet" selected>[D] Datasheet</option>
-              <option value="measured">[M] Medido (Lab)</option>
-              <option value="hybrid">[H] Híbrido</option>
+              <option value="datasheet" selected>Datasheet</option>
+              <option value="measured">Medido (Lab)</option>
+              <option value="hybrid">Híbrido</option>
             </select>
           </div>
         </div>
@@ -622,15 +662,15 @@
 
         <div class="field-grid-3">
           <div class="field-group">
-            <label class="field-label" for="inp-mms">MMS CAT. (g) <span style="color:var(--txt3); font-weight:400;">[OPC]</span></label>
+            <label class="field-label" for="inp-mms">MMS CAT. (g)</label>
             <input type="number" id="inp-mms" class="field-input" value="" step="0.1" placeholder="Opcional" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-bl">BL CAT. (T·m) <span style="color:var(--txt3); font-weight:400;">[OPC]</span></label>
+            <label class="field-label" for="inp-bl">BL CAT. (T·m)</label>
             <input type="number" id="inp-bl" class="field-input" value="" step="0.01" placeholder="Opcional" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-vsub">VSUB (L) <span style="color:var(--txt3); font-weight:400;">[OPC]</span></label>
+            <label class="field-label" for="inp-vsub">VSUB (L)</label>
             <input type="number" id="inp-vsub" class="field-input" value="" step="0.1" placeholder="Auto" oninput="onParamInput()">
           </div>
         </div>
@@ -648,7 +688,7 @@
         <div class="card-box">
           <div class="card-hdr">
             <span>01 · MECÂNICA, ACÚSTICA E MASSA</span>
-            <span id="badge-ebp" style="background:var(--bg-input); color:var(--acc); padding:1px 6px; border-radius:3px; font-size:10.5px;">EBP: 91.1</span>
+            <span id="badge-ebp" style="background:var(--bg-input); color:var(--acc); padding:1px 6px; border-radius:3px; font-size:11px; font-variant-numeric:tabular-nums;">EBP: 91.1</span>
           </div>
           <div class="grid-derived">
             <div class="row-derived"><span>Qts (Total):</span><span class="val-derived" id="drv-qts">0.438</span></div>
@@ -668,7 +708,7 @@
         <div class="card-box">
           <div class="card-hdr">
             <span>02 · MOTOR, DINÂMICA E TRANSIENTES</span>
-            <span id="drv-motor-dense" style="color:var(--txt2); font-size:10.5px;">Bl²/Re: 115.6 N²/W</span>
+            <span id="drv-motor-dense" style="color:var(--txt2); font-size:11px; font-variant-numeric:tabular-nums;">Bl²/Re: 115.6 N²/W</span>
           </div>
           <div class="grid-derived">
             <div class="row-derived"><span>Bl (Força Motor):</span><span class="val-derived" id="drv-bl">19.80 T·m</span></div>
@@ -684,7 +724,7 @@
         <div class="card-box">
           <div class="card-hdr">
             <span>03 · EFICIÊNCIA, POTÊNCIA E LIMITES</span>
-            <span id="drv-splmax-badge" style="color:var(--acc); font-size:10.5px;">SPL Max: 126.1 dB</span>
+            <span id="drv-splmax-badge" style="color:var(--acc); font-size:11px; font-variant-numeric:tabular-nums;">SPL Max: 126.1 dB</span>
           </div>
           <div class="grid-derived">
             <div class="row-derived"><span>η₀ (Eficiência):</span><span class="val-derived" id="drv-eta">2.24 %</span></div>
@@ -705,13 +745,12 @@
     <main class="pane-right">
 
       <!-- 1. SEÇÃO DE AUDITORIA CRUZADA (RECOLHÍVEL) -->
-      <details class="sec-audit" open>
+      <details class="sec-audit" id="sec-audit-details">
         <summary>
           <div style="font-family:var(--mono); font-weight:600; font-size:11px; color:var(--txt); display:flex; align-items:center; gap:6px;">
             <span>AUDITORIA CRUZADA DE DATASHEET (ISO 9613-1)</span>
-            <span style="font-size:10px; color:var(--txt3); font-weight:400;">[clique para recolher]</span>
           </div>
-          <div style="font-family:var(--mono); font-size:11px; color:var(--txt3);" id="lbl-atmo-cond">
+          <div style="font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--txt3);" id="lbl-atmo-cond">
             c = 343.21 m/s · ρ = 1.2041 kg/m³ · P₀ = 1013.25 hPa
           </div>
         </summary>
@@ -734,7 +773,7 @@
             </div>
             <div style="display:flex; justify-content:space-between;"><span>Pico Impedância (R0):</span><b id="aud-r0" style="color:var(--txt)">126.3 Ω</b></div>
             <div style="display:flex; justify-content:space-between;"><span>Largura Banda (Δf = f2 - f1):</span><b id="aud-deltaf" style="color:var(--acc)">15.3 Hz</b></div>
-            <div style="display:flex; justify-content:space-between;"><span>Pressão Implícita (ENV-05):</span><b id="aud-p-imp" style="color:var(--txt)">1013 hPa</b></div>
+            <div style="display:flex; justify-content:space-between;"><span>Pressão Atmosférica Implícita:</span><b id="aud-p-imp" style="color:var(--txt)">1013 hPa</b></div>
           </div>
 
           <!-- Card 3: Veredito de Consistência -->
@@ -756,22 +795,23 @@
           <div style="display:flex; align-items:center; gap:8px;">
             <span style="font-family:var(--mono); font-size:11px; color:var(--txt3);">TOTAL:</span>
             <b id="db-total-count" style="font-family:var(--mono); font-size:12.5px; color:var(--acc); font-variant-numeric:tabular-nums;">—</b>
-            <input type="text" id="db-search" class="field-input" placeholder="Buscar marca, modelo ou série..." style="width:210px;" oninput="renderTable()">
+            <input type="text" id="db-search" aria-label="Buscar driver por marca, modelo ou série" class="field-input" placeholder="Buscar marca, modelo ou série..." style="width:240px;" oninput="scheduleRenderTable()">
           </div>
 
-          <div style="display:flex; align-items:center; gap:5px; flex-wrap:nowrap; flex:1; justify-content:flex-end;">
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; flex:1; justify-content:flex-end;">
             <button type="button" class="btn btn-primary" id="btn-load-driver" disabled onclick="carregarLinhaSelecionada()" title="Carregar driver selecionado no formulário (ou duplo clique na linha)">Carregar</button>
             <button type="button" class="btn btn-success" id="btn-send-sim" disabled onclick="enviarLinhaParaSimulador()" title="Enviar driver selecionado direto ao Simulador">Enviar ao Simulador</button>
             <button type="button" class="btn" id="btn-del-driver" disabled onclick="excluirSelecionado()">Excluir</button>
             <button type="button" class="btn" onclick="restaurarCatalogoFabrica()" title="Restaurar o catálogo padrão de fábrica">Restaurar</button>
-            <button type="button" class="btn btn-danger" onclick="excluirTodos()" style="margin-left:4px;">Excluir Todos</button>
+            <span style="width:1px; height:16px; background:var(--bdr); margin:0 4px;"></span>
+            <button type="button" class="btn btn-danger" onclick="excluirTodos()" title="Excluir permanentemente todos os drivers do banco local">Excluir Todos</button>
           </div>
         </div>
 
         <!-- FILTROS PARAMÉTRICOS COMBINADOS + APTIDÃO DE CAIXA -->
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:6px 14px; background:var(--bg0); border-bottom:1px solid var(--bdr); font-family:var(--mono); font-size:11px; color:var(--txt3);">
           <span>FILTROS:</span>
-          <select id="flt-topo" aria-label="Filtrar por topologia de caixa" class="field-input" style="width:146px;" onchange="renderTable()">
+          <select id="flt-topo" aria-label="Filtrar por topologia de caixa" class="field-input" style="width:146px;" onchange="dbCurrentPage=1; renderTable()">
             <option value="all">Caixa: Todas</option>
             <option value="sealed">Ideal p/ Selada</option>
             <option value="bass-reflex">Ideal p/ Dutada</option>
@@ -779,7 +819,7 @@
             <option value="bp6">Ideal p/ BP6</option>
             <option value="planar">Ideal p/ Planar</option>
           </select>
-          <select id="flt-dia" aria-label="Filtrar por diâmetro nominal" class="field-input" style="width:110px;" onchange="renderTable()">
+          <select id="flt-dia" aria-label="Filtrar por diâmetro nominal" class="field-input" style="width:110px;" onchange="dbCurrentPage=1; renderTable()">
             <option value="0">Diâm: Todos</option>
             <option value="8">8″</option>
             <option value="10">10″</option>
@@ -788,22 +828,23 @@
             <option value="18">18″</option>
             <option value="21">21″</option>
           </select>
-          <input type="number" id="flt-pe-min" class="field-input" placeholder="Pe ≥ (W)" style="width:86px;" oninput="renderTable()">
-          <input type="number" id="flt-fs-max" class="field-input" placeholder="Fs ≤ (Hz)" style="width:86px;" oninput="renderTable()">
-          <input type="number" id="flt-qts-max" class="field-input" placeholder="Qts ≤" step="0.05" style="width:78px;" oninput="renderTable()">
+          <input type="number" id="flt-pe-min" aria-label="Potência mínima Pe em Watts" class="field-input" placeholder="Pe ≥ (W)" style="width:88px;" oninput="scheduleRenderTable()">
+          <input type="number" id="flt-fs-max" aria-label="Frequência de ressonância máxima Fs em Hz" class="field-input" placeholder="Fs ≤ (Hz)" style="width:88px;" oninput="scheduleRenderTable()">
+          <input type="number" id="flt-qts-max" aria-label="Fator de qualidade total máximo Qts" class="field-input" placeholder="Qts ≤" step="0.05" style="width:78px;" oninput="scheduleRenderTable()">
           <button type="button" class="btn" onclick="resetDbFilters()">Limpar</button>
+          <button type="button" class="btn" id="btn-cols-mode" style="margin-left:auto;" onclick="toggleDbColumnMode()" title="Alternar entre 12 colunas essenciais e todas as 37 colunas">Colunas: Essencial (12)</button>
         </div>
 
         <div class="table-scroll">
-          <table class="db-table">
+          <table class="db-table db-table--essential" id="db-table">
             <thead>
               <tr>
-                <th>ID</th><th>Origem</th><th>Marca</th><th>Modelo</th><th>Série</th><th>Ano</th><th>Diâm</th>
-                <th>Znom</th><th>Pe</th><th>Sd</th><th>Fs</th><th>Vas</th><th>Qes</th><th>Qms</th>
-                <th>Xmax</th><th>Re</th><th>Le</th><th>Hvc</th><th>Hgap</th><th>Mms Cat</th><th>Bl Cat</th><th>Vsub</th>
-                <th>Qts</th><th>Cms</th><th>Kms</th><th>Mms</th><th>Bl</th><th>Rms</th>
-                <th>Bl²/Re</th><th>Γ (Acel)</th><th>η₀</th><th>SPL1W</th><th>SPL2.83</th><th>SPL_Max</th><th>Vd</th><th>EBP</th>
-                <th>Veredito</th>
+                <th class="col-ext">ID</th><th class="col-ext">Origem</th><th>Marca</th><th>Modelo</th><th class="col-ext">Série</th><th class="col-ext">Ano</th><th>Diâm</th>
+                <th class="col-ext">Znom</th><th>Pe</th><th class="col-ext">Sd</th><th>Fs</th><th>Vas</th><th class="col-ext">Qes</th><th class="col-ext">Qms</th>
+                <th>Xmax</th><th>Re</th><th class="col-ext">Le</th><th class="col-ext">Hvc</th><th class="col-ext">Hgap</th><th class="col-ext">Mms Cat</th><th class="col-ext">Bl Cat</th><th class="col-ext">Vsub</th>
+                <th>Qts</th><th class="col-ext">Cms</th><th class="col-ext">Kms</th><th class="col-ext">Mms</th><th class="col-ext">Bl</th><th class="col-ext">Rms</th>
+                <th class="col-ext">Bl²/Re</th><th class="col-ext">Γ (Acel)</th><th class="col-ext">η₀</th><th class="col-ext">SPL1W</th><th class="col-ext">SPL2.83</th><th>SPL_Max</th><th class="col-ext">Vd</th><th>EBP</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody id="db-table-body">
@@ -811,20 +852,28 @@
             </tbody>
           </table>
         </div>
+        <div class="db-pagination" id="db-pagination">
+          <span id="db-page-info">Exibindo 0 de 0</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn" id="btn-page-prev" onclick="changeDbPage(-1)">Anterior</button>
+            <span id="db-page-num" style="font-family:var(--mono); font-size:11px; color:var(--txt2);">Pág. 1 / 1</span>
+            <button type="button" class="btn" id="btn-page-next" onclick="changeDbPage(1)">Próxima</button>
+          </div>
+        </div>
       </div>
 
     </main>
   </div>
 
   <!-- ════════ MODAL: CATÁLOGO DE DRIVERS ════════ -->
-  <div class="modal-overlay" id="modal-catalog" onclick="if(event.target===this) closeModal('modal-catalog')">
+  <div class="modal-overlay" id="modal-catalog" role="dialog" aria-modal="true" aria-labelledby="modal-catalog-title" onclick="if(event.target===this) closeModal('modal-catalog')">
     <div class="modal-box">
       <div class="modal-hdr">
         <span id="modal-catalog-title">CATÁLOGO DE DRIVERS</span>
-        <button type="button" class="btn" style="height:22px; padding:2px 8px;" onclick="closeModal('modal-catalog')">Fechar</button>
+        <button type="button" class="btn" onclick="closeModal('modal-catalog')">Fechar</button>
       </div>
       <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
-        <input type="text" id="cat-search" class="field-input" placeholder="Filtrar marca, modelo ou série..." oninput="renderCatalogList()">
+        <input type="text" id="cat-search" aria-label="Filtrar catálogo por marca, modelo ou série" class="field-input" placeholder="Filtrar marca, modelo ou série..." oninput="renderCatalogList()">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; max-height:420px; overflow-y:auto;" id="cat-list-container">
           <!-- Drivers do Catálogo -->
         </div>
@@ -833,16 +882,16 @@
   </div>
 
   <!-- ════════ MODAL: IMPORTAÇÃO TSV / JSON COM PREVIEW SELETIVO ════════ -->
-  <div class="modal-overlay" id="modal-import" onclick="if(event.target===this) closeModal('modal-import')">
+  <div class="modal-overlay" id="modal-import" role="dialog" aria-modal="true" aria-labelledby="modal-import-title" onclick="if(event.target===this) closeModal('modal-import')">
     <div class="modal-box">
       <div class="modal-hdr">
-        <span>IMPORTAÇÃO TSV / JSON COM PRÉ-VISUALIZAÇÃO</span>
-        <button type="button" class="btn" style="height:22px; padding:2px 8px;" onclick="closeModal('modal-import')">Fechar</button>
+        <span id="modal-import-title">IMPORTAÇÃO TSV / JSON COM PRÉ-VISUALIZAÇÃO</span>
+        <button type="button" class="btn" onclick="closeModal('modal-import')">Fechar</button>
       </div>
       <div class="modal-body">
         <input type="file" id="tsvFileInput" aria-label="Selecionar arquivo TSV ou JSON" accept=".json,.tsv,.txt,.csv" onchange="handleTSVFileSelect(this)" style="margin-bottom:12px;">
         <div id="tsv-preview-area" style="font-family:var(--mono); font-size:11px; max-height:300px; overflow:auto;">
-          Selecione um arquivo .json (BassForge) ou .tsv para pré-visualizar os drivers antes de confirmar.
+          Selecione um arquivo .json ou .tsv para pré-visualização.
         </div>
       </div>
       <div class="modal-foot">
@@ -853,11 +902,11 @@
   </div>
 
   <!-- ════════ MODAL: RELATÓRIO TÉCNICO EM PDF ════════ -->
-  <div class="modal-overlay" id="modal-report" onclick="if(event.target===this) closeModal('modal-report')">
+  <div class="modal-overlay" id="modal-report" role="dialog" aria-modal="true" aria-labelledby="modal-report-title" onclick="if(event.target===this) closeModal('modal-report')">
     <div class="modal-box" style="width:900px;">
       <div class="modal-hdr">
-        <span>RELATÓRIO TÉCNICO DE TRANSDUTOR (PDF)</span>
-        <button type="button" class="btn" style="height:22px; padding:2px 8px;" onclick="closeModal('modal-report')">Fechar</button>
+        <span id="modal-report-title">RELATÓRIO TÉCNICO DE TRANSDUTOR (PDF)</span>
+        <button type="button" class="btn" onclick="closeModal('modal-report')">Fechar</button>
       </div>
       <div class="modal-body">
         <div id="report-printable" style="background:#fff; color:#000; padding:24px; font-family:var(--sans); border-radius:4px;">
@@ -2316,9 +2365,11 @@
         const parts = [];
         if (c.dev_mms_pct !== null) parts.push(`ΔMms: ${c.dev_mms_pct >= 0 ? '+' : ''}${c.dev_mms_pct.toFixed(2)}%`);
         if (c.dev_bl_pct !== null) parts.push(`ΔBl: ${c.dev_bl_pct >= 0 ? '+' : ''}${c.dev_bl_pct.toFixed(2)}%`);
-        document.getElementById('aud-ver-desc').textContent = `Auditoria não-tautológica · Desvio máx. Fs: ${c.worst_dev.toFixed(1)}%${parts.length ? ' · ' + parts.join(' · ') : ''}`;
+        document.getElementById('aud-ver-desc').textContent = `Auditoria independente (Mms/Bl) · Desvio máx. Fs: ${c.worst_dev.toFixed(1)}%${parts.length ? ' · ' + parts.join(' · ') : ''}`;
+        const secAud = document.getElementById('sec-audit-details');
+        if (secAud && c.vereditoClass !== 'good') secAud.open = true;
       } else {
-        document.getElementById('aud-ver-desc').textContent = `Modo derivação (0.0% por identidade algébrica). Informe Mms/Bl de catálogo para auditoria não-tautológica · Aceleração: ${c.accel_factor.toFixed(0)} m/s²/A.`;
+        document.getElementById('aud-ver-desc').textContent = `Modo derivado (Mms/Bl calculados de Vas/Qes). Informe Mms/Bl de catálogo para validação cruzada · Aceleração: ${c.accel_factor.toFixed(0)} m/s²/A.`;
       }
     }
 
@@ -2368,10 +2419,35 @@
       return res;
     }
 
+    let dbCurrentPage = 1;
+    const DB_PAGE_SIZE = 100;
+    let dbColsEssential = true;
+    let _dbSearchTimer = null;
+
+    function scheduleRenderTable() {
+      dbCurrentPage = 1;
+      clearTimeout(_dbSearchTimer);
+      _dbSearchTimer = setTimeout(() => renderTable(), 120);
+    }
+
+    function changeDbPage(delta) {
+      dbCurrentPage = Math.max(1, dbCurrentPage + delta);
+      renderTable();
+    }
+
+    function toggleDbColumnMode() {
+      dbColsEssential = !dbColsEssential;
+      const tbl = document.getElementById('db-table');
+      if (tbl) tbl.classList.toggle('db-table--essential', dbColsEssential);
+      const btn = document.getElementById('btn-cols-mode');
+      if (btn) btn.textContent = dbColsEssential ? 'Colunas: Essencial (12)' : 'Colunas: Completo (37)';
+    }
+
     function resetDbFilters() {
       ['db-search', 'flt-pe-min', 'flt-fs-max', 'flt-qts-max'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
       const t = document.getElementById('flt-topo'); if (t) t.value = 'all';
       const d = document.getElementById('flt-dia'); if (d) d.value = '0';
+      dbCurrentPage = 1;
       renderTable();
     }
 
@@ -2410,9 +2486,45 @@
         return driverMatchesTopo(d, fltTopo);
       });
 
-      document.getElementById('db-total-count').textContent = filtered.length;
+      const countEl = document.getElementById('db-total-count');
+      if (countEl) {
+        countEl.textContent = filtered.length < DRIVER_CATALOG.length
+          ? `${filtered.length} / ${DRIVER_CATALOG.length}`
+          : String(filtered.length);
+      }
 
-      tbody.innerHTML = filtered.map(d => {
+      if (selectedDBId !== null && !filtered.some(d => d.id === selectedDBId)) {
+        selectedDBId = null;
+        const bLoad = document.getElementById('btn-load-driver'); if (bLoad) bLoad.disabled = true;
+        const bDel = document.getElementById('btn-del-driver'); if (bDel) bDel.disabled = true;
+        const bSim = document.getElementById('btn-send-sim'); if (bSim) bSim.disabled = true;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / DB_PAGE_SIZE));
+      if (dbCurrentPage > totalPages) dbCurrentPage = totalPages;
+      if (dbCurrentPage < 1) dbCurrentPage = 1;
+      const startIdx = (dbCurrentPage - 1) * DB_PAGE_SIZE;
+      const pageItems = filtered.slice(startIdx, startIdx + DB_PAGE_SIZE);
+
+      const pageInfoEl = document.getElementById('db-page-info');
+      const pageNumEl = document.getElementById('db-page-num');
+      const prevBtn = document.getElementById('btn-page-prev');
+      const nextBtn = document.getElementById('btn-page-next');
+      if (pageInfoEl) {
+        pageInfoEl.textContent = filtered.length === 0
+          ? `Exibindo 0 de ${DRIVER_CATALOG.length}`
+          : `Exibindo ${startIdx + 1}–${startIdx + pageItems.length} de ${filtered.length}`;
+      }
+      if (pageNumEl) pageNumEl.textContent = `Pág. ${dbCurrentPage} / ${totalPages}`;
+      if (prevBtn) prevBtn.disabled = (dbCurrentPage <= 1 || filtered.length === 0);
+      if (nextBtn) nextBtn.disabled = (dbCurrentPage >= totalPages || filtered.length === 0);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr class="db-empty-row"><td colspan="37" class="db-empty-state"><span class="db-empty-inner">Nenhum driver encontrado para os filtros atuais. <button type="button" class="btn" onclick="resetDbFilters()">Limpar filtros</button></span></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = pageItems.map(d => {
         const isSel = (d.id === selectedDBId);
         const aud = getCachedAudit(d);
         const origCode = d.origin === 'measured' ? 'M' : (d.origin === 'hybrid' ? 'H' : 'D');
@@ -2421,25 +2533,25 @@
 
         return `
           <tr data-id="${d.id}" class="${isSel ? 'selected' : ''}" onclick="selectRow(${d.id})" ondblclick="selectRow(${d.id}); carregarLinhaSelecionada();" title="Duplo clique para carregar no formulário">
-            <td>${d.id}</td>
-            <td><span style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
-            <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}</td><td>${escapeHtmlStr(d.series || '—')}</td><td>${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
-            <td>${fmtNumSafe(d.znom || 4, 1)}</td><td>${fmtNumSafe(d.pe, 0)}</td><td>${fmtNumSafe(d.sd, 0)}</td><td>${fmtNumSafe(d.fs, 1)}</td><td>${fmtNumSafe(d.vas, 1)}</td><td>${fmtNumSafe(d.qes, 3)}</td><td>${fmtNumSafe(d.qms, 2)}</td>
-            <td>${fmtNumSafe(d.xmax, 1)}</td><td>${fmtNumSafe(d.re, 2)}</td><td>${fmtNumSafe(d.le, 2)}</td><td>${fmtNumSafe(d.hvc || 0, 1)}</td><td>${fmtNumSafe(d.hgap || 0, 1)}</td>
-            <td>${d.mms_cat > 0 ? fmtNumSafe(d.mms_cat, 1) : '—'}</td><td>${d.bl_cat > 0 ? fmtNumSafe(d.bl_cat, 2) : '—'}</td><td>${fmtNumSafe(d.vsub || CLAudioDatabaseAgent.estimateVsub(d.diameter_in), 1)}</td>
+            <td class="col-ext">${d.id}</td>
+            <td class="col-ext"><span style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
+            <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}</td><td class="col-ext">${escapeHtmlStr(d.series || '—')}</td><td class="col-ext">${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
+            <td class="col-ext">${fmtNumSafe(d.znom || 4, 1)}</td><td>${fmtNumSafe(d.pe, 0)}</td><td class="col-ext">${fmtNumSafe(d.sd, 0)}</td><td>${fmtNumSafe(d.fs, 1)}</td><td>${fmtNumSafe(d.vas, 1)}</td><td class="col-ext">${fmtNumSafe(d.qes, 3)}</td><td class="col-ext">${fmtNumSafe(d.qms, 2)}</td>
+            <td>${fmtNumSafe(d.xmax, 1)}</td><td>${fmtNumSafe(d.re, 2)}</td><td class="col-ext">${fmtNumSafe(d.le, 2)}</td><td class="col-ext">${fmtNumSafe(d.hvc || 0, 1)}</td><td class="col-ext">${fmtNumSafe(d.hgap || 0, 1)}</td>
+            <td class="col-ext">${d.mms_cat > 0 ? fmtNumSafe(d.mms_cat, 1) : '—'}</td><td class="col-ext">${d.bl_cat > 0 ? fmtNumSafe(d.bl_cat, 2) : '—'}</td><td class="col-ext">${fmtNumSafe(d.vsub || CLAudioDatabaseAgent.estimateVsub(d.diameter_in), 1)}</td>
             <td class="calc">${fmtNumSafe(aud.Qts, 3)}</td>
-            <td class="calc">${fmtNumSafe(aud.Cms_mm_N, 3)}</td>
-            <td class="calc">${fmtNumSafe(aud.Kms_N_mm, 1)}</td>
-            <td class="calc">${fmtNumSafe(aud.Mms_g, 1)}</td>
-            <td class="calc">${fmtNumSafe(aud.Bl, 2)}</td>
-            <td class="calc">${fmtNumSafe(aud.Rms, 2)}</td>
-            <td class="calc">${fmtNumSafe(aud.bl2_re, 1)}</td>
-            <td class="calc">${fmtNumSafe(aud.accel_factor, 0)}</td>
-            <td class="calc">${fmtNumSafe(aud.eta0_pct, 2)}%</td>
-            <td class="calc">${fmtNumSafe(aud.SPL1W, 1)}</td>
-            <td class="calc">${fmtNumSafe(aud.SPL2_83, 1)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Cms_mm_N, 3)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Kms_N_mm, 1)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Mms_g, 1)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Bl, 2)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Rms, 2)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.bl2_re, 1)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.accel_factor, 0)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.eta0_pct, 2)}%</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.SPL1W, 1)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.SPL2_83, 1)}</td>
             <td class="calc" style="color:var(--acc)">${fmtNumSafe(aud.SPL_max_term, 1)}</td>
-            <td class="calc">${fmtNumSafe(aud.Vd, 3)}</td>
+            <td class="calc col-ext">${fmtNumSafe(aud.Vd, 3)}</td>
             <td class="calc">${fmtNumSafe(aud.EBP, 0)}</td>
             <td style="color:${aud.vereditoClass === 'good' ? 'var(--status-ok)' : (aud.vereditoClass === 'warn' ? 'var(--status-warn)' : 'var(--status-err)')}">${escapeHtmlStr(aud.vereditoLabel)}</td>
           </tr>
@@ -2504,7 +2616,7 @@
     }
 
     function excluirTodos() {
-      if (confirm('Tem certeza de que deseja limpar TODOS os drivers do banco de dados?')) {
+      if (confirm('Excluir todos os drivers do banco local? Esta ação é irreversível.')) {
         DRIVER_CATALOG = [];
         selectedDBId = null;
         document.getElementById('btn-load-driver').disabled = true;
@@ -2594,7 +2706,7 @@
         ? './index.html'
         : '../../../../bassforge-pro-x/index.html';
       const targetUrl = `${simRel}#driver=${encodePayloadBase64Url(payload)}`;
-      window.open(targetUrl, '_blank');
+      window.open(targetUrl, 'BassForgeSimulator');
     }
 
     function enviarFormularioParaSimulador() {
@@ -2705,9 +2817,10 @@
           importedCount++;
         });
         saveCatalogStorage();
+        dbCurrentPage = 1;
         renderTable();
         closeModal('modal-import');
-        alert(`${importedCount} driver(s) importado(s) com sucesso!${rejectedCount > 0 ? ` (${rejectedCount} rejeitado(s) por parâmetros físicos inválidos).` : ''}`);
+        alert(`${importedCount} driver(s) importado(s).${rejectedCount > 0 ? ` (${rejectedCount} rejeitado(s) por parâmetros físicos inválidos).` : ''}`);
       }
     }
 
@@ -2745,7 +2858,7 @@
           a.fs_1.toFixed(2), a.fs_2.toFixed(2), a.fs_3.toFixed(2), a.worst_dev.toFixed(2), a.veredito
         ].join(',') + '\n';
       });
-      downloadFile('drivers_complete_advanced.csv', csv, 'text/csv');
+      downloadFile('bassforge_drivers_completo.csv', csv, 'text/csv');
     }
 
     function exportJSON() {
@@ -2756,7 +2869,7 @@
         count: DRIVER_CATALOG.length,
         drivers: DRIVER_CATALOG.map(d => buildSimulatorPayload(d))
       };
-      downloadFile('drivers_db_official.json', JSON.stringify(payload, null, 2), 'application/json');
+      downloadFile('bassforge_drivers_db.json', JSON.stringify(payload, null, 2), 'application/json');
     }
 
     function downloadFile(name, content, type) {
@@ -2797,7 +2910,7 @@
       ).slice(0, 150);
 
       cont.innerHTML = filtered.map(d => `
-        <div style="background:var(--bg2); border:1px solid var(--bdr); border-radius:4px; padding:9px 10px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selectCatalogDriverById(${d.id})">
+        <div role="button" tabindex="0" style="background:var(--bg2); border:1px solid var(--bdr); border-radius:4px; padding:9px 10px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selectCatalogDriverById(${d.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCatalogDriverById(${d.id});}">
           <div>
             <div style="font-weight:600; color:var(--txt); font-family:var(--mono); font-size:11.5px;">${escapeHtmlStr(d.brand)} ${escapeHtmlStr(d.model)}</div>
             <div style="font-size:11px; color:var(--txt3); font-family:var(--mono); font-variant-numeric:tabular-nums;">${fmtNumSafe(d.diameter_in, 1)}″ · ${fmtNumSafe(d.znom || 4, 1)}Ω · ${fmtNumSafe(d.pe, 0)}W RMS</div>
@@ -2882,7 +2995,7 @@
       const d = getFormValues();
       const val = CLAudioDatabaseAgent.validate(d);
       if (!val.valid) {
-        alert('Exportação PDF bloqueada — corrija os parâmetros obrigatórios:\n- ' + val.errors.join('\n- '));
+        alert('Exportação bloqueada. Preencha os campos obrigatórios:\n- ' + val.errors.join('\n- '));
         return false;
       }
       const el = document.getElementById('report-printable');

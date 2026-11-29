@@ -714,7 +714,7 @@ function selectTopology(topo) {
     fbR.max = 80;
   }
 
-  // Com Modo Automático (⚡) ligado ao trocar de topologia, sintetiza automaticamente o melhor Vb/VR/Fb/duto p/ a nova topologia
+  // Com Modo Automático ligado ao trocar de topologia, sintetiza automaticamente o melhor Vb/VR/Fb/duto p/ a nova topologia
   if (isAutoTune && prevTopo !== topo && !isTinyDriverBp4 && typeof runAutoDesignForCurrentState === 'function') {
     runAutoDesignForCurrentState('topology', { enableHpfIfNeeded: false });
     return;

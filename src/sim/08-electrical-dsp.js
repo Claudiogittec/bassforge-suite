@@ -31,8 +31,12 @@ function updateElectrical(fromUser) {
   const reDriver = Math.max(0.1, parseFloat(document.getElementById('tsRe').value) || 5.1);
   // ELE-10: reCoil representa a resistência por bobina (sem dupla divisão em DVC paralelo)
   const reCoil = reDriver;
-  const coilMode = document.getElementById('elCoilMode').value;
-  const spkMode = document.getElementById('elSpkMode').value;
+  const coilModeEl = document.getElementById('elCoilMode');
+  const spkModeEl = document.getElementById('elSpkMode');
+  if (coilModeEl) coilModeEl.disabled = (coils === 1);
+  if (spkModeEl) spkModeEl.disabled = (nSpk <= 1);
+  const coilMode = coilModeEl ? coilModeEl.value : 'parallel';
+  const spkMode = spkModeEl ? spkModeEl.value : 'parallel';
 
   const zPerSpk = (coils === 1) ? zCoil : (coilMode === 'series' ? zCoil * 2.0 : zCoil / 2.0);
   const rePerSpk = (coils === 1) ? reCoil : (coilMode === 'series' ? reCoil * 2.0 : reCoil / 2.0);
@@ -68,7 +72,7 @@ function updateElectrical(fromUser) {
       elIssues.push({
         code: 'ELE_EPDR_SOA_STRESS',
         severity: 'warn',
-        msg: `Estresse SOA (ELE-05): EPDR escalado (~${epdrScaled.toFixed(2)} Ω) abaixo de ${epdrLim.toFixed(2)} Ω.`
+        msg: `Estresse SOA: EPDR escalado (~${epdrScaled.toFixed(2)} Ω) abaixo de ${epdrLim.toFixed(2)} Ω.`
       });
     }
   }
@@ -78,13 +82,13 @@ function updateElectrical(fromUser) {
     const wiringAlerts = elIssues
       .filter(i => i.code === 'ELE_INVALID_SERIES_PARALLEL' || i.code === 'ELE_IMPEDANCE_TOO_LOW' || i.code === 'ELE_EPDR_SOA_STRESS')
       .map(i => i.severity === 'critical'
-        ? `<div style="color:#f87171; font-weight:700; font-size:11px; margin-top:4px;">⛔ ${escapeHtmlStr(i.msg)}</div>`
-        : `<div style="color:#facc15; font-weight:700; font-size:11px; margin-top:4px;">⚠️ ${escapeHtmlStr(i.msg)}</div>`)
+        ? `<div style="color:var(--danger); font-weight:700; font-size:11px; margin-top:4px;">✕ ${escapeHtmlStr(i.msg)}</div>`
+        : `<div style="color:var(--warning); font-weight:700; font-size:11px; margin-top:4px;">⚠ ${escapeHtmlStr(i.msg)}</div>`)
       .join('');
     wiringBox.innerHTML = `
       <div><b>Por Alto-Falante:</b> Z_spk = ${zPerSpk.toFixed(2)} Ω | Re_spk = ${rePerSpk.toFixed(2)} Ω</div>
-      <div><b>Carga Final no Amplificador:</b> <span style="color:${zTotal < 0.5 ? '#f87171' : 'var(--accent)'}; font-weight:800; font-size:14px;">Z_final = ${zTotal.toFixed(2)} Ω</span> (Re_total = ${reTotal.toFixed(2)} Ω)</div>
-      <div style="color:#9ca3af; font-size:11px;">Verifica compatibilidade com a impedância mínima de ponte (Bridge) do amplificador.</div>
+      <div><b>Carga Final no Amplificador:</b> <span style="color:${zTotal < 0.5 ? 'var(--danger)' : 'var(--accent)'}; font-weight:800; font-size:14px;">Z_final = ${zTotal.toFixed(2)} Ω</span> (Re_total = ${reTotal.toFixed(2)} Ω)</div>
+      <div style="color:var(--text-muted); font-size:11px;">Verifica compatibilidade com a impedância mínima de ponte (Bridge) do amplificador.</div>
       ${wiringAlerts}
     `;
   }
@@ -133,24 +137,24 @@ function updateElectrical(fromUser) {
     elIssues.push({
       code: 'ELE_AUDIO_CABLE_LOSS',
       severity: 'warn',
-      msg: `Perda excessiva no cabo de áudio (ELE-09): ${lossDb.toFixed(2)} dB (${lossPct.toFixed(1)}%), DF_eff = ${dfEff.toFixed(1)}. Engrosse ou encurte o cabo.`
+      msg: `Perda excessiva no cabo de áudio: ${lossDb.toFixed(2)} dB (${lossPct.toFixed(1)}%), DF_eff = ${dfEff.toFixed(1)}. Aumente a bitola ou reduza o comprimento.`
     });
   }
 
   const cableBox = document.getElementById('elCableResult');
   if (cableBox) {
-    const dropColor = vDropPct <= 3.0 ? '#10b981' : (vDropPct <= 5.0 ? '#f59e0b' : '#f87171');
+    const dropColor = vDropPct <= 3.0 ? 'var(--success)' : (vDropPct <= 5.0 ? 'var(--warning)' : 'var(--danger)');
     const cableAlerts = elIssues
       .filter(i => i.code === 'ELE_CABLE_AMPACITY' || i.code === 'ELE_VOLTAGE_DROP_CRITICAL' || i.code === 'ELE_AUDIO_CABLE_LOSS')
       .map(i => i.severity === 'critical'
-        ? `<div style="color:#f87171; font-weight:700; font-size:11px; margin-top:4px;">⛔ ${escapeHtmlStr(i.msg)}</div>`
-        : `<div style="color:#facc15; font-weight:700; font-size:11px; margin-top:4px;">⚠️ ${escapeHtmlStr(i.msg)}</div>`)
+        ? `<div style="color:var(--danger); font-weight:700; font-size:11px; margin-top:4px;">✕ ${escapeHtmlStr(i.msg)}</div>`
+        : `<div style="color:var(--warning); font-weight:700; font-size:11px; margin-top:4px;">⚠ ${escapeHtmlStr(i.msg)}</div>`)
       .join('');
     cableBox.innerHTML = `
       <div><b>Corrente Máxima DC:</b> ${iMax.toFixed(1)} A (Máx. cabo ${pwrGauge}mm²: ~${maxAmp.toFixed(0)} A) | <b>Fusível ANL:</b> ${Math.ceil((iMax*0.85)/10)*10} A</div>
       <div><b>Queda de Tensão DC (Loop 2×L):</b> <span style="color:${dropColor};font-weight:700;">${vDrop.toFixed(2)} V (${vDropPct.toFixed(2)}% · V_amp=${vAmp.toFixed(2)}V)</span> | Mín. p/ ≤3%: <b>${Math.ceil(sMin3Pct)} mm²</b></div>
       <div><b>Cabo de Áudio (Loop):</b> R=${rLoopSpk.toFixed(4)} Ω | Perda=${lossDb.toFixed(2)} dB (${lossPct.toFixed(1)}%)</div>
-      <div><b>Fator de Amortecimento Real (DF_eff):</b> <span style="color:#38bdf8;font-weight:700;">${dfEff.toFixed(1)}</span></div>
+      <div><b>Fator de Amortecimento Real (DF_eff):</b> <span style="color:var(--accent);font-weight:700;">${dfEff.toFixed(1)}</span></div>
       ${cableAlerts}
     `;
   }
@@ -162,7 +166,7 @@ function updateElectrical(fromUser) {
     elIssues.push({
       code: 'ELE_AMP_OVERPOWER',
       severity: 'critical',
-      msg: `Sobrecarga destrutiva (ELE-06): Amplificador (${pwrW.toFixed(0)} W) excede 2× a potência RMS total (${peTotal.toFixed(0)} W).`
+      msg: `Sobrecarga elétrica: amplificador (${pwrW.toFixed(0)} W) excede 2× a potência RMS total (${peTotal.toFixed(0)} W).`
     });
   }
 
@@ -185,13 +189,13 @@ function updateElectrical(fromUser) {
     elIssues.push({
       code: 'ELE_GAIN_SATURATION',
       severity: 'warn',
-      msg: `Saturação na entrada do amplificador (ELE-11): V_alvo (${vRmsTarget.toFixed(1)} V) < Pre-out (${preoutV.toFixed(1)} V) ➔ ganho ${gainDb.toFixed(1)} dB.`
+      msg: `Saturação na entrada do amplificador: V_alvo (${vRmsTarget.toFixed(1)} V) < Pre-out (${preoutV.toFixed(1)} V) → ganho ${gainDb.toFixed(1)} dB.`
     });
   } else if (gainDb > 40) {
     elIssues.push({
       code: 'ELE_GAIN_EXCESSIVE',
       severity: 'warn',
-      msg: `Ganho muito alto (ELE-11): +${gainDb.toFixed(1)} dB (> 40 dB) aumenta o piso de ruído (Pre-out ${preoutV.toFixed(2)} V).`
+      msg: `Ganho elevado: +${gainDb.toFixed(1)} dB (> 40 dB) aumenta o piso de ruído (Pre-out ${preoutV.toFixed(2)} V).`
     });
   }
 
@@ -206,11 +210,11 @@ function updateElectrical(fromUser) {
       elIssues.push({
         code: 'ELE_COIL_OVERTEMP',
         severity: 'critical',
-        msg: `Alarme térmico crítico (ELE-07): Temperatura estimada da bobina (${estCoilC.toFixed(0)} °C) excede 250 °C (risco de fusão do verniz).`
+        msg: `Alarme térmico crítico: temperatura estimada da bobina (${estCoilC.toFixed(0)} °C) excede 250 °C.`
       });
     }
-    const tColor = estCoilC <= 120 ? '#4ade80' : (estCoilC <= 165 ? '#facc15' : '#f87171');
-    coilTempHtml = `<div><b>Multímetro (${measV.toFixed(1)}V ➔ ${pwrApplied.toFixed(0)}W / Pe=${peTotal.toFixed(0)}W):</b> Temp. Provável Bobina ≈ <span style="color:${tColor};font-weight:700;">${estCoilC.toFixed(0)} °C</span></div>`;
+    const tColor = estCoilC <= 120 ? 'var(--success)' : (estCoilC <= 165 ? 'var(--warning)' : 'var(--danger)');
+    coilTempHtml = `<div><b>Multímetro (${measV.toFixed(1)}V → ${pwrApplied.toFixed(0)}W / Pe=${peTotal.toFixed(0)}W):</b> Temp. estimada da bobina ≈ <span style="color:${tColor};font-weight:700;">${estCoilC.toFixed(0)} °C</span></div>`;
   }
 
   const tPeriodMs = 1000.0 / Math.max(10.0, hpfHz);
@@ -237,12 +241,12 @@ function updateElectrical(fromUser) {
     const dspAlerts = elIssues
       .filter(i => i.code === 'ELE_AMP_OVERPOWER' || i.code === 'ELE_COIL_OVERTEMP' || i.code === 'ELE_GAIN_SATURATION' || i.code === 'ELE_GAIN_EXCESSIVE')
       .map(i => i.severity === 'critical'
-        ? `<div style="color:#f87171; font-weight:700; font-size:11px; margin-top:4px;">⛔ ${escapeHtmlStr(i.msg)}</div>`
-        : `<div style="color:#facc15; font-weight:700; font-size:11px; margin-top:4px;">⚠️ ${escapeHtmlStr(i.msg)}</div>`)
+        ? `<div style="color:var(--danger); font-weight:700; font-size:11px; margin-top:4px;">✕ ${escapeHtmlStr(i.msg)}</div>`
+        : `<div style="color:var(--warning); font-weight:700; font-size:11px; margin-top:4px;">⚠ ${escapeHtmlStr(i.msg)}</div>`)
       .join('');
     const hpfTag = isHpfEnabled ? `HPF ${hpfHz.toFixed(0)} Hz` : 'HPF OFF (ref. 20 Hz)';
     dspBox.innerHTML = `
-      <div><b>Alvo de Ganho${derate70 ? ' (Derating 70%)' : ''}:</b> <span style="color:#10b981;font-weight:800;font-size:14px;">${vRmsTarget.toFixed(1)} V_rms</span> (${vPeakTarget.toFixed(1)} V_pico | ${iRmsTarget.toFixed(1)} A_rms)</div>
+      <div><b>Alvo de Ganho${derate70 ? ' (Derating 70%)' : ''}:</b> <span style="color:var(--success);font-weight:800;font-size:14px;">${vRmsTarget.toFixed(1)} V_rms</span> (${vPeakTarget.toFixed(1)} V_pico | ${iRmsTarget.toFixed(1)} A_rms)</div>
       ${coilTempHtml}
       <div><b>Ganho de Tensão Exigido:</b> ${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB (Entrada ${preoutV.toFixed(1)} V)</div>
       <div><b>Limiter DSP (${hpfTag}):</b> Attack = <b>${attMs.toFixed(2)} ms</b> | Release = <b>${relMs.toFixed(0)} ms</b></div>

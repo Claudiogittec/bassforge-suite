@@ -112,15 +112,13 @@ const CHART_REGISTRY = (() => {
 const ENV_PROFILES = {
   architectural: {
     id: 'architectural',
-    label: 'Architectural',
-    icon: '🏛️',
+    label: 'Sala / Estúdio',
     description: 'Ambientes residenciais e profissionais: resposta acústica e qualidade sonora.',
     order: ['G4', 'G6', 'G8', 'G11', 'G9', 'G13', 'G1', 'G2', 'G12', 'G3', 'G10', 'SLOT_ROOM_GAIN', 'SLOT_SPL_ROOM']
   },
   automotive: {
     id: 'automotive',
-    label: 'Automotive',
-    icon: '🚗',
+    label: 'Automotivo',
     description: 'Aplicação automotiva: pressão sonora e capacidade operacional.',
     order: ['G4', 'G6', 'G8', 'G11', 'G9', 'G13', 'G5', 'G7', 'G1', 'G2', 'G12', 'G3', 'G10']
   }
@@ -201,10 +199,10 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
         subCode: noHpfRisk ? 'ELE_NO_HPF_XMAX_RISK' : null,
         severity: 'critical',
         noHpfProtection: noHpfRisk,
-        badge: noHpfRisk ? `Xmax ${(ratio * 100).toFixed(0)}% (SEM HPF!)` : `Xmax ${(ratio * 100).toFixed(0)}%`,
+        badge: noHpfRisk ? `Xmax ${(ratio * 100).toFixed(0)}% (sem HPF)` : `Xmax ${(ratio * 100).toFixed(0)}%`,
         value: exc.value, limit: xmax, freq: exc.freq,
         message: noHpfRisk
-          ? `Risco mecânico P0 (ELE-03): caixa ventilada sem filtro subsônico (HPF OFF) com excursão ${exc.value.toFixed(1)} mm > Xmax (${xmax.toFixed(1)} mm) em ${exc.freq.toFixed(0)} Hz — ative o HPF.`
+          ? `Caixa ventilada sem HPF ativo com excursão ${exc.value.toFixed(1)} mm > Xmax (${xmax.toFixed(1)} mm) em ${exc.freq.toFixed(0)} Hz — ative o HPF.`
           : `Excursão de ${exc.value.toFixed(1)} mm em ${exc.freq.toFixed(0)} Hz excede o Xmax de ${xmax.toFixed(1)} mm.`
       });
     } else if (ratio >= T.excursionWarnRatio) {
@@ -285,7 +283,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     out.push({
       id: 'G11', code: 'FIS_PASSIVITY_VIOLATION', severity: 'critical',
       badge: '|Z| < Re', value: m.minZMag, limit: m.Re, freq: null,
-      message: `Violação de passividade (FIS-07): impedância mínima |Z| (${Number.isFinite(m.minZMag) ? m.minZMag.toFixed(2) : 'NaN'} Ω) abaixo de Re(T) (${Number.isFinite(m.Re) ? m.Re.toFixed(2) : '—'} Ω).`
+      message: `Violação de passividade: impedância mínima |Z| (${Number.isFinite(m.minZMag) ? m.minZMag.toFixed(2) : 'NaN'} Ω) abaixo de Re(T) (${Number.isFinite(m.Re) ? m.Re.toFixed(2) : '—'} Ω).`
     });
   }
 
@@ -297,7 +295,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
         id: 'G11', code: 'ELE_EPDR_SOA_STRESS', severity: 'warn',
         badge: `EPDR ${m.minEpdrVal.toFixed(2)}Ω`, value: m.minEpdrVal, limit: epdrLimit,
         freq: Number.isFinite(m.minEpdrFreq) ? m.minEpdrFreq : null,
-        message: `Estresse SOA no amplificador (ELE-05): EPDR mínimo de ${m.minEpdrVal.toFixed(2)} Ω abaixo do limiar seguro (${epdrLimit.toFixed(2)} Ω).`
+        message: `Estresse SOA no amplificador: EPDR mínimo de ${m.minEpdrVal.toFixed(2)} Ω abaixo do limiar seguro (${epdrLimit.toFixed(2)} Ω).`
       });
     }
   }
@@ -308,7 +306,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     out.push({
       id: 'G9', code: 'PORT_ORGAN_PIPE_RESONANCE', severity: 'warn',
       badge: `f₁ ${m.fPipe1.toFixed(0)}Hz`, value: m.fPipe1, limit: 400, freq: m.fPipe1,
-      message: `Ressonância longitudinal de tubo de órgão baixa (CAD-07): f₁ = ${m.fPipe1.toFixed(0)} Hz (< 400 Hz) pode colorir a banda útil.`
+      message: `Ressonância longitudinal de tubo de órgão baixa: f₁ = ${m.fPipe1.toFixed(0)} Hz (< 400 Hz) pode colorir a banda útil.`
     });
   }
 
@@ -317,7 +315,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     out.push({
       id: 'G9', code: 'PORT_SLOT_AR_HIGH', severity: 'warn',
       badge: `AR ${m.slotAR.toFixed(1)}:1`, value: m.slotAR, limit: 8.0, freq: null,
-      message: `Razão de aspecto excessiva no duto régua (CAD-07): ${m.slotAR.toFixed(1)}:1 (> 8:1) aumenta perdas viscosas e turbulência.`
+      message: `Razão de aspecto excessiva no duto régua: ${m.slotAR.toFixed(1)}:1 (> 8:1) aumenta perdas viscosas e turbulência.`
     });
   }
 
@@ -342,7 +340,7 @@ function updateChartConstraintBadges(constraints) {
       el.setAttribute('title', '');
       return;
     }
-    const icon = hit.severity === 'critical' ? '⛔' : (hit.severity === 'warn' ? '⚠️' : 'ℹ️');
+    const icon = hit.severity === 'critical' ? '✕' : (hit.severity === 'warn' ? '⚠' : 'i');
     el.style.display = 'inline-flex';
     el.className = 'chart-alert chart-alert-' + hit.severity;
     el.textContent = icon + ' ' + hit.badge;
@@ -390,7 +388,7 @@ function buildChartGridForEnv() {
         </span>
       </div>
       <canvas id="cv_${entry.id}" class="chart-canvas" ondblclick="openExpandedChart('${entry.id}')"></canvas>
-      <div class="chart-info" id="info_${entry.id}"><span>Pico: --</span><span>Passe o cursor · Duplo-clique ⤢</span></div>
+      <div class="chart-info" id="info_${entry.id}"><span>Pico: --</span><span>Passe o cursor</span></div>
     `;
     grid.appendChild(box);
   });
@@ -431,6 +429,7 @@ function setAnalysisEnvironment(env, opts = {}) {
   const roomCtrls = document.getElementById('roomControls');
   if (rowCab) rowCab.style.display = isArch ? 'none' : '';
   if (roomCtrls) roomCtrls.style.display = isArch ? 'flex' : 'none';
+  if (typeof updateEnvKpiCard === 'function') updateEnvKpiCard();
   if (opts.skipRender) return analysisEnv;
   buildChartGridForEnv();
   if (currentCurves) {
@@ -479,7 +478,7 @@ function captureSnapshotA() {
   if (tbFrz) tbFrz.classList.add('active');
   if (badge) { badge.style.display = 'inline'; badge.textContent = referenceSnapshot.label; }
   const sbAB = document.getElementById('sbAB');
-  if (sbAB) { sbAB.style.display = 'inline-flex'; sbAB.textContent = '📌 A/B Ativo'; }
+  if (sbAB) { sbAB.style.display = 'inline-flex'; sbAB.textContent = 'A/B Ativo'; }
   drawAllCharts();
   renderExpanded();
 }
@@ -620,9 +619,9 @@ function importProjectJsonFile(input) {
       const parsed = JSON.parse(e.target.result);
       if (parsed && parsed.schema === 'bassforge-project/v1' && parsed.fields) {
         applyProjectData(parsed);
-        alert(`Projeto "${parsed.name || file.name}" restaurado com sucesso!`);
+        alert(`Projeto "${parsed.name || file.name}" carregado.`);
       } else {
-        alert('Este arquivo não é um Projeto BassForge (bassforge-project/v1).');
+        alert('Formato inválido: esperado schema bassforge-project/v1.');
       }
     } catch (err) {
       alert('Erro ao abrir projeto JSON: ' + err.message);
@@ -680,8 +679,8 @@ function updateFbLockButtonUI(boxTypeOverride) {
     lockBtn.textContent = isAutoTune ? 'AUTO' : 'MAN';
     lockBtn.classList.toggle('manual', !isAutoTune);
     lockBtn.title = isAutoTune
-      ? `Sintonia Automática (${formulaHint}) — clique para travar em Manual`
-      : `Sintonia Manual — clique para voltar ao Automático (${formulaHint})`;
+      ? `Modo Automático (${formulaHint}). Alternar para Manual.`
+      : `Modo Manual. Alternar para Automático (${formulaHint}).`;
   });
 }
 
@@ -761,13 +760,18 @@ function setHpfEnabled(enabled, shouldRecalc = true) {
     btn.style.borderColor = isHpfEnabled ? 'rgba(46, 160, 112, 0.5)' : 'var(--border)';
     btn.style.background = isHpfEnabled ? 'rgba(46, 160, 112, 0.14)' : 'var(--bg-input)';
   }
-  if (inp) inp.style.opacity = isHpfEnabled ? '1' : '0.45';
-  if (sel) sel.style.opacity = isHpfEnabled ? '1' : '0.45';
+  if (inp) { inp.style.opacity = ''; if (inp.classList) inp.classList.toggle('is-bypassed', !isHpfEnabled); }
+  if (sel) { sel.style.opacity = ''; if (sel.classList) sel.classList.toggle('is-bypassed', !isHpfEnabled); }
   if (shouldRecalc) recalculate();
 }
 
 function toggleHpfEnabled() {
-  setHpfEnabled(!isHpfEnabled);
+  const next = !isHpfEnabled;
+  if (next) {
+    const grp = document.getElementById('grpDspThermal');
+    if (grp) grp.open = true;
+  }
+  setHpfEnabled(next);
 }
 
 function setLpfEnabled(enabled, shouldRecalc = true) {
@@ -781,13 +785,18 @@ function setLpfEnabled(enabled, shouldRecalc = true) {
     btn.style.borderColor = isLpfEnabled ? 'var(--accent-border)' : 'var(--border)';
     btn.style.background = isLpfEnabled ? 'var(--accent-muted)' : 'var(--bg-input)';
   }
-  if (inp) inp.style.opacity = isLpfEnabled ? '1' : '0.45';
-  if (sel) sel.style.opacity = isLpfEnabled ? '1' : '0.45';
+  if (inp) { inp.style.opacity = ''; if (inp.classList) inp.classList.toggle('is-bypassed', !isLpfEnabled); }
+  if (sel) { sel.style.opacity = ''; if (sel.classList) sel.classList.toggle('is-bypassed', !isLpfEnabled); }
   if (shouldRecalc) recalculate();
 }
 
 function toggleLpfEnabled() {
-  setLpfEnabled(!isLpfEnabled);
+  const next = !isLpfEnabled;
+  if (next) {
+    const grp = document.getElementById('grpDspThermal');
+    if (grp) grp.open = true;
+  }
+  setLpfEnabled(next);
 }
 
 function setTuningMode(auto) {
@@ -801,18 +810,18 @@ function setTuningMode(auto) {
     if (btnAuto) btnAuto.classList.add('active');
     if (btnManual) btnManual.classList.remove('active');
     if (badge) {
-      badge.textContent = '⚡ AUTO (α^0.31)';
-      badge.style.background = 'rgba(34, 197, 94, 0.2)';
-      badge.style.color = '#4ade80';
+      badge.textContent = 'AUTO (α^0.31)';
+      badge.style.background = 'rgba(46, 160, 112, 0.18)';
+      badge.style.color = 'var(--success)';
     }
     if (btnReset) btnReset.style.display = 'none';
   } else {
     if (btnManual) btnManual.classList.add('active');
     if (btnAuto) btnAuto.classList.remove('active');
     if (badge) {
-      badge.textContent = '🛠️ MANUAL (Livre)';
-      badge.style.background = 'rgba(234, 179, 8, 0.2)';
-      badge.style.color = '#facc15';
+      badge.textContent = 'MANUAL';
+      badge.style.background = 'rgba(212, 148, 42, 0.18)';
+      badge.style.color = 'var(--warning)';
     }
     if (btnReset) btnReset.style.display = 'inline-block';
   }

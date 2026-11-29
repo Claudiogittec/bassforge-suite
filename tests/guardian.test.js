@@ -2224,6 +2224,119 @@ runSuite('32. Modular Architecture & Build Integrity (src/ -> index.html & drive
   }
 });
 
+// ============================================================================
+// SUITE 33: Anti-AI-Slop UI, Ergonomia Contextual & Acessibilidade (A11y)
+// ============================================================================
+runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', () => {
+  const emojiRe = /[\u2705\u26D4\u26A1]|(?:\u26A0|\u2139)\uFE0F|[\u{1F4CC}\u{1F5B1}\u{1F6E0}\u{1F3DB}\u{1F697}]\uFE0F?/gu;
+  const leakCodeRe = /\((?:ELE-[01][0-9]|FIS-[01][0-9]|CAD-[01][0-9]|ENV-05)\)/g;
+
+  for (const area of ['sim', 'db']) {
+    const dir = path.join(ROOT, 'src', area);
+    for (const file of fs.readdirSync(dir)) {
+      const content = fs.readFileSync(path.join(dir, file), 'utf8');
+      const emojiHits = content.match(emojiRe) || [];
+      assert.strictEqual(emojiHits.length, 0, `src/${area}/${file} ainda contém emoji decorativo: ${[...new Set(emojiHits)].join(' ')}`);
+      const stripComments = file.endsWith('.js')
+        ? content.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+        : content;
+      const leakHits = stripComments.match(leakCodeRe) || [];
+      assert.strictEqual(leakHits.length, 0, `src/${area}/${file} vaza código interno para UI: ${[...new Set(leakHits)].join(', ')}`);
+    }
+  }
+  assert.strictEqual((indexHtml.match(emojiRe) || []).length, 0, 'index.html compilado não deve conter emojis decorativos');
+  assert.strictEqual((dbHtml.match(emojiRe) || []).length, 0, 'drivers-db.html compilado não deve conter emojis decorativos');
+
+  // A11y: todo <label> em src/sim/template.html tem for="..." ou envolve controle; 5 campos do DB têm aria-label
+  const simTpl = fs.readFileSync(path.join(ROOT, 'src', 'sim', 'template.html'), 'utf8');
+  const labelRe = /<label\b([^>]*)>([\s\S]*?)<\/label>/gi;
+  let lm;
+  while ((lm = labelRe.exec(simTpl)) !== null) {
+    const attrs = lm[1] || '';
+    const inner = lm[2] || '';
+    const hasFor = /\bfor="[^"]+"/i.test(attrs);
+    const hasNestedControl = /<(input|select|textarea)\b/i.test(inner);
+    assert(hasFor || hasNestedControl, `src/sim/template.html possui <label> órfão sem for="...": ${lm[0].slice(0, 80)}`);
+  }
+
+  const dbTpl = fs.readFileSync(path.join(ROOT, 'src', 'db', 'template.html'), 'utf8');
+  for (const fieldId of ['db-search', 'flt-pe-min', 'flt-fs-max', 'flt-qts-max', 'cat-search']) {
+    const mField = dbTpl.match(new RegExp(`<input[^>]*id="${fieldId}"[^>]*>`, 'i'));
+    assert(mField && /\baria-label="[^"]+"/i.test(mField[0]), `src/db/template.html: #${fieldId} deve possuir aria-label`);
+  }
+
+  // Design System: color-scheme: dark e zero backdrop-filter em ambos CSS
+  for (const area of ['sim', 'db']) {
+    const css = fs.readFileSync(path.join(ROOT, 'src', area, 'styles.css'), 'utf8');
+    assert(/color-scheme:\s*dark/i.test(css), `src/${area}/styles.css deve declarar color-scheme: dark`);
+    assert(!/backdrop-filter\s*:/i.test(css), `src/${area}/styles.css não deve usar backdrop-filter (glassmorphism slop)`);
+  }
+
+  // Ergonomia runtime Simulador: KPI Velocidade Duto e KPI Ambiente contextual
+  elements.get('driverPreset').value = 'oversound';
+  elements.get('boxType').value = 'bass-reflex';
+  vm.runInContext('loadPreset(); setAnalysisEnvironment("automotive");', ctx);
+  const velTxt = elements.get('kpiVelVal').textContent || '';
+  assert(velTxt.includes('m/s') && !velTxt.includes('cm'), `KPI Velocidade Duto deve exibir m/s (obtido: ${velTxt})`);
+  assert((elements.get('kpiEnvLabel').textContent || '').includes('Cabine'), 'KPI ambiente em automotive deve exibir Cabine');
+
+  vm.runInContext('setAnalysisEnvironment("architectural");', ctx);
+  const salaLbl = elements.get('kpiEnvLabel').textContent || '';
+  assert(salaLbl.includes('Sala') && !salaLbl.includes('Cabine'), `KPI ambiente em Sala/Estúdio deve exibir Sala (obtido: ${salaLbl})`);
+  vm.runInContext('setAnalysisEnvironment("automotive");', ctx);
+  assert((elements.get('kpiEnvLabel').textContent || '').includes('Cabine'), 'Retorno para automotive deve restaurar Cabine');
+
+  // Ergonomia runtime Banco de Drivers: empty state & desabilitação de ações fantasma
+  const dbScriptMatch = dbHtml.match(/<script>([\s\S]*?)<\/script>/g);
+  const dbMainJs = dbScriptMatch[dbScriptMatch.length - 1].replace(/^<script>|<\/script>$/g, '');
+  const dbEls33 = new Map();
+  const mkDbEl33 = id => {
+    if (!dbEls33.has(id)) {
+      dbEls33.set(id, {
+        id, value: '', innerHTML: '', textContent: '', checked: false, disabled: false,
+        style: {}, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+        addEventListener() {}, appendChild() {}, removeChild() {}, click() {},
+        querySelector() { return null; }, querySelectorAll() { return []; }
+      });
+    }
+    return dbEls33.get(id);
+  };
+  const dbCtx33 = vm.createContext({
+    console, Math, Date, JSON, Number, String, Array, Object, Boolean, RegExp, parseFloat, parseInt, isNaN, isFinite,
+    setTimeout: () => 0, clearTimeout: () => {},
+    alert: () => {}, confirm: () => true,
+    localStorage: { _m: {}, getItem(k) { return this._m[k] || null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } },
+    URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} },
+    Blob: function(p, o) { this.parts = p; this.opts = o; },
+    window: { location: { href: 'http://localhost/drivers-db.html', search: '', hash: '' }, addEventListener() {} },
+    document: {
+      getElementById: id => mkDbEl33(id),
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElement: tag => mkDbEl33('dyn_' + tag),
+      addEventListener() {},
+      body: { appendChild() {}, removeChild() {} }
+    },
+    html2pdf: () => ({ set() { return this; }, from() { return this; }, save() {} })
+  });
+  vm.runInContext(dbMainJs, dbCtx33);
+  vm.runInContext(`
+    DRIVER_CATALOG = (window.DRIVERS_CATALOG && window.DRIVERS_CATALOG.length)
+      ? window.DRIVERS_CATALOG.slice(0, 120)
+      : [{ id: 1, brand: 'JBL', model: '15SWT2200', diameter_in: 15, znom: 4, pe: 1100, sd: 841, fs: 41, vas: 76.3, qes: 0.45, qms: 16.32, xmax: 10.6, re: 3.39, le: 2.79 }];
+    renderTable();
+    selectRow(DRIVER_CATALOG[0].id);
+  `, dbCtx33);
+  assert.strictEqual(mkDbEl33('btn-load-driver').disabled, false, 'Pré-condição DB: selecionar linha habilita btn-load-driver');
+  assert(mkDbEl33('db-table-body').innerHTML.includes('JBL'), 'Tabela DB deve renderizar linha na página 1');
+  mkDbEl33('db-search').value = '__INEXISTENTE_XYZ__';
+  vm.runInContext('renderTable();', dbCtx33);
+  assert(mkDbEl33('db-table-body').innerHTML.includes('db-empty-state'), 'Busca sem resultados deve renderizar .db-empty-state');
+  assert.strictEqual(mkDbEl33('btn-load-driver').disabled, true, 'Empty state deve desabilitar #btn-load-driver');
+  assert.strictEqual(mkDbEl33('btn-send-sim').disabled, true, 'Empty state deve desabilitar #btn-send-sim');
+  assert.strictEqual(mkDbEl33('btn-del-driver').disabled, true, 'Empty state deve desabilitar #btn-del-driver');
+});
+
 console.log('\n---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------\n');

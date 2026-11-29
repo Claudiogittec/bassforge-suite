@@ -212,7 +212,7 @@ function exportBuildPackDxf(opts) {
   if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
-    if (gate.reason === 'GEOMETRY_CRITICAL') alert('⛔ Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
   const dxf = buildPgsDxfString(lastBuildPack);
@@ -549,7 +549,7 @@ function exportBuildPackDxf3d(opts) {
   if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
-    if (gate.reason === 'GEOMETRY_CRITICAL') alert('⛔ Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
   const dxf = buildPgs3dDxfString(lastBuildPack, wlViewMode === 'exploded' ? wlExplodeRatio : 0.0);
@@ -852,7 +852,7 @@ function exportBuildPackObj(opts) {
   if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
-    if (gate.reason === 'GEOMETRY_CRITICAL') alert('⛔ Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
   const obj = buildPgsObjString(lastBuildPack, wlViewMode === 'exploded' ? wlExplodeRatio : 0.0);

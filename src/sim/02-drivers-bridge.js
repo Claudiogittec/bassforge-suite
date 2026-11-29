@@ -172,7 +172,7 @@ function applyDbDriver(drv) {
     if (drv.mms_cat > 0) extras.push(`Mms Cat: ${drv.mms_cat}g`);
     if (drv.bl_cat > 0) extras.push(`Bl Cat: ${drv.bl_cat}T·m`);
     if (drv.hvc && drv.hgap) extras.push(`Hvc/Hgap: ${drv.hvc}/${drv.hgap}mm`);
-    badge.innerHTML = `<b>✅ Banco Oficial:</b> ${escapeHtmlStr(nome)} (${dia}″ · ${Znom}Ω · Le ${Le}mH)${extras.length ? '<br>' + escapeHtmlStr(extras.join(' · ')) : ''}`;
+    badge.innerHTML = `<b>Banco Oficial:</b> ${escapeHtmlStr(nome)} (${dia}″ · ${Znom}Ω · Le ${Le}mH)${extras.length ? '<br>' + escapeHtmlStr(extras.join(' · ')) : ''}`;
   }
 
   document.getElementById('boxType').value = bestTopo;
@@ -197,7 +197,7 @@ function importDriversJsonFile(input) {
       const parsed = JSON.parse(e.target.result);
       if (parsed && parsed.schema === 'bassforge-project/v1' && parsed.fields) {
         applyProjectData(parsed);
-        alert(`Projeto "${parsed.name || file.name}" restaurado com sucesso!`);
+        alert(`Projeto "${parsed.name || file.name}" carregado.`);
         return;
       }
       const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.drivers) ? parsed.drivers : [parsed]);

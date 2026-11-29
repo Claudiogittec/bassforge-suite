@@ -397,12 +397,12 @@ function checkCadExportGate(pack, opts) {
     const msgs = (pack && pack.validation && pack.validation.issues)
       ? pack.validation.issues.filter(i => i.level === 'critical').map(i => '• ' + i.msg).join('\n')
       : 'Geometria inválida.';
-    return { ok: false, reason: 'GEOMETRY_CRITICAL', msg: '⛔ Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.' };
+    return { ok: false, reason: 'GEOMETRY_CRITICAL', msg: 'Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.' };
   }
   const aeroIssue = (pack.validation.issues || []).find(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL');
   if (aeroIssue && !(opts && opts.confirmAeroOverride === true)) {
     if (typeof confirm === 'function' && !(opts && opts.noPrompt)) {
-      const accepted = confirm('⚠️ CAD-06 — ALERTA CRÍTICO DE SOPRO (CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja confirmar explicitamente a exportação CAD mesmo com velocidade do ar acima do limite laminar?');
+      const accepted = confirm('ALERTA DE VELOCIDADE NO DUTO (SOPRO/CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja confirmar a exportação CAD mesmo com velocidade acima do limite laminar?');
       if (!accepted) {
         return { ok: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED', msg: aeroIssue.msg };
       }
@@ -417,7 +417,7 @@ function exportBuildPackHtml(opts) {
   const res = generateBuildPackHtml();
   if (!res.ok) {
     const msgs = res.validation ? res.validation.issues.filter(i => i.level === 'critical').map(i => '• ' + i.msg).join('\n') : 'Geometria inválida.';
-    alert('⛔ Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.');
+    alert('Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.');
     return false;
   }
   const gate = checkCadExportGate(res.pack, opts);
@@ -439,7 +439,7 @@ function exportBuildPackJson(opts) {
   if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
-    if (gate.reason === 'GEOMETRY_CRITICAL') alert('⛔ Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
   const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 36);
