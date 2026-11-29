@@ -50,6 +50,11 @@
         <button type="button" id="menuExportBuildPackHtml" class="menu-action" onclick="exportBuildPackHtml(); closeAllMenus()"><span>Exportar Pacote de Obra (HTML)</span><kbd>CAD</kbd></button>
         <div class="menu-sep"></div>
         <button type="button" class="menu-action" onclick="document.getElementById('dbJsonInput').click(); closeAllMenus()"><span>Importar Driver (.json)</span></button>
+        <button type="button" class="menu-action" onclick="document.getElementById('roomGainFileInput').click(); closeAllMenus()"><span>Importar Ganho Sala/Cabine (.frd/.txt/.csv)...</span></button>
+        <button type="button" id="menuClearRoomGain" class="menu-action" style="display:none;" onclick="clearImportedRoomGain(); closeAllMenus()"><span>Limpar Ganho Importado</span></button>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-action" onclick="exportFrdFile(); closeAllMenus()"><span>Exportar Resposta SPL (.frd)</span></button>
+        <button type="button" class="menu-action" onclick="exportZmaFile(); closeAllMenus()"><span>Exportar Impedância (.zma)</span></button>
         <button type="button" class="menu-action" onclick="exportExpandedPNG(); closeAllMenus()"><span>Exportar Gráfico (PNG)</span></button>
         <button type="button" id="menuPrintBuildPackA4" class="menu-action" onclick="printBuildPackA4(); closeAllMenus()"><span>Imprimir / Salvar Dossiê A4 (PDF)</span><kbd>Ctrl+P</kbd></button>
       </div>
@@ -132,6 +137,7 @@
       </select>
       <input type="file" id="dbJsonInput" accept=".json" style="display:none" aria-label="Importar banco de drivers JSON" onchange="importDriversJsonFile(this)">
       <input type="file" id="projJsonInput" accept=".json" style="display:none" aria-label="Abrir projeto BassForge JSON" onchange="importProjectJsonFile(this)">
+      <input type="file" id="roomGainFileInput" accept=".frd,.txt,.csv" style="display:none" aria-label="Importar curva de ganho de sala ou cabine" onchange="importRoomGainFile(this)">
     </div>
     <div id="dbDriverBadge" class="badge-db-active" style="display:none;"></div>
 
@@ -298,6 +304,7 @@
             <input type="number" id="roomRt60" value="0.45" min="0.15" max="1.50" step="0.05" oninput="recalculate()">
           </div>
         </div>
+        <div id="roomGainBadge" style="display:none; align-items:center; justify-content:space-between; gap:4px; margin-top:4px; padding:4px 6px; border-radius:4px; background:rgba(56,163,209,0.12); border:1px solid rgba(56,163,209,0.35); font-family:var(--mono); font-size:10.5px; color:var(--text-main);"></div>
 
         <div style="border-top:1px dashed var(--border); margin-top:4px; padding-top:5px; display:flex; flex-direction:column; gap:2px;">
           <div class="prop-ro"><span>EBP (Fs/Qes):</span><b id="propEbp" class="text-accent">--</b></div>
@@ -370,6 +377,31 @@
           </select>
         </div>
         <div id="thermalCompBadge" style="display:none; padding:4px 6px; border-radius:4px; background:rgba(212,148,42,0.10); border:1px solid rgba(212,148,42,0.35); font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:#fde68a; line-height:1.35;"></div>
+        <div id="linkwitzSection" style="display:none; flex-direction:column; gap:5px; margin-top:4px; padding-top:5px; border-top:1px dashed var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span style="font-size:10.5px; font-weight:700; color:var(--accent); text-transform:uppercase;">Transformada de Linkwitz</span>
+            <button type="button" id="ltToggleBtn" class="fb-lock-btn" onclick="toggleLinkwitzEnabled()" title="Ativar/Desativar Transformada de Linkwitz (Selada)" style="width:36px; font-family:var(--mono); font-size:11px; font-weight:600; color:var(--text-muted);">OFF</button>
+          </div>
+          <div class="prop-row">
+            <label for="ltFp">Alvo fp (Hz):</label>
+            <input type="number" id="ltFp" value="28.0" min="10" max="200" step="0.5" oninput="recalculate()" class="is-bypassed">
+          </div>
+          <div class="prop-row">
+            <label for="ltQp">Alvo Qp:</label>
+            <input type="number" id="ltQp" value="0.707" min="0.30" max="2.00" step="0.001" oninput="recalculate()" class="is-bypassed">
+          </div>
+          <div id="ltTelemetryBox" style="font-family:var(--mono); font-size:10px; color:var(--text-muted); line-height:1.4; word-break:break-word;"></div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:4px; margin-top:4px; padding-top:5px; border-top:1px dashed var(--border);">
+          <label for="simApplyAmpLimits" style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); cursor:pointer;">
+            <input type="checkbox" id="simApplyAmpLimits" onchange="recalculate()">
+            <span>Aplicar Rg cabo e limite amplificador (G6)</span>
+          </label>
+          <label for="simUsePathDelay" style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); cursor:pointer;">
+            <input type="checkbox" id="simUsePathDelay" onchange="recalculate()">
+            <span>Atraso geométrico cone↔duto (fase)</span>
+          </label>
+        </div>
       </div>
     </details>
 
@@ -983,6 +1015,23 @@
           <div class="form-group"><label for="tsMmsCat">Mms Cat. <small>(g)</small></label><input type="number" id="tsMmsCat" value="" step="0.1" placeholder="opc." oninput="recalculate()"></div>
           <div class="form-group"><label for="tsBlCat">Bl Cat. <small>(T·m)</small></label><input type="number" id="tsBlCat" value="" step="0.01" placeholder="opc." oninput="recalculate()"></div>
         </div>
+        <details id="coneFrontVolDetails" style="margin-top:8px; border:1px solid var(--border); border-radius:6px; padding:7px 9px; background:var(--bg-card);" ontoggle="if(this.open) updateConeFrontVolume()">
+          <summary style="cursor:pointer; font-size:11px; font-weight:700; color:var(--accent);">Calculadora de Volume Frontal do Cone (V_front)</summary>
+          <div class="grid-3" style="margin-top:7px;">
+            <div class="form-group"><label for="cfvD1">D1 Borda <small>(mm)</small></label><input type="number" id="cfvD1" value="340" min="0" step="1" oninput="updateConeFrontVolume()"></div>
+            <div class="form-group"><label for="cfvD2">D2 Garganta <small>(mm)</small></label><input type="number" id="cfvD2" value="130" min="0" step="1" oninput="updateConeFrontVolume()"></div>
+            <div class="form-group"><label for="cfvD3">D3 Calota <small>(mm)</small></label><input type="number" id="cfvD3" value="130" min="0" step="1" oninput="updateConeFrontVolume()"></div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group"><label for="cfvH1">H1 Lábio <small>(mm)</small></label><input type="number" id="cfvH1" value="12" min="0" step="1" oninput="updateConeFrontVolume()"></div>
+            <div class="form-group"><label for="cfvH2">H2 Prof. Cone <small>(mm)</small></label><input type="number" id="cfvH2" value="75" min="0" step="1" oninput="updateConeFrontVolume()"></div>
+            <div class="form-group"><label for="cfvH3">H3 Calota <small>(mm)</small></label><input type="number" id="cfvH3" value="20" step="1" oninput="updateConeFrontVolume()"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px;">
+            <div id="cfvResult" style="font-family:var(--mono); font-size:11px; color:var(--text-main);">Volume frontal estimado (V_front): <b>--</b></div>
+            <button type="button" class="tb-btn" onclick="applyConeFrontVolumeToVsub()">Somar em Vsub</button>
+          </div>
+        </details>
       </div>
       <div id="simAdvancedGrid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px 10px; font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; background:var(--bg-card); border:1px solid var(--border); border-radius:7px; padding:10px 12px; color:var(--text-main);">
         <div>Qts: <b id="sim-qts" class="text-ok">--</b></div>
@@ -1041,6 +1090,8 @@
           <button type="button" id="btnFreezeA" class="chart-pill-btn" onclick="captureSnapshotA()">Congelar Curva A (F8)</button>
           <button type="button" class="chart-pill-btn" onclick="clearSnapshotA()">Limpar Curva A</button>
           <button type="button" class="chart-pill-btn" onclick="exportExpandedPNG()">Exportar PNG (1280×720)</button>
+          <button type="button" class="chart-pill-btn" onclick="exportFrdFile()">Exportar .FRD</button>
+          <button type="button" class="chart-pill-btn" onclick="exportZmaFile()">Exportar .ZMA</button>
         </div>
       </div>
     </div>

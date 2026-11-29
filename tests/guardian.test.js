@@ -2337,6 +2337,149 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
   assert.strictEqual(mkDbEl33('btn-del-driver').disabled, true, 'Empty state deve desabilitar #btn-del-driver');
 });
 
+// =========================================================================
+// SUITE 34: Futtrup GD, Strouhal Duto, FRD/ZMA, Ganho Importado, Linkwitz,
+//           Rg/Amp Limits, Path Delay Cone<->Duto, V_front & Shelving Q->S
+// =========================================================================
+runSuite('34. Metrologia Avançada: Futtrup, Strouhal, FRD/ZMA, RoomGain, Linkwitz, Rg/Delay, V_front e Shelving', () => {
+  const { ctx: s34Ctx, elements: s34Els } = buildMockDom(indexHtml);
+  const near = (a, b, tol, lbl) => assert(Math.abs(a - b) <= tol, `${lbl}: esperado ${b} ± ${tol}, obtido ${a}`);
+
+  // 1. Limite Perceptual de Atraso de Grupo (Futtrup)
+  const gd30 = vm.runInContext('evalFuttrupGroupDelayLimitMs(30)', s34Ctx);
+  const gd100 = vm.runInContext('evalFuttrupGroupDelayLimitMs(100)', s34Ctx);
+  const gd15k = vm.runInContext('evalFuttrupGroupDelayLimitMs(15000)', s34Ctx);
+  assert(gd30 > 18.5 && gd30 < 20.5, `Futtrup @30Hz deve ser ~19.3 ms (obtido: ${gd30})`);
+  assert(gd100 > 7.8 && gd100 < 8.8 && gd100 < gd30, `Futtrup @100Hz deve decair para ~8.2 ms (obtido: ${gd100})`);
+  assert.strictEqual(gd15k, null, 'Futtrup acima de ~11.4 kHz deve retornar null');
+
+  // 2. Número de Strouhal (St < 1.0 -> vórtice / PORT_STROUHAL_VORTEX)
+  const stCrit = vm.runInContext('computePortStrouhal(40, 20, 0.05)', s34Ctx);
+  const stSafe = vm.runInContext('computePortStrouhal(40, 5, 0.075)', s34Ctx);
+  near(stCrit, 0.4443, 0.02, 'computePortStrouhal(40Hz, 20m/s RMS, r=5cm)');
+  assert(stSafe > 2.0, `Strouhal seguro deve ser > 2.0 (obtido: ${stSafe})`);
+
+  s34Els.get('driverPreset').value = 'oversound';
+  s34Els.get('boxType').value = 'bass-reflex';
+  vm.runInContext('loadPreset(); setHpfEnabled(true);', s34Ctx);
+  s34Els.get('numDucts').value = '1';
+  s34Els.get('ductDia').value = '3';
+  vm.runInContext('recalculate();', s34Ctx);
+  const stMetaCrit = vm.runInContext('currentCurves.meta.minStrouhal', s34Ctx);
+  const issCrit = vm.runInContext('evaluatePhysicalConstraints(currentCurves, 10, 1000)', s34Ctx);
+  assert(stMetaCrit < 1.0, `Duto subdimensionado 1x3" deve produzir minStrouhal < 1.0 (obtido: ${stMetaCrit})`);
+  assert(issCrit.some(i => i.code === 'PORT_STROUHAL_VORTEX'), 'Duto subdimensionado deve emitir alerta PORT_STROUHAL_VORTEX');
+
+  s34Els.get('numDucts').value = '2';
+  s34Els.get('ductDia').value = '6';
+  vm.runInContext('recalculate();', s34Ctx);
+  const issClean = vm.runInContext('evaluatePhysicalConstraints(currentCurves, 10, 1000)', s34Ctx);
+  assert(!issClean.some(i => i.code === 'PORT_STROUHAL_VORTEX'), 'Restaurar duto 2x6" com HPF ativo deve limpar PORT_STROUHAL_VORTEX');
+  vm.runInContext('setHpfEnabled(false);', s34Ctx);
+
+  // 3. Exportação .FRD / .ZMA e Fase Elétrica Real (G11_PhaseDeg)
+  const zmaData = vm.runInContext(`({
+    nFreq: currentCurves.frequencies.length,
+    g11Ph: currentCurves.G11_PhaseDeg,
+    g12Ph: currentCurves.G12_Phase,
+    frd: buildFrdString(),
+    zma: buildZmaString()
+  })`, s34Ctx);
+  assert.strictEqual(zmaData.g11Ph.length, zmaData.nFreq, 'G11_PhaseDeg deve acompanhar todos os pontos da varredura');
+  assert(zmaData.g11Ph.every(ph => Number.isFinite(ph) && ph > -90 && ph < 90), 'Fase elétrica passiva Z(jw) deve estar estritamente em (-90, +90) deg');
+  const maxPhaseDiff = zmaData.g11Ph.reduce((mx, ph, i) => Math.max(mx, Math.abs(ph - zmaData.g12Ph[i])), 0);
+  assert(maxPhaseDiff > 20, 'G11_PhaseDeg elétrica deve diferir da fase acústica G12_Phase');
+  const frdRows = zmaData.frd.trim().split(/\r?\n/).filter(l => !l.startsWith('*'));
+  const zmaRows = zmaData.zma.trim().split(/\r?\n/).filter(l => !l.startsWith('*'));
+  assert.strictEqual(frdRows.length, zmaData.nFreq, '.FRD deve exportar todas as frequências');
+  assert.strictEqual(zmaRows.length, zmaData.nFreq, '.ZMA deve exportar todas as frequências');
+  assert.strictEqual(frdRows[0].split('\t').length, 3, '.FRD deve possuir 3 colunas (Freq, SPL, Phase)');
+  assert.strictEqual(zmaRows[0].split('\t').length, 3, '.ZMA deve possuir 3 colunas (Freq, Z, Phase)');
+  const forbiddenNames = /\b(hornresp|bassbox|winisd|elisa|akabak|vituixcad)\b/i;
+  assert(!forbiddenNames.test(zmaData.frd) && !forbiddenNames.test(zmaData.zma), 'Arquivos FRD/ZMA não devem conter marcas de terceiros');
+
+  // 4. Importação & Limpeza de Ganho de Sala/Cabine
+  const parsedPts = vm.runInContext(`parseRoomGainProfile("* Measured Cabin\\n# Freq dB\\n20 12.0\\n80 0.0\\n200 -2.0\\n")`, s34Ctx);
+  assert.strictEqual(parsedPts.length, 3, 'parseRoomGainProfile deve ignorar comentários e ler 3 pontos');
+  const midGain = vm.runInContext(`interpolateRoomGainDb(${JSON.stringify(parsedPts)}, 40)`, s34Ctx);
+  near(midGain, 6.0, 0.05, 'Interpolação logarítmica @40Hz entre 20Hz (+12dB) e 80Hz (0dB)');
+  vm.runInContext(`importedRoomGainProfile = ${JSON.stringify(parsedPts)}; importedRoomGainName = 'TesteSala'; updateImportedRoomGainUI(); recalculate();`, s34Ctx);
+  assert.strictEqual(vm.runInContext('currentCurves.meta.hasImportedRoomGain', s34Ctx), true, 'Meta deve sinalizar ganho importado ativo');
+  const rgAt20 = vm.runInContext('interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G14_RoomGain, 20)', s34Ctx);
+  near(rgAt20, 12.0, 0.2, 'G14_RoomGain @20Hz deve refletir perfil importado');
+  vm.runInContext('clearImportedRoomGain();', s34Ctx);
+  assert.strictEqual(vm.runInContext('currentCurves.meta.hasImportedRoomGain', s34Ctx), false, 'clearImportedRoomGain deve restaurar modelo paramétrico');
+
+  // 5. Transformada de Linkwitz (Selada) + Coeficientes Bilineares 48kHz
+  s34Els.get('driverPreset').value = 'alumapro';
+  s34Els.get('boxType').value = 'sealed';
+  s34Els.get('ltFp').value = '25';
+  s34Els.get('ltQp').value = '0.707';
+  vm.runInContext('loadPreset(); selectTopology("sealed");', s34Ctx);
+  assert.strictEqual(s34Els.get('linkwitzSection').style.display, 'flex', '#linkwitzSection deve ficar visível em caixa selada');
+  const ltRes = vm.runInContext(`(() => {
+    const fc = currentCurves.meta.fc, q0 = (parseFloat(document.getElementById('tsQes').value)*parseFloat(document.getElementById('tsQms').value)/(parseFloat(document.getElementById('tsQes').value)+parseFloat(document.getElementById('tsQms').value))) * Math.sqrt(1 + parseFloat(document.getElementById('tsVas').value)/parseFloat(document.getElementById('vbInput').value));
+    const c = computeLinkwitzTransformCircuit(fc, q0, 25, 0.707, 48000);
+    const dcFromBiquad = (c.b0 + c.b1 + c.b2) / (1 + c.a1 + c.a2);
+    const dcExpected = Math.pow(fc / 25, 2);
+    const offG4 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G4_NormAmp, 25);
+    const offG8 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G8_ConeExcursion, 25);
+    setLinkwitzEnabled(true);
+    const onG4 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G4_NormAmp, 25);
+    const onG8 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G8_ConeExcursion, 25);
+    setLinkwitzEnabled(false);
+    const restoredG4 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G4_NormAmp, 25);
+    return { dcFromBiquad, dcExpected, offG4, onG4, offG8, onG8, restoredG4 };
+  })()`, s34Ctx);
+  near(ltRes.dcFromBiquad, ltRes.dcExpected, 1e-4, 'Ganho DC bilinear da Transformada de Linkwitz');
+  assert(ltRes.onG4 > ltRes.offG4 + 2.0, `Linkwitz @25Hz deve estender resposta em subgraves (${ltRes.offG4.toFixed(1)} -> ${ltRes.onG4.toFixed(1)} dB)`);
+  assert(ltRes.onG8 > ltRes.offG8 * 1.2, 'Linkwitz deve ampliar excursão prevista no cone em 25 Hz');
+  near(ltRes.restoredG4, ltRes.offG4, 1e-6, 'Desativar Linkwitz deve restaurar curva original');
+
+  // 6. Limite Opcional de Amplificador/Cabo (simApplyAmpLimits) e Atraso Geométrico (simUsePathDelay)
+  s34Els.get('driverPreset').value = 'oversound';
+  s34Els.get('boxType').value = 'bass-reflex';
+  vm.runInContext('loadPreset(); selectTopology("bass-reflex");', s34Ctx);
+  s34Els.get('elAmpPower').value = '200';
+  const ampRes = vm.runInContext(`(() => {
+    const baseSpl = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G6_SPLMaxReal, 80);
+    document.getElementById('simApplyAmpLimits').checked = true;
+    recalculate();
+    const limSpl = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G6_SPLMaxReal, 80);
+    document.getElementById('simApplyAmpLimits').checked = false;
+    recalculate();
+    const backSpl = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G6_SPLMaxReal, 80);
+    return { baseSpl, limSpl, backSpl };
+  })()`, s34Ctx);
+  assert(ampRes.limSpl < ampRes.baseSpl - 4.0, `Amplificador de 200W vs 800W Pe deve limitar G6_SPLMaxReal (${ampRes.baseSpl.toFixed(1)} -> ${ampRes.limSpl.toFixed(1)} dB)`);
+  near(ampRes.backSpl, ampRes.baseSpl, 1e-6, 'Desmarcar simApplyAmpLimits deve restaurar G6_SPLMaxReal');
+
+  const delayRes = vm.runInContext(`(() => {
+    const offG4 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G4_NormAmp, 350);
+    document.getElementById('simUsePathDelay').checked = true;
+    recalculate();
+    const onG4 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G4_NormAmp, 350);
+    const delayM = currentCurves.meta.pathDelayM;
+    document.getElementById('simUsePathDelay').checked = false;
+    recalculate();
+    const restG4 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G4_NormAmp, 350);
+    return { offG4, onG4, delayM, restG4 };
+  })()`, s34Ctx);
+  assert(delayRes.delayM > 0, 'simUsePathDelay ativo deve registrar pathDelayM > 0');
+  assert(Math.abs(delayRes.onG4 - delayRes.offG4) > 0.01, 'Atraso geométrico cone<->duto deve alterar soma de fase/amplitude acima da sintonia');
+  near(delayRes.restG4, delayRes.offG4, 1e-6, 'Desmarcar simUsePathDelay deve restaurar curva original');
+
+  // 7. Volume Frontal do Cone (V_front) & Shelving Q <-> S
+  const cfvVol = vm.runInContext('computeConeFrontVolumeL({ d1: 340, d2: 130, d3: 130, h1: 12, h2: 75, h3: 20 })', s34Ctx);
+  assert(cfvVol > 4.0 && cfvVol < 6.0, `V_front 15" estimado deve ficar entre 4 e 6 L (obtido: ${cfvVol})`);
+  const vsubBefore = parseFloat(s34Els.get('tsVsub').value);
+  vm.runInContext('applyConeFrontVolumeToVsub();', s34Ctx);
+  const vsubAfter = parseFloat(s34Els.get('tsVsub').value);
+  assert(vsubAfter > vsubBefore + 3.0, 'applyConeFrontVolumeToVsub deve somar V_front em tsVsub');
+  const shelfS = vm.runInContext('shelfQtoSlope(Math.SQRT1_2, 6.0)', s34Ctx);
+  near(shelfS, 1.0, 1e-3, 'shelfQtoSlope Butterworth Q=0.7071 -> S=1.0');
+});
+
 console.log('\n---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------\n');

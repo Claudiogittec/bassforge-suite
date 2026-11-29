@@ -245,6 +245,7 @@ function updateElectrical(fromUser) {
         : `<div style="color:var(--warning); font-weight:700; font-size:11px; margin-top:4px;">⚠ ${escapeHtmlStr(i.msg)}</div>`)
       .join('');
     const hpfTag = isHpfEnabled ? `HPF ${hpfHz.toFixed(0)} Hz` : 'HPF OFF (ref. 20 Hz)';
+    const shelfRefS = shelfQtoSlope(0.707, 6.0);
     dspBox.innerHTML = `
       <div><b>Alvo de Ganho${derate70 ? ' (Derating 70%)' : ''}:</b> <span style="color:var(--success);font-weight:800;font-size:14px;">${vRmsTarget.toFixed(1)} V_rms</span> (${vPeakTarget.toFixed(1)} V_pico | ${iRmsTarget.toFixed(1)} A_rms)</div>
       ${coilTempHtml}
@@ -252,9 +253,20 @@ function updateElectrical(fromUser) {
       <div><b>Limiter DSP (${hpfTag}):</b> Attack = <b>${attMs.toFixed(2)} ms</b> | Release = <b>${relMs.toFixed(0)} ms</b></div>
       <div><b>Crossover 12dB/8ª (${xoverHz.toFixed(0)} Hz):</b> L = ${l_mh.toFixed(2)} mH | C = ${c_uf.toFixed(1)} µF</div>
       <div><b>Rede Zobel (Estabilização Le):</b> R_z = <b>${rZobel.toFixed(2)} Ω</b> | C_z = <b>${cZobelUf.toFixed(1)} µF</b></div>
+      <div style="color:var(--text-muted); font-size:10.5px;"><b>Shelving EQ Ref. (+6 dB, Q=0.707):</b> Inclinação S = <b>${shelfRefS.toFixed(3)}</b> (Butterworth)</div>
       ${dspAlerts}
     `;
   }
+}
+
+// Conversão analítica Q <-> Slope (S) para equalizadores Shelving de 2ª ordem (Audio EQ Cookbook)
+function shelfQtoSlope(q, gainDb = 6.0) {
+  const qs = Math.max(0.1, Number(q) || 0.7071);
+  const g = Number(gainDb) || 0;
+  if (Math.abs(g) < 1e-6) return 1.0;
+  const ampTerm = Math.pow(10.0, g / 40.0) + Math.pow(10.0, -g / 40.0);
+  const den = (((1.0 / (qs * qs)) - 2.0) / ampTerm) + 1.0;
+  return 1.0 / Math.max(1e-6, den);
 }
 
 function updateReverseVolume() {

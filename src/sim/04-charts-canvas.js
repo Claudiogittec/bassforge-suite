@@ -430,6 +430,62 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.fillText(lim.label, padL + pw - 5, lblY);
   });
 
+  // Curvas de limite dinâmicas dependentes da frequência (Futtrup / 1 ciclo em G13; Strouhal St=1.0 em G9)
+  if (chartOpts.showLimits) {
+    const drawLimitCurve = (fnVal, color, dash, labelTxt, labelBiasRight = true) => {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = isExpanded ? 1.35 : 1.05;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      let started = false;
+      let lblX = null;
+      let lblY = null;
+      const steps = 96;
+      for (let i = 0; i <= steps; i++) {
+        const fPt = Math.pow(10, logMin + (i / steps) * (logMax - logMin));
+        const vPt = fnVal(fPt);
+        if (!Number.isFinite(vPt) || vPt <= 0) {
+          started = false;
+          continue;
+        }
+        const xPt = xMap(fPt);
+        const yPt = yMap(vPt);
+        if (!started) { ctx.moveTo(xPt, yPt); started = true; }
+        else ctx.lineTo(xPt, yPt);
+        if (vPt >= yScale.yMin && vPt <= yScale.yMax) {
+          if (labelBiasRight || lblX === null) {
+            lblX = xPt; lblY = yPt;
+          }
+        }
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (lblX !== null && lblY !== null && labelTxt) {
+        ctx.font = `700 ${isExpanded ? 9.5 : 8}px ${CHART_FONT_MONO}`;
+        const tw = ctx.measureText(labelTxt).width;
+        const tx = Math.min(padL + pw - 4, Math.max(padL + tw + 6, lblX));
+        const ty = Math.min(padT + ph - 4, Math.max(padT + 11, lblY - 4));
+        ctx.fillStyle = 'rgba(6, 9, 15, 0.82)';
+        ctx.fillRect(tx - tw - 4, ty - 8, tw + 6, 10);
+        ctx.fillStyle = color;
+        ctx.textAlign = 'right';
+        ctx.fillText(labelTxt, tx, ty);
+      }
+      ctx.restore();
+    };
+
+    if (cfg.id === 'G13') {
+      drawLimitCurve(fPt => 1000.0 / fPt, '#38bdf8', [2, 3], '1 ciclo', false);
+      if (typeof evalFuttrupGroupDelayLimitMs === 'function') {
+        drawLimitCurve(fPt => evalFuttrupGroupDelayLimitMs(fPt), '#e879f9', [5, 3], 'Futtrup', true);
+      }
+    } else if (cfg.id === 'G9' && (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar') && meta.portRadiusM > 0) {
+      drawLimitCurve(fPt => (2.0 * Math.PI * fPt * meta.portRadiusM) / Math.SQRT2, '#ec4899', [4, 3], 'St=1.0', true);
+    }
+  }
+
   // Marcadores verticais de engenharia (Fs, HPF, Fb/Fc, F3/FL/FH, λ/4)
   if (chartOpts.showMarkers && meta.Fs) {
     const isVentedMeta = (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar');
@@ -841,7 +897,16 @@ function drawAllCharts() {
         const dv = val - valA;
         if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> B:${val.toFixed(1)} | <span style="color:#fbbf24">A:${valA.toFixed(1)}</span> (Δ${dv >= 0 ? '+' : ''}${dv.toFixed(1)})</span>`;
       } else {
-        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)} Hz</b> ➔ ${val.toFixed(2)} ${c.unit}</span><span>${pinned ? 'Clique p/ soltar' : 'Clique p/ fixar'}</span>`;
+        let extraReadout = '';
+        if (c.id === 'G13') {
+          const cyc = (val / 1000.0) * f;
+          const fut = (typeof evalFuttrupGroupDelayLimitMs === 'function') ? evalFuttrupGroupDelayLimitMs(f) : null;
+          extraReadout = ` (${cyc.toFixed(2)} cic${fut !== null ? ` · Futtrup ${fut.toFixed(1)}ms` : ''})`;
+        } else if (c.id === 'G9' && currentCurves?.meta?.portRadiusM > 0 && val > 0.05 && typeof computePortStrouhal === 'function') {
+          const st = computePortStrouhal(f, val, currentCurves.meta.portRadiusM);
+          extraReadout = ` · St ${st > 99 ? '>99' : st.toFixed(2)}`;
+        }
+        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)} Hz</b> ➔ ${val.toFixed(2)} ${c.unit}${extraReadout}</span><span>${pinned ? 'Clique p/ soltar' : 'Clique p/ fixar'}</span>`;
       }
     };
     const drawFn = crossX => drawLogChart(cv, currentCurves.frequencies, currentCurves[c.key], c, {
@@ -884,7 +949,16 @@ function renderExpanded() {
       if (cursorInfo) cursorInfo.textContent = `${pinTag}${f.toFixed(1)} Hz ➔ ${txt}${pinned ? ' (Clique p/ soltar)' : ''}`;
     } else {
       const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[cfg.key], f);
-      if (cursorInfo) cursorInfo.textContent = `${pinTag}${f.toFixed(1)} Hz ➔ ${val.toFixed(2)} ${cfg.unit}${pinned ? ' (Clique p/ soltar)' : ''}`;
+      let extraExp = '';
+      if (cfg.id === 'G13') {
+        const cyc = (val / 1000.0) * f;
+        const fut = (typeof evalFuttrupGroupDelayLimitMs === 'function') ? evalFuttrupGroupDelayLimitMs(f) : null;
+        extraExp = ` (${cyc.toFixed(2)} ciclos${fut !== null ? ` · Futtrup ${fut.toFixed(1)} ms` : ''})`;
+      } else if (cfg.id === 'G9' && currentCurves?.meta?.portRadiusM > 0 && val > 0.05 && typeof computePortStrouhal === 'function') {
+        const st = computePortStrouhal(f, val, currentCurves.meta.portRadiusM);
+        extraExp = ` · Strouhal ${st > 99 ? '>99' : st.toFixed(2)}`;
+      }
+      if (cursorInfo) cursorInfo.textContent = `${pinTag}${f.toFixed(1)} Hz ➔ ${val.toFixed(2)} ${cfg.unit}${extraExp}${pinned ? ' (Clique p/ soltar)' : ''}`;
     }
   };
   const drawFn = crossX => drawLogChart(

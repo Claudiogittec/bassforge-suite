@@ -319,6 +319,36 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     });
   }
 
+  // 11. Limiar de formação de vórtices no duto (Número de Strouhal St < 1.0)
+  if ((isVentedPipe || m.boxType === 'planar') && Number.isFinite(m.minStrouhal) && m.minStrouhal < 1.0) {
+    const stF = Number.isFinite(m.minStrouhalFreq) ? m.minStrouhalFreq : null;
+    out.push({
+      id: 'G9', code: 'PORT_STROUHAL_VORTEX', severity: 'warn',
+      badge: `St ${m.minStrouhal.toFixed(2)}`, value: m.minStrouhal, limit: 1.0, freq: stF,
+      message: `Escoamento oscilatório crítico no duto (St = ${m.minStrouhal.toFixed(2)} < 1.0${stF ? ` em ${stF.toFixed(0)} Hz` : ''}): deslocamento acústico excede o raio efetivo, gerando vórtices e compressão.`
+    });
+  } else if (m.boxType === 'bp6' && Number.isFinite(m.minStrouhalVr) && m.minStrouhalVr < 1.0) {
+    const stVrF = Number.isFinite(m.minStrouhalVrFreq) ? m.minStrouhalVrFreq : null;
+    out.push({
+      id: 'G9', code: 'PORT_STROUHAL_VORTEX', severity: 'warn',
+      badge: `St VR ${m.minStrouhalVr.toFixed(2)}`, value: m.minStrouhalVr, limit: 1.0, freq: stVrF,
+      message: `Escoamento oscilatório crítico no duto VR (St = ${m.minStrouhalVr.toFixed(2)} < 1.0${stVrF ? ` em ${stVrF.toFixed(0)} Hz` : ''}): risco de vórtices e sopro não-linear.`
+    });
+  }
+
+  // 12. Referência perceptual de Claus Futtrup (atraso de grupo dependente da frequência)
+  if (gd.value !== null && gd.freq && typeof evalFuttrupGroupDelayLimitMs === 'function') {
+    const futLim = evalFuttrupGroupDelayLimitMs(gd.freq);
+    if (futLim !== null && gd.value > futLim && gd.value <= T.groupDelayWarnMs) {
+      const cyc = (gd.value / 1000.0) * gd.freq;
+      out.push({
+        id: 'G13', code: 'GROUP_DELAY_FUTTRUP', severity: 'info',
+        badge: `${cyc.toFixed(2)} cic`, value: gd.value, limit: futLim, freq: gd.freq,
+        message: `Atraso de grupo de ${gd.value.toFixed(1)} ms (${cyc.toFixed(2)} ciclos) em ${gd.freq.toFixed(0)} Hz ultrapassa a curva perceptual de Futtrup (${futLim.toFixed(1)} ms).`
+      });
+    }
+  }
+
   return out;
 }
 
@@ -517,6 +547,7 @@ const PROJECT_FIELD_IDS = [
   'portType', 'numDucts', 'ductDia', 'ductThick', 'numDuctsVr', 'ductDiaVr', 'ductThickVr', 'slotW', 'slotH', 'slotWallThick', 'triCount', 'triA', 'triB',
   'cabinLen', 'roomLen', 'roomWid', 'roomHgt', 'roomPlacement', 'roomRt60',
   'hpfCutoff', 'hpfType', 'lpfCutoff', 'lpfType', 'thermalDeltaT',
+  'ltFp', 'ltQp', 'simApplyAmpLimits', 'simUsePathDelay',
   'tsFs', 'tsQes', 'tsQms', 'tsVas', 'tsRe', 'tsPe', 'tsSd', 'tsXmax', 'tsVsub',
   'tsLe', 'tsZnom', 'tsDia', 'tsCoils', 'tsMmsCat', 'tsBlCat',
   'wlShape', 'wlMountMode', 'wlSlotOrient', 'wlPortLayout', 'wlPortOffset', 'wlPortRouting', 'wlPlanarStyle', 'wlPlanarRecuoG', 'wlThickness', 'wlWidthA', 'wlHeightB', 'wlAngle', 'wlBattens', 'wlSheetPrice', 'wlWheelCut', 'wlTrunkW', 'wlTrunkH', 'wlTrunkD', 'wlMatrixCols', 'wlMatrixRows', 'wlWheelK', 'wlWheelH', 'wlWheelJ',
@@ -541,6 +572,9 @@ function buildProjectPayload() {
     isAutoTune,
     isHpfEnabled,
     isLpfEnabled,
+    isLtEnabled: (typeof isLtEnabled !== 'undefined' ? isLtEnabled : false),
+    importedRoomGainProfile: (Array.isArray(importedRoomGainProfile) && importedRoomGainProfile.length >= 2) ? importedRoomGainProfile : null,
+    importedRoomGainName: importedRoomGainName || '',
     analysisEnv: getAnalysisEnv(),
     chartOpts: { ...chartOpts },
     validation: lastBuildPack ? {
@@ -593,6 +627,15 @@ function applyProjectData(proj, opts = {}) {
   if (!isNaN(fbVr) && fbVr > 0) syncSliderRange('fbVrRange', fbVr, 15);
   if (typeof proj.isHpfEnabled === 'boolean') setHpfEnabled(proj.isHpfEnabled, false);
   if (typeof proj.isLpfEnabled === 'boolean') setLpfEnabled(proj.isLpfEnabled, false);
+  if (typeof proj.isLtEnabled === 'boolean') setLinkwitzEnabled(proj.isLtEnabled, false);
+  if (Array.isArray(proj.importedRoomGainProfile) && proj.importedRoomGainProfile.length >= 2) {
+    importedRoomGainProfile = proj.importedRoomGainProfile;
+    importedRoomGainName = proj.importedRoomGainName || 'Perfil importado';
+  } else {
+    importedRoomGainProfile = null;
+    importedRoomGainName = '';
+  }
+  updateImportedRoomGainUI();
   setTuningMode(proj.isAutoTune !== false);
   if (typeof proj.analysisEnv === 'string' && ENV_PROFILES[proj.analysisEnv]) {
     analysisEnv = proj.analysisEnv;
@@ -686,6 +729,9 @@ function updateFbLockButtonUI(boxTypeOverride) {
 
 let isHpfEnabled = false;
 let isLpfEnabled = false;
+let isLtEnabled = false;
+let importedRoomGainProfile = null;
+let importedRoomGainName = '';
 
 // Motor de Filtros Ativos / DSP no Domínio Complexo s = jω (Polinômios Exatos de Laplace)
 // BW e Bessel normalizados para -3.01 dB em fc; Linkwitz-Riley (cascata BW²) para -6.02 dB em fc.
@@ -797,6 +843,188 @@ function toggleLpfEnabled() {
     if (grp) grp.open = true;
   }
   setLpfEnabled(next);
+}
+
+function setLinkwitzEnabled(enabled, shouldRecalc = true) {
+  isLtEnabled = !!enabled;
+  const btn = document.getElementById('ltToggleBtn');
+  const inpFp = document.getElementById('ltFp');
+  const inpQp = document.getElementById('ltQp');
+  if (btn) {
+    btn.textContent = isLtEnabled ? 'ON' : 'OFF';
+    btn.style.color = isLtEnabled ? 'var(--success)' : 'var(--text-muted)';
+    btn.style.borderColor = isLtEnabled ? 'rgba(46, 160, 112, 0.5)' : 'var(--border)';
+    btn.style.background = isLtEnabled ? 'rgba(46, 160, 112, 0.14)' : 'var(--bg-input)';
+  }
+  if (inpFp && inpFp.classList) inpFp.classList.toggle('is-bypassed', !isLtEnabled);
+  if (inpQp && inpQp.classList) inpQp.classList.toggle('is-bypassed', !isLtEnabled);
+  if (shouldRecalc) recalculate();
+}
+
+function toggleLinkwitzEnabled() {
+  const next = !isLtEnabled;
+  if (next) {
+    const grp = document.getElementById('grpDspThermal');
+    if (grp) grp.open = true;
+  }
+  setLinkwitzEnabled(next);
+}
+
+// ============================================================================
+// IMPORTAÇÃO DE GANHO DE CABINE / SALA (.FRD/.TXT/.CSV) & EXPORTAÇÃO .FRD/.ZMA
+// ============================================================================
+function parseRoomGainProfile(text) {
+  if (typeof text !== 'string' || !text.trim()) return [];
+  const pts = [];
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line || /^[#*;\/A-Za-z]/.test(line)) continue;
+    const cols = line.split(/[\s,;]+/).map(Number);
+    if (cols.length >= 2 && Number.isFinite(cols[0]) && Number.isFinite(cols[1])) {
+      const f = cols[0];
+      const db = cols[1];
+      if (f > 0 && f <= 200000 && db >= -60 && db <= 60) {
+        pts.push({ freq: f, db });
+      }
+    }
+  }
+  pts.sort((a, b) => a.freq - b.freq);
+  const dedup = [];
+  for (let i = 0; i < pts.length; i++) {
+    if (dedup.length > 0 && Math.abs(pts[i].freq - dedup[dedup.length - 1].freq) < 1e-6) {
+      dedup[dedup.length - 1] = pts[i];
+    } else {
+      dedup.push(pts[i]);
+    }
+  }
+  return dedup;
+}
+
+function interpolateRoomGainDb(profile, f) {
+  if (!Array.isArray(profile) || profile.length === 0 || !Number.isFinite(f) || f <= 0) return 0.0;
+  if (profile.length === 1 || f <= profile[0].freq) return profile[0].db;
+  const last = profile[profile.length - 1];
+  if (f >= last.freq) return last.db;
+  const lf = Math.log10(f);
+  let lo = 0;
+  let hi = profile.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (profile[mid].freq <= f) lo = mid;
+    else hi = mid;
+  }
+  const l0 = Math.log10(Math.max(1e-6, profile[lo].freq));
+  const l1 = Math.log10(Math.max(1e-6, profile[hi].freq));
+  const t = (l1 > l0) ? ((lf - l0) / (l1 - l0)) : 0.0;
+  return profile[lo].db + t * (profile[hi].db - profile[lo].db);
+}
+
+function updateImportedRoomGainUI() {
+  const badge = document.getElementById('roomGainBadge');
+  const clearMenuBtn = document.getElementById('menuClearRoomGain');
+  const hasProf = Array.isArray(importedRoomGainProfile) && importedRoomGainProfile.length >= 2;
+  if (badge) {
+    if (hasProf) {
+      const fLo = importedRoomGainProfile[0].freq.toFixed(0);
+      const fHi = importedRoomGainProfile[importedRoomGainProfile.length - 1].freq.toFixed(0);
+      badge.style.display = 'flex';
+      badge.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Perfil: <b>${escapeHtmlStr(importedRoomGainName || 'Medido')}</b> (${importedRoomGainProfile.length} pts · ${fLo}–${fHi} Hz)</span><button type="button" class="fb-lock-btn" onclick="clearImportedRoomGain()" title="Limpar curva de ganho importada" style="padding:1px 6px;">×</button>`;
+    } else {
+      badge.style.display = 'none';
+      badge.innerHTML = '';
+    }
+  }
+  if (clearMenuBtn) clearMenuBtn.style.display = hasProf ? 'flex' : 'none';
+}
+
+function importRoomGainFile(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const pts = parseRoomGainProfile(String(reader.result || ''));
+    if (pts.length < 2) {
+      if (typeof showToast === 'function') showToast('Arquivo sem pontos válidos (Freq Hz, Ganho dB).', 'warn');
+      return;
+    }
+    importedRoomGainProfile = pts;
+    importedRoomGainName = file.name.replace(/\.[^.]+$/, '').slice(0, 28);
+    updateImportedRoomGainUI();
+    recalculate();
+  };
+  reader.readAsText(file);
+}
+
+function clearImportedRoomGain() {
+  importedRoomGainProfile = null;
+  importedRoomGainName = '';
+  const inp = document.getElementById('roomGainFileInput');
+  if (inp) inp.value = '';
+  updateImportedRoomGainUI();
+  recalculate();
+}
+
+function getSafeDriverSlugForExport() {
+  const sel = document.getElementById('driverPreset');
+  const raw = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'BassForge';
+  return raw.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32) || 'BassForge';
+}
+
+function buildFrdString(curves = (typeof currentCurves !== 'undefined' ? currentCurves : null)) {
+  if (!curves || !Array.isArray(curves.frequencies) || !curves.frequencies.length) return '';
+  const m = curves.meta || {};
+  const lines = [
+    '* BassForge Frequency Response Data (.frd)',
+    `* Topology: ${m.boxType || 'bass-reflex'} | Vb: ${Number(m.Vb || 0).toFixed(2)} L | Fb: ${Number(m.Fb || 0).toFixed(2)} Hz`,
+    '* Freq(Hz)\tSPL(dB)\tPhase(deg)'
+  ];
+  for (let i = 0; i < curves.frequencies.length; i++) {
+    const f = curves.frequencies[i];
+    const spl = Number.isFinite(curves.G6_SPLThermic?.[i]) ? curves.G6_SPLThermic[i] : 0;
+    const ph = Number.isFinite(curves.G12_Phase?.[i]) ? curves.G12_Phase[i] : 0;
+    lines.push(`${f.toFixed(4)}\t${spl.toFixed(4)}\t${ph.toFixed(3)}`);
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+
+function buildZmaString(curves = (typeof currentCurves !== 'undefined' ? currentCurves : null)) {
+  if (!curves || !Array.isArray(curves.frequencies) || !curves.frequencies.length) return '';
+  const m = curves.meta || {};
+  const lines = [
+    '* BassForge Electrical Impedance Data (.zma)',
+    `* Topology: ${m.boxType || 'bass-reflex'} | Re: ${Number(m.Re || 0).toFixed(3)} Ohm`,
+    '* Freq(Hz)\tImpedance(Ohm)\tPhase(deg)'
+  ];
+  for (let i = 0; i < curves.frequencies.length; i++) {
+    const f = curves.frequencies[i];
+    const z = Number.isFinite(curves.G11_InBoxZ?.[i]) ? curves.G11_InBoxZ[i] : 0;
+    const ph = Number.isFinite(curves.G11_PhaseDeg?.[i]) ? curves.G11_PhaseDeg[i] : 0;
+    lines.push(`${f.toFixed(4)}\t${z.toFixed(4)}\t${ph.toFixed(3)}`);
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+
+function exportFrdFile() {
+  const txt = buildFrdString();
+  if (!txt) return;
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.download = `BassForge_${getSafeDriverSlugForExport()}_SPL.frd`;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+function exportZmaFile() {
+  const txt = buildZmaString();
+  if (!txt) return;
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.download = `BassForge_${getSafeDriverSlugForExport()}_Impedance.zma`;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 
 function setTuningMode(auto) {

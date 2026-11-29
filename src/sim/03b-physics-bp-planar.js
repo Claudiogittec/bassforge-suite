@@ -198,6 +198,14 @@ function evalBandPassFrequency(m, f) {
   const wMas = w * m.Mas;
   const H_re = -wMas * uOutIm;
   const H_im = wMas * uOutRe;
+  const uPfRe = ucRe * rPfRe - ucIm * rPfIm;
+  const uPfIm = ucRe * rPfIm + ucIm * rPfRe;
+  const Hf_re = -wMas * uPfIm;
+  const Hf_im = wMas * uPfRe;
+  const uPrRe = ucRe * rPrRe - ucIm * rPrIm;
+  const uPrIm = ucRe * rPrIm + ucIm * rPrRe;
+  const Hr_re = -wMas * uPrIm;
+  const Hr_im = wMas * uPrRe;
 
   // Magnitudes de velocidade de volume de pico em Pe (m³/s) e transferência individual de cada duto
   const ucNormMag = Math.hypot(ucRe, ucIm);
@@ -216,7 +224,7 @@ function evalBandPassFrequency(m, f) {
   const Zin_re = m.Re + (m.bl2OverSd2 * zMechRe) / zMechMag2;
   const Zin_im = -(m.bl2OverSd2 * zMechIm) / zMechMag2;
 
-  return { H_re, H_im, Hf_mag, Hr_mag, Uc_mag, Upf_mag, Upr_mag, Zin_re, Zin_im };
+  return { H_re, H_im, Hf_re, Hf_im, Hr_re, Hr_im, Hf_mag, Hr_mag, Uc_mag, Upf_mag, Upr_mag, Zin_re, Zin_im };
 }
 
 // =========================================================================

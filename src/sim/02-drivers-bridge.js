@@ -456,3 +456,30 @@ function switchTab(tabId) {
     populateAuditTable();
   }
 }
+
+function updateConeFrontVolume() {
+  const resEl = document.getElementById('cfvResult');
+  const d1 = parseFloat(document.getElementById('cfvD1')?.value) || 0;
+  const d2 = parseFloat(document.getElementById('cfvD2')?.value) || 0;
+  const d3 = parseFloat(document.getElementById('cfvD3')?.value);
+  const h1 = parseFloat(document.getElementById('cfvH1')?.value) || 0;
+  const h2 = parseFloat(document.getElementById('cfvH2')?.value) || 0;
+  const h3 = parseFloat(document.getElementById('cfvH3')?.value) || 0;
+  const vFrontL = (typeof computeConeFrontVolumeL === 'function')
+    ? computeConeFrontVolumeL({ d1, d2, d3: Number.isFinite(d3) ? d3 : d2, h1, h2, h3 })
+    : 0;
+  if (resEl) {
+    resEl.innerHTML = `Volume frontal estimado (V_front): <b style="color:var(--accent);">${vFrontL.toFixed(3)} L</b>`;
+  }
+  return vFrontL;
+}
+
+function applyConeFrontVolumeToVsub() {
+  const vFrontL = updateConeFrontVolume();
+  const vsubEl = document.getElementById('tsVsub');
+  if (vsubEl && Number.isFinite(vFrontL) && vFrontL > 0) {
+    const cur = parseFloat(vsubEl.value) || 0;
+    vsubEl.value = (cur + vFrontL).toFixed(2);
+    recalculate();
+  }
+}
