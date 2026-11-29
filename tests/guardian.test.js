@@ -2480,6 +2480,131 @@ runSuite('34. Metrologia Avançada: Futtrup, Strouhal, FRD/ZMA, RoomGain, Linkwi
   near(shelfS, 1.0, 1e-3, 'shelfQtoSlope Butterworth Q=0.7071 -> S=1.0');
 });
 
+// =========================================================================
+// SUITE 35: Semi-indutância (Leach), Rede Zobel Paralela, Z Complexa +
+//           Escala Log-Y, Extração T/S (4 Métodos) & Auditoria .ZMA
+// =========================================================================
+runSuite('35. Metrologia Impedância: Leach n, Zobel G11, Camadas Complexas/Log-Y & Extrator/Auditor .ZMA', () => {
+  const { ctx: s35Ctx, elements: s35Els } = buildMockDom(indexHtml);
+  const near = (a, b, tol, lbl) => assert(Math.abs(a - b) <= tol, `${lbl}: esperado ${b} ± ${tol}, obtido ${a}`);
+
+  // 1. Semi-indutância Leach (n = 1.0 vs n = 0.75)
+  const zIdeal = vm.runInContext('evalVoiceCoilInductanceZ(10000, 1.5, 1.0)', s35Ctx);
+  const zLeach = vm.runInContext('evalVoiceCoilInductanceZ(10000, 1.5, 0.75)', s35Ctx);
+  near(zIdeal.re, 0, 1e-9, 'Leach n=1.0 deve ter Re(ZL)=0');
+  near(zIdeal.im, 2 * Math.PI * 10000 * 0.0015, 1e-4, 'Leach n=1.0 deve igualar w*Le');
+  assert(zLeach.re > 10 && zLeach.im > 20 && zLeach.im < zIdeal.im, `Leach n=0.75 @10kHz deve reduzir reatância e adicionar perda resistiva (re=${zLeach.re.toFixed(1)}, im=${zLeach.im.toFixed(1)})`);
+  const phLeach = Math.atan2(zLeach.im, zLeach.re) * 180 / Math.PI;
+  near(phLeach, 67.5, 0.05, 'Fase teórica da semi-indutância n=0.75 (0.75 * 90°)');
+
+  s35Els.get('driverPreset').value = 'oversound';
+  s35Els.get('boxType').value = 'bass-reflex';
+  vm.runInContext('loadPreset();', s35Ctx);
+  const z10kIdeal = vm.runInContext('interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G11_InBoxZ, 10000)', s35Ctx);
+  s35Els.get('tsLeExp').value = '0.75';
+  vm.runInContext('recalculate();', s35Ctx);
+  const z10kLeach = vm.runInContext('interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G11_InBoxZ, 10000)', s35Ctx);
+  assert(z10kLeach < z10kIdeal * 0.75, `Semi-indutância n=0.75 deve suavizar subida HF @10kHz (${z10kIdeal.toFixed(1)} -> ${z10kLeach.toFixed(1)} Ω)`);
+  assert.strictEqual(vm.runInContext('currentCurves.meta.passivityOk', s35Ctx), true, 'Passividade elétrica deve permanecer true com Leach n=0.75');
+  s35Els.get('tsLeExp').value = '1.00';
+  vm.runInContext('recalculate();', s35Ctx);
+
+  // 2. Rede Zobel Paralela em G11
+  const zobRes = vm.runInContext(`(() => {
+    const off10k = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G11_InBoxZ, 10000);
+    const offEpdr = currentCurves.meta.minEpdrVal;
+    document.getElementById('simApplyZobel').checked = true;
+    recalculate();
+    const on10k = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G11_InBoxZ, 10000);
+    const noZob10k = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G11_NoZobel, 10000);
+    const onEpdr = currentCurves.meta.minEpdrVal;
+    document.getElementById('simApplyZobel').checked = false;
+    recalculate();
+    const rest10k = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G11_InBoxZ, 10000);
+    return { off10k, on10k, noZob10k, offEpdr, onEpdr, rest10k };
+  })()`, s35Ctx);
+  assert(zobRes.on10k < zobRes.off10k * 0.25 && zobRes.on10k < 12.0, `Rede Zobel em G11 deve linearizar impedância @10kHz (${zobRes.off10k.toFixed(1)} -> ${zobRes.on10k.toFixed(1)} Ω)`);
+  near(zobRes.noZob10k, zobRes.off10k, 1e-6, 'G11_NoZobel deve preservar impedância bruta original');
+  near(zobRes.rest10k, zobRes.off10k, 1e-6, 'Desmarcar simApplyZobel deve restaurar G11 nominal');
+
+  // 3. Arrays Complexos (Re, Im, |Im|) e Overlays Expandido + Log-Y
+  const cmpCheck = vm.runInContext(`(() => {
+    const n = currentCurves.frequencies.length;
+    const i400 = Math.floor(n * 0.6);
+    const hyp11 = Math.hypot(currentCurves.G11_Re[i400], currentCurves.G11_Im[i400]);
+    const hyp3 = Math.hypot(currentCurves.G3_Re[i400], currentCurves.G3_Im[i400]);
+    document.getElementById('expandedSelect').value = 'G11';
+    document.getElementById('expandedOverlay').value = 'z_complex';
+    onExpandedOverlayChange();
+    const ovC = getExpandedOverlayConfig({ id: 'G11', key: 'G11_InBoxZ', title: 'Z', unit: 'Ω', color: '#00d4ff' });
+    toggleExpandedLogY();
+    const logYState = expandedLogY;
+    toggleExpandedLogY();
+    document.getElementById('expandedOverlay').value = 'none';
+    return { hyp11, z11: currentCurves.G11_InBoxZ[i400], hyp3, z3: currentCurves.G3_FreeAirZ[i400], seriesLen: ovC.series.length, hasPhOv: Array.isArray(ovC.phaseOverlay), logYState };
+  })()`, s35Ctx);
+  near(cmpCheck.hyp11, cmpCheck.z11, 1e-6, 'hypot(G11_Re, G11_Im) === G11_InBoxZ');
+  near(cmpCheck.hyp3, cmpCheck.z3, 1e-6, 'hypot(G3_Re, G3_Im) === G3_FreeAirZ');
+  assert.strictEqual(cmpCheck.seriesLen, 3, 'Overlay z_complex deve fornecer 3 séries (|Z|, Re, |Im|)');
+  assert.strictEqual(cmpCheck.hasPhOv, true, 'Overlay z_complex deve fornecer phaseOverlay');
+  assert.strictEqual(cmpCheck.logYState, true, 'toggleExpandedLogY deve alternar escala Log-Y');
+
+  // 4. Extrator T/S Free-Air .ZMA (round-trip Oversound G3 + 4 métodos de Vas)
+  const faRound = vm.runInContext(`(() => {
+    const rows = ['* Test ZMA Free Air', '* Freq Z Phase'];
+    for (let i = 0; i < currentCurves.frequencies.length; i++) {
+      rows.push(currentCurves.frequencies[i].toFixed(4) + '\\t' + currentCurves.G3_FreeAirZ[i].toFixed(4) + '\\t' + currentCurves.G3_PhaseDeg[i].toFixed(3));
+    }
+    const pts = parseZmaText(rows.join('\\n'));
+    const fa = extractFreeAirTSFromZma(pts);
+    // Testa 4 métodos para Vas contra parâmetros conhecidos do Oversound (Fs=40, Qes=0.446, Qms=7.2, Re=5.1, Vas=185, Sd=1186)
+    const rho = 1.205585, c = 343.37, sdM2 = 1186 / 10000;
+    const cmsTrue = (185 / 1000) / (rho * c * c * sdM2 * sdM2);
+    const ws = 2 * Math.PI * fa.Fs;
+    const mmsTrueG = (1 / (ws * ws * cmsTrue)) * 1000;
+    const mmaFreeG = ((8 / 3) * rho * Math.pow(Math.sqrt(sdM2 / Math.PI), 3)) * 1000;
+    const mTestBox = computeVasFromMethod(fa, 'test_box', { sdCm2: 1186, vtL: 130, fct: fa.Fs * Math.sqrt(1 + 185/130), qect: fa.Qes * Math.sqrt(1 + 185/130) });
+    const fsaSim = fa.Fs / Math.sqrt(1 + 50 / mmsTrueG);
+    const mMass = computeVasFromMethod(fa, 'added_mass', { sdCm2: 1186, maG: 50, fsa: fsaSim });
+    const etaTrue = (4 * Math.PI * Math.PI / Math.pow(c, 3)) * (Math.pow(40, 3) * 0.185 / 0.446);
+    const spl1wTrue = 10 * Math.log10(etaTrue * (rho * c) / (2 * Math.PI * 4e-10));
+    const mSpl = computeVasFromMethod(fa, 'spl_1w', { sdCm2: 1186, spl1w: spl1wTrue });
+    const mMmd = computeVasFromMethod(fa, 'mmd', { sdCm2: 1186, mmdG: mmsTrueG - mmaFreeG });
+    return { fa, mTestBox, mMass, mSpl, mMmd };
+  })()`, s35Ctx);
+  assert.strictEqual(faRound.fa.valid, true, 'Extração T/S em ar livre a partir de G3 .ZMA deve ser válida');
+  near(faRound.fa.Fs, 40.0, 0.3, 'Fs extraída de G3 Oversound');
+  near(faRound.fa.Re, 5.1, 0.05, 'Re estimada de G3 Oversound');
+  near(faRound.fa.Qts, 0.420, 0.025, 'Qts extraído de G3 Oversound');
+  assert.strictEqual(faRound.fa.zNom, 4, 'inferNominalImpedanceIEC para Re=5.1 deve retornar 4 Ω (IEC <6.4)');
+  near(faRound.fa.Le_mH, 1.5, 0.15, 'Le @1kHz extraído de G3 Oversound');
+  near(faRound.mTestBox.Vas_L, 185, 12, 'Vas método Caixa de Teste');
+  near(faRound.mMass.Vas_L, 185, 12, 'Vas método Massa Adicionada');
+  near(faRound.mSpl.Vas_L, 185, 15, 'Vas método SPL 1W/1m');
+  near(faRound.mMmd.Vas_L, 185, 12, 'Vas método Mmd');
+
+  // 5. Auditoria de Caixa Real via .ZMA (Dutada 2 picos -> vale Fb | Selada 1 pico -> Fc/Qtc)
+  const brAud = vm.runInContext(`(() => {
+    const zma = buildZmaString();
+    const pts = parseZmaText(zma);
+    return { fbSim: currentCurves.meta.Fb, aud: auditEnclosureFromZma(pts) };
+  })()`, s35Ctx);
+  assert.strictEqual(brAud.aud.valid, true, 'Auditoria .ZMA de caixa dutada deve ser válida');
+  assert.strictEqual(brAud.aud.kind, 'vented', 'Auditoria deve identificar caixa dutada (2 picos)');
+  near(brAud.aud.fbMeasured, brAud.fbSim, 1.5, 'Vale Fb medido no .ZMA deve bater com Fb simulada');
+
+  s35Els.get('driverPreset').value = 'alumapro';
+  s35Els.get('boxType').value = 'sealed';
+  vm.runInContext('loadPreset(); selectTopology("sealed");', s35Ctx);
+  const slAud = vm.runInContext(`(() => {
+    const pts = parseZmaText(buildZmaString());
+    return { fcSim: currentCurves.meta.fc, aud: auditEnclosureFromZma(pts) };
+  })()`, s35Ctx);
+  assert.strictEqual(slAud.aud.valid, true, 'Auditoria .ZMA de caixa selada deve ser válida');
+  assert.strictEqual(slAud.aud.kind, 'sealed', 'Auditoria deve identificar caixa selada (1 pico)');
+  near(slAud.aud.fcMeasured, slAud.fcSim, 0.8, 'Fsc medida no .ZMA selada deve bater com Fc simulada');
+});
+
 console.log('\n---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------\n');

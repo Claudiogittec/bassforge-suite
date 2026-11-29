@@ -90,10 +90,39 @@ function pickNiceStep(span, targetIntervals, allowedList) {
   return nice * mag;
 }
 
-function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded) {
+let expandedLogY = false;
+
+function toggleExpandedLogY() {
+  expandedLogY = !expandedLogY;
+  const btn = document.getElementById('btnExpandedLogY');
+  if (btn) btn.classList.toggle('active', expandedLogY);
+  renderExpanded();
+}
+
+function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded, useLogY = false) {
   const targetIntervals = isExpanded ? 6 : 5;
   if (cfg.kind === 'phase') {
-    return { yMin: -180, yMax: 180, ticks: [-180, -90, 0, 90, 180], step: 90 };
+    return { yMin: -180, yMax: 180, ticks: [-180, -90, 0, 90, 180], step: 90, isLogY: false };
+  }
+  if (useLogY && (cfg.id === 'G3' || cfg.id === 'G11')) {
+    let dMin = Infinity;
+    let dMax = 0;
+    for (let i = 0; i < freqs.length; i++) {
+      const f = freqs[i];
+      if (f < fMin || f > fMax) continue;
+      for (const s of seriesList) {
+        const v = s.values[i];
+        if (Number.isFinite(v) && v > 0) {
+          if (v < dMin) dMin = v;
+          if (v > dMax) dMax = v;
+        }
+      }
+    }
+    const yMin = (Number.isFinite(dMin) && dMin < 1.0) ? 0.5 : 1.0;
+    const yMax = dMax > 100 ? 200 : (dMax > 50 ? 100 : (dMax > 20 ? 50 : 20));
+    const allTicks = [0.5, 1, 2, 5, 10, 20, 50, 100, 200];
+    const ticks = allTicks.filter(t => t >= yMin - 1e-6 && t <= yMax + 1e-6);
+    return { yMin, yMax, ticks, step: 0.5, isLogY: true };
   }
 
   let yMin = cfg.min;
@@ -227,13 +256,15 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   const seriesList = (options.overlaySeries && options.overlaySeries.length)
     ? options.overlaySeries
     : [{ label: cfg.title, unit: cfg.unit, color: cfg.color, values, primary: true }];
+  const hasPhaseOverlay = Array.isArray(options.phaseOverlay) && options.phaseOverlay.length === freqs.length;
+  const useLogY = Boolean(options.logY && (cfg.id === 'G3' || cfg.id === 'G11'));
 
   // Fundo limpo
   ctx.fillStyle = '#06090f';
   ctx.fillRect(0, 0, w, h);
 
   // Escala Y inteligente & Padding dinâmico
-  const yScale = computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded);
+  const yScale = computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded, useLogY);
   const tickFontPx = isExpanded ? 11 : 9.5;
   ctx.font = `${tickFontPx}px ${CHART_FONT_MONO}`;
 
@@ -244,7 +275,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   });
 
   const padL = Math.max(isExpanded ? 50 : 42, Math.ceil(maxLabelW) + 14);
-  const padR = isExpanded ? 22 : 14;
+  const padR = hasPhaseOverlay ? 40 : (isExpanded ? 22 : 14);
   const padT = (options.exportHeaderH || 0) + (isExpanded ? 26 : 18);
   const padB = isExpanded ? 30 : 24;
   const pw = w - padL - padR;
@@ -253,7 +284,14 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
 
   const logMin = Math.log10(fMin), logMax = Math.log10(fMax);
   const xMap = f => padL + ((Math.log10(f) - logMin) / (logMax - logMin)) * pw;
-  const yMap = v => padT + ((yScale.yMax - v) / (yScale.yMax - yScale.yMin)) * ph;
+  const yLogMin = yScale.isLogY ? Math.log10(yScale.yMin) : 0;
+  const yLogMax = yScale.isLogY ? Math.log10(yScale.yMax) : 1;
+  const yMap = yScale.isLogY
+    ? (v => {
+        const safeV = Math.max(yScale.yMin, Math.min(yScale.yMax, Number.isFinite(v) ? v : yScale.yMin));
+        return padT + ((yLogMax - Math.log10(safeV)) / Math.max(1e-6, yLogMax - yLogMin)) * ph;
+      })
+    : (v => padT + ((yScale.yMax - v) / (yScale.yMax - yScale.yMin)) * ph);
 
   // Cabeçalho extra para exportação PNG
   if (options.exportTitle) {
@@ -596,6 +634,27 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.setLineDash([]);
   });
 
+  // Sobreposição secundária de Fase Elétrica (-90°..+90°) no eixo Y direito
+  if (hasPhaseOverlay) {
+    const yPhMap = deg => padT + ((90.0 - Math.max(-90.0, Math.min(90.0, Number(deg) || 0))) / 180.0) * ph;
+    ctx.save();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    let pStarted = false;
+    freqs.forEach((f, i) => {
+      if (f < fMin * 0.95 || f > fMax * 1.05) return;
+      const x = xMap(f);
+      const y = yPhMap(options.phaseOverlay[i]);
+      if (!pStarted) { ctx.moveTo(x, y); pStarted = true; }
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   // Legenda para múltiplas curvas (adaptativa p/ grade e modo expandido)
   if (seriesList.length > 1) {
     let lx = padL + (isExpanded ? 10 : 6);
@@ -662,6 +721,10 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
         const dv = vB - vA;
         lines.push(`Δ (B−A): ${dv >= 0 ? '+' : ''}${dv.toFixed(2)} ${cfg.unit}`);
       }
+      if (hasPhaseOverlay) {
+        const phC = interpolateSeriesAtFreq(freqs, options.phaseOverlay, fCur);
+        lines.push(`Fase θ: ${phC >= 0 ? '+' : ''}${phC.toFixed(1)}°`);
+      }
       ctx.font = `700 11px ${CHART_FONT_MONO}`;
       const maxTw = Math.max(...lines.map(l => ctx.measureText(l).width));
       const boxW = maxTw + 16;
@@ -685,6 +748,18 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   }
 
   ctx.restore();
+
+  // Rótulos do eixo secundário de Fase Elétrica (-90°..+90°) fora da região recortada
+  if (hasPhaseOverlay) {
+    const yPhMap = deg => padT + ((90.0 - Math.max(-90.0, Math.min(90.0, Number(deg) || 0))) / 180.0) * ph;
+    ctx.font = `${Math.max(9, tickFontPx - 1)}px ${CHART_FONT_MONO}`;
+    ctx.textAlign = 'left';
+    [90, 45, 0, -45, -90].forEach(deg => {
+      const yy = yPhMap(deg);
+      ctx.fillStyle = deg === 0 ? '#94a3b8' : '#fbbf24';
+      ctx.fillText(`${deg > 0 ? '+' : ''}${deg}°`, padL + pw + 5, yy + 3);
+    });
+  }
 
   // Salva geometria real usada para o pointer tracking
   canvas._chartGeom = { padL, padT, pw, ph, fMin, fMax };
@@ -792,6 +867,25 @@ function getExpandedOverlayConfig(baseCfg) {
       ]
     };
   }
+  if (mode === 'z_complex') {
+    const isFree = baseCfg && baseCfg.id === 'G3';
+    const cZ = CHARTS_INFO.find(c => c.id === (isFree ? 'G3' : 'G11'));
+    const reArr = isFree ? currentCurves.G3_Re : currentCurves.G11_Re;
+    const imArr = isFree ? currentCurves.G3_ImAbs : currentCurves.G11_ImAbs;
+    const phArr = isFree ? currentCurves.G3_PhaseDeg : currentCurves.G11_PhaseDeg;
+    const sList = [{ shortLabel: '|Z|', label: `|Z| ${isFree ? 'Ar Livre' : 'Na Caixa'}`, unit: 'Ω', color: '#00d4ff', values: currentCurves[cZ.key], primary: true }];
+    if (Array.isArray(reArr)) sList.push({ shortLabel: 'Re(Z)', label: 'Re(Z) Resistiva', unit: 'Ω', color: '#22c55e', values: reArr, primary: false });
+    if (Array.isArray(imArr)) sList.push({ shortLabel: '|Im(Z)|', label: '|Im(Z)| Reativa', unit: 'Ω', color: '#a855f7', dash: [5, 3], values: imArr, primary: false });
+    return { cfg: cZ, series: sList, phaseOverlay: Array.isArray(phArr) ? phArr : null };
+  }
+  if (mode === 'z_zobel') {
+    const c11 = CHARTS_INFO.find(c => c.id === 'G11');
+    const sList = [{ shortLabel: 'Z Atual', label: '#11 Z Atual', unit: 'Ω', color: '#00d4ff', values: currentCurves.G11_InBoxZ, primary: true }];
+    if (Array.isArray(currentCurves.G11_NoZobel)) {
+      sList.push({ shortLabel: 'Sem Zobel', label: 'Sem Zobel (bruto)', unit: 'Ω', color: '#f59e0b', dash: [5, 3], values: currentCurves.G11_NoZobel, primary: false });
+    }
+    return { cfg: c11, series: sList };
+  }
   const bp6VelSeries = getBp6DualPortVelSeries(baseCfg);
   if (referenceSnapshot && referenceSnapshot.curves[baseCfg.key]) {
     if (bp6VelSeries) {
@@ -823,7 +917,8 @@ function onExpandedOverlayChange() {
   if (sel) {
     if (mode === 'spl_box') sel.value = 'G6';
     else if (mode === 'spl_car') sel.value = 'G5';
-    else if (mode === 'z_dual') sel.value = 'G11';
+    else if (mode === 'z_dual' || mode === 'z_zobel') sel.value = 'G11';
+    else if (mode === 'z_complex' && sel.value !== 'G3' && sel.value !== 'G11') sel.value = 'G11';
   }
   renderExpanded();
 }
@@ -937,19 +1032,32 @@ function renderExpanded() {
   const cursorInfo = document.getElementById('expandedCursorInfo');
   if (!cv || !baseCfg) return;
 
-  const { cfg, series } = getExpandedOverlayConfig(baseCfg);
+  const { cfg, series, phaseOverlay } = getExpandedOverlayConfig(baseCfg);
+  const btnLogY = document.getElementById('btnExpandedLogY');
+  const isImpChart = (cfg.id === 'G3' || cfg.id === 'G11');
+  if (btnLogY) {
+    btnLogY.style.display = isImpChart ? 'inline-flex' : 'none';
+    btnLogY.classList.toggle('active', expandedLogY);
+  }
   const setExpReadout = (f, _x, pinned) => {
     const pinTag = pinned ? '[FIXO] ' : '';
+    const phArr = cfg.id === 'G3' ? currentCurves.G3_PhaseDeg : (cfg.id === 'G11' ? currentCurves.G11_PhaseDeg : null);
+    let impExtra = '';
+    if (isImpChart && Array.isArray(phArr)) {
+      const phDeg = interpolateSeriesAtFreq(currentCurves.frequencies, phArr, f);
+      const kind = phDeg > 1.0 ? 'indutiva' : (phDeg < -1.0 ? 'capacitiva' : 'resistiva');
+      impExtra = ` · ∠${phDeg >= 0 ? '+' : ''}${phDeg.toFixed(1)}° (${kind})`;
+    }
     if (series && series.length > 1) {
       let txt = series.map(s => `${s.shortLabel}: ${interpolateSeriesAtFreq(currentCurves.frequencies, s.values, f).toFixed(2)} ${cfg.unit}`).join(' | ');
       if (series.length === 2 && series[1].isRefA) {
         const dv = interpolateSeriesAtFreq(currentCurves.frequencies, series[0].values, f) - interpolateSeriesAtFreq(currentCurves.frequencies, series[1].values, f);
         txt += ` | Δ: ${dv >= 0 ? '+' : ''}${dv.toFixed(2)} ${cfg.unit}`;
       }
-      if (cursorInfo) cursorInfo.textContent = `${pinTag}${f.toFixed(1)} Hz ➔ ${txt}${pinned ? ' (Clique p/ soltar)' : ''}`;
+      if (cursorInfo) cursorInfo.textContent = `${pinTag}${f.toFixed(1)} Hz ➔ ${txt}${impExtra}${pinned ? ' (Clique p/ soltar)' : ''}`;
     } else {
       const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[cfg.key], f);
-      let extraExp = '';
+      let extraExp = impExtra;
       if (cfg.id === 'G13') {
         const cyc = (val / 1000.0) * f;
         const fut = (typeof evalFuttrupGroupDelayLimitMs === 'function') ? evalFuttrupGroupDelayLimitMs(f) : null;
@@ -971,7 +1079,9 @@ function renderExpanded() {
       crosshairX: crossX,
       crosshairFreq: crossX == null ? pinnedCrosshairFreq : null,
       isPinned: crossX == null && pinnedCrosshairFreq != null,
-      overlaySeries: series
+      overlaySeries: series,
+      phaseOverlay,
+      logY: expandedLogY && isImpChart
     }
   );
   drawFn(null);

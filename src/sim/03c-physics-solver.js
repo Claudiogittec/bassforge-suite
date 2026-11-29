@@ -296,6 +296,38 @@ function computeConeFrontVolumeL(dims = {}) {
   return Math.max(0, (vLipMm3 + vConeMm3 - vCapSignedMm3) / 1e6);
 }
 
+// Semi-indutância da bobina (modelo de Leach: Z_L = K * (jw)^n, referência em 1 kHz; n=1.0 -> j*w*Le ideal)
+function evalVoiceCoilInductanceZ(f, leMh, leExp = 1.0) {
+  const leH = Math.max(0, Number(leMh) || 0) / 1000.0;
+  if (!(leH > 0) || !Number.isFinite(f) || f <= 0) return { re: 0.0, im: 0.0 };
+  const w = 2.0 * Math.PI * f;
+  const n = Math.max(0.40, Math.min(1.0, Number.isFinite(Number(leExp)) ? Number(leExp) : 1.0));
+  if (Math.abs(n - 1.0) < 1e-6) return { re: 0.0, im: w * leH };
+  const wRef = 2.0 * Math.PI * 1000.0;
+  const zMag = leH * Math.pow(wRef, 1.0 - n) * Math.pow(w, n);
+  const ang = 0.5 * Math.PI * n;
+  return { re: zMag * Math.cos(ang), im: zMag * Math.sin(ang) };
+}
+
+// Associação paralela exata de rede Zobel série (Rz + 1/(jw*Cz)) nos terminais Z_drv(jw)
+function applyZobelParallel(zRe, zIm, f, rZobel, cZobelUf) {
+  const rZ = Number(rZobel) || 0;
+  const cF = (Number(cZobelUf) || 0) * 1e-6;
+  if (!(rZ > 0) || !(cF > 0) || !Number.isFinite(f) || f <= 0) return { re: zRe, im: zIm };
+  const w = 2.0 * Math.PI * f;
+  const z2Re = rZ;
+  const z2Im = -1.0 / (w * cF);
+  const nRe = zRe * z2Re - zIm * z2Im;
+  const nIm = zRe * z2Im + zIm * z2Re;
+  const dRe = zRe + z2Re;
+  const dIm = zIm + z2Im;
+  const d2 = Math.max(1e-18, dRe * dRe + dIm * dIm);
+  return {
+    re: (nRe * dRe + nIm * dIm) / d2,
+    im: (nIm * dRe - nRe * dIm) / d2
+  };
+}
+
 let lastInputValidationError = null;
 
 function recalculate() {
@@ -947,8 +979,22 @@ function recalculate() {
     ? importedRoomGainProfile
     : null;
 
+  const rawLeExp = parseFloat(document.getElementById('tsLeExp')?.value);
+  const leExpVal = Number.isFinite(rawLeExp) ? Math.max(0.40, Math.min(1.0, rawLeExp)) : 1.0;
+  const applyZobelNow = !!document.getElementById('simApplyZobel')?.checked;
+  const zobRow = document.getElementById('zobelSimRow');
+  if (zobRow) zobRow.style.display = applyZobelNow ? 'flex' : 'none';
+  const rawZobR = parseFloat(document.getElementById('simZobelR')?.value);
+  const rawZobC = parseFloat(document.getElementById('simZobelC')?.value);
+  const zobR = (Number.isFinite(rawZobR) && rawZobR > 0) ? rawZobR : (1.25 * Re);
+  const zobCUf = (Number.isFinite(rawZobC) && rawZobC > 0) ? rawZobC : (((Le_mH / 1000.0) / Math.max(1e-6, zobR * zobR)) * 1e6);
+  const zobHint = document.getElementById('zobelSimHint');
+  if (zobHint) {
+    zobHint.textContent = applyZobelNow ? `Ativa: Rz = ${zobR.toFixed(2)} Ω | Cz = ${zobCUf.toFixed(1)} µF` : '';
+  }
+
   generateSimulationData({
-    boxType, Fs, Qes, Qms, Re, Le_mH, Sd_m2, Vas, Xmax_mm, Pe, Qts, zNom: zNomMeta, slotAR: slotARMeta,
+    boxType, Fs, Qes, Qms, Re, Le_mH, leExp: leExpVal, Sd_m2, Vas, Xmax_mm, Pe, Qts, zNom: zNomMeta, slotAR: slotARMeta,
     Vb, Vr, bp6Mode, FbVr, QL, tempC, cabinM, hpfHz, hpfType, lpfHz, lpfType, dspIssues, c, rho, F100, spl_rated, alpha, Fb, F3, FH, qtc, fc, airVel,
     fPipe1, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fHalfWave, planarTunnelMm, planarStyle,
     planarSt_m2: planarTunnelGeom.St_m2,
@@ -961,6 +1007,9 @@ function recalculate() {
     applyAmpLimits,
     ampRgOhm,
     ampPowerW,
+    applyZobel: applyZobelNow,
+    zobelR: zobR,
+    zobelCUf: zobCUf,
     usePathDelay,
     pathDelayM,
     pathDelayVrM,
@@ -1044,8 +1093,16 @@ function generateSimulationData(p) {
   }
 
   const G1 = [], G2 = [], G2_front = [], G2_rear = [], G3 = [], G4 = [], G5 = [], G6 = [];
-  const G7 = [], G8 = [], G9 = [], G9_front = [], G9_rear = [], G10 = [], G11 = [], G11_phaseDeg = [], G12 = [], G13 = [];
+  const G3_re = [], G3_im = [], G3_imAbs = [], G3_phaseDeg = [];
+  const G7 = [], G8 = [], G9 = [], G9_front = [], G9_rear = [], G10 = [];
+  const G11 = [], G11_phaseDeg = [], G11_re = [], G11_im = [], G11_imAbs = [], G11_noZobel = [];
+  const G12 = [], G13 = [];
   const phaseRadRaw = [];
+
+  const leExpVal = Number.isFinite(Number(p.leExp)) ? Math.max(0.40, Math.min(1.0, Number(p.leExp))) : 1.0;
+  const applyZobelFlag = !!p.applyZobel;
+  const zobRVal = applyZobelFlag ? (Number(p.zobelR) || (1.25 * (p.Re || 4.0))) : 0;
+  const zobCUfVal = applyZobelFlag ? (Number(p.zobelCUf) || ((((p.Le_mH || 0) / 1000.0) / Math.max(1e-6, zobRVal * zobRVal)) * 1e6)) : 0;
 
   const extRgProfile = (Array.isArray(p.importedRoomGainProfile) && p.importedRoomGainProfile.length >= 2)
     ? p.importedRoomGainProfile
@@ -1178,6 +1235,25 @@ function generateSimulationData(p) {
   let minEpdrVal = 1e9;
   let minEpdrFreq = 40.0;
 
+  const recordBoxImpedance = (zRawRe, zRawIm, f) => {
+    const zRawMag = Math.hypot(zRawRe, zRawIm);
+    G11_noZobel.push(zRawMag);
+    const zTot = applyZobelFlag ? applyZobelParallel(zRawRe, zRawIm, f, zobRVal, zobCUfVal) : { re: zRawRe, im: zRawIm };
+    const zBoxVal = Math.hypot(zTot.re, zTot.im);
+    const thetaZ = Math.atan2(zTot.im, zTot.re);
+    G11.push(zBoxVal);
+    G11_phaseDeg.push(thetaZ * 180.0 / Math.PI);
+    G11_re.push(zTot.re);
+    G11_im.push(zTot.im);
+    G11_imAbs.push(Math.abs(zTot.im));
+    const epdr_f = computeEpdrAes(zBoxVal, thetaZ);
+    if (epdr_f < minEpdrVal) {
+      minEpdrVal = epdr_f;
+      minEpdrFreq = f;
+    }
+    return zTot;
+  };
+
   freqs.forEach(f => {
     const w = 2.0 * Math.PI * f;
     // Filtros ativos HPF + LPF no domínio complexo H(jw) = H_HPF(jw) * H_LPF(jw) (magnitude, fase e group delay reais)
@@ -1192,17 +1268,20 @@ function generateSimulationData(p) {
       ? evalExtRoomGain(f)
       : ((f > 0.0) ? 20.0 * Math.log10(1.0 + (Math.SQRT2 - 1.0) * Math.pow(p.F100 / f, 2)) : 0.0);
 
-    // Free Air Impedance #3 (Small 1972 RLC motional impedance + voice-coil inductance j*w*Le)
-    const Le_H = Math.max(0, Number(p.Le_mH) || 0) / 1000.0;
-    const z_le_im = w * Le_H;
+    // Free Air Impedance #3 (Small 1972 RLC motional impedance + semi-indutância Leach Z_L(jw)^n)
+    const zLe = evalVoiceCoilInductanceZ(f, p.Le_mH, leExpVal);
     const rel_fs = f / Fs_s;
     const inv_qes_eff = (1.0 / Qts_s) - (1.0 / Qms_s);
     const d_free_re = 1.0 - Math.pow(rel_fs, 2);
     const d_free_im = rel_fs / Qms_s;
     const d_free_mag2 = d_free_re*d_free_re + d_free_im*d_free_im;
-    const z_free_re = p.Re * (1.0 + inv_qes_eff * (rel_fs * d_free_im) / d_free_mag2);
-    const z_free_im = p.Re * (inv_qes_eff * (rel_fs * d_free_re) / d_free_mag2) + z_le_im;
-    G3.push(Math.sqrt(z_free_re*z_free_re + z_free_im*z_free_im));
+    const z_free_re = p.Re * (1.0 + inv_qes_eff * (rel_fs * d_free_im) / d_free_mag2) + zLe.re;
+    const z_free_im = p.Re * (inv_qes_eff * (rel_fs * d_free_re) / d_free_mag2) + zLe.im;
+    G3.push(Math.hypot(z_free_re, z_free_im));
+    G3_re.push(z_free_re);
+    G3_im.push(z_free_im);
+    G3_imAbs.push(Math.abs(z_free_im));
+    G3_phaseDeg.push(Math.atan2(z_free_im, z_free_re) * 180.0 / Math.PI);
 
     if (isBrLike) {
       const rel_w = w / w0;
@@ -1212,24 +1291,15 @@ function generateSimulationData(p) {
       const den_im = -a3 * rw2 * rel_w + a1 * rel_w;
       const den_mag2 = den_re * den_re + den_im * den_im;
 
-      // G11: In Box Impedance #11 (Ohms) — Identidade de Polinômios Acoplados de Small (1973) Eq. 11 + j*w*Le
+      // G11: In Box Impedance #11 (Ohms) — Small (1973) Eq. 11 + Z_Le(jw) [+ Zobel]
       const dm_re = rw4 - a2_m * rw2 + 1.0;
       const dm_im = -a3_m * rw2 * rel_w + a1_m * rel_w;
       const dm_mag2 = dm_re * dm_re + dm_im * dm_im;
-      const z_in_re = p.Re * ((den_re * dm_re + den_im * dm_im) / dm_mag2);
-      const z_in_im = p.Re * ((den_im * dm_re - den_re * dm_im) / dm_mag2) + z_le_im;
-      const z_box = Math.sqrt(z_in_re * z_in_re + z_in_im * z_in_im);
-      G11.push(z_box);
+      const z_in_re = p.Re * ((den_re * dm_re + den_im * dm_im) / dm_mag2) + zLe.re;
+      const z_in_im = p.Re * ((den_im * dm_re - den_re * dm_im) / dm_mag2) + zLe.im;
+      const zTotBr = recordBoxImpedance(z_in_re, z_in_im, f);
 
-      const theta_z = Math.atan2(z_in_im, z_in_re);
-      G11_phaseDeg.push(theta_z * 180.0 / Math.PI);
-      const epdr_f = computeEpdrAes(z_box, theta_z);
-      if (epdr_f < minEpdrVal) {
-        minEpdrVal = epdr_f;
-        minEpdrFreq = f;
-      }
-
-      const cblC = evalCableTransfer(z_in_re, z_in_im);
+      const cblC = evalCableTransfer(zTotBr.re, zTotBr.im);
       const tot_lin = hpf_lin * cblC.mag;
       const tot_db = hpf_db + cblC.db;
       const tot_phi = flt_phi + cblC.phaseRad;
@@ -1306,16 +1376,12 @@ function generateSimulationData(p) {
     } else if (p.boxType === 'bp4' || p.boxType === 'bp6') {
       // Modelo físico eletromecânico-acústico acoplado exato (BP4, BP6 Paralela & BP6 Série)
       const ev = evalBandPassFrequency(bpModel, f);
-      // Impedância complexa real Zin(jw) + j*w*Le e EPDR real
-      const zBpIm = ev.Zin_im + z_le_im;
-      const zBoxVal = Math.hypot(ev.Zin_re, zBpIm);
-      G11.push(zBoxVal);
-      const zPhase = Math.atan2(zBpIm, ev.Zin_re);
-      G11_phaseDeg.push(zPhase * 180.0 / Math.PI);
-      const epdr_f = computeEpdrAes(zBoxVal, zPhase);
-      if (epdr_f < minEpdrVal) { minEpdrVal = epdr_f; minEpdrFreq = f; }
+      // Impedância complexa real Zin(jw) + Z_Le(jw) [+ Zobel] e EPDR real
+      const zBpRe = ev.Zin_re + zLe.re;
+      const zBpIm = ev.Zin_im + zLe.im;
+      const zTotBp = recordBoxImpedance(zBpRe, zBpIm, f);
 
-      const cblC = evalCableTransfer(ev.Zin_re, zBpIm);
+      const cblC = evalCableTransfer(zTotBp.re, zTotBp.im);
       const tot_lin = hpf_lin * cblC.mag;
       const tot_db = hpf_db + cblC.db;
       const tot_phi = flt_phi + cblC.phaseRad;
@@ -1371,16 +1437,12 @@ function generateSimulationData(p) {
     } else if (p.boxType === 'planar') {
       // Planar Horn / Euclides: Solver TMM / ABCD 1D acoplado exato
       const ev = evalPlanarFrequency(planarModel, f);
-      // G11: Impedância elétrica complexa real Zin(jw) carregada pelo túnel + j*w*Le + EPDR
-      const zPlIm = ev.Zin_im + z_le_im;
-      const zBoxVal = Math.hypot(ev.Zin_re, zPlIm);
-      G11.push(zBoxVal);
-      const zPhase = Math.atan2(zPlIm, ev.Zin_re);
-      G11_phaseDeg.push(zPhase * 180.0 / Math.PI);
-      const epdr_f = computeEpdrAes(zBoxVal, zPhase);
-      if (epdr_f < minEpdrVal) { minEpdrVal = epdr_f; minEpdrFreq = f; }
+      // G11: Impedância elétrica complexa real Zin(jw) carregada pelo túnel + Z_Le(jw) [+ Zobel] + EPDR
+      const zPlRe = ev.Zin_re + zLe.re;
+      const zPlIm = ev.Zin_im + zLe.im;
+      const zTotPl = recordBoxImpedance(zPlRe, zPlIm, f);
 
-      const cblC = evalCableTransfer(ev.Zin_re, zPlIm);
+      const cblC = evalCableTransfer(zTotPl.re, zTotPl.im);
       const tot_lin = hpf_lin * cblC.mag;
       const tot_db = hpf_db + cblC.db;
       const tot_phi = flt_phi + cblC.phaseRad;
@@ -1431,20 +1493,11 @@ function generateSimulationData(p) {
       const z_m_re = r_tot;
       const z_m_im = (w * Mms) - (1.0 / (w * c_tot));
       const z_m_mag2 = z_m_re*z_m_re + z_m_im*z_m_im;
-      const z_in_re = p.Re + (Bl*Bl * z_m_re) / z_m_mag2;
-      const z_in_im = -(Bl*Bl * z_m_im) / z_m_mag2 + z_le_im;
-      const z_box = Math.sqrt(z_in_re*z_in_re + z_in_im*z_in_im);
-      G11.push(z_box);
+      const z_in_re = p.Re + (Bl*Bl * z_m_re) / z_m_mag2 + zLe.re;
+      const z_in_im = -(Bl*Bl * z_m_im) / z_m_mag2 + zLe.im;
+      const zTotSealed = recordBoxImpedance(z_in_re, z_in_im, f);
 
-      const theta_z = Math.atan2(z_in_im, z_in_re);
-      G11_phaseDeg.push(theta_z * 180.0 / Math.PI);
-      const epdr_f = computeEpdrAes(z_box, theta_z);
-      if (epdr_f < minEpdrVal) {
-        minEpdrVal = epdr_f;
-        minEpdrFreq = f;
-      }
-
-      const cblC = evalCableTransfer(z_in_re, z_in_im);
+      const cblC = evalCableTransfer(zTotSealed.re, zTotSealed.im);
       const ltC = ltActive ? evalLinkwitzTransformComplex(f, p.fc, p.qtc, p.ltFp, p.ltQp) : { mag: 1.0, db: 0.0, phaseRad: 0.0 };
       const tot_lin = hpf_lin * cblC.mag * ltC.mag;
       const tot_db = hpf_db + cblC.db + ltC.db;
@@ -1503,12 +1556,12 @@ function generateSimulationData(p) {
     G13.push(gdMs);
   }
 
-  // FIS-07: Asserção pós-varredura de passividade elétrica (|Z(f)| >= Re(T))
+  // FIS-07: Asserção pós-varredura de passividade elétrica (|Z_drv(f)| >= Re(T))
   let minZMag = Infinity;
   let passivityOk = true;
   const reMinPass = (Number.isFinite(p.Re) && p.Re > 0) ? p.Re * 0.999 : 0;
-  for (let i = 0; i < G11.length; i++) {
-    const zv = G11[i];
+  for (let i = 0; i < G11_noZobel.length; i++) {
+    const zv = G11_noZobel[i];
     if (!Number.isFinite(zv) || zv < reMinPass) passivityOk = false;
     if (Number.isFinite(zv) && zv < minZMag) minZMag = zv;
   }
@@ -1612,6 +1665,10 @@ function generateSimulationData(p) {
     G2_VentSPL_VF: G2_front,
     G2_VentSPL_VR: G2_rear,
     G3_FreeAirZ: G3,
+    G3_Re: G3_re,
+    G3_Im: G3_im,
+    G3_ImAbs: G3_imAbs,
+    G3_PhaseDeg: G3_phaseDeg,
     G4_NormAmp: G4,
     G5_SPLinCar: G5,
     G6_SPLThermic: G6,
@@ -1624,6 +1681,10 @@ function generateSimulationData(p) {
     G10_ConeSPL: G10,
     G11_InBoxZ: G11,
     G11_PhaseDeg: G11_phaseDeg,
+    G11_Re: G11_re,
+    G11_Im: G11_im,
+    G11_ImAbs: G11_imAbs,
+    G11_NoZobel: G11_noZobel,
     G12_Phase: G12,
     G13_GroupDelay: G13,
     G14_RoomGain: G14_roomGain,
@@ -1679,6 +1740,10 @@ function generateSimulationData(p) {
       zNom: Number.isFinite(p.zNom) ? p.zNom : null,
       slotAR: Number.isFinite(p.slotAR) ? p.slotAR : 0,
       Vb: p.Vb,
+      leExp: leExpVal,
+      applyZobel: applyZobelFlag,
+      zobelR: applyZobelFlag ? zobRVal : null,
+      zobelCUf: applyZobelFlag ? zobCUfVal : null,
       bpMetrics: p.bpMetrics || null,
       planarMetrics: p.planarMetrics || null
     }

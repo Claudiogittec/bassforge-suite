@@ -50,6 +50,7 @@
         <button type="button" id="menuExportBuildPackHtml" class="menu-action" onclick="exportBuildPackHtml(); closeAllMenus()"><span>Exportar Pacote de Obra (HTML)</span><kbd>CAD</kbd></button>
         <div class="menu-sep"></div>
         <button type="button" class="menu-action" onclick="document.getElementById('dbJsonInput').click(); closeAllMenus()"><span>Importar Driver (.json)</span></button>
+        <button type="button" class="menu-action" onclick="openZmaLabModal('ts'); closeAllMenus()"><span>Extrator T/S e Auditoria (.zma)...</span></button>
         <button type="button" class="menu-action" onclick="document.getElementById('roomGainFileInput').click(); closeAllMenus()"><span>Importar Ganho Sala/Cabine (.frd/.txt/.csv)...</span></button>
         <button type="button" id="menuClearRoomGain" class="menu-action" style="display:none;" onclick="clearImportedRoomGain(); closeAllMenus()"><span>Limpar Ganho Importado</span></button>
         <div class="menu-sep"></div>
@@ -401,6 +402,21 @@
             <input type="checkbox" id="simUsePathDelay" onchange="recalculate()">
             <span>Atraso geométrico cone↔duto (fase)</span>
           </label>
+          <label for="simApplyZobel" style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); cursor:pointer;">
+            <input type="checkbox" id="simApplyZobel" onchange="recalculate()">
+            <span>Simular rede Zobel em G11 (Rz + Cz)</span>
+          </label>
+          <div id="zobelSimRow" style="display:none; flex-direction:column; gap:4px; padding:5px 6px; border-radius:4px; background:var(--bg-card); border:1px dashed var(--border);">
+            <div class="prop-row">
+              <label for="simZobelR">Rz (Ω · 0=Auto):</label>
+              <input type="number" id="simZobelR" value="0" min="0" max="100" step="0.1" oninput="recalculate()" title="0 = automático (1.25 × Re)">
+            </div>
+            <div class="prop-row">
+              <label for="simZobelC">Cz (µF · 0=Auto):</label>
+              <input type="number" id="simZobelC" value="0" min="0" max="2000" step="0.5" oninput="recalculate()" title="0 = automático (Le / Rz²)">
+            </div>
+            <div id="zobelSimHint" style="font-family:var(--mono); font-size:10px; color:var(--accent);"></div>
+          </div>
         </div>
       </div>
     </details>
@@ -556,7 +572,10 @@
             <option value="spl_box">Composto SPL: Térmico + Cone + Duto</option>
             <option value="spl_car">Cabine vs Térmico: In-Car vs Térmico</option>
             <option value="z_dual">Impedância: Na Caixa vs Ar Livre</option>
+            <option value="z_complex">Impedância Complexa: |Z|, Re(Z), |Im(Z)| e Fase</option>
+            <option value="z_zobel">Impedância: Com Zobel vs Sem Zobel</option>
           </select>
+          <button type="button" id="btnExpandedLogY" class="chart-pill-btn" style="display:none;" onclick="toggleExpandedLogY()" title="Alternar eixo vertical logarítmico para impedância">Y Log (Ω)</button>
           <button type="button" class="chart-pill-btn" onclick="exportExpandedPNG()" title="Salvar imagem PNG do gráfico atual">Exportar PNG</button>
         </div>
         <span id="expandedCursorInfo" style="font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600;">Passe o cursor sobre a curva</span>
@@ -1007,12 +1026,15 @@
       <div data-mpane="drv-adv" style="display:none;">
         <div class="grid-3">
           <div class="form-group"><label for="tsLe">Le <small>(mH)</small></label><input type="number" id="tsLe" value="1.5" step="0.01" oninput="syncSimLeToElec(); recalculate()"></div>
+          <div class="form-group"><label for="tsLeExp">Exp. Le <small>(n: 0.4–1)</small></label><input type="number" id="tsLeExp" value="1.00" min="0.40" max="1.00" step="0.05" oninput="recalculate()" title="1.00 = indutor ideal; 0.65–0.85 = modelo semi-indutor Leach"></div>
           <div class="form-group"><label for="tsZnom">Znom <small>(Ω)</small></label><input type="number" id="tsZnom" value="4" step="1" oninput="syncSimZnomToElec(); recalculate()"></div>
-          <div class="form-group"><label for="tsDia">Diâm <small>(pol)</small></label><input type="number" id="tsDia" value="15" step="1" oninput="recalculate()"></div>
         </div>
         <div class="grid-3">
+          <div class="form-group"><label for="tsDia">Diâm <small>(pol)</small></label><input type="number" id="tsDia" value="15" step="1" oninput="recalculate()"></div>
           <div class="form-group"><label for="tsCoils">Hvc / Hgap</label><input type="text" id="tsCoils" value="" placeholder="mm/mm" oninput="recalculate()"></div>
           <div class="form-group"><label for="tsMmsCat">Mms Cat. <small>(g)</small></label><input type="number" id="tsMmsCat" value="" step="0.1" placeholder="opc." oninput="recalculate()"></div>
+        </div>
+        <div class="grid-3">
           <div class="form-group"><label for="tsBlCat">Bl Cat. <small>(T·m)</small></label><input type="number" id="tsBlCat" value="" step="0.01" placeholder="opc." oninput="recalculate()"></div>
         </div>
         <details id="coneFrontVolDetails" style="margin-top:8px; border:1px solid var(--border); border-radius:6px; padding:7px 9px; background:var(--bg-card);" ontoggle="if(this.open) updateConeFrontVolume()">
@@ -1051,6 +1073,7 @@
     </div>
     <div class="bf-modal-ftr">
       <button type="button" class="tb-btn" onclick="window.open('./drivers-db.html', '_blank')">Abrir Banco de Drivers</button>
+      <button type="button" class="tb-btn" onclick="closeConfigModals(); openZmaLabModal('ts')">Extrair T/S (.ZMA)</button>
       <button type="button" class="tb-btn active" onclick="closeConfigModals()">Fechar (Esc)</button>
     </div>
   </div>
@@ -1166,6 +1189,85 @@
     <div class="bf-modal-ftr">
       <button type="button" class="tb-btn" onclick="closeConfigModals()">Cancelar</button>
       <button type="button" class="tb-btn accent-wiz" onclick="applyWizardRecommendation()">Aplicar Projeto</button>
+    </div>
+  </div>
+</div>
+
+<!-- JANELA MODAL 6B: LABORATÓRIO .ZMA (EXTRATOR T/S & AUDITORIA DE CAIXA) -->
+<div class="bf-modal-backdrop" id="modalZmaLab" role="dialog" aria-modal="true" aria-labelledby="modalZmaLabTitle" onclick="if(event.target===this) closeConfigModals()">
+  <div class="bf-modal" style="max-width:660px;">
+    <div class="bf-modal-hdr">
+      <div class="bf-modal-title" id="modalZmaLabTitle">Metrologia .ZMA — Extração Thiele-Small e Auditoria de Caixa</div>
+      <button type="button" class="bf-modal-close" onclick="closeConfigModals()" aria-label="Fechar">×</button>
+    </div>
+    <div class="bf-modal-body" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="bf-modal-tabs">
+        <button type="button" class="bf-mtab-btn active" data-zmatab="ts" onclick="switchZmaLabTab('ts')">Extrator T/S (Ar Livre)</button>
+        <button type="button" class="bf-mtab-btn" data-zmatab="box" onclick="switchZmaLabTab('box')">Auditoria de Caixa Real</button>
+      </div>
+      <div data-zmapane="ts" style="display:block;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;">
+          <label for="zmaFreeFile" style="font-size:11px; color:var(--text-muted);">Arquivo .ZMA (Ar Livre):</label>
+          <input type="file" id="zmaFreeFile" accept=".zma,.txt,.csv" onchange="onZmaFreeAirFile(this)" style="font-size:11px; max-width:230px;">
+          <button type="button" class="chart-pill-btn" onclick="loadSimulatedZmaToLab('free')">Carregar G3 Simulado</button>
+          <span id="zmaFreeStatus" style="font-family:var(--mono); font-size:10.5px; color:var(--text-muted);"></span>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label for="zmaDriverName">Modelo / Nome</label><input type="text" id="zmaDriverName" value="Driver Medido" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaReOverride">Re Ohmímetro <small>(opc.)</small></label><input type="number" id="zmaReOverride" value="" step="0.01" placeholder="Auto" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group">
+            <label for="zmaMethod">Método para Vas</label>
+            <select id="zmaMethod" onchange="onZmaMethodChange()">
+              <option value="test_box" selected>1. Caixa de Teste (Vt)</option>
+              <option value="added_mass">2. Massa Adicionada (Ma)</option>
+              <option value="spl_1w">3. SPL 1W/1m Conhecido</option>
+              <option value="mmd">4. Mmd Conhecido</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label for="zmaSdCm2">Sd <small>(cm²)</small></label><input type="number" id="zmaSdCm2" value="850" step="1" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaPeW">Pe <small>(W RMS)</small></label><input type="number" id="zmaPeW" value="500" step="10" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaXmaxMm">Xmax <small>(mm)</small></label><input type="number" id="zmaXmaxMm" value="9.0" step="0.1" oninput="recomputeZmaLabTS()"></div>
+        </div>
+        <div id="zmaMethodPane_test_box" class="grid-3">
+          <div class="form-group"><label for="zmaVtL">Vol. Caixa Teste Vt <small>(L)</small></label><input type="number" id="zmaVtL" value="40" step="0.5" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaFctHz">Fct na Caixa <small>(Hz)</small></label><input type="number" id="zmaFctHz" value="65" step="0.1" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaQect">Qect na Caixa <small>(opc.)</small></label><input type="number" id="zmaQect" value="" step="0.01" placeholder="Auto" oninput="recomputeZmaLabTS()"></div>
+        </div>
+        <div id="zmaMethodPane_added_mass" class="grid-3" style="display:none;">
+          <div class="form-group"><label for="zmaMaG">Massa Adicionada Ma <small>(g)</small></label><input type="number" id="zmaMaG" value="50" step="1" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaFsaHz">Nova Fsa c/ Massa <small>(Hz)</small></label><input type="number" id="zmaFsaHz" value="32" step="0.1" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaSecondFile">2º .ZMA <small>(opc.)</small></label><input type="file" id="zmaSecondFile" accept=".zma,.txt,.csv" onchange="onZmaSecondFile(this)" style="font-size:10.5px;"></div>
+        </div>
+        <div id="zmaMethodPane_spl_1w" class="grid-3" style="display:none;">
+          <div class="form-group"><label for="zmaSpl1w">SPL 1W/1m <small>(dB)</small></label><input type="number" id="zmaSpl1w" value="93.5" step="0.1" oninput="recomputeZmaLabTS()"></div>
+        </div>
+        <div id="zmaMethodPane_mmd" class="grid-3" style="display:none;">
+          <div class="form-group"><label for="zmaMmdG">Massa Diafragma Mmd <small>(g)</small></label><input type="number" id="zmaMmdG" value="120" step="1" oninput="recomputeZmaLabTS()"></div>
+        </div>
+        <div id="zmaTsOutput" class="panel-readout" style="margin-top:8px; font-family:var(--mono); font-size:11px; line-height:1.5;">Importe uma medição .ZMA em ar livre ou clique em "Carregar G3 Simulado".</div>
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <button type="button" class="tb-btn active" onclick="applyExtractedTsToSim()">Aplicar no Simulador</button>
+          <button type="button" class="tb-btn" onclick="saveExtractedTsToDb()">Salvar no Banco e Aplicar</button>
+        </div>
+      </div>
+      <div data-zmapane="box" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;">
+          <label for="zmaBoxFile" style="font-size:11px; color:var(--text-muted);">Arquivo .ZMA (Caixa Montada):</label>
+          <input type="file" id="zmaBoxFile" accept=".zma,.txt,.csv" onchange="onZmaBoxAuditFile(this)" style="font-size:11px; max-width:230px;">
+          <button type="button" class="chart-pill-btn" onclick="loadSimulatedZmaToLab('box')">Carregar G11 Simulado</button>
+          <span id="zmaBoxStatus" style="font-family:var(--mono); font-size:10.5px; color:var(--text-muted);"></span>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label for="zmaBoxReOverride">Re Ohmímetro <small>(opc.)</small></label><input type="number" id="zmaBoxReOverride" value="" step="0.01" placeholder="Auto" oninput="recomputeZmaLabBoxAudit()"></div>
+        </div>
+        <div id="zmaBoxOutput" class="panel-readout" style="margin-top:8px; font-family:var(--mono); font-size:11px; line-height:1.5;">Importe uma curva .ZMA medida na caixa real ou clique em "Carregar G11 Simulado".</div>
+      </div>
+    </div>
+    <div class="bf-modal-ftr">
+      <span style="font-size:11px; color:var(--text-dim);">Detecção automática 1 pico (Selada) vs 2 picos (Dutada).</span>
+      <button type="button" class="tb-btn active" onclick="closeConfigModals()">Fechar (Esc)</button>
     </div>
   </div>
 </div>

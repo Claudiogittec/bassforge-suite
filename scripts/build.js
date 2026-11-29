@@ -32,6 +32,7 @@ const SIM_MODULES = [
   '07b-export-dxf-obj.js',
   '07c-export-freecad.js',
   '08-electrical-dsp.js',
+  '08b-zma-metrology.js',
   '09-shell-wizard.js'
 ];
 

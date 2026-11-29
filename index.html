@@ -1060,6 +1060,7 @@
         <button type="button" id="menuExportBuildPackHtml" class="menu-action" onclick="exportBuildPackHtml(); closeAllMenus()"><span>Exportar Pacote de Obra (HTML)</span><kbd>CAD</kbd></button>
         <div class="menu-sep"></div>
         <button type="button" class="menu-action" onclick="document.getElementById('dbJsonInput').click(); closeAllMenus()"><span>Importar Driver (.json)</span></button>
+        <button type="button" class="menu-action" onclick="openZmaLabModal('ts'); closeAllMenus()"><span>Extrator T/S e Auditoria (.zma)...</span></button>
         <button type="button" class="menu-action" onclick="document.getElementById('roomGainFileInput').click(); closeAllMenus()"><span>Importar Ganho Sala/Cabine (.frd/.txt/.csv)...</span></button>
         <button type="button" id="menuClearRoomGain" class="menu-action" style="display:none;" onclick="clearImportedRoomGain(); closeAllMenus()"><span>Limpar Ganho Importado</span></button>
         <div class="menu-sep"></div>
@@ -1411,6 +1412,21 @@
             <input type="checkbox" id="simUsePathDelay" onchange="recalculate()">
             <span>Atraso geométrico cone↔duto (fase)</span>
           </label>
+          <label for="simApplyZobel" style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); cursor:pointer;">
+            <input type="checkbox" id="simApplyZobel" onchange="recalculate()">
+            <span>Simular rede Zobel em G11 (Rz + Cz)</span>
+          </label>
+          <div id="zobelSimRow" style="display:none; flex-direction:column; gap:4px; padding:5px 6px; border-radius:4px; background:var(--bg-card); border:1px dashed var(--border);">
+            <div class="prop-row">
+              <label for="simZobelR">Rz (Ω · 0=Auto):</label>
+              <input type="number" id="simZobelR" value="0" min="0" max="100" step="0.1" oninput="recalculate()" title="0 = automático (1.25 × Re)">
+            </div>
+            <div class="prop-row">
+              <label for="simZobelC">Cz (µF · 0=Auto):</label>
+              <input type="number" id="simZobelC" value="0" min="0" max="2000" step="0.5" oninput="recalculate()" title="0 = automático (Le / Rz²)">
+            </div>
+            <div id="zobelSimHint" style="font-family:var(--mono); font-size:10px; color:var(--accent);"></div>
+          </div>
         </div>
       </div>
     </details>
@@ -1566,7 +1582,10 @@
             <option value="spl_box">Composto SPL: Térmico + Cone + Duto</option>
             <option value="spl_car">Cabine vs Térmico: In-Car vs Térmico</option>
             <option value="z_dual">Impedância: Na Caixa vs Ar Livre</option>
+            <option value="z_complex">Impedância Complexa: |Z|, Re(Z), |Im(Z)| e Fase</option>
+            <option value="z_zobel">Impedância: Com Zobel vs Sem Zobel</option>
           </select>
+          <button type="button" id="btnExpandedLogY" class="chart-pill-btn" style="display:none;" onclick="toggleExpandedLogY()" title="Alternar eixo vertical logarítmico para impedância">Y Log (Ω)</button>
           <button type="button" class="chart-pill-btn" onclick="exportExpandedPNG()" title="Salvar imagem PNG do gráfico atual">Exportar PNG</button>
         </div>
         <span id="expandedCursorInfo" style="font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600;">Passe o cursor sobre a curva</span>
@@ -2017,12 +2036,15 @@
       <div data-mpane="drv-adv" style="display:none;">
         <div class="grid-3">
           <div class="form-group"><label for="tsLe">Le <small>(mH)</small></label><input type="number" id="tsLe" value="1.5" step="0.01" oninput="syncSimLeToElec(); recalculate()"></div>
+          <div class="form-group"><label for="tsLeExp">Exp. Le <small>(n: 0.4–1)</small></label><input type="number" id="tsLeExp" value="1.00" min="0.40" max="1.00" step="0.05" oninput="recalculate()" title="1.00 = indutor ideal; 0.65–0.85 = modelo semi-indutor Leach"></div>
           <div class="form-group"><label for="tsZnom">Znom <small>(Ω)</small></label><input type="number" id="tsZnom" value="4" step="1" oninput="syncSimZnomToElec(); recalculate()"></div>
-          <div class="form-group"><label for="tsDia">Diâm <small>(pol)</small></label><input type="number" id="tsDia" value="15" step="1" oninput="recalculate()"></div>
         </div>
         <div class="grid-3">
+          <div class="form-group"><label for="tsDia">Diâm <small>(pol)</small></label><input type="number" id="tsDia" value="15" step="1" oninput="recalculate()"></div>
           <div class="form-group"><label for="tsCoils">Hvc / Hgap</label><input type="text" id="tsCoils" value="" placeholder="mm/mm" oninput="recalculate()"></div>
           <div class="form-group"><label for="tsMmsCat">Mms Cat. <small>(g)</small></label><input type="number" id="tsMmsCat" value="" step="0.1" placeholder="opc." oninput="recalculate()"></div>
+        </div>
+        <div class="grid-3">
           <div class="form-group"><label for="tsBlCat">Bl Cat. <small>(T·m)</small></label><input type="number" id="tsBlCat" value="" step="0.01" placeholder="opc." oninput="recalculate()"></div>
         </div>
         <details id="coneFrontVolDetails" style="margin-top:8px; border:1px solid var(--border); border-radius:6px; padding:7px 9px; background:var(--bg-card);" ontoggle="if(this.open) updateConeFrontVolume()">
@@ -2061,6 +2083,7 @@
     </div>
     <div class="bf-modal-ftr">
       <button type="button" class="tb-btn" onclick="window.open('./drivers-db.html', '_blank')">Abrir Banco de Drivers</button>
+      <button type="button" class="tb-btn" onclick="closeConfigModals(); openZmaLabModal('ts')">Extrair T/S (.ZMA)</button>
       <button type="button" class="tb-btn active" onclick="closeConfigModals()">Fechar (Esc)</button>
     </div>
   </div>
@@ -2176,6 +2199,85 @@
     <div class="bf-modal-ftr">
       <button type="button" class="tb-btn" onclick="closeConfigModals()">Cancelar</button>
       <button type="button" class="tb-btn accent-wiz" onclick="applyWizardRecommendation()">Aplicar Projeto</button>
+    </div>
+  </div>
+</div>
+
+<!-- JANELA MODAL 6B: LABORATÓRIO .ZMA (EXTRATOR T/S & AUDITORIA DE CAIXA) -->
+<div class="bf-modal-backdrop" id="modalZmaLab" role="dialog" aria-modal="true" aria-labelledby="modalZmaLabTitle" onclick="if(event.target===this) closeConfigModals()">
+  <div class="bf-modal" style="max-width:660px;">
+    <div class="bf-modal-hdr">
+      <div class="bf-modal-title" id="modalZmaLabTitle">Metrologia .ZMA — Extração Thiele-Small e Auditoria de Caixa</div>
+      <button type="button" class="bf-modal-close" onclick="closeConfigModals()" aria-label="Fechar">×</button>
+    </div>
+    <div class="bf-modal-body" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="bf-modal-tabs">
+        <button type="button" class="bf-mtab-btn active" data-zmatab="ts" onclick="switchZmaLabTab('ts')">Extrator T/S (Ar Livre)</button>
+        <button type="button" class="bf-mtab-btn" data-zmatab="box" onclick="switchZmaLabTab('box')">Auditoria de Caixa Real</button>
+      </div>
+      <div data-zmapane="ts" style="display:block;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;">
+          <label for="zmaFreeFile" style="font-size:11px; color:var(--text-muted);">Arquivo .ZMA (Ar Livre):</label>
+          <input type="file" id="zmaFreeFile" accept=".zma,.txt,.csv" onchange="onZmaFreeAirFile(this)" style="font-size:11px; max-width:230px;">
+          <button type="button" class="chart-pill-btn" onclick="loadSimulatedZmaToLab('free')">Carregar G3 Simulado</button>
+          <span id="zmaFreeStatus" style="font-family:var(--mono); font-size:10.5px; color:var(--text-muted);"></span>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label for="zmaDriverName">Modelo / Nome</label><input type="text" id="zmaDriverName" value="Driver Medido" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaReOverride">Re Ohmímetro <small>(opc.)</small></label><input type="number" id="zmaReOverride" value="" step="0.01" placeholder="Auto" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group">
+            <label for="zmaMethod">Método para Vas</label>
+            <select id="zmaMethod" onchange="onZmaMethodChange()">
+              <option value="test_box" selected>1. Caixa de Teste (Vt)</option>
+              <option value="added_mass">2. Massa Adicionada (Ma)</option>
+              <option value="spl_1w">3. SPL 1W/1m Conhecido</option>
+              <option value="mmd">4. Mmd Conhecido</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label for="zmaSdCm2">Sd <small>(cm²)</small></label><input type="number" id="zmaSdCm2" value="850" step="1" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaPeW">Pe <small>(W RMS)</small></label><input type="number" id="zmaPeW" value="500" step="10" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaXmaxMm">Xmax <small>(mm)</small></label><input type="number" id="zmaXmaxMm" value="9.0" step="0.1" oninput="recomputeZmaLabTS()"></div>
+        </div>
+        <div id="zmaMethodPane_test_box" class="grid-3">
+          <div class="form-group"><label for="zmaVtL">Vol. Caixa Teste Vt <small>(L)</small></label><input type="number" id="zmaVtL" value="40" step="0.5" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaFctHz">Fct na Caixa <small>(Hz)</small></label><input type="number" id="zmaFctHz" value="65" step="0.1" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaQect">Qect na Caixa <small>(opc.)</small></label><input type="number" id="zmaQect" value="" step="0.01" placeholder="Auto" oninput="recomputeZmaLabTS()"></div>
+        </div>
+        <div id="zmaMethodPane_added_mass" class="grid-3" style="display:none;">
+          <div class="form-group"><label for="zmaMaG">Massa Adicionada Ma <small>(g)</small></label><input type="number" id="zmaMaG" value="50" step="1" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaFsaHz">Nova Fsa c/ Massa <small>(Hz)</small></label><input type="number" id="zmaFsaHz" value="32" step="0.1" oninput="recomputeZmaLabTS()"></div>
+          <div class="form-group"><label for="zmaSecondFile">2º .ZMA <small>(opc.)</small></label><input type="file" id="zmaSecondFile" accept=".zma,.txt,.csv" onchange="onZmaSecondFile(this)" style="font-size:10.5px;"></div>
+        </div>
+        <div id="zmaMethodPane_spl_1w" class="grid-3" style="display:none;">
+          <div class="form-group"><label for="zmaSpl1w">SPL 1W/1m <small>(dB)</small></label><input type="number" id="zmaSpl1w" value="93.5" step="0.1" oninput="recomputeZmaLabTS()"></div>
+        </div>
+        <div id="zmaMethodPane_mmd" class="grid-3" style="display:none;">
+          <div class="form-group"><label for="zmaMmdG">Massa Diafragma Mmd <small>(g)</small></label><input type="number" id="zmaMmdG" value="120" step="1" oninput="recomputeZmaLabTS()"></div>
+        </div>
+        <div id="zmaTsOutput" class="panel-readout" style="margin-top:8px; font-family:var(--mono); font-size:11px; line-height:1.5;">Importe uma medição .ZMA em ar livre ou clique em "Carregar G3 Simulado".</div>
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <button type="button" class="tb-btn active" onclick="applyExtractedTsToSim()">Aplicar no Simulador</button>
+          <button type="button" class="tb-btn" onclick="saveExtractedTsToDb()">Salvar no Banco e Aplicar</button>
+        </div>
+      </div>
+      <div data-zmapane="box" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px;">
+          <label for="zmaBoxFile" style="font-size:11px; color:var(--text-muted);">Arquivo .ZMA (Caixa Montada):</label>
+          <input type="file" id="zmaBoxFile" accept=".zma,.txt,.csv" onchange="onZmaBoxAuditFile(this)" style="font-size:11px; max-width:230px;">
+          <button type="button" class="chart-pill-btn" onclick="loadSimulatedZmaToLab('box')">Carregar G11 Simulado</button>
+          <span id="zmaBoxStatus" style="font-family:var(--mono); font-size:10.5px; color:var(--text-muted);"></span>
+        </div>
+        <div class="grid-3">
+          <div class="form-group"><label for="zmaBoxReOverride">Re Ohmímetro <small>(opc.)</small></label><input type="number" id="zmaBoxReOverride" value="" step="0.01" placeholder="Auto" oninput="recomputeZmaLabBoxAudit()"></div>
+        </div>
+        <div id="zmaBoxOutput" class="panel-readout" style="margin-top:8px; font-family:var(--mono); font-size:11px; line-height:1.5;">Importe uma curva .ZMA medida na caixa real ou clique em "Carregar G11 Simulado".</div>
+      </div>
+    </div>
+    <div class="bf-modal-ftr">
+      <span style="font-size:11px; color:var(--text-dim);">Detecção automática 1 pico (Selada) vs 2 picos (Dutada).</span>
+      <button type="button" class="tb-btn active" onclick="closeConfigModals()">Fechar (Esc)</button>
     </div>
   </div>
 </div>
@@ -2773,7 +2875,8 @@ const PROJECT_FIELD_IDS = [
   'hpfCutoff', 'hpfType', 'lpfCutoff', 'lpfType', 'thermalDeltaT',
   'ltFp', 'ltQp', 'simApplyAmpLimits', 'simUsePathDelay',
   'tsFs', 'tsQes', 'tsQms', 'tsVas', 'tsRe', 'tsPe', 'tsSd', 'tsXmax', 'tsVsub',
-  'tsLe', 'tsZnom', 'tsDia', 'tsCoils', 'tsMmsCat', 'tsBlCat',
+  'tsLe', 'tsLeExp', 'tsZnom', 'tsDia', 'tsCoils', 'tsMmsCat', 'tsBlCat',
+  'simApplyZobel', 'simZobelR', 'simZobelC',
   'wlShape', 'wlMountMode', 'wlSlotOrient', 'wlPortLayout', 'wlPortOffset', 'wlPortRouting', 'wlPlanarStyle', 'wlPlanarRecuoG', 'wlThickness', 'wlWidthA', 'wlHeightB', 'wlAngle', 'wlBattens', 'wlSheetPrice', 'wlWheelCut', 'wlTrunkW', 'wlTrunkH', 'wlTrunkD', 'wlMatrixCols', 'wlMatrixRows', 'wlWheelK', 'wlWheelH', 'wlWheelJ',
   'wlBraceFF', 'wlBraceTB', 'wlBraceLR', 'wlBraceCross', 'wlBraceBaffle', 'wlBraceRear', 'wlWheelArch', 'wlProtectBar', 'elDerate70',
   'elNumSpk', 'elCoils', 'elZCoil', 'elCoilMode', 'elSpkMode',
@@ -5646,6 +5749,38 @@ function computeConeFrontVolumeL(dims = {}) {
   return Math.max(0, (vLipMm3 + vConeMm3 - vCapSignedMm3) / 1e6);
 }
 
+// Semi-indutância da bobina (modelo de Leach: Z_L = K * (jw)^n, referência em 1 kHz; n=1.0 -> j*w*Le ideal)
+function evalVoiceCoilInductanceZ(f, leMh, leExp = 1.0) {
+  const leH = Math.max(0, Number(leMh) || 0) / 1000.0;
+  if (!(leH > 0) || !Number.isFinite(f) || f <= 0) return { re: 0.0, im: 0.0 };
+  const w = 2.0 * Math.PI * f;
+  const n = Math.max(0.40, Math.min(1.0, Number.isFinite(Number(leExp)) ? Number(leExp) : 1.0));
+  if (Math.abs(n - 1.0) < 1e-6) return { re: 0.0, im: w * leH };
+  const wRef = 2.0 * Math.PI * 1000.0;
+  const zMag = leH * Math.pow(wRef, 1.0 - n) * Math.pow(w, n);
+  const ang = 0.5 * Math.PI * n;
+  return { re: zMag * Math.cos(ang), im: zMag * Math.sin(ang) };
+}
+
+// Associação paralela exata de rede Zobel série (Rz + 1/(jw*Cz)) nos terminais Z_drv(jw)
+function applyZobelParallel(zRe, zIm, f, rZobel, cZobelUf) {
+  const rZ = Number(rZobel) || 0;
+  const cF = (Number(cZobelUf) || 0) * 1e-6;
+  if (!(rZ > 0) || !(cF > 0) || !Number.isFinite(f) || f <= 0) return { re: zRe, im: zIm };
+  const w = 2.0 * Math.PI * f;
+  const z2Re = rZ;
+  const z2Im = -1.0 / (w * cF);
+  const nRe = zRe * z2Re - zIm * z2Im;
+  const nIm = zRe * z2Im + zIm * z2Re;
+  const dRe = zRe + z2Re;
+  const dIm = zIm + z2Im;
+  const d2 = Math.max(1e-18, dRe * dRe + dIm * dIm);
+  return {
+    re: (nRe * dRe + nIm * dIm) / d2,
+    im: (nIm * dRe - nRe * dIm) / d2
+  };
+}
+
 let lastInputValidationError = null;
 
 function recalculate() {
@@ -6297,8 +6432,22 @@ function recalculate() {
     ? importedRoomGainProfile
     : null;
 
+  const rawLeExp = parseFloat(document.getElementById('tsLeExp')?.value);
+  const leExpVal = Number.isFinite(rawLeExp) ? Math.max(0.40, Math.min(1.0, rawLeExp)) : 1.0;
+  const applyZobelNow = !!document.getElementById('simApplyZobel')?.checked;
+  const zobRow = document.getElementById('zobelSimRow');
+  if (zobRow) zobRow.style.display = applyZobelNow ? 'flex' : 'none';
+  const rawZobR = parseFloat(document.getElementById('simZobelR')?.value);
+  const rawZobC = parseFloat(document.getElementById('simZobelC')?.value);
+  const zobR = (Number.isFinite(rawZobR) && rawZobR > 0) ? rawZobR : (1.25 * Re);
+  const zobCUf = (Number.isFinite(rawZobC) && rawZobC > 0) ? rawZobC : (((Le_mH / 1000.0) / Math.max(1e-6, zobR * zobR)) * 1e6);
+  const zobHint = document.getElementById('zobelSimHint');
+  if (zobHint) {
+    zobHint.textContent = applyZobelNow ? `Ativa: Rz = ${zobR.toFixed(2)} Ω | Cz = ${zobCUf.toFixed(1)} µF` : '';
+  }
+
   generateSimulationData({
-    boxType, Fs, Qes, Qms, Re, Le_mH, Sd_m2, Vas, Xmax_mm, Pe, Qts, zNom: zNomMeta, slotAR: slotARMeta,
+    boxType, Fs, Qes, Qms, Re, Le_mH, leExp: leExpVal, Sd_m2, Vas, Xmax_mm, Pe, Qts, zNom: zNomMeta, slotAR: slotARMeta,
     Vb, Vr, bp6Mode, FbVr, QL, tempC, cabinM, hpfHz, hpfType, lpfHz, lpfType, dspIssues, c, rho, F100, spl_rated, alpha, Fb, F3, FH, qtc, fc, airVel,
     fPipe1, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fHalfWave, planarTunnelMm, planarStyle,
     planarSt_m2: planarTunnelGeom.St_m2,
@@ -6311,6 +6460,9 @@ function recalculate() {
     applyAmpLimits,
     ampRgOhm,
     ampPowerW,
+    applyZobel: applyZobelNow,
+    zobelR: zobR,
+    zobelCUf: zobCUf,
     usePathDelay,
     pathDelayM,
     pathDelayVrM,
@@ -6394,8 +6546,16 @@ function generateSimulationData(p) {
   }
 
   const G1 = [], G2 = [], G2_front = [], G2_rear = [], G3 = [], G4 = [], G5 = [], G6 = [];
-  const G7 = [], G8 = [], G9 = [], G9_front = [], G9_rear = [], G10 = [], G11 = [], G11_phaseDeg = [], G12 = [], G13 = [];
+  const G3_re = [], G3_im = [], G3_imAbs = [], G3_phaseDeg = [];
+  const G7 = [], G8 = [], G9 = [], G9_front = [], G9_rear = [], G10 = [];
+  const G11 = [], G11_phaseDeg = [], G11_re = [], G11_im = [], G11_imAbs = [], G11_noZobel = [];
+  const G12 = [], G13 = [];
   const phaseRadRaw = [];
+
+  const leExpVal = Number.isFinite(Number(p.leExp)) ? Math.max(0.40, Math.min(1.0, Number(p.leExp))) : 1.0;
+  const applyZobelFlag = !!p.applyZobel;
+  const zobRVal = applyZobelFlag ? (Number(p.zobelR) || (1.25 * (p.Re || 4.0))) : 0;
+  const zobCUfVal = applyZobelFlag ? (Number(p.zobelCUf) || ((((p.Le_mH || 0) / 1000.0) / Math.max(1e-6, zobRVal * zobRVal)) * 1e6)) : 0;
 
   const extRgProfile = (Array.isArray(p.importedRoomGainProfile) && p.importedRoomGainProfile.length >= 2)
     ? p.importedRoomGainProfile
@@ -6528,6 +6688,25 @@ function generateSimulationData(p) {
   let minEpdrVal = 1e9;
   let minEpdrFreq = 40.0;
 
+  const recordBoxImpedance = (zRawRe, zRawIm, f) => {
+    const zRawMag = Math.hypot(zRawRe, zRawIm);
+    G11_noZobel.push(zRawMag);
+    const zTot = applyZobelFlag ? applyZobelParallel(zRawRe, zRawIm, f, zobRVal, zobCUfVal) : { re: zRawRe, im: zRawIm };
+    const zBoxVal = Math.hypot(zTot.re, zTot.im);
+    const thetaZ = Math.atan2(zTot.im, zTot.re);
+    G11.push(zBoxVal);
+    G11_phaseDeg.push(thetaZ * 180.0 / Math.PI);
+    G11_re.push(zTot.re);
+    G11_im.push(zTot.im);
+    G11_imAbs.push(Math.abs(zTot.im));
+    const epdr_f = computeEpdrAes(zBoxVal, thetaZ);
+    if (epdr_f < minEpdrVal) {
+      minEpdrVal = epdr_f;
+      minEpdrFreq = f;
+    }
+    return zTot;
+  };
+
   freqs.forEach(f => {
     const w = 2.0 * Math.PI * f;
     // Filtros ativos HPF + LPF no domínio complexo H(jw) = H_HPF(jw) * H_LPF(jw) (magnitude, fase e group delay reais)
@@ -6542,17 +6721,20 @@ function generateSimulationData(p) {
       ? evalExtRoomGain(f)
       : ((f > 0.0) ? 20.0 * Math.log10(1.0 + (Math.SQRT2 - 1.0) * Math.pow(p.F100 / f, 2)) : 0.0);
 
-    // Free Air Impedance #3 (Small 1972 RLC motional impedance + voice-coil inductance j*w*Le)
-    const Le_H = Math.max(0, Number(p.Le_mH) || 0) / 1000.0;
-    const z_le_im = w * Le_H;
+    // Free Air Impedance #3 (Small 1972 RLC motional impedance + semi-indutância Leach Z_L(jw)^n)
+    const zLe = evalVoiceCoilInductanceZ(f, p.Le_mH, leExpVal);
     const rel_fs = f / Fs_s;
     const inv_qes_eff = (1.0 / Qts_s) - (1.0 / Qms_s);
     const d_free_re = 1.0 - Math.pow(rel_fs, 2);
     const d_free_im = rel_fs / Qms_s;
     const d_free_mag2 = d_free_re*d_free_re + d_free_im*d_free_im;
-    const z_free_re = p.Re * (1.0 + inv_qes_eff * (rel_fs * d_free_im) / d_free_mag2);
-    const z_free_im = p.Re * (inv_qes_eff * (rel_fs * d_free_re) / d_free_mag2) + z_le_im;
-    G3.push(Math.sqrt(z_free_re*z_free_re + z_free_im*z_free_im));
+    const z_free_re = p.Re * (1.0 + inv_qes_eff * (rel_fs * d_free_im) / d_free_mag2) + zLe.re;
+    const z_free_im = p.Re * (inv_qes_eff * (rel_fs * d_free_re) / d_free_mag2) + zLe.im;
+    G3.push(Math.hypot(z_free_re, z_free_im));
+    G3_re.push(z_free_re);
+    G3_im.push(z_free_im);
+    G3_imAbs.push(Math.abs(z_free_im));
+    G3_phaseDeg.push(Math.atan2(z_free_im, z_free_re) * 180.0 / Math.PI);
 
     if (isBrLike) {
       const rel_w = w / w0;
@@ -6562,24 +6744,15 @@ function generateSimulationData(p) {
       const den_im = -a3 * rw2 * rel_w + a1 * rel_w;
       const den_mag2 = den_re * den_re + den_im * den_im;
 
-      // G11: In Box Impedance #11 (Ohms) — Identidade de Polinômios Acoplados de Small (1973) Eq. 11 + j*w*Le
+      // G11: In Box Impedance #11 (Ohms) — Small (1973) Eq. 11 + Z_Le(jw) [+ Zobel]
       const dm_re = rw4 - a2_m * rw2 + 1.0;
       const dm_im = -a3_m * rw2 * rel_w + a1_m * rel_w;
       const dm_mag2 = dm_re * dm_re + dm_im * dm_im;
-      const z_in_re = p.Re * ((den_re * dm_re + den_im * dm_im) / dm_mag2);
-      const z_in_im = p.Re * ((den_im * dm_re - den_re * dm_im) / dm_mag2) + z_le_im;
-      const z_box = Math.sqrt(z_in_re * z_in_re + z_in_im * z_in_im);
-      G11.push(z_box);
+      const z_in_re = p.Re * ((den_re * dm_re + den_im * dm_im) / dm_mag2) + zLe.re;
+      const z_in_im = p.Re * ((den_im * dm_re - den_re * dm_im) / dm_mag2) + zLe.im;
+      const zTotBr = recordBoxImpedance(z_in_re, z_in_im, f);
 
-      const theta_z = Math.atan2(z_in_im, z_in_re);
-      G11_phaseDeg.push(theta_z * 180.0 / Math.PI);
-      const epdr_f = computeEpdrAes(z_box, theta_z);
-      if (epdr_f < minEpdrVal) {
-        minEpdrVal = epdr_f;
-        minEpdrFreq = f;
-      }
-
-      const cblC = evalCableTransfer(z_in_re, z_in_im);
+      const cblC = evalCableTransfer(zTotBr.re, zTotBr.im);
       const tot_lin = hpf_lin * cblC.mag;
       const tot_db = hpf_db + cblC.db;
       const tot_phi = flt_phi + cblC.phaseRad;
@@ -6656,16 +6829,12 @@ function generateSimulationData(p) {
     } else if (p.boxType === 'bp4' || p.boxType === 'bp6') {
       // Modelo físico eletromecânico-acústico acoplado exato (BP4, BP6 Paralela & BP6 Série)
       const ev = evalBandPassFrequency(bpModel, f);
-      // Impedância complexa real Zin(jw) + j*w*Le e EPDR real
-      const zBpIm = ev.Zin_im + z_le_im;
-      const zBoxVal = Math.hypot(ev.Zin_re, zBpIm);
-      G11.push(zBoxVal);
-      const zPhase = Math.atan2(zBpIm, ev.Zin_re);
-      G11_phaseDeg.push(zPhase * 180.0 / Math.PI);
-      const epdr_f = computeEpdrAes(zBoxVal, zPhase);
-      if (epdr_f < minEpdrVal) { minEpdrVal = epdr_f; minEpdrFreq = f; }
+      // Impedância complexa real Zin(jw) + Z_Le(jw) [+ Zobel] e EPDR real
+      const zBpRe = ev.Zin_re + zLe.re;
+      const zBpIm = ev.Zin_im + zLe.im;
+      const zTotBp = recordBoxImpedance(zBpRe, zBpIm, f);
 
-      const cblC = evalCableTransfer(ev.Zin_re, zBpIm);
+      const cblC = evalCableTransfer(zTotBp.re, zTotBp.im);
       const tot_lin = hpf_lin * cblC.mag;
       const tot_db = hpf_db + cblC.db;
       const tot_phi = flt_phi + cblC.phaseRad;
@@ -6721,16 +6890,12 @@ function generateSimulationData(p) {
     } else if (p.boxType === 'planar') {
       // Planar Horn / Euclides: Solver TMM / ABCD 1D acoplado exato
       const ev = evalPlanarFrequency(planarModel, f);
-      // G11: Impedância elétrica complexa real Zin(jw) carregada pelo túnel + j*w*Le + EPDR
-      const zPlIm = ev.Zin_im + z_le_im;
-      const zBoxVal = Math.hypot(ev.Zin_re, zPlIm);
-      G11.push(zBoxVal);
-      const zPhase = Math.atan2(zPlIm, ev.Zin_re);
-      G11_phaseDeg.push(zPhase * 180.0 / Math.PI);
-      const epdr_f = computeEpdrAes(zBoxVal, zPhase);
-      if (epdr_f < minEpdrVal) { minEpdrVal = epdr_f; minEpdrFreq = f; }
+      // G11: Impedância elétrica complexa real Zin(jw) carregada pelo túnel + Z_Le(jw) [+ Zobel] + EPDR
+      const zPlRe = ev.Zin_re + zLe.re;
+      const zPlIm = ev.Zin_im + zLe.im;
+      const zTotPl = recordBoxImpedance(zPlRe, zPlIm, f);
 
-      const cblC = evalCableTransfer(ev.Zin_re, zPlIm);
+      const cblC = evalCableTransfer(zTotPl.re, zTotPl.im);
       const tot_lin = hpf_lin * cblC.mag;
       const tot_db = hpf_db + cblC.db;
       const tot_phi = flt_phi + cblC.phaseRad;
@@ -6781,20 +6946,11 @@ function generateSimulationData(p) {
       const z_m_re = r_tot;
       const z_m_im = (w * Mms) - (1.0 / (w * c_tot));
       const z_m_mag2 = z_m_re*z_m_re + z_m_im*z_m_im;
-      const z_in_re = p.Re + (Bl*Bl * z_m_re) / z_m_mag2;
-      const z_in_im = -(Bl*Bl * z_m_im) / z_m_mag2 + z_le_im;
-      const z_box = Math.sqrt(z_in_re*z_in_re + z_in_im*z_in_im);
-      G11.push(z_box);
+      const z_in_re = p.Re + (Bl*Bl * z_m_re) / z_m_mag2 + zLe.re;
+      const z_in_im = -(Bl*Bl * z_m_im) / z_m_mag2 + zLe.im;
+      const zTotSealed = recordBoxImpedance(z_in_re, z_in_im, f);
 
-      const theta_z = Math.atan2(z_in_im, z_in_re);
-      G11_phaseDeg.push(theta_z * 180.0 / Math.PI);
-      const epdr_f = computeEpdrAes(z_box, theta_z);
-      if (epdr_f < minEpdrVal) {
-        minEpdrVal = epdr_f;
-        minEpdrFreq = f;
-      }
-
-      const cblC = evalCableTransfer(z_in_re, z_in_im);
+      const cblC = evalCableTransfer(zTotSealed.re, zTotSealed.im);
       const ltC = ltActive ? evalLinkwitzTransformComplex(f, p.fc, p.qtc, p.ltFp, p.ltQp) : { mag: 1.0, db: 0.0, phaseRad: 0.0 };
       const tot_lin = hpf_lin * cblC.mag * ltC.mag;
       const tot_db = hpf_db + cblC.db + ltC.db;
@@ -6853,12 +7009,12 @@ function generateSimulationData(p) {
     G13.push(gdMs);
   }
 
-  // FIS-07: Asserção pós-varredura de passividade elétrica (|Z(f)| >= Re(T))
+  // FIS-07: Asserção pós-varredura de passividade elétrica (|Z_drv(f)| >= Re(T))
   let minZMag = Infinity;
   let passivityOk = true;
   const reMinPass = (Number.isFinite(p.Re) && p.Re > 0) ? p.Re * 0.999 : 0;
-  for (let i = 0; i < G11.length; i++) {
-    const zv = G11[i];
+  for (let i = 0; i < G11_noZobel.length; i++) {
+    const zv = G11_noZobel[i];
     if (!Number.isFinite(zv) || zv < reMinPass) passivityOk = false;
     if (Number.isFinite(zv) && zv < minZMag) minZMag = zv;
   }
@@ -6962,6 +7118,10 @@ function generateSimulationData(p) {
     G2_VentSPL_VF: G2_front,
     G2_VentSPL_VR: G2_rear,
     G3_FreeAirZ: G3,
+    G3_Re: G3_re,
+    G3_Im: G3_im,
+    G3_ImAbs: G3_imAbs,
+    G3_PhaseDeg: G3_phaseDeg,
     G4_NormAmp: G4,
     G5_SPLinCar: G5,
     G6_SPLThermic: G6,
@@ -6974,6 +7134,10 @@ function generateSimulationData(p) {
     G10_ConeSPL: G10,
     G11_InBoxZ: G11,
     G11_PhaseDeg: G11_phaseDeg,
+    G11_Re: G11_re,
+    G11_Im: G11_im,
+    G11_ImAbs: G11_imAbs,
+    G11_NoZobel: G11_noZobel,
     G12_Phase: G12,
     G13_GroupDelay: G13,
     G14_RoomGain: G14_roomGain,
@@ -7029,6 +7193,10 @@ function generateSimulationData(p) {
       zNom: Number.isFinite(p.zNom) ? p.zNom : null,
       slotAR: Number.isFinite(p.slotAR) ? p.slotAR : 0,
       Vb: p.Vb,
+      leExp: leExpVal,
+      applyZobel: applyZobelFlag,
+      zobelR: applyZobelFlag ? zobRVal : null,
+      zobelCUf: applyZobelFlag ? zobCUfVal : null,
       bpMetrics: p.bpMetrics || null,
       planarMetrics: p.planarMetrics || null
     }
@@ -7127,10 +7295,39 @@ function pickNiceStep(span, targetIntervals, allowedList) {
   return nice * mag;
 }
 
-function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded) {
+let expandedLogY = false;
+
+function toggleExpandedLogY() {
+  expandedLogY = !expandedLogY;
+  const btn = document.getElementById('btnExpandedLogY');
+  if (btn) btn.classList.toggle('active', expandedLogY);
+  renderExpanded();
+}
+
+function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded, useLogY = false) {
   const targetIntervals = isExpanded ? 6 : 5;
   if (cfg.kind === 'phase') {
-    return { yMin: -180, yMax: 180, ticks: [-180, -90, 0, 90, 180], step: 90 };
+    return { yMin: -180, yMax: 180, ticks: [-180, -90, 0, 90, 180], step: 90, isLogY: false };
+  }
+  if (useLogY && (cfg.id === 'G3' || cfg.id === 'G11')) {
+    let dMin = Infinity;
+    let dMax = 0;
+    for (let i = 0; i < freqs.length; i++) {
+      const f = freqs[i];
+      if (f < fMin || f > fMax) continue;
+      for (const s of seriesList) {
+        const v = s.values[i];
+        if (Number.isFinite(v) && v > 0) {
+          if (v < dMin) dMin = v;
+          if (v > dMax) dMax = v;
+        }
+      }
+    }
+    const yMin = (Number.isFinite(dMin) && dMin < 1.0) ? 0.5 : 1.0;
+    const yMax = dMax > 100 ? 200 : (dMax > 50 ? 100 : (dMax > 20 ? 50 : 20));
+    const allTicks = [0.5, 1, 2, 5, 10, 20, 50, 100, 200];
+    const ticks = allTicks.filter(t => t >= yMin - 1e-6 && t <= yMax + 1e-6);
+    return { yMin, yMax, ticks, step: 0.5, isLogY: true };
   }
 
   let yMin = cfg.min;
@@ -7264,13 +7461,15 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   const seriesList = (options.overlaySeries && options.overlaySeries.length)
     ? options.overlaySeries
     : [{ label: cfg.title, unit: cfg.unit, color: cfg.color, values, primary: true }];
+  const hasPhaseOverlay = Array.isArray(options.phaseOverlay) && options.phaseOverlay.length === freqs.length;
+  const useLogY = Boolean(options.logY && (cfg.id === 'G3' || cfg.id === 'G11'));
 
   // Fundo limpo
   ctx.fillStyle = '#06090f';
   ctx.fillRect(0, 0, w, h);
 
   // Escala Y inteligente & Padding dinâmico
-  const yScale = computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded);
+  const yScale = computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded, useLogY);
   const tickFontPx = isExpanded ? 11 : 9.5;
   ctx.font = `${tickFontPx}px ${CHART_FONT_MONO}`;
 
@@ -7281,7 +7480,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   });
 
   const padL = Math.max(isExpanded ? 50 : 42, Math.ceil(maxLabelW) + 14);
-  const padR = isExpanded ? 22 : 14;
+  const padR = hasPhaseOverlay ? 40 : (isExpanded ? 22 : 14);
   const padT = (options.exportHeaderH || 0) + (isExpanded ? 26 : 18);
   const padB = isExpanded ? 30 : 24;
   const pw = w - padL - padR;
@@ -7290,7 +7489,14 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
 
   const logMin = Math.log10(fMin), logMax = Math.log10(fMax);
   const xMap = f => padL + ((Math.log10(f) - logMin) / (logMax - logMin)) * pw;
-  const yMap = v => padT + ((yScale.yMax - v) / (yScale.yMax - yScale.yMin)) * ph;
+  const yLogMin = yScale.isLogY ? Math.log10(yScale.yMin) : 0;
+  const yLogMax = yScale.isLogY ? Math.log10(yScale.yMax) : 1;
+  const yMap = yScale.isLogY
+    ? (v => {
+        const safeV = Math.max(yScale.yMin, Math.min(yScale.yMax, Number.isFinite(v) ? v : yScale.yMin));
+        return padT + ((yLogMax - Math.log10(safeV)) / Math.max(1e-6, yLogMax - yLogMin)) * ph;
+      })
+    : (v => padT + ((yScale.yMax - v) / (yScale.yMax - yScale.yMin)) * ph);
 
   // Cabeçalho extra para exportação PNG
   if (options.exportTitle) {
@@ -7633,6 +7839,27 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.setLineDash([]);
   });
 
+  // Sobreposição secundária de Fase Elétrica (-90°..+90°) no eixo Y direito
+  if (hasPhaseOverlay) {
+    const yPhMap = deg => padT + ((90.0 - Math.max(-90.0, Math.min(90.0, Number(deg) || 0))) / 180.0) * ph;
+    ctx.save();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    let pStarted = false;
+    freqs.forEach((f, i) => {
+      if (f < fMin * 0.95 || f > fMax * 1.05) return;
+      const x = xMap(f);
+      const y = yPhMap(options.phaseOverlay[i]);
+      if (!pStarted) { ctx.moveTo(x, y); pStarted = true; }
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   // Legenda para múltiplas curvas (adaptativa p/ grade e modo expandido)
   if (seriesList.length > 1) {
     let lx = padL + (isExpanded ? 10 : 6);
@@ -7699,6 +7926,10 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
         const dv = vB - vA;
         lines.push(`Δ (B−A): ${dv >= 0 ? '+' : ''}${dv.toFixed(2)} ${cfg.unit}`);
       }
+      if (hasPhaseOverlay) {
+        const phC = interpolateSeriesAtFreq(freqs, options.phaseOverlay, fCur);
+        lines.push(`Fase θ: ${phC >= 0 ? '+' : ''}${phC.toFixed(1)}°`);
+      }
       ctx.font = `700 11px ${CHART_FONT_MONO}`;
       const maxTw = Math.max(...lines.map(l => ctx.measureText(l).width));
       const boxW = maxTw + 16;
@@ -7722,6 +7953,18 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   }
 
   ctx.restore();
+
+  // Rótulos do eixo secundário de Fase Elétrica (-90°..+90°) fora da região recortada
+  if (hasPhaseOverlay) {
+    const yPhMap = deg => padT + ((90.0 - Math.max(-90.0, Math.min(90.0, Number(deg) || 0))) / 180.0) * ph;
+    ctx.font = `${Math.max(9, tickFontPx - 1)}px ${CHART_FONT_MONO}`;
+    ctx.textAlign = 'left';
+    [90, 45, 0, -45, -90].forEach(deg => {
+      const yy = yPhMap(deg);
+      ctx.fillStyle = deg === 0 ? '#94a3b8' : '#fbbf24';
+      ctx.fillText(`${deg > 0 ? '+' : ''}${deg}°`, padL + pw + 5, yy + 3);
+    });
+  }
 
   // Salva geometria real usada para o pointer tracking
   canvas._chartGeom = { padL, padT, pw, ph, fMin, fMax };
@@ -7829,6 +8072,25 @@ function getExpandedOverlayConfig(baseCfg) {
       ]
     };
   }
+  if (mode === 'z_complex') {
+    const isFree = baseCfg && baseCfg.id === 'G3';
+    const cZ = CHARTS_INFO.find(c => c.id === (isFree ? 'G3' : 'G11'));
+    const reArr = isFree ? currentCurves.G3_Re : currentCurves.G11_Re;
+    const imArr = isFree ? currentCurves.G3_ImAbs : currentCurves.G11_ImAbs;
+    const phArr = isFree ? currentCurves.G3_PhaseDeg : currentCurves.G11_PhaseDeg;
+    const sList = [{ shortLabel: '|Z|', label: `|Z| ${isFree ? 'Ar Livre' : 'Na Caixa'}`, unit: 'Ω', color: '#00d4ff', values: currentCurves[cZ.key], primary: true }];
+    if (Array.isArray(reArr)) sList.push({ shortLabel: 'Re(Z)', label: 'Re(Z) Resistiva', unit: 'Ω', color: '#22c55e', values: reArr, primary: false });
+    if (Array.isArray(imArr)) sList.push({ shortLabel: '|Im(Z)|', label: '|Im(Z)| Reativa', unit: 'Ω', color: '#a855f7', dash: [5, 3], values: imArr, primary: false });
+    return { cfg: cZ, series: sList, phaseOverlay: Array.isArray(phArr) ? phArr : null };
+  }
+  if (mode === 'z_zobel') {
+    const c11 = CHARTS_INFO.find(c => c.id === 'G11');
+    const sList = [{ shortLabel: 'Z Atual', label: '#11 Z Atual', unit: 'Ω', color: '#00d4ff', values: currentCurves.G11_InBoxZ, primary: true }];
+    if (Array.isArray(currentCurves.G11_NoZobel)) {
+      sList.push({ shortLabel: 'Sem Zobel', label: 'Sem Zobel (bruto)', unit: 'Ω', color: '#f59e0b', dash: [5, 3], values: currentCurves.G11_NoZobel, primary: false });
+    }
+    return { cfg: c11, series: sList };
+  }
   const bp6VelSeries = getBp6DualPortVelSeries(baseCfg);
   if (referenceSnapshot && referenceSnapshot.curves[baseCfg.key]) {
     if (bp6VelSeries) {
@@ -7860,7 +8122,8 @@ function onExpandedOverlayChange() {
   if (sel) {
     if (mode === 'spl_box') sel.value = 'G6';
     else if (mode === 'spl_car') sel.value = 'G5';
-    else if (mode === 'z_dual') sel.value = 'G11';
+    else if (mode === 'z_dual' || mode === 'z_zobel') sel.value = 'G11';
+    else if (mode === 'z_complex' && sel.value !== 'G3' && sel.value !== 'G11') sel.value = 'G11';
   }
   renderExpanded();
 }
@@ -7974,19 +8237,32 @@ function renderExpanded() {
   const cursorInfo = document.getElementById('expandedCursorInfo');
   if (!cv || !baseCfg) return;
 
-  const { cfg, series } = getExpandedOverlayConfig(baseCfg);
+  const { cfg, series, phaseOverlay } = getExpandedOverlayConfig(baseCfg);
+  const btnLogY = document.getElementById('btnExpandedLogY');
+  const isImpChart = (cfg.id === 'G3' || cfg.id === 'G11');
+  if (btnLogY) {
+    btnLogY.style.display = isImpChart ? 'inline-flex' : 'none';
+    btnLogY.classList.toggle('active', expandedLogY);
+  }
   const setExpReadout = (f, _x, pinned) => {
     const pinTag = pinned ? '[FIXO] ' : '';
+    const phArr = cfg.id === 'G3' ? currentCurves.G3_PhaseDeg : (cfg.id === 'G11' ? currentCurves.G11_PhaseDeg : null);
+    let impExtra = '';
+    if (isImpChart && Array.isArray(phArr)) {
+      const phDeg = interpolateSeriesAtFreq(currentCurves.frequencies, phArr, f);
+      const kind = phDeg > 1.0 ? 'indutiva' : (phDeg < -1.0 ? 'capacitiva' : 'resistiva');
+      impExtra = ` · ∠${phDeg >= 0 ? '+' : ''}${phDeg.toFixed(1)}° (${kind})`;
+    }
     if (series && series.length > 1) {
       let txt = series.map(s => `${s.shortLabel}: ${interpolateSeriesAtFreq(currentCurves.frequencies, s.values, f).toFixed(2)} ${cfg.unit}`).join(' | ');
       if (series.length === 2 && series[1].isRefA) {
         const dv = interpolateSeriesAtFreq(currentCurves.frequencies, series[0].values, f) - interpolateSeriesAtFreq(currentCurves.frequencies, series[1].values, f);
         txt += ` | Δ: ${dv >= 0 ? '+' : ''}${dv.toFixed(2)} ${cfg.unit}`;
       }
-      if (cursorInfo) cursorInfo.textContent = `${pinTag}${f.toFixed(1)} Hz ➔ ${txt}${pinned ? ' (Clique p/ soltar)' : ''}`;
+      if (cursorInfo) cursorInfo.textContent = `${pinTag}${f.toFixed(1)} Hz ➔ ${txt}${impExtra}${pinned ? ' (Clique p/ soltar)' : ''}`;
     } else {
       const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[cfg.key], f);
-      let extraExp = '';
+      let extraExp = impExtra;
       if (cfg.id === 'G13') {
         const cyc = (val / 1000.0) * f;
         const fut = (typeof evalFuttrupGroupDelayLimitMs === 'function') ? evalFuttrupGroupDelayLimitMs(f) : null;
@@ -8008,7 +8284,9 @@ function renderExpanded() {
       crosshairX: crossX,
       crosshairFreq: crossX == null ? pinnedCrosshairFreq : null,
       isPinned: crossX == null && pinnedCrosshairFreq != null,
-      overlaySeries: series
+      overlaySeries: series,
+      phaseOverlay,
+      logY: expandedLogY && isImpChart
     }
   );
   drawFn(null);
@@ -14734,6 +15012,707 @@ function updateReverseVolume() {
   resEl.innerHTML =
     `<div><b>Medidas Internas:</b> ${wIn.toFixed(1)} × ${hIn.toFixed(1)} × ${dIn.toFixed(1)} cm (média)</div>` +
     `<div><b>Volume Interno Bruto:</b> <span style="color:var(--accent);font-weight:700;">${volBrutoInt.toFixed(1)} L</span> | <b>Líquido (−Vsub ${vSub}L):</b> <span style="color:#4ade80;font-weight:700;">${volLiq.toFixed(1)} L</span></div>`;
+}
+
+// ============================================================================
+// METROLOGIA .ZMA: EXTRATOR THIELE-SMALL (4 MÉTODOS) & AUDITORIA DE CAIXA REAL
+// ============================================================================
+let zmaLabFreePts = null;
+let zmaLabFreeName = '';
+let zmaLabSecondPts = null;
+let zmaLabBoxPts = null;
+let zmaLabBoxName = '';
+let lastZmaExtracted = null;
+
+function parseZmaText(text) {
+  if (typeof text !== 'string' || !text.trim()) return [];
+  const pts = [];
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line || !/^[+-]?\d/.test(line)) continue;
+    const cols = line.split(/[\s,;]+/).map(Number);
+    if (cols.length >= 2 && Number.isFinite(cols[0]) && Number.isFinite(cols[1])) {
+      const freq = cols[0];
+      const mag = cols[1];
+      const phaseDeg = (cols.length >= 3 && Number.isFinite(cols[2])) ? cols[2] : 0.0;
+      if (freq > 0 && freq <= 200000 && mag > 0 && mag < 1e6) {
+        pts.push({ freq, mag, phaseDeg });
+      }
+    }
+  }
+  pts.sort((a, b) => a.freq - b.freq);
+  const dedup = [];
+  for (let i = 0; i < pts.length; i++) {
+    if (dedup.length > 0 && Math.abs(pts[i].freq - dedup[dedup.length - 1].freq) < 1e-6) {
+      dedup[dedup.length - 1] = pts[i];
+    } else {
+      dedup.push(pts[i]);
+    }
+  }
+  return dedup;
+}
+
+// Regra IEC 60268-3 (Re >= 0.8 * Znom mínima): mapeia Re medida para impedância nominal padronizada
+function inferNominalImpedanceIEC(reOhm) {
+  const re = Number(reOhm);
+  if (!Number.isFinite(re) || re <= 0) return 4;
+  if (re < 1.6) return 1;
+  if (re < 3.2) return 2;
+  if (re < 6.4) return 4;
+  if (re < 12.8) return 8;
+  if (re < 25.6) return 16;
+  if (re < 51.2) return 32;
+  return 64;
+}
+
+function interpZmaPoint(pts, fTarget) {
+  if (!Array.isArray(pts) || !pts.length || !(fTarget > 0)) return null;
+  if (fTarget <= pts[0].freq) return { ...pts[0] };
+  const last = pts[pts.length - 1];
+  if (fTarget >= last.freq) return { ...last };
+  let lo = 0;
+  let hi = pts.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid].freq <= fTarget) lo = mid;
+    else hi = mid;
+  }
+  const l0 = Math.log10(pts[lo].freq);
+  const l1 = Math.log10(pts[hi].freq);
+  const t = (l1 > l0) ? ((Math.log10(fTarget) - l0) / (l1 - l0)) : 0.0;
+  return {
+    freq: fTarget,
+    mag: pts[lo].mag + t * (pts[hi].mag - pts[lo].mag),
+    phaseDeg: pts[lo].phaseDeg + t * (pts[hi].phaseDeg - pts[lo].phaseDeg)
+  };
+}
+
+function refineExtremumLogQuad(pts, idx, isMin = false) {
+  if (!pts || idx <= 0 || idx >= pts.length - 1) {
+    return { freq: pts[idx].freq, val: pts[idx].mag };
+  }
+  const x0 = Math.log10(pts[idx - 1].freq), y0 = pts[idx - 1].mag;
+  const x1 = Math.log10(pts[idx].freq),     y1 = pts[idx].mag;
+  const x2 = Math.log10(pts[idx + 1].freq), y2 = pts[idx + 1].mag;
+  const denom = (x0 - x1) * (x0 - x2) * (x1 - x2);
+  if (Math.abs(denom) < 1e-18) return { freq: pts[idx].freq, val: y1 };
+  const a = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / denom;
+  const b = (x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)) / denom;
+  if ((isMin && a <= 1e-9) || (!isMin && a >= -1e-9)) {
+    return { freq: pts[idx].freq, val: y1 };
+  }
+  const xv = -b / (2.0 * a);
+  if (xv < x0 || xv > x2) return { freq: pts[idx].freq, val: y1 };
+  const c = (x1 * x2 * (x1 - x2) * y0 + x2 * x0 * (x2 - x0) * y1 + x0 * x1 * (x0 - x1) * y2) / denom;
+  return { freq: Math.pow(10, xv), val: a * xv * xv + b * xv + c };
+}
+
+function estimateReFromZma(pts, fPeakHint = null) {
+  if (!Array.isArray(pts) || !pts.length) return 4.0;
+  let fPk = fPeakHint;
+  if (!(fPk > 0)) {
+    let best = -1;
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i].freq <= 1500 && pts[i].mag > best) {
+        best = pts[i].mag;
+        fPk = pts[i].freq;
+      }
+    }
+    if (!(fPk > 0)) fPk = pts[0].freq;
+  }
+  const hasPhase = pts.some(pt => Math.abs(pt.phaseDeg) > 0.5);
+  const effR = pt => (hasPhase ? Math.max(0.05, pt.mag * Math.cos((pt.phaseDeg * Math.PI) / 180.0)) : pt.mag);
+  let minPre = Infinity;
+  let minPost = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const f = pts[i].freq;
+    const rv = effR(pts[i]);
+    if (f <= fPk * 0.40 && rv < minPre) minPre = rv;
+    if (f >= fPk * 1.6 && f <= Math.max(fPk * 8.0, 500.0) && rv < minPost) minPost = rv;
+  }
+  const best = Math.min(minPre, minPost);
+  if (Number.isFinite(best)) return Math.max(0.1, best);
+  return Math.max(0.1, effR(pts[0]));
+}
+
+function extractFreeAirTSFromZma(pts, opts = {}) {
+  if (!Array.isArray(pts) || pts.length < 7) {
+    return { valid: false, error: 'Curva .ZMA precisa de ao menos 7 pontos.' };
+  }
+  let pkIdx = -1;
+  let pkMag = -1;
+  for (let i = 0; i < pts.length; i++) {
+    if (pts[i].freq >= 8 && pts[i].freq <= 2500 && pts[i].mag > pkMag) {
+      pkMag = pts[i].mag;
+      pkIdx = i;
+    }
+  }
+  if (pkIdx < 0) {
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i].mag > pkMag) { pkMag = pts[i].mag; pkIdx = i; }
+    }
+  }
+  const refPk = refineExtremumLogQuad(pts, pkIdx, false);
+  const fs = refPk.freq;
+  const zMax = Math.max(pkMag, refPk.val);
+  const re = (Number.isFinite(Number(opts.reOverride)) && Number(opts.reOverride) > 0)
+    ? Number(opts.reOverride)
+    : estimateReFromZma(pts, fs);
+
+  if (!(zMax > re * 1.05)) {
+    return { valid: false, error: `Pico Zmax (${zMax.toFixed(2)} Ω) próximo de Re (${re.toFixed(2)} Ω): sem ressonância clara.` };
+  }
+
+  const r0 = zMax / re;
+  const zMid = Math.sqrt(re * zMax);
+
+  let f1 = null;
+  for (let i = pkIdx; i >= 1; i--) {
+    const a = pts[i - 1], b = pts[i];
+    if ((a.mag <= zMid && b.mag >= zMid) || (a.mag >= zMid && b.mag <= zMid)) {
+      const dm = b.mag - a.mag;
+      const t = Math.abs(dm) > 1e-12 ? (zMid - a.mag) / dm : 0.5;
+      f1 = Math.pow(10, Math.log10(a.freq) + t * (Math.log10(b.freq) - Math.log10(a.freq)));
+      break;
+    }
+  }
+  let f2 = null;
+  for (let i = pkIdx; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    if ((a.mag >= zMid && b.mag <= zMid) || (a.mag <= zMid && b.mag >= zMid)) {
+      const dm = b.mag - a.mag;
+      const t = Math.abs(dm) > 1e-12 ? (zMid - a.mag) / dm : 0.5;
+      f2 = Math.pow(10, Math.log10(a.freq) + t * (Math.log10(b.freq) - Math.log10(a.freq)));
+      break;
+    }
+  }
+  if (!(f1 > 0 && f2 > f1)) {
+    return { valid: false, error: 'Não foi possível localizar f1 e f2 ao nível Z_mid = √(Re·Zmax).' };
+  }
+
+  const qms = (fs * Math.sqrt(r0)) / Math.max(1e-6, f2 - f1);
+  const qes = qms / Math.max(1e-6, r0 - 1.0);
+  const qts = (qms * qes) / (qms + qes);
+  const zNom = inferNominalImpedanceIEC(re);
+
+  // Indutância em 1 kHz + constantes de semi-indutância (Leach / Wright corrigido em 7k e 14k Hz)
+  let leMh = 0;
+  let leExpN = 1.0;
+  let wright = null;
+  const maxF = pts[pts.length - 1].freq;
+  if (maxF >= 1000) {
+    const p1k = interpZmaPoint(pts, 1000);
+    if (p1k) {
+      const rad = (p1k.phaseDeg * Math.PI) / 180.0;
+      const xIm = Math.abs(p1k.phaseDeg) > 1e-3
+        ? (p1k.mag * Math.sin(rad))
+        : Math.sqrt(Math.max(0, p1k.mag * p1k.mag - re * re));
+      leMh = Math.max(0, (xIm / (2.0 * Math.PI * 1000.0)) * 1000.0);
+    }
+  }
+  const fHi2 = maxF >= 14000 ? 14000 : (maxF >= 4000 ? maxF * 0.9 : 0);
+  const fHi1 = fHi2 > 0 ? fHi2 * 0.5 : 0;
+  if (fHi1 >= 1500 && fHi2 > fHi1) {
+    const pA = interpZmaPoint(pts, fHi1);
+    const pB = interpZmaPoint(pts, fHi2);
+    if (pA && pB) {
+      const w1 = 2.0 * Math.PI * fHi1;
+      const w2 = 2.0 * Math.PI * fHi2;
+      const hasPh = Math.abs(pA.phaseDeg) > 0.5 || Math.abs(pB.phaseDeg) > 0.5;
+      const im1 = hasPh ? Math.abs(pA.mag * Math.sin(pA.phaseDeg * Math.PI / 180)) : Math.sqrt(Math.max(0, pA.mag * pA.mag - re * re));
+      const im2 = hasPh ? Math.abs(pB.mag * Math.sin(pB.phaseDeg * Math.PI / 180)) : Math.sqrt(Math.max(0, pB.mag * pB.mag - re * re));
+      if (im1 > 0.05 && im2 > im1) {
+        const slope = Math.log(im2 / im1) / Math.log(w2 / w1);
+        leExpN = Math.max(0.40, Math.min(1.0, slope));
+      }
+      if (hasPh) {
+        const dRe1 = Math.max(1e-4, pA.mag * Math.cos(pA.phaseDeg * Math.PI / 180) - re);
+        const dRe2 = Math.max(1e-4, pB.mag * Math.cos(pB.phaseDeg * Math.PI / 180) - re);
+        if (dRe1 > 0.02 && dRe2 > dRe1 && im1 > 0.05 && im2 > im1) {
+          const Xr = Math.log(dRe2 / dRe1) / Math.log(w2 / w1);
+          const Kr = dRe1 / Math.pow(w1, Xr);
+          const lem1 = im1 / w1;
+          const lem2 = im2 / w2;
+          const Xi = Math.log(lem2 / lem1) / Math.log(w2 / w1);
+          const Ki = lem1 / Math.pow(w1, Xi);
+          wright = { f1Hz: fHi1, f2Hz: fHi2, Kr, Xr, Ki, Xi };
+        }
+      }
+    }
+  }
+
+  return {
+    valid: true,
+    Re: re,
+    Zmax: zMax,
+    r0,
+    f1,
+    f2,
+    Fs: fs,
+    Qms: qms,
+    Qes: qes,
+    Qts: qts,
+    zNom,
+    Le_mH: leMh,
+    leExpN,
+    wright
+  };
+}
+
+// Calcula Vas, Cms, Mms, Bl e eta0 a partir de (Fs, Qes, Qms, Re) pelos 4 métodos clássicos
+function computeVasFromMethod(freeAir, method, params = {}) {
+  if (!freeAir || !freeAir.valid) return { valid: false, error: 'Parâmetros em ar livre inválidos.' };
+  const c = Number(params.c) || 343.37;
+  const rho = Number(params.rho) || 1.205585;
+  const sdCm2 = Math.max(1.0, Number(params.sdCm2) || 500.0);
+  const Sd_m2 = sdCm2 / 10000.0;
+  const Fs = freeAir.Fs;
+  const Qes = freeAir.Qes;
+  const Re = freeAir.Re;
+  const ws = 2.0 * Math.PI * Fs;
+  const zNom = freeAir.zNom || inferNominalImpedanceIEC(Re);
+
+  let Vas_L = 0;
+  let Cms = 0;
+  let Mms = 0;
+
+  if (method === 'test_box') {
+    const vtL = Number(params.vtL);
+    const fct = Number(params.fct);
+    const qect = Number(params.qect);
+    if (!(vtL > 0) || !(fct > Fs)) {
+      return { valid: false, error: 'Método Caixa de Teste exige Vt > 0 e Fct > Fs.' };
+    }
+    const alphaRatio = (qect > 0)
+      ? ((fct * qect) / (Fs * Qes)) - 1.0
+      : ((fct / Fs) * (fct / Fs)) - 1.0;
+    if (!(alphaRatio > 0)) {
+      return { valid: false, error: 'Relação caixa/driver resultou em Vas ≤ 0.' };
+    }
+    Vas_L = vtL * alphaRatio;
+    Cms = (Vas_L / 1000.0) / (rho * c * c * Sd_m2 * Sd_m2);
+    Mms = 1.0 / (ws * ws * Cms);
+  } else if (method === 'added_mass') {
+    const maG = Number(params.maG);
+    const fsa = Number(params.fsa);
+    if (!(maG > 0) || !(fsa > 0 && fsa < Fs)) {
+      return { valid: false, error: 'Método Massa Adicionada exige Ma > 0 g e 0 < Fsa < Fs.' };
+    }
+    const denom = Math.pow(Fs / fsa, 2) - 1.0;
+    Mms = (maG / 1000.0) / denom;
+    Cms = 1.0 / (ws * ws * Mms);
+    Vas_L = rho * c * c * Cms * Sd_m2 * Sd_m2 * 1000.0;
+  } else if (method === 'spl_1w') {
+    const spl1w = Number(params.spl1w);
+    if (!Number.isFinite(spl1w) || spl1w < 60 || spl1w > 120) {
+      return { valid: false, error: 'Método SPL 1W/1m exige sensibilidade entre 60 e 120 dB.' };
+    }
+    const kSpl = (rho * c) / (2.0 * Math.PI * 4e-10);
+    const eta0In = Math.pow(10.0, spl1w / 10.0) / kSpl;
+    const vasM3 = (eta0In * Math.pow(c, 3) * Qes) / (4.0 * Math.PI * Math.PI * Math.pow(Fs, 3));
+    Vas_L = vasM3 * 1000.0;
+    Cms = vasM3 / (rho * c * c * Sd_m2 * Sd_m2);
+    Mms = 1.0 / (ws * ws * Cms);
+  } else if (method === 'mmd') {
+    const mmdG = Number(params.mmdG);
+    if (!(mmdG > 0)) {
+      return { valid: false, error: 'Método Mmd exige massa móvel do diafragma > 0 g.' };
+    }
+    const a_m = Math.sqrt(Sd_m2 / Math.PI);
+    const mmaAir = (8.0 / 3.0) * rho * Math.pow(a_m, 3);
+    Mms = (mmdG / 1000.0) + mmaAir;
+    Cms = 1.0 / (ws * ws * Mms);
+    Vas_L = rho * c * c * Cms * Sd_m2 * Sd_m2 * 1000.0;
+  } else {
+    return { valid: false, error: `Método desconhecido: ${method}` };
+  }
+
+  const Bl = Math.sqrt((ws * Mms * Re) / Qes);
+  const eta0 = (4.0 * Math.PI * Math.PI / Math.pow(c, 3)) * ((Math.pow(Fs, 3) * (Vas_L / 1000.0)) / Qes);
+  const kSpl = (rho * c) / (2.0 * Math.PI * 4e-10);
+  const spl1w = 10.0 * Math.log10(Math.max(1e-12, eta0) * kSpl);
+  const spl283v = spl1w + 10.0 * Math.log10(8.0 / Math.max(0.5, zNom));
+  return {
+    valid: true,
+    Vas_L,
+    Cms,
+    Mms_g: Mms * 1000.0,
+    Bl,
+    eta0_pct: eta0 * 100.0,
+    spl1w,
+    spl283v
+  };
+}
+
+// Auditoria de caixa física montada (1 pico -> Selada Fc/Qtc | 2 picos -> Dutada Fb no vale)
+function auditEnclosureFromZma(pts, opts = {}) {
+  if (!Array.isArray(pts) || pts.length < 11) {
+    return { valid: false, error: 'Curva .ZMA da caixa precisa de ao menos 11 pontos.' };
+  }
+  const lf = [];
+  for (let i = 0; i < pts.length; i++) {
+    if (pts[i].freq >= 10 && pts[i].freq <= 500) lf.push(pts[i]);
+  }
+  const band = lf.length >= 9 ? lf : pts;
+  const re = (Number.isFinite(Number(opts.reOverride)) && Number(opts.reOverride) > 0)
+    ? Number(opts.reOverride)
+    : estimateReFromZma(band);
+
+  // Detecta picos locais relevantes (> Re * 1.12)
+  const rawPeaks = [];
+  for (let i = 1; i < band.length - 1; i++) {
+    if (band[i].mag > band[i - 1].mag && band[i].mag >= band[i + 1].mag && band[i].mag > re * 1.12) {
+      const ref = refineExtremumLogQuad(band, i, false);
+      rawPeaks.push({ idx: i, freq: ref.freq, mag: Math.max(band[i].mag, ref.val) });
+    }
+  }
+
+  // Filtra picos com vale significativo entre eles (> 8% abaixo do menor pico) para evitar ruído
+  const peaks = [];
+  for (let i = 0; i < rawPeaks.length; i++) {
+    const p = rawPeaks[i];
+    if (!peaks.length) { peaks.push(p); continue; }
+    const prev = peaks[peaks.length - 1];
+    let minBetween = Infinity;
+    for (let k = prev.idx; k <= p.idx; k++) {
+      if (band[k].mag < minBetween) minBetween = band[k].mag;
+    }
+    const minPk = Math.min(prev.mag, p.mag);
+    if (minBetween < minPk * 0.92 && (p.freq / prev.freq) > 1.18) {
+      peaks.push(p);
+    } else if (p.mag > prev.mag) {
+      peaks[peaks.length - 1] = p;
+    }
+  }
+
+  if (peaks.length >= 2) {
+    // Escolhe o par dominante (dois maiores picos adjacentes em baixa frequência)
+    let pLow = peaks[0], pHigh = peaks[1];
+    if (peaks.length > 2) {
+      const sorted = [...peaks].sort((a, b) => b.mag - a.mag).slice(0, 2).sort((a, b) => a.freq - b.freq);
+      pLow = sorted[0]; pHigh = sorted[1];
+    }
+    let minIdx = pLow.idx;
+    let minVal = Infinity;
+    for (let k = pLow.idx; k <= pHigh.idx; k++) {
+      if (band[k].mag < minVal) { minVal = band[k].mag; minIdx = k; }
+    }
+    const refVal = refineExtremumLogQuad(band, minIdx, true);
+    const fbMeas = refVal.freq;
+    const zValley = Math.max(re, Math.min(minVal, refVal.val));
+    return {
+      valid: true,
+      kind: 'vented',
+      Re: re,
+      fPeakLow: pLow.freq,
+      zPeakLow: pLow.mag,
+      fPeakHigh: pHigh.freq,
+      zPeakHigh: pHigh.mag,
+      fbMeasured: fbMeas,
+      zValley
+    };
+  }
+
+  const closedRes = extractFreeAirTSFromZma(band, { reOverride: re });
+  if (!closedRes.valid) return closedRes;
+  return {
+    valid: true,
+    kind: 'sealed',
+    Re: closedRes.Re,
+    fcMeasured: closedRes.Fs,
+    zMax: closedRes.Zmax,
+    qmcMeasured: closedRes.Qms,
+    qecMeasured: closedRes.Qes,
+    qtcMeasured: closedRes.Qts
+  };
+}
+
+function openZmaLabModal(tab = 'ts') {
+  const modal = document.getElementById('modalZmaLab');
+  if (!modal) return;
+  if (typeof closeConfigModals === 'function') closeConfigModals();
+  const sdInp = document.getElementById('zmaSdCm2');
+  const peInp = document.getElementById('zmaPeW');
+  const xmInp = document.getElementById('zmaXmaxMm');
+  if (sdInp && (!sdInp.value || sdInp.value === '850')) {
+    const curSd = parseFloat(document.getElementById('tsSd')?.value);
+    if (Number.isFinite(curSd) && curSd > 0) sdInp.value = curSd;
+  }
+  if (peInp) {
+    const curPe = parseFloat(document.getElementById('tsPe')?.value);
+    if (Number.isFinite(curPe) && curPe > 0) peInp.value = curPe;
+  }
+  if (xmInp) {
+    const curXm = parseFloat(document.getElementById('tsXmax')?.value);
+    if (Number.isFinite(curXm) && curXm > 0) xmInp.value = curXm;
+  }
+  modal.classList.add('open');
+  switchZmaLabTab(tab);
+  onZmaMethodChange();
+}
+
+function switchZmaLabTab(tab) {
+  const modal = document.getElementById('modalZmaLab');
+  if (!modal) return;
+  modal.querySelectorAll('[data-zmatab]').forEach(b => b.classList.toggle('active', b.getAttribute('data-zmatab') === tab));
+  modal.querySelectorAll('[data-zmapane]').forEach(p => {
+    p.style.display = (p.getAttribute('data-zmapane') === tab) ? 'block' : 'none';
+  });
+}
+
+function onZmaMethodChange() {
+  const m = document.getElementById('zmaMethod')?.value || 'test_box';
+  ['test_box', 'added_mass', 'spl_1w', 'mmd'].forEach(key => {
+    const el = document.getElementById('zmaMethodPane_' + key);
+    if (el) el.style.display = (key === m) ? 'grid' : 'none';
+  });
+  recomputeZmaLabTS();
+}
+
+function loadSimulatedZmaToLab(target) {
+  if (!currentCurves || !Array.isArray(currentCurves.frequencies)) return;
+  const freqs = currentCurves.frequencies;
+  if (target === 'free') {
+    zmaLabFreePts = freqs.map((f, i) => ({
+      freq: f,
+      mag: currentCurves.G3_FreeAirZ[i],
+      phaseDeg: currentCurves.G3_PhaseDeg ? currentCurves.G3_PhaseDeg[i] : 0
+    }));
+    zmaLabFreeName = 'G3_ArLivre_Simulado.zma';
+    const st = document.getElementById('zmaFreeStatus');
+    if (st) st.textContent = `Carregado: ${zmaLabFreeName} (${zmaLabFreePts.length} pts)`;
+    recomputeZmaLabTS();
+  } else {
+    zmaLabBoxPts = freqs.map((f, i) => ({
+      freq: f,
+      mag: currentCurves.G11_InBoxZ[i],
+      phaseDeg: currentCurves.G11_PhaseDeg ? currentCurves.G11_PhaseDeg[i] : 0
+    }));
+    zmaLabBoxName = 'G11_Caixa_Simulada.zma';
+    const st = document.getElementById('zmaBoxStatus');
+    if (st) st.textContent = `Carregado: ${zmaLabBoxName} (${zmaLabBoxPts.length} pts)`;
+    recomputeZmaLabBoxAudit();
+  }
+}
+
+function onZmaFreeAirFile(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const pts = parseZmaText(String(reader.result || ''));
+    const st = document.getElementById('zmaFreeStatus');
+    if (pts.length < 7) {
+      if (st) st.textContent = 'Arquivo inválido (< 7 pontos).';
+      return;
+    }
+    zmaLabFreePts = pts;
+    zmaLabFreeName = file.name;
+    if (st) st.textContent = `Carregado: ${file.name} (${pts.length} pts)`;
+    recomputeZmaLabTS();
+  };
+  reader.readAsText(file);
+}
+
+function onZmaSecondFile(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const pts = parseZmaText(String(reader.result || ''));
+    if (pts.length < 7) return;
+    zmaLabSecondPts = pts;
+    const reOv = parseFloat(document.getElementById('zmaReOverride')?.value);
+    const res2 = extractFreeAirTSFromZma(pts, { reOverride: Number.isFinite(reOv) && reOv > 0 ? reOv : undefined });
+    if (!res2.valid) return;
+    const method = document.getElementById('zmaMethod')?.value || 'test_box';
+    if (method === 'added_mass') {
+      const fsaEl = document.getElementById('zmaFsaHz');
+      if (fsaEl) fsaEl.value = res2.Fs.toFixed(2);
+    } else {
+      const fctEl = document.getElementById('zmaFctHz');
+      const qectEl = document.getElementById('zmaQect');
+      if (fctEl) fctEl.value = res2.Fs.toFixed(2);
+      if (qectEl) qectEl.value = res2.Qes.toFixed(3);
+    }
+    recomputeZmaLabTS();
+  };
+  reader.readAsText(file);
+}
+
+function onZmaBoxAuditFile(input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const pts = parseZmaText(String(reader.result || ''));
+    const st = document.getElementById('zmaBoxStatus');
+    if (pts.length < 11) {
+      if (st) st.textContent = 'Arquivo inválido (< 11 pontos).';
+      return;
+    }
+    zmaLabBoxPts = pts;
+    zmaLabBoxName = file.name;
+    if (st) st.textContent = `Carregado: ${file.name} (${pts.length} pts)`;
+    recomputeZmaLabBoxAudit();
+  };
+  reader.readAsText(file);
+}
+
+function recomputeZmaLabTS() {
+  const out = document.getElementById('zmaTsOutput');
+  if (!out) return;
+  if (!Array.isArray(zmaLabFreePts) || zmaLabFreePts.length < 7) {
+    lastZmaExtracted = null;
+    out.textContent = 'Importe uma medição .ZMA em ar livre ou clique em "Carregar G3 Simulado".';
+    return;
+  }
+  const reOv = parseFloat(document.getElementById('zmaReOverride')?.value);
+  const freeAir = extractFreeAirTSFromZma(zmaLabFreePts, {
+    reOverride: (Number.isFinite(reOv) && reOv > 0) ? reOv : undefined
+  });
+  if (!freeAir.valid) {
+    lastZmaExtracted = null;
+    out.innerHTML = `<span style="color:var(--danger);">${escapeHtmlStr(freeAir.error)}</span>`;
+    return;
+  }
+  const method = document.getElementById('zmaMethod')?.value || 'test_box';
+  const sdCm2 = parseFloat(document.getElementById('zmaSdCm2')?.value) || 850;
+  const vasRes = computeVasFromMethod(freeAir, method, {
+    sdCm2,
+    vtL: parseFloat(document.getElementById('zmaVtL')?.value),
+    fct: parseFloat(document.getElementById('zmaFctHz')?.value),
+    qect: parseFloat(document.getElementById('zmaQect')?.value),
+    maG: parseFloat(document.getElementById('zmaMaG')?.value),
+    fsa: parseFloat(document.getElementById('zmaFsaHz')?.value),
+    spl1w: parseFloat(document.getElementById('zmaSpl1w')?.value),
+    mmdG: parseFloat(document.getElementById('zmaMmdG')?.value)
+  });
+
+  lastZmaExtracted = {
+    freeAir,
+    vasRes,
+    sdCm2,
+    peW: Math.max(10, parseFloat(document.getElementById('zmaPeW')?.value) || 500),
+    xmaxMm: Math.max(0.5, parseFloat(document.getElementById('zmaXmaxMm')?.value) || 9.0),
+    name: (document.getElementById('zmaDriverName')?.value || 'Driver Extraído').trim()
+  };
+
+  const wr = freeAir.wright
+    ? `<div><b>Modelo HF (Wright):</b> Kr=${freeAir.wright.Kr.toExponential(2)} | Xr=${freeAir.wright.Xr.toFixed(3)} | Ki=${freeAir.wright.Ki.toExponential(2)} | Xi=${freeAir.wright.Xi.toFixed(3)}</div>`
+    : '';
+  const vasHtml = vasRes.valid
+    ? `<div style="margin-top:4px;padding-top:4px;border-top:1px dashed var(--border);"><b>Vas:</b> <span style="color:var(--success);font-weight:700;">${vasRes.Vas_L.toFixed(2)} L</span> | <b>Mms:</b> ${vasRes.Mms_g.toFixed(1)} g | <b>Bl:</b> ${vasRes.Bl.toFixed(2)} T·m | <b>η₀:</b> ${vasRes.eta0_pct.toFixed(2)}% (SPL ${vasRes.spl1w.toFixed(1)} dB)</div>`
+    : `<div style="margin-top:4px;color:var(--warning);">Vas pendente: ${escapeHtmlStr(vasRes.error)}</div>`;
+
+  out.innerHTML =
+    `<div><b>Fs:</b> <span style="color:var(--accent);font-weight:700;">${freeAir.Fs.toFixed(2)} Hz</span> | <b>Re:</b> ${freeAir.Re.toFixed(2)} Ω (Znom IEC: ${freeAir.zNom} Ω) | <b>Zmax:</b> ${freeAir.Zmax.toFixed(1)} Ω</div>` +
+    `<div><b>Qts:</b> ${freeAir.Qts.toFixed(3)} | <b>Qes:</b> ${freeAir.Qes.toFixed(3)} | <b>Qms:</b> ${freeAir.Qms.toFixed(2)} (f₁=${freeAir.f1.toFixed(1)}, f₂=${freeAir.f2.toFixed(1)} Hz)</div>` +
+    `<div><b>Le (1 kHz):</b> ${freeAir.Le_mH.toFixed(2)} mH | <b>Semi-indutância Leach n:</b> ${freeAir.leExpN.toFixed(3)}</div>` +
+    wr + vasHtml;
+}
+
+function recomputeZmaLabBoxAudit() {
+  const out = document.getElementById('zmaBoxOutput');
+  if (!out) return;
+  if (!Array.isArray(zmaLabBoxPts) || zmaLabBoxPts.length < 11) {
+    out.textContent = 'Importe uma curva .ZMA medida na caixa real ou clique em "Carregar G11 Simulado".';
+    return;
+  }
+  const reOv = parseFloat(document.getElementById('zmaBoxReOverride')?.value);
+  const aud = auditEnclosureFromZma(zmaLabBoxPts, {
+    reOverride: (Number.isFinite(reOv) && reOv > 0) ? reOv : undefined
+  });
+  if (!aud.valid) {
+    out.innerHTML = `<span style="color:var(--danger);">${escapeHtmlStr(aud.error)}</span>`;
+    return;
+  }
+  const m = currentCurves?.meta || {};
+  if (aud.kind === 'vented') {
+    const fbRef = (m.boxType === 'bass-reflex' || m.boxType === 'planar' || m.boxType === 'bp4' || m.boxType === 'bp6') ? m.Fb : null;
+    const dFb = fbRef ? ` (Δ vs simulação: ${(aud.fbMeasured - fbRef) >= 0 ? '+' : ''}${(aud.fbMeasured - fbRef).toFixed(2)} Hz)` : '';
+    out.innerHTML =
+      `<div><b>Topologia Detectada:</b> <span style="color:var(--accent);font-weight:700;">Caixa Dutada (2 Picos)</span> | <b>Re:</b> ${aud.Re.toFixed(2)} Ω</div>` +
+      `<div><b>Sintonia Real Medida (Vale Fb):</b> <span style="color:var(--success);font-weight:700;">${aud.fbMeasured.toFixed(2)} Hz</span>${dFb} | <b>Z_vale:</b> ${aud.zValley.toFixed(2)} Ω</div>` +
+      `<div><b>Picos:</b> f_L = ${aud.fPeakLow.toFixed(1)} Hz (${aud.zPeakLow.toFixed(1)} Ω) | f_H = ${aud.fPeakHigh.toFixed(1)} Hz (${aud.zPeakHigh.toFixed(1)} Ω)</div>`;
+  } else {
+    const fcRef = (m.boxType === 'sealed') ? m.fc : null;
+    const dFc = fcRef ? ` (Δ vs simulação: ${(aud.fcMeasured - fcRef) >= 0 ? '+' : ''}${(aud.fcMeasured - fcRef).toFixed(2)} Hz)` : '';
+    out.innerHTML =
+      `<div><b>Topologia Detectada:</b> <span style="color:var(--accent);font-weight:700;">Caixa Selada (1 Pico)</span> | <b>Re:</b> ${aud.Re.toFixed(2)} Ω</div>` +
+      `<div><b>Ressonância Medida (Fsc):</b> <span style="color:var(--success);font-weight:700;">${aud.fcMeasured.toFixed(2)} Hz</span>${dFc} | <b>Zmax:</b> ${aud.zMax.toFixed(1)} Ω</div>` +
+      `<div><b>Qtc Medido:</b> <span style="color:var(--accent);font-weight:700;">${aud.qtcMeasured.toFixed(3)}</span> | <b>Qec:</b> ${aud.qecMeasured.toFixed(3)} | <b>Qmc:</b> ${aud.qmcMeasured.toFixed(2)}</div>`;
+  }
+}
+
+function applyExtractedTsToSim() {
+  recomputeZmaLabTS();
+  if (!lastZmaExtracted || !lastZmaExtracted.freeAir?.valid || !lastZmaExtracted.vasRes?.valid) return false;
+  const fa = lastZmaExtracted.freeAir;
+  const vr = lastZmaExtracted.vasRes;
+  const setV = (id, val) => { const e = document.getElementById(id); if (e && val !== undefined) e.value = val; };
+  setV('tsFs', fa.Fs.toFixed(2));
+  setV('tsQes', fa.Qes.toFixed(3));
+  setV('tsQms', fa.Qms.toFixed(2));
+  setV('tsRe', fa.Re.toFixed(2));
+  setV('tsZnom', fa.zNom);
+  setV('tsVas', vr.Vas_L.toFixed(2));
+  setV('tsSd', lastZmaExtracted.sdCm2.toFixed(1));
+  setV('tsPe', lastZmaExtracted.peW.toFixed(0));
+  setV('tsXmax', lastZmaExtracted.xmaxMm.toFixed(1));
+  if (fa.Le_mH > 0) setV('tsLe', fa.Le_mH.toFixed(2));
+  setV('tsLeExp', fa.leExpN.toFixed(2));
+  recalculate();
+  if (typeof closeConfigModals === 'function') closeConfigModals();
+  return true;
+}
+
+function saveExtractedTsToDb() {
+  recomputeZmaLabTS();
+  if (!lastZmaExtracted || !lastZmaExtracted.freeAir?.valid || !lastZmaExtracted.vasRes?.valid) return false;
+  const fa = lastZmaExtracted.freeAir;
+  const vr = lastZmaExtracted.vasRes;
+  const name = lastZmaExtracted.name || 'Driver Medido (.ZMA)';
+  const parts = name.split(/\s+/);
+  const drvObj = {
+    id: 'zma_' + Date.now(),
+    brand: parts[0] || 'Medido',
+    model: parts.slice(1).join(' ') || name,
+    diameter_in: Math.max(4, Math.round(2.0 * Math.sqrt(lastZmaExtracted.sdCm2 / Math.PI) / 2.54)),
+    znom: fa.zNom,
+    pe: lastZmaExtracted.peW,
+    sd: lastZmaExtracted.sdCm2,
+    fs: Number(fa.Fs.toFixed(2)),
+    vas: Number(vr.Vas_L.toFixed(2)),
+    qes: Number(fa.Qes.toFixed(3)),
+    qms: Number(fa.Qms.toFixed(2)),
+    qts: Number(fa.Qts.toFixed(3)),
+    xmax: lastZmaExtracted.xmaxMm,
+    re: Number(fa.Re.toFixed(2)),
+    le: Number(fa.Le_mH.toFixed(2)),
+    bl: Number(vr.Bl.toFixed(2)),
+    mms: Number(vr.Mms_g.toFixed(1))
+  };
+  if (typeof upsertDbDrivers === 'function') {
+    const keys = upsertDbDrivers([drvObj]);
+    try {
+      const payload = {
+        schema: 'bassforge-driver-db/v1',
+        updatedAt: new Date().toISOString(),
+        drivers: Object.values(DB_DRIVERS_MAP)
+      };
+      localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(payload));
+    } catch (err) {
+      console.warn('[BassForge] Falha ao salvar driver extraído no DB:', err);
+    }
+    if (keys.length) {
+      const sel = document.getElementById('driverPreset');
+      if (sel) sel.value = keys[0];
+    }
+  }
+  applyExtractedTsToSim();
+  return true;
 }
 
 // ============================================================================
