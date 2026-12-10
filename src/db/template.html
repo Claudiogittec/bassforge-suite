@@ -5,10 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BassForge — Banco de Drivers e Auditoria T/S</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
 {{INLINE_CSS}}
   </style>
@@ -312,8 +308,8 @@
             <option value="18">18″</option>
             <option value="21">21″</option>
           </select>
-          <input type="number" id="flt-pe-min" aria-label="Potência mínima Pe em Watts" class="field-input" placeholder="Pe ≥ (W)" style="width:88px;" oninput="scheduleRenderTable()">
-          <input type="number" id="flt-fs-max" aria-label="Frequência de ressonância máxima Fs em Hz" class="field-input" placeholder="Fs ≤ (Hz)" style="width:88px;" oninput="scheduleRenderTable()">
+          <input type="number" id="flt-pe-min" aria-label="Potência mínima Pe em Watts" class="field-input" placeholder="Pe ≥ (W)" style="width:94px;" oninput="scheduleRenderTable()">
+          <input type="number" id="flt-fs-max" aria-label="Frequência de ressonância máxima Fs em Hz" class="field-input" placeholder="Fs ≤ (Hz)" style="width:98px;" oninput="scheduleRenderTable()">
           <input type="number" id="flt-qts-max" aria-label="Fator de qualidade total máximo Qts" class="field-input" placeholder="Qts ≤" step="0.05" style="width:78px;" oninput="scheduleRenderTable()">
           <button type="button" class="btn" onclick="resetDbFilters()">Limpar</button>
           <button type="button" class="btn" id="btn-cols-mode" style="margin-left:auto;" onclick="toggleDbColumnMode()" title="Alternar entre 12 colunas essenciais e todas as 37 colunas">Colunas: Essencial (12)</button>

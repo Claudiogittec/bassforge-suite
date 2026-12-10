@@ -894,7 +894,7 @@ function updateWoodlock() {
 
   // CAD-11 & CAD-12: Propaga falhas de chapa MDF (2750x1830) e PGS G04/G08 para o bloqueio P0
   const pgsModel = lastBuildPack.geometry;
-  const nestingRes = pgsModel && pgsModel.manufacturing ? pgsModel.manufacturing.nesting : null;
+  const nestingRes = pgsModel && pgsModel.manufacturing ? (pgsModel.manufacturing.sheetLayout || pgsModel.manufacturing.nesting) : null;
   if (nestingRes && Array.isArray(nestingRes.oversizedParts) && nestingRes.oversizedParts.length > 0) {
     const names = nestingRes.oversizedParts.map(p => `${p.name} (${p.w}×${p.h} mm)`).join(', ');
     validation.issues.push({

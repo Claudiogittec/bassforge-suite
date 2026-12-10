@@ -3,12 +3,15 @@
 // Fonte Única de Verdade (XYZ Cartesiano em mm, origem: ext-bottom-left-rear).
 // Funções 100% puras: NÃO acessam o DOM, NÃO alteram o Physics Core.
 // ============================================================================
-function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3) {
+function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3, margin = 10) {
   const flatItems = [];
   const oversizedParts = [];
   const invalidParts = [];
+  const m = Math.max(0, Number(margin) || 0);
+  const useW = Math.max(1, sheetW - 2 * m);
+  const useH = Math.max(1, sheetH - 2 * m);
   (parts || []).forEach(p => {
-    if (p.kind === 'port' && p.area <= 0) return; // tubos PVC não entram na chapa MDF
+    if (p.kind === 'port' && p.area <= 0 && !/mdf|parede|régua|regua|triângulo|triangulo|quadrado/i.test(p.name || '')) return; // apenas tubos PVC não entram na chapa MDF
     const w = p.cutSize ? p.cutSize.w : p.w;
     const h = p.cutSize ? p.cutSize.h : p.h;
     if (!(Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0)) {
@@ -37,7 +40,7 @@ function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3) {
     const tryOrientations = [
       { w: item.w, h: item.h, rotated: false },
       { w: item.h, h: item.w, rotated: true }
-    ].filter(o => o.w <= sheetW && o.h <= sheetH);
+    ].filter(o => o.w <= useW && o.h <= useH);
     if (tryOrientations.length === 0) {
       oversizedParts.push({ partId: item.partId, name: item.name, w: item.w, h: item.h });
       return;
@@ -47,8 +50,8 @@ function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3) {
       const sh = sheets[sIdx];
       for (const shelf of sh.shelves) {
         for (const o of tryOrientations) {
-          if (o.h <= shelf.h && shelf.curX + o.w <= sheetW) {
-            placements.push({ sheetIdx: sIdx, partId: item.partId, name: item.name, kind: item.kind, x: +shelf.curX.toFixed(1), y: +shelf.y.toFixed(1), w: o.w, h: o.h, rotated: o.rotated });
+          if (o.h <= shelf.h && shelf.curX + o.w <= useW) {
+            placements.push({ sheetIdx: sIdx, partId: item.partId, name: item.name, kind: item.kind, x: +(m + shelf.curX).toFixed(1), y: +(m + shelf.y).toFixed(1), w: o.w, h: o.h, rotated: o.rotated });
             shelf.curX += o.w + kerf;
             placed = true;
             break;
@@ -60,10 +63,10 @@ function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3) {
         const usedY = sh.shelves.reduce((acc, sf) => acc + sf.h + kerf, 0);
         // Escolhe orientação com menor altura para economizar prateleira
         const best = tryOrientations.slice().sort((a, b) => a.h - b.h)[0];
-        if (usedY + best.h <= sheetH) {
+        if (usedY + best.h <= useH) {
           const newShelf = { y: usedY, h: best.h, curX: best.w + kerf };
           sh.shelves.push(newShelf);
-          placements.push({ sheetIdx: sIdx, partId: item.partId, name: item.name, kind: item.kind, x: 0, y: +usedY.toFixed(1), w: best.w, h: best.h, rotated: best.rotated });
+          placements.push({ sheetIdx: sIdx, partId: item.partId, name: item.name, kind: item.kind, x: +m.toFixed(1), y: +(m + usedY).toFixed(1), w: best.w, h: best.h, rotated: best.rotated });
           placed = true;
         }
       }
@@ -72,14 +75,14 @@ function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3) {
       const sh = startNewSheet();
       const best = tryOrientations.slice().sort((a, b) => a.h - b.h)[0];
       sh.shelves.push({ y: 0, h: best.h, curX: best.w + kerf });
-      placements.push({ sheetIdx: sh.idx, partId: item.partId, name: item.name, kind: item.kind, x: 0, y: 0, w: best.w, h: best.h, rotated: best.rotated });
+      placements.push({ sheetIdx: sh.idx, partId: item.partId, name: item.name, kind: item.kind, x: +m.toFixed(1), y: +m.toFixed(1), w: best.w, h: best.h, rotated: best.rotated });
     }
   });
 
   const usedAreaMm2 = placements.reduce((acc, pl) => acc + pl.w * pl.h, 0);
   const totalSheetAreaMm2 = Math.max(1, sheets.length * sheetW * sheetH);
   return {
-    sheetW, sheetH, kerfMm: kerf,
+    sheetW, sheetH, kerfMm: kerf, marginMm: m,
     sheetsCount: sheets.length,
     utilizationPct: +((usedAreaMm2 / totalSheetAreaMm2) * 100).toFixed(1),
     placements,
@@ -157,6 +160,10 @@ function detectPgs3dCollisions(model, ac) {
       return Math.hypot(du.cx - drv.cx, du.cy - drv.cy) < (du.r + drv.r - tol);
     }
     if (du.axis === '-X') {
+      if (drv.axis === '-X') {
+        if (Math.min(du.x1, drv.x1) - Math.max(du.x0, drv.x0) <= tol) return false;
+        return Math.hypot(du.cy - drv.cy, du.cz - drv.cz) < (du.r + drv.r - tol);
+      }
       // Cilindro ao longo de X (x0..x1, cy, cz, r) vs cilindro do driver ao longo de Z (cx, cy, z0..z1, r)
       const qx = clampVal(drv.cx, du.x0, du.x1);
       const qz = clampVal(du.cz, drv.z0, drv.z1);
@@ -164,6 +171,11 @@ function detectPgs3dCollisions(model, ac) {
       return d3 < (du.r + drv.r - tol);
     }
     if (du.axis === '-Y') {
+      if (drv.axis === '-X') {
+        const qy = clampVal(drv.cy, du.y0, du.y1);
+        const qx = clampVal(du.cx, drv.x0, drv.x1);
+        return Math.hypot(qx - du.cx, qy - drv.cy, du.cz - drv.cz) < (du.r + drv.r - tol);
+      }
       const qy = clampVal(drv.cy, du.y0, du.y1);
       const qz = clampVal(du.cz, drv.z0, drv.z1);
       const d3 = Math.hypot(du.cx - drv.cx, qy - drv.cy, du.cz - qz);
@@ -257,9 +269,31 @@ function detectPgs3dCollisions(model, ac) {
     }
   });
 
+  // Colisões entre travas eixo-X e divisórias internas Band-Pass (P_BP_DIVIDER*)
+  const bpDivs = parts.filter(p => String(p.id || '').startsWith('P_BP_DIVIDER'));
+  if (bpDivs.length > 0) {
+    const xBraces = parts.filter(p => p.id === 'P_BRACE_LR' || p.id === 'P_BRACE_BAFFLE' || p.id === 'P_BRACE_REAR');
+    xBraces.forEach(br => {
+      const [bx, by, bz] = br.origin, [bdx, bdy, bdz] = br.size;
+      const bBox = [bx, bx + bdx, by, by + bdy, bz, bz + bdz];
+      bpDivs.forEach(dv => {
+        const [dx0, dy0, dz0] = dv.origin, [ddx, ddy, ddz] = dv.size;
+        const dBox = [dx0, dx0 + ddx, dy0, dy0 + ddy, dz0, dz0 + ddz];
+        if (aabbOverlap(bBox, dBox)) {
+          collisions.push({
+            code: 'BRACE_DIVIDER_3D_COLLISION',
+            ductId: br.id,
+            targetId: dv.id,
+            msg: `Colisão 3D: ${br.name || br.id} intercepta divisória Band-Pass (${dv.id}). Ajuste o travamento.`
+          });
+        }
+      });
+    });
+  }
+
   if (ductPrims.length === 0) return collisions;
 
-  // 2. Colisão 3D Duto × Ímã/Cesta do Driver (quando montagem normal, ímã interno)
+  // 2. Colisão 3D Duto × Ímã/Cesta do Driver (quando montagem normal, ímã interno no baffle frontal)
   if (!isInverted) {
     const drvCyls = [];
     cutouts.filter(c => c.kind === 'driver' && c.partId === 'P_FRONT_BAFFLE' && c.dia).forEach(dc => {
@@ -397,9 +431,19 @@ function validatePgsGeometry(model, p0Validation) {
   const g11Pass = (model.joints || []).every(j => !!partMap[j.partA] && !!partMap[j.partB]) && parts.every(p => seqIds.has(p.id));
   checks.push({ code: 'G11', label: 'Montagem, uniões e sequência', pass: g11Pass, detail: `${model.joints.length} uniões · ${model.manufacturing.assemblySequence.length} etapas` });
 
-  // G12: Correspondência 3D <-> Plano de Corte
+  // G12: Correspondência 3D <-> Plano de Corte (inclui checagem estrutural 3D vs cutSize em painéis MDF retangulares)
   const cl = model.manufacturing.cutList || [];
-  const g12Pass = cl.length === parts.length && cl.every((c, i) => c.id === parts[i].id && Math.abs(c.w - parts[i].cutSize.w) < 0.05 && Math.abs(c.h - parts[i].cutSize.h) < 0.05);
+  const isTrapModelG12 = !!(env.C_ext && env.D_ext && Math.abs(env.C_ext - env.D_ext) > 0.5);
+  const g12Pass = cl.length === parts.length && cl.every((c, i) => {
+    const p = parts[i];
+    if (c.id !== p.id || Math.abs(c.w - p.cutSize.w) >= 0.05 || Math.abs(c.h - p.cutSize.h) >= 0.05) return false;
+    if (p.kind === 'mdf' && !isTrapModelG12 && !p.leftTopExtend && !p.rightTopExtend && !p.frontSplit && !p.topSplit && Array.isArray(p.size)) {
+      const dims = p.size.slice().sort((a, b) => b - a);
+      const cutSorted = [p.cutSize.w, p.cutSize.h].sort((a, b) => b - a);
+      return Math.abs(dims[0] - cutSorted[0]) <= (2 * t + 8) && Math.abs(dims[1] - cutSorted[1]) <= (2 * t + 8);
+    }
+    return true;
+  });
   checks.push({ code: 'G12', label: 'Correspondência 3D ↔ Plano de Corte', pass: g12Pass, detail: `Fonte única: ${parts.length} sólidos === ${cl.length} itens de corte` });
 
   return checks;
@@ -486,14 +530,17 @@ function buildPgsGeometryModel(pack) {
       } else if (p.orient === 'WHEEL_ARCH') {
         id = 'P_WHEEL_ARCH';
         const wa = (ac.vehicleFit && ac.vehicleFit.wheelArch) ? ac.vehicleFit.wheelArch : { K: 120, H: 260, J: 180 };
-        origin = [0, 0, +(Math.max(t, (D_ext - wa.H) / 2)).toFixed(1)];
-        size = [wa.K, wa.J, wa.H];
+        const wK = Math.max(t, +(wa.K - t).toFixed(1));
+        const wJ = Math.max(t, +(wa.J - t).toFixed(1));
+        const wH = Math.max(t, Math.min(+(D_ext - 2 * t).toFixed(1), wa.H));
+        origin = [t, t, +(Math.max(t, (D_ext - wH) / 2)).toFixed(1)];
+        size = [wK, wJ, wH];
         explodeDir = [-0.8, -0.3, 0]; explodeDist = +(expBase * 0.8).toFixed(1); assemblyOrder = 4; frontFace = '+X';
         extraMeta.wheelArch = wa;
       } else if (p.orient === 'PROTECT_BAR') {
         id = 'P_PROTECT_BAR';
-        origin = [+(F / 2 - 25).toFixed(1), 0, +D_ext.toFixed(1)];
-        size = [50, E, t];
+        origin = [+(F / 2 - 25).toFixed(1), t, +(D_ext + 20).toFixed(1)];
+        size = [50, B, t];
         explodeDir = [0, 0, 1.15]; explodeDist = +(expBase * 0.95).toFixed(1); assemblyOrder = 8; frontFace = '+Z';
       } else if (p.orient === 'DIVISÓRIA_1' || p.orient === 'DIVISÓRIA_2') {
         const aRearS = (ac.bpChambers && ac.bpChambers.A_rear_side) ? ac.bpChambers.A_rear_side : (A / 4);
@@ -761,9 +808,15 @@ function buildPgsGeometryModel(pack) {
         extraMeta.axis = '-X';
         ductAxis = '-X';
       } else if (isBpTopRoundP) {
-        const px = isRearP && ac.bpChambers ? (t + (ac.bpChambers.dualDiv ? ac.bpChambers.A_rear_side : ac.bpChambers.A_rear) / 2) : (F / 2);
+        const vfHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.panel === 'topo' && !/Traseir/i.test(hl.label || ''));
+        const aRearEff = ac.bpChambers ? (ac.bpChambers.dualDiv ? ac.bpChambers.A_rear_side : ac.bpChambers.A_rear) : 0;
+        const aFrontEff = ac.bpChambers ? ac.bpChambers.A_front : (A / 2);
+        const cxTop = isRearP && ac.bpChambers
+          ? (t + aRearEff / 2)
+          : (vfHole ? vfHole.xExt : (ac.bpChambers ? (t + aRearEff + t + aFrontEff / 2) : (F / 2)));
+        const czTop = vfHole ? (t + vfHole.yInt) : (D_ext - C_ext + C_ext / 2);
         const yStartTop = Math.max(t, E + portOff - p.h);
-        origin = [+px.toFixed(1), +yStartTop.toFixed(1), +(D_ext - C_ext + C_ext / 2).toFixed(1)];
+        origin = [+(cxTop - p.w / 2).toFixed(1), +yStartTop.toFixed(1), +(czTop - p.w / 2).toFixed(1)];
         size = [p.w, p.h, p.w];
         explodeDir = [0, 0.75, 0];
         extraMeta.axis = '-Y';

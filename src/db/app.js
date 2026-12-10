@@ -693,10 +693,7 @@
         localStorage.setItem(STORAGE_ACTIVE_KEY, JSON.stringify(payload));
         saveCatalogStorage();
       } catch (e) { console.warn('[BassForge DB] Falha ao gravar driver ativo no localStorage (usando hash URL):', e); }
-      const pLower = window.location.pathname.toLowerCase();
-      const simRel = (pLower.endsWith('drivers-db.html') || pLower.includes('bassforge-pro-x') || pLower.includes('bassforge_kit'))
-        ? './index.html'
-        : '../../../../bassforge-pro-x/index.html';
+      const simRel = './index.html';
       const targetUrl = `${simRel}#driver=${encodePayloadBase64Url(payload)}`;
       window.open(targetUrl, 'BassForgeSimulator');
     }
@@ -761,6 +758,7 @@
         try {
           rows = parseJsonImport(trimmed);
         } catch (e) {
+          console.warn('[BassForge DB] Falha ao interpretar JSON importado:', e);
           rows = [];
         }
       } else {
@@ -774,7 +772,7 @@
         return;
       }
       prevArea.innerHTML = `<b>${rows.length} drivers identificados para importação:</b><br><br>` +
-        rows.slice(0, 10).map((r, i) => `${i+1}. ${r.brand} ${r.model} (Fs ${r.fs}Hz, Vas ${r.vas}L, Qes ${r.qes}${r.mms_cat > 0 ? ', Mms ' + r.mms_cat + 'g' : ''}${r.bl_cat > 0 ? ', Bl ' + r.bl_cat + 'T·m' : ''})`).join('<br>') +
+        rows.slice(0, 10).map((r, i) => `${i+1}. ${escapeHtmlStr(r.brand)} ${escapeHtmlStr(r.model)} (Fs ${fmtNumSafe(r.fs, 1)}Hz, Vas ${fmtNumSafe(r.vas, 1)}L, Qes ${fmtNumSafe(r.qes, 3)}${r.mms_cat > 0 ? ', Mms ' + fmtNumSafe(r.mms_cat, 1) + 'g' : ''}${r.bl_cat > 0 ? ', Bl ' + fmtNumSafe(r.bl_cat, 2) + 'T·m' : ''})`).join('<br>') +
         (rows.length > 10 ? `<br><i>... e mais ${rows.length - 10} drivers.</i>` : '');
       document.getElementById('btn-confirm-import').disabled = false;
     }
@@ -991,13 +989,28 @@
         return false;
       }
       const el = document.getElementById('report-printable');
-      const opt = {
-        margin: 10,
-        filename: `BassForge_Laudo_${String(d.brand).replace(/[^a-zA-Z0-9_-]+/g, '_')}_${String(d.model).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      };
-      html2pdf().set(opt).from(el).save();
+      if (typeof html2pdf === 'function') {
+        const opt = {
+          margin: 10,
+          filename: `BassForge_Laudo_${String(d.brand).replace(/[^a-zA-Z0-9_-]+/g, '_')}_${String(d.model).replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(el).save();
+        return true;
+      }
+      // Modo 100% offline: impressão nativa A4 (Salvar como PDF no navegador)
+      const printWin = window.open('', '_blank', 'width=920,height=1100');
+      if (printWin && printWin.document) {
+        const safeTitle = `BassForge Laudo — ${escapeHtmlStr(d.brand)} ${escapeHtmlStr(d.model)}`;
+        const bodyHtml = el ? el.innerHTML : '';
+        printWin.document.open();
+        printWin.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${safeTitle}</title><style>@page{size:A4 portrait;margin:12mm;}body{font-family:Inter,'Segoe UI',sans-serif;background:#fff;color:#0f172a;margin:0;padding:0;}</style></head><body>${bodyHtml}</body></html>`);
+        printWin.document.close();
+        try { printWin.focus(); printWin.print(); } catch (e) { console.warn('[BassForge DB] Falha ao abrir diálogo de impressão PDF:', e); }
+      } else if (typeof window.print === 'function') {
+        window.print();
+      }
       return true;
     }

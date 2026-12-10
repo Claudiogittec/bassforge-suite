@@ -1,0 +1,44 @@
+"""
+BassForge SUITE — Seletor Interativo de BuildPack (.json) -> Construcao AO VIVO no FreeCAD 1.1+
+Permite escolher qualquer BuildPack (.json) e optar entre Vista Montada (0%) ou Explodida (100%).
+"""
+import os
+
+try:
+    from PySide6 import QtWidgets
+except ImportError:
+    from PySide2 import QtWidgets
+
+DEFAULT_DIR = r"C:\Users\Dinalli\Desktop\Projetos acusticos\BassForge_CAD_Biblioteca\06_BuildPacks_JSON"
+OUT_DIR = r"C:\Users\Dinalli\Desktop\Projetos acusticos\BassForge_CAD_Biblioteca\01_FreeCAD_FCStd"
+
+path, _ = QtWidgets.QFileDialog.getOpenFileName(
+    None,
+    "Selecione um BuildPack (.json) do BassForge SUITE",
+    DEFAULT_DIR if os.path.isdir(DEFAULT_DIR) else "",
+    "BassForge BuildPack (*.json)",
+)
+if path:
+    mode, ok = QtWidgets.QInputDialog.getItem(
+        None,
+        "Modo de Montagem 3D — BassForge SUITE",
+        "Escolha o modo de construcao:",
+        ["Montada (0% — Auditoria 3D)", "Explodida (100% — Vista Tecnica)"],
+        0,
+        False,
+    )
+    if ok:
+        is_exp = mode.startswith("Explodida")
+        os.environ["BF_LIVE_JSON"] = path
+        os.environ["BF_LIVE_EXPLODE"] = "1.0" if is_exp else "0.0"
+        base = os.path.splitext(os.path.basename(path))[0]
+        suffix = "_EXPLODIDA_LIVE.FCStd" if is_exp else "_LIVE.FCStd"
+        os.environ["BF_LIVE_OUT"] = os.path.join(OUT_DIR, f"{base}{suffix}")
+        macro_dir = os.path.dirname(os.path.abspath(__file__))
+        candidates = ("BassForge_AoVivo.FCMacro", "freecad_live_build.FCMacro", "freecad_live_build.py")
+        live_script = next((os.path.join(macro_dir, c) for c in candidates if os.path.isfile(os.path.join(macro_dir, c))), None)
+        if not live_script:
+            raise FileNotFoundError(f"Nenhum script executor encontrado em {macro_dir}: {candidates}")
+        with open(live_script, "r", encoding="utf-8") as f:
+            code = f.read()
+        exec(compile(code, live_script, "exec"), {"__name__": "__main__", "__file__": live_script})

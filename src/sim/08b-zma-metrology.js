@@ -15,7 +15,7 @@ function parseZmaText(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line || !/^[+-]?\d/.test(line)) continue;
-    const cols = line.split(/[\s,;]+/).map(Number);
+    const cols = line.replace(/(\d),(\d)/g, '$1.$2').split(/[\s,;]+/).map(Number);
     if (cols.length >= 2 && Number.isFinite(cols[0]) && Number.isFinite(cols[1])) {
       const freq = cols[0];
       const mag = cols[1];

@@ -543,7 +543,7 @@ function onSimNumDriversChange() {
 }
 
 const PROJECT_FIELD_IDS = [
-  'driverPreset', 'boxType', 'simNumDrivers', 'autoDesignProfile', 'vbInput', 'fbInput', 'vrInput', 'fbVrInput', 'qlInput', 'tempInput',
+  'driverPreset', 'boxType', 'bp6Mode', 'simNumDrivers', 'autoDesignProfile', 'vbInput', 'fbInput', 'vrInput', 'fbVrInput', 'qlInput', 'tempInput',
   'portType', 'numDucts', 'ductDia', 'ductThick', 'numDuctsVr', 'ductDiaVr', 'ductThickVr', 'slotW', 'slotH', 'slotWallThick', 'triCount', 'triA', 'triB',
   'cabinLen', 'roomLen', 'roomWid', 'roomHgt', 'roomPlacement', 'roomRt60',
   'hpfCutoff', 'hpfType', 'lpfCutoff', 'lpfType', 'thermalDeltaT',
@@ -881,7 +881,7 @@ function parseRoomGainProfile(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line || /^[#*;\/A-Za-z]/.test(line)) continue;
-    const cols = line.split(/[\s,;]+/).map(Number);
+    const cols = line.replace(/(\d),(\d)/g, '$1.$2').split(/[\s,;]+/).map(Number);
     if (cols.length >= 2 && Number.isFinite(cols[0]) && Number.isFinite(cols[1])) {
       const f = cols[0];
       const db = cols[1];

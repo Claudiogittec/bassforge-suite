@@ -156,7 +156,13 @@ function runBuild(options = {}) {
     if (fs.existsSync(mirrorDir)) {
       fs.writeFileSync(path.join(mirrorDir, 'index.html'), indexBytes, 'utf8');
       fs.writeFileSync(path.join(mirrorDir, 'drivers-db.html'), dbBytes, 'utf8');
+      const landingSrc = path.join(root, 'landing.html');
+      if (fs.existsSync(landingSrc)) {
+        fs.copyFileSync(landingSrc, path.join(mirrorDir, 'landing.html'));
+      }
       mirroredTo = mirrorDir;
+    } else {
+      console.warn(`[build --mirror] Diretório espelho não encontrado: ${mirrorDir}`);
     }
   }
 

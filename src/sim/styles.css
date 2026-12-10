@@ -1003,9 +1003,18 @@
   .comparison-table tr:nth-child(even) { background: rgba(255, 255, 255, 0.02); }
 
   @media (max-width: 900px) {
-    html, body { height: auto; overflow-y: auto; }
+    html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
+    header { height: auto; min-height: 44px; padding: 6px 10px; flex-wrap: wrap; gap: 6px; }
+    .brand { flex-wrap: wrap; gap: 6px; max-width: 100%; }
+    .desktop-menubar { height: auto; min-height: 28px; padding: 4px 8px; flex-wrap: wrap; gap: 4px; }
+    .menubar-left, .menubar-right { flex-wrap: wrap; gap: 4px; max-width: 100%; }
     .app-container { flex-direction: column; overflow-y: auto; }
     .sidebar { width: 100%; height: auto; }
     main { height: auto; }
     .tabs-bar { flex-wrap: wrap; }
+  }
+  @media (max-width: 640px) {
+    .brand-sub, .brand-sep { display: none; }
+    .suite-pill { padding: 3px 7px; font-size: 10.5px; }
+    .tb-btn { padding: 2px 7px; font-size: 10.5px; }
   }

@@ -231,7 +231,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     : Math.max(20, diaInPort * 2.54 * 1.06 + 3.5);
   const estCcm = (Vb * 1000.0) / Math.max(100, estAcm * estBcm);
   const maxSafeLv = Math.min(48.0, Math.max(12.0, estCcm - 5.5));
-  const spMinLaminarM2 = (4.540262351285604 * Math.sqrt(noFrac * Pe)) / (Math.max(8.0, velTarget) * Math.max(10.0, Fb));
+  const spMinLaminarM2 = (5.36 * Math.sqrt(noFrac * Pe)) / (Math.max(8.0, velTarget) * Math.max(10.0, Fb));
 
   if (pType === 'round' || pType === 'flared') {
     const nEl = document.getElementById('numDucts');
@@ -242,7 +242,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     let tier1 = null, tier2 = null, tier3 = null;
     for (const [tryN, tryD] of candidates) {
       const pg = computePortGeometry({ portType: pType, numDucts: tryN, ductDia: tryD, ductThick: dThick, Fb, Vb, c: cVal });
-      const vel = (4.540262351285604 * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
+      const vel = (5.36 * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
       if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= velTarget * 1.08) {
         tier1 = [tryN, tryD, vel];
         break;
@@ -826,6 +826,7 @@ function computePortGeometry(opts) {
     const areaOneCm2 = 0.5 * aCm * bCm;
     Sp = (nTri * areaOneCm2) / 10000.0;
     DeqM = 2.0 * Math.sqrt(Sp / Math.PI);
+    var triDeqOneM = 2.0 * Math.sqrt((areaOneCm2 / 10000.0) / Math.PI);
     DeqIn = DeqM / 0.0254;
     DhCm = (4.0 * areaOneCm2) / (aCm + bCm + hypCm);
     aspectRatio = Math.max(aCm, bCm) / Math.min(aCm, bCm);
@@ -854,8 +855,8 @@ function computePortGeometry(opts) {
 
   const omega_b = 2.0 * Math.PI * Fb;
   const LeffM = (cVal * cVal * Sp) / (Math.pow(omega_b, 2) * (Vb / 1000.0));
-  // Para múltiplos dutos cilíndricos separados, a correção de extremidade atua na boca de cada tubo individual (Small 1973 / Dickason)
-  const dEndM = (!isSlot && !isTri) ? (Math.max(0.5, parseFloat(opts.ductDia) || 4.0) * 0.0254) : DeqM;
+  // Para múltiplos dutos separados (cilíndricos ou triângulos de canto), a correção de extremidade atua na boca de cada tubo individual
+  const dEndM = isTri ? triDeqOneM : ((!isSlot) ? (Math.max(0.5, parseFloat(opts.ductDia) || 4.0) * 0.0254) : DeqM);
   const deltaL = kEnd * dEndM;
   const LvM = LeffM - deltaL;
   const LvCm = LvM * 100.0;

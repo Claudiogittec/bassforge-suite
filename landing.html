@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BassForge SUITE — Engenharia Eletroacústica Offline</title>
+<meta name="description" content="BassForge SUITE: simulador eletroacústico, WoodLock CAD 3D e Banco Oficial com 1.063 drivers Thiele-Small. 100% offline, zero dependências.">
+<meta name="theme-color" content="#0b0e13">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0b0e13;
+  --panel: #10141b;
+  --card: #151a23;
+  --card-active: #1a222f;
+  --nav: #0e1218;
+  --code: #080a0e;
+  --footer: #07090d;
+  --border: #1e2633;
+  --border-2: #212a38;
+  --accent: #38a3d1;
+  --accent-hover: #4eb4df;
+  --on-accent: #08131a;
+  --green: #2ea070;
+  --gold: #d4942a;
+  --danger: #d94f57;
+  --text: #e6edf3;
+  --muted: #9aa6b5;
+  --dim: #7d8b9c;
+  --mono: 'JetBrains Mono', 'Cascadia Code', 'IBM Plex Mono', 'SFMono-Regular', Consolas, ui-monospace, monospace;
+  --sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(56,163,209,.2); }
+.wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
+.mono { font-family: var(--mono); }
+.overline { font-family: var(--mono); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; display: flex; align-items: center; gap: 10px; }
+.overline::before { content: ''; width: 22px; height: 1px; background: currentColor; }
+h1, h2, h3, h4 { font-family: var(--mono); font-weight: 700; letter-spacing: -.025em; margin: 0; line-height: 1.12; }
+h2 { font-size: clamp(26px, 3.2vw, 32px); }
+h3 { font-size: 20px; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+section { position: relative; }
+.sec { padding: 104px 0; border-top: 1px solid var(--border); }
+.sec-head { max-width: 640px; margin-bottom: 48px; }
+.sec-head p { color: var(--muted); margin-top: 14px; }
+/* ---------- Buttons ---------- */
+.btn { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 600; font-size: 14px; letter-spacing: .02em; padding: 13px 20px; border-radius: 4px; border: 1px solid transparent; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .15s var(--ease), box-shadow .15s ease; }
+.btn svg { width: 16px; height: 16px; flex: none; transition: transform .2s var(--ease); }
+.btn:hover svg.arrow { transform: translateX(3px); }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-hover); box-shadow: 0 0 0 1px var(--accent-hover), 0 8px 28px -10px rgba(56,163,209,.7); }
+.btn-secondary { background: #1e2836; color: var(--text); border-color: #2a3545; }
+.btn-secondary:hover { border-color: var(--accent); color: #fff; }
+.btn-ghost { background: transparent; color: var(--text); border-color: var(--border-2); padding: 9px 14px; font-size: 13px; }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+/* ---------- Nav ---------- */
+.nav { position: sticky; top: 0; z-index: 50; background: rgba(14,18,24,.97); border-bottom: 1px solid var(--border); }
+.nav-in { display: flex; align-items: center; gap: 28px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-family: var(--mono); font-weight: 700; letter-spacing: -.02em; }
+.brand-mark { width: 28px; height: 28px; border: 1px solid var(--accent); border-radius: 4px; display: grid; place-items: center; }
+.brand-mark svg { width: 18px; height: 18px; }
+.brand small { font-weight: 400; color: var(--muted); font-size: 12px; letter-spacing: .12em; }
+.nav-links { display: flex; gap: 22px; margin-left: 8px; }
+.nav-links a { color: var(--muted); font-size: 14px; position: relative; padding: 4px 0; transition: color .15s ease; }
+.nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s var(--ease); }
+.nav-links a:hover { color: var(--text); }
+.nav-links a:hover::after { transform: scaleX(1); }
+.nav-cta { margin-left: auto; display: flex; gap: 10px; }
+/* ---------- Hero ---------- */
+.hero { padding: 72px 0 96px; overflow: hidden; }
+.hero::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 48px 48px; opacity: .35; mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, #000 20%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, #000 20%, transparent 75%); pointer-events: none; }
+.hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.badge { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: .06em; padding: 5px 11px; border-radius: 3px; }
+.badge-cyan { background: #12283a; color: var(--accent); }
+.badge-green { background: #0f2b20; color: var(--green); }
+.badge-gold { background: #2d2011; color: var(--gold); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 currentColor; animation: pulse 2.4s ease-out infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(46,160,112,.55); } 70% { box-shadow: 0 0 0 7px rgba(46,160,112,0); } 100% { box-shadow: 0 0 0 0 rgba(46,160,112,0); } }
+.hero h1 { font-size: clamp(36px, 5vw, 56px); margin: 22px 0 22px; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero-sub { font-size: 18px; color: var(--muted); max-width: 560px; }
+.hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.hero-foot { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 40px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.hero-foot span { display: inline-flex; align-items: center; gap: 8px; }
+.hero-foot svg { width: 14px; height: 14px; color: var(--green); }
+.reveal { opacity: 0; transform: translateY(14px); animation: rise .7s var(--ease) forwards; }
+.d1 { animation-delay: .05s; } .d2 { animation-delay: .14s; } .d3 { animation-delay: .23s; } .d4 { animation-delay: .32s; } .d5 { animation-delay: .42s; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+.analyzer { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 30px 80px -40px rgba(0,0,0,.9), 0 0 0 1px rgba(56,163,209,.05); position: relative; }
+.analyzer::after { content: ''; position: absolute; top: -1px; left: 24px; width: 80px; height: 2px; background: var(--accent); }
+.an-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.an-head strong { color: var(--text); font-weight: 600; }
+.an-canvas-box { position: relative; height: 290px; padding: 6px 8px 0; }
+.an-canvas-box canvas { width: 100%; height: 100%; display: block; }
+.an-readout { position: absolute; top: 14px; right: 18px; font-family: var(--mono); font-size: 12px; text-align: right; color: var(--muted); background: var(--code); border: 1px solid var(--border); padding: 6px 10px; border-radius: 3px; }
+.an-readout b { color: var(--text); font-weight: 600; }
+.topo { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 18px 16px; border-top: 1px solid var(--border); }
+.topo button { font-family: var(--mono); font-size: 12px; padding: 7px 12px; background: var(--card); color: var(--muted); border: 1px solid var(--border-2); border-radius: 3px; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.topo button:hover { color: var(--text); border-color: #34445a; }
+.topo button[aria-pressed="true"] { background: var(--card-active); color: #fff; border-color: var(--accent); }
+.an-note { padding: 0 18px 16px; font-size: 12px; color: var(--dim); }
+/* ---------- Spec strip ---------- */
+.spec { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--panel); }
+.spec-grid { display: grid; grid-template-columns: 1.3fr repeat(5, 1fr); }
+.spec-cell { padding: 30px 24px; border-left: 1px solid var(--border); transition: background-color .2s ease; }
+.spec-cell:first-child { border-left: 0; padding-left: 0; }
+.spec-cell:hover { background: var(--card); }
+.spec-num { font-family: var(--mono); font-weight: 700; font-size: 34px; letter-spacing: -.03em; line-height: 1; }
+.spec-num sup { font-size: 14px; color: var(--accent); margin-left: 4px; vertical-align: top; }
+.spec-label { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.spec-cell:first-child .spec-num { font-size: 46px; color: var(--accent); }
+/* ---------- Modules ---------- */
+.modules { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 24px; }
+.module { background: var(--card); border: 1px solid var(--border-2); border-radius: 6px; padding: 34px; display: flex; flex-direction: column; transition: border-color .2s ease, transform .25s var(--ease); }
+.module:hover { border-color: #34445a; transform: translateY(-2px); }
+.module-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.ico { width: 44px; height: 44px; border-radius: 4px; display: grid; place-items: center; border: 1px solid var(--border-2); background: var(--panel); color: var(--accent); }
+.ico svg { width: 22px; height: 22px; }
+.module h3 { font-size: 24px; margin-bottom: 6px; }
+.module .file { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.module > p { color: var(--muted); margin: 16px 0 24px; }
+.feat { list-style: none; padding: 0; margin: 0 0 30px; display: grid; gap: 0; }
+.feat li { display: grid; grid-template-columns: 132px 1fr; gap: 16px; padding: 11px 0; border-top: 1px dashed var(--border-2); font-size: 14px; }
+.feat li b { font-family: var(--mono); font-weight: 600; font-size: 12px; color: var(--text); letter-spacing: .02em; padding-top: 2px; }
+.feat li span { color: var(--muted); }
+.module .btn { margin-top: auto; align-self: flex-start; }
+.module.sim .feat { grid-template-columns: 1fr 1fr; column-gap: 28px; }
+/* ---------- Workflow ---------- */
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); position: relative; }
+.flow::before { content: ''; position: absolute; top: 19px; left: 20px; right: 20px; height: 1px; background: linear-gradient(90deg, var(--accent), var(--green)); opacity: .5; }
+.step { padding-right: 28px; position: relative; }
+.step-n { width: 40px; height: 40px; border-radius: 50%; background: var(--bg); border: 1px solid var(--accent); display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--accent); position: relative; transition: background-color .2s ease, color .2s ease; }
+.step:hover .step-n { background: var(--accent); color: var(--on-accent); }
+.step h4 { font-size: 16px; margin: 22px 0 10px; }
+.step p { font-size: 14px; color: var(--muted); }
+.step .tag { display: inline-block; margin-top: 14px; font-family: var(--mono); font-size: 11px; color: var(--dim); border: 1px solid var(--border-2); border-radius: 3px; padding: 3px 8px; }
+/* ---------- Sandbox ---------- */
+.sandbox { display: grid; grid-template-columns: 340px minmax(0, 1fr); background: var(--panel); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.sb-ctrl { padding: 28px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 24px; }
+.sb-driver { background: var(--code); border: 1px solid var(--border); border-radius: 4px; padding: 14px 16px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.sb-driver strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 6px; }
+.sb-driver .ts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+.sb-driver .ts span b { color: var(--accent); font-weight: 600; }
+.field label { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.field label output { color: var(--text); font-size: 18px; font-weight: 700; }
+.field label output small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 3px; }
+input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(90deg, var(--accent) var(--p, 50%), #263042 var(--p, 50%)); border-radius: 2px; }
+input[type="range"]::-moz-range-track { height: 3px; background: #263042; border-radius: 2px; }
+input[type="range"]::-moz-range-progress { height: 3px; background: var(--accent); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6.5px; border-radius: 3px; background: var(--text); border: 2px solid var(--accent); transition: transform .15s ease; }
+input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 3px; background: var(--text); border: 2px solid var(--accent); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
+.range-ends { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: 2px; }
+.sb-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sb-actions .btn { justify-content: center; padding-inline: 8px; }
+.sb-main { display: flex; flex-direction: column; min-width: 0; }
+.sb-kpis { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--border); }
+.kpi { padding: 18px 22px; border-left: 1px solid var(--border); }
+.kpi:first-child { border-left: 0; }
+.kpi-l { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.kpi-v { font-family: var(--mono); font-size: 24px; font-weight: 700; margin-top: 4px; letter-spacing: -.02em; transition: color .2s ease; }
+.kpi-v small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 3px; }
+.kpi-v.warn { color: var(--gold); }
+.kpi-v.ok { color: var(--green); }
+.sb-canvas { position: relative; flex: 1; min-height: 340px; padding: 10px 12px 4px; }
+.sb-canvas canvas { width: 100%; height: 100%; display: block; }
+.sb-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; padding: 14px 22px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.legend { display: flex; gap: 18px; font-family: var(--mono); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 18px; height: 2px; background: var(--accent); display: inline-block; }
+.legend i.ref { background: repeating-linear-gradient(90deg, var(--gold) 0 4px, transparent 4px 7px); }
+.gm-status { font-family: var(--mono); font-size: 12px; }
+/* ---------- Guardian ---------- */
+.guard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 48px; align-items: start; }
+.guard-copy p { color: var(--muted); margin-top: 16px; }
+.gm-card { margin-top: 30px; background: var(--card); border: 1px solid var(--border-2); border-left: 2px solid var(--gold); border-radius: 4px; padding: 22px 24px; }
+.gm-card h4 { font-size: 14px; margin-bottom: 14px; }
+.gm-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; font-family: var(--mono); font-size: 13px; }
+.gm-rows div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--border-2); padding-bottom: 6px; }
+.gm-rows span { color: var(--muted); }
+.term { background: var(--code); border: 1px solid #1a212b; border-radius: 6px; font-family: var(--mono); font-size: 13px; line-height: 1.75; overflow: hidden; }
+.term-bar { display: flex; align-items: center; gap: 7px; padding: 11px 16px; border-bottom: 1px solid #1a212b; color: var(--dim); font-size: 12px; }
+.term-bar i { width: 9px; height: 9px; border-radius: 50%; background: #263042; display: inline-block; }
+.term-bar em { font-style: normal; margin-left: 10px; }
+.term pre { margin: 0; padding: 18px 20px 22px; white-space: pre-wrap; color: var(--muted); }
+.term .c { color: var(--accent); } .term .g { color: var(--green); } .term .o { color: var(--gold); } .term .w { color: var(--text); }
+/* ---------- Offline ---------- */
+.off { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.off-card { padding: 32px; border-left: 1px solid var(--border); background: var(--panel); transition: background-color .2s ease; }
+.off-card:first-child { border-left: 0; background: var(--card); }
+.off-card:hover { background: var(--card-active); }
+.off-card .ico { margin-bottom: 20px; color: var(--green); }
+.off-card h4 { font-size: 16px; margin-bottom: 10px; }
+.off-card p { font-size: 14px; color: var(--muted); }
+.off-card code { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--code); padding: 1px 6px; border-radius: 3px; }
+/* ---------- Final CTA + Footer ---------- */
+.final { padding: 88px 0; border-top: 1px solid var(--border); }
+.final-in { display: flex; justify-content: space-between; align-items: end; gap: 40px; flex-wrap: wrap; }
+.final h2 { font-size: clamp(28px, 4vw, 44px); max-width: 680px; }
+.final h2 em { font-style: normal; color: var(--accent); }
+footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px 0 36px; font-size: 13px; color: var(--dim); }
+.foot-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; }
+.foot-grid h5 { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--text); margin: 0 0 14px; font-weight: 600; }
+.foot-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.foot-grid a { color: var(--muted); transition: color .15s ease; }
+.foot-grid a:hover { color: var(--accent); }
+.foot-base { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 40px; padding-top: 22px; border-top: 1px solid #161c24; font-family: var(--mono); font-size: 12px; }
+/* ---------- Responsive ---------- */
+@media (max-width: 1080px) {
+  .spec-grid { grid-template-columns: repeat(3, 1fr); }
+  .spec-cell:nth-child(4) { border-left: 0; padding-left: 0; }
+  .spec-cell { border-top: 1px solid var(--border); }
+  .spec-cell:nth-child(-n+3) { border-top: 0; }
+}
+@media (max-width: 960px) {
+  .nav-links { display: none; }
+  .hero-grid, .modules, .guard { grid-template-columns: 1fr; }
+  .sandbox { grid-template-columns: 1fr; }
+  .sb-ctrl { border-right: 0; border-bottom: 1px solid var(--border); }
+  .flow { grid-template-columns: 1fr 1fr; row-gap: 40px; }
+  .flow::before { display: none; }
+  .off { grid-template-columns: 1fr; }
+  .off-card { border-left: 0; border-top: 1px solid var(--border); }
+  .off-card:first-child { border-top: 0; }
+  .foot-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 620px) {
+  .wrap { width: calc(100% - 32px); }
+  .nav-cta { gap: 6px; }
+  .nav-cta .btn-ghost { padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+  .hide-sm { display: none; }
+  .brand small { display: none; }
+  .spec-grid { grid-template-columns: 1fr 1fr; }
+  .spec-cell, .spec-cell:nth-child(n) { border-left: 0; padding-left: 0; border-top: 1px solid var(--border); }
+  .spec-cell:first-child { grid-column: 1 / -1; border-top: 0; }
+  .sb-kpis { grid-template-columns: 1fr 1fr; }
+  .kpi:nth-child(3) { border-left: 0; }
+  .kpi:nth-child(n+3) { border-top: 1px solid var(--border); }
+  .flow { grid-template-columns: 1fr; }
+  .module { padding: 24px; }
+  .feat li, .module.sim .feat { grid-template-columns: 1fr; gap: 2px; }
+  .module.sim .feat li { grid-template-columns: 1fr; }
+  .foot-grid { grid-template-columns: 1fr; }
+  .gm-rows { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<!-- Sprite de ícones técnicos (SVG inline, zero dependências) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13"/><path d="M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></g></symbol>
+  <symbol id="i-wave" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 20h20M2 4v16"/><path d="M4 18c3 0 4-11 7-11s3 6 5 6 3-3 6-3"/></g></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="2.5" width="16" height="19" rx="1.5"/><circle cx="12" cy="14" r="4.5"/><circle cx="12" cy="14" r="1.3"/><circle cx="12" cy="6.5" r="1.4"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 2.5l8 3v6c0 5-3.5 8.6-8 10-4.5-1.4-8-5-8-10v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></g></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="6" y="6" width="12" height="12" rx="1"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" stroke-linecap="round"/></g></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M6 2.5h8l5 5v14H6z"/><path d="M14 2.5v5h5"/><path d="M10 13l-2 2 2 2M14 13l2 2-2 2" stroke-linecap="round"/></g></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><circle cx="12" cy="15.5" r="1.3"/></g></symbol>
+</svg>
+
+<header class="nav" data-testid="site-header">
+  <div class="wrap nav-in">
+    <a href="#topo" class="brand" data-testid="nav-brand-logo" aria-label="BassForge SUITE — início">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l2-6 3 12 3-15 3 15 2-6h4" fill="none" stroke="#38a3d1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      BassForge <small>SUITE</small>
+    </a>
+    <nav class="nav-links" aria-label="Seções da página">
+      <a href="#modulos" data-testid="nav-link-modules">Módulos</a>
+      <a href="#fluxo" data-testid="nav-link-workflow">Fluxo</a>
+      <a href="#sandbox" data-testid="nav-link-sandbox">Sandbox</a>
+      <a href="#guardian" data-testid="nav-link-guardian">Guardian</a>
+      <a href="#offline" data-testid="nav-link-architecture">Arquitetura</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost" href="drivers-db.html" data-testid="nav-link-drivers-db" aria-label="Banco de Drivers"><span><span class="hide-sm">Banco de&nbsp;</span>Drivers</span></a>
+      <a class="btn btn-ghost" href="index.html" data-testid="nav-link-simulator">Simulador</a>
+    </div>
+  </div>
+</header>
+
+<main id="topo">
+<!-- ================= HERO ================= -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="reveal d1" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="badge badge-green" data-testid="hero-badge-offline"><span class="dot"></span>100% Offline · Zero Dependências</span>
+        <span class="badge badge-cyan">Guardian 37/37</span>
+      </div>
+      <h1 id="hero-title" class="reveal d2" data-testid="hero-main-title">Do parâmetro <span style="white-space:nowrap">Thiele-Small</span><br>ao <em>gabinete pronto</em><br>para cortar.</h1>
+      <p class="hero-sub reveal d3" data-testid="hero-subtitle">Simulação eletroacústica, aerodinâmica de dutos, WoodLock CAD 3D, engenharia elétrica e metrologia ZMA em uma suíte que abre direto no navegador, sem instalação, sem servidor e sem nuvem.</p>
+      <div class="hero-ctas reveal d4">
+        <a class="btn btn-primary" href="drivers-db.html" data-testid="hero-cta-drivers-db"><svg aria-hidden="true"><use href="#i-db"/></svg>Explorar Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-secondary" href="index.html" data-testid="hero-cta-simulator"><svg aria-hidden="true"><use href="#i-wave"/></svg>Abrir Simulador Workstation<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="hero-foot reveal d5">
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>1.063 transdutores auditados</span>
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Small (1973) · ISO 9613-1</span>
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>DXF · OBJ · FCMacro</span>
+      </div>
+    </div>
+    <div class="analyzer reveal d3" data-testid="hero-analyzer">
+      <div class="an-head"><span><strong>Assinatura de Resposta</strong> · SPL relativo</span><span id="anTopoLabel" data-testid="hero-topology-label">Dutada · 4ª ordem</span></div>
+      <div class="an-canvas-box">
+        <canvas id="heroCanvas" data-testid="hero-acoustic-canvas" aria-label="Curva de resposta em frequência da topologia selecionada" role="img"></canvas>
+        <div class="an-readout" data-testid="hero-probe-readout"><b id="probeF">—</b> Hz<br><b id="probeDb">—</b> dB</div>
+      </div>
+      <div class="topo" role="group" aria-label="Topologia do gabinete">
+        <button type="button" data-topo="selada" data-testid="hero-topology-selector-selada" aria-pressed="false">Selada</button>
+        <button type="button" data-topo="dutada" data-testid="hero-topology-selector-dutada" aria-pressed="true">Dutada</button>
+        <button type="button" data-topo="bp4" data-testid="hero-topology-selector-bp4" aria-pressed="false">BP4</button>
+        <button type="button" data-topo="bp6" data-testid="hero-topology-selector-bp6" aria-pressed="false">BP6</button>
+        <button type="button" data-topo="horn" data-testid="hero-topology-selector-horn" aria-pressed="false">Planar Horn</button>
+      </div>
+      <p class="an-note">A curva Dutada é o Golden Master real (Small, Eq. 19). As demais são assinaturas ilustrativas de cada topologia.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SPEC STRIP ================= -->
+<section class="spec" aria-label="Números da suíte">
+  <div class="wrap spec-grid">
+    <div class="spec-cell" data-testid="metric-drivers-count"><div class="spec-num">1.063</div><div class="spec-label">transdutores reais no catálogo oficial embutido</div></div>
+    <div class="spec-cell" data-testid="metric-topologies-count"><div class="spec-num">5<sup>+FA</sup></div><div class="spec-label">topologias de gabinete + modo Free-Air</div></div>
+    <div class="spec-cell" data-testid="metric-curves-count"><div class="spec-num">15</div><div class="spec-label">séries log de 5 Hz a 20 kHz em 900 pontos</div></div>
+    <div class="spec-cell" data-testid="metric-exporters-count"><div class="spec-num">7</div><div class="spec-label">exportadores: HTML, PDF, JSON, DXF 2D/3D, OBJ, FCMacro</div></div>
+    <div class="spec-cell" data-testid="metric-guardian-suites"><div class="spec-num">37</div><div class="spec-label">suítes do Engineering Guardian passando</div></div>
+    <div class="spec-cell" data-testid="metric-iso-standard"><div class="spec-num">20<sup>°C</sup></div><div class="spec-label">auditoria cruzada ISO 9613-1 do ar</div></div>
+  </div>
+</section>
+
+<!-- ================= MODULES ================= -->
+<section class="sec" id="modulos" aria-labelledby="mod-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="overline">Os dois pilares</p>
+      <h2 id="mod-title">Um catálogo auditado alimentando um laboratório completo.</h2>
+      <p>Cada ferramenta é um único arquivo HTML autônomo. A ponte entre elas acontece localmente, via <span class="mono">localStorage</span> ou link <span class="mono">#driver=</span>.</p>
+    </div>
+    <div class="modules">
+      <article class="module" data-testid="module-card-drivers-db">
+        <div class="module-top"><span class="ico"><svg aria-hidden="true"><use href="#i-db"/></svg></span><span class="badge badge-gold">Driver Database PRO</span></div>
+        <h3>Banco de Drivers</h3>
+        <span class="file">drivers-db.html</span>
+        <p>Catálogo paramétrico com auditoria Thiele-Small cruzada. Encontre o transdutor certo e envie para o simulador com um clique.</p>
+        <ul class="feat">
+          <li><b>Catálogo</b><span>1.063 transdutores com Fs, Qts, Vas, Sd, Xmax, Re, Le e Pe</span></li>
+          <li><b>Auditoria T/S</b><span>Verificação de coerência física ISO 9613-1 @ 20 °C</span></li>
+          <li><b>Filtros</b><span>Busca e filtros combinados por potência, Fs e Qts</span></li>
+          <li><b>Intercâmbio</b><span>Importação e exportação TSV, CSV e JSON + relatório PDF A4</span></li>
+          <li><b>Ponte</b><span>Envio direto ao simulador via localStorage ou link</span></li>
+        </ul>
+        <a class="btn btn-primary" href="drivers-db.html" data-testid="btn-open-drivers-db">Abrir Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </article>
+      <article class="module sim" data-testid="module-card-simulator">
+        <div class="module-top"><span class="ico"><svg aria-hidden="true"><use href="#i-speaker"/></svg></span><span class="badge badge-cyan">BassForge Workstation</span></div>
+        <h3>Simulador Eletroacústico</h3>
+        <span class="file">index.html</span>
+        <p>Da sintonia ao plano de corte: modelagem acústica, dutos, marcenaria CAD 3D, elétrica e DSP em uma única estação de trabalho.</p>
+        <ul class="feat">
+          <li><b>Topologias</b><span>Selada, Dutada, BP4, BP6 Paralela/Série, Planar Horn e Free-Air; de 1x a 16x drivers</span></li>
+          <li><b>Auto-Design</b><span>Alinhamentos Musical, Subgrave e SPL com compressão térmica</span></li>
+          <li><b>Filtros</b><span>HPF/LPF Butterworth, Linkwitz-Riley e Bessel de 6 a 48 dB/oit</span></li>
+          <li><b>Dutos</b><span>Cilíndrico, flared, régua, parede e canto; em L e side-firing</span></li>
+          <li><b>WoodLock CAD</b><span>PGS 3D, travamentos, nesting em chapa 2750×1830 mm e vista explodida</span></li>
+          <li><b>Ambiente</b><span>Sala/Estúdio com room gain, automotivo com cabin gain e comparador A/B</span></li>
+          <li><b>Elétrica</b><span>Bobinas, EPDR, SOA, bitola DC, fusível ANL, Zobel e limiter</span></li>
+          <li><b>Metrologia</b><span>Extrator T/S e auditor de gabinete a partir de arquivos .ZMA</span></li>
+        </ul>
+        <a class="btn btn-secondary" href="index.html" data-testid="btn-open-simulator">Abrir Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WORKFLOW ================= -->
+<section class="sec" id="fluxo" aria-labelledby="flow-title" style="background:var(--panel);">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="overline">Fluxo de trabalho</p>
+      <h2 id="flow-title">Quatro etapas, nenhum dado sai da sua máquina.</h2>
+    </div>
+    <div class="flow">
+      <div class="step" data-testid="workflow-step-1"><div class="step-n">01</div><h4>Seleção e Auditoria T/S</h4><p>Filtre o catálogo, confira a coerência dos parâmetros e envie o driver ao simulador.</p><span class="tag">drivers-db.html</span></div>
+      <div class="step" data-testid="workflow-step-2"><div class="step-n">02</div><h4>Modelagem Acústica</h4><p>Escolha a topologia, rode o Auto-Design e ajuste Vb, Fb, dutos e filtros com 15 curvas ao vivo.</p><span class="tag">Simulador · F6 Assistente</span></div>
+      <div class="step" data-testid="workflow-step-3"><div class="step-n">03</div><h4>WoodLock CAD e PGS 3D</h4><p>Gere painéis, travamentos e nesting, depois valide colisões e o gate aerodinâmico em 3D.</p><span class="tag">Vista explodida · Raio-X</span></div>
+      <div class="step" data-testid="workflow-step-4"><div class="step-n">04</div><h4>Exportação e Fabricação</h4><p>Saia com Pacote de Obra, Dossiê A4, DXF para CNC, OBJ ou macro para FreeCAD.</p><span class="tag">7 formatos</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SANDBOX ================= -->
+<section class="sec" id="sandbox" aria-labelledby="sb-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="overline">Sandbox acústico</p>
+      <h2 id="sb-title">Sinta o motor antes de abrir a workstation.</h2>
+      <p>Função de transferência bass-reflex de 4ª ordem (Small, 1973), calculada no seu navegador. Mova Vb e Fb e veja F3 e o pico de resposta mudarem em tempo real.</p>
+    </div>
+    <div class="sandbox">
+      <div class="sb-ctrl">
+        <div class="sb-driver" data-testid="sandbox-driver-card">
+          <strong>Oversound 18 SUB 800 XT</strong>
+          <div class="ts"><span>Fs <b>40.0</b></span><span>Qts <b>0.420</b></span><span>Vas <b>185 L</b></span><span>Qes <b>0.446</b></span><span>Qms <b>7.20</b></span><span>QL <b>15</b></span></div>
+        </div>
+        <div class="field">
+          <label for="sbVb">Volume líquido Vb <output id="sbVbOut" data-testid="sandbox-vb-value">130<small>L</small></output></label>
+          <input type="range" id="sbVb" min="40" max="350" step="1" value="130" data-testid="sandbox-vb-slider" aria-label="Volume líquido Vb em litros">
+          <div class="range-ends"><span>40 L</span><span>350 L</span></div>
+        </div>
+        <div class="field">
+          <label for="sbFb">Sintonia do duto Fb <output id="sbFbOut" data-testid="sandbox-fb-value">44.62<small>Hz</small></output></label>
+          <input type="range" id="sbFb" min="20" max="80" step="0.01" value="44.62" data-testid="sandbox-fb-slider" aria-label="Sintonia do duto Fb em hertz">
+          <div class="range-ends"><span>20 Hz</span><span>80 Hz</span></div>
+        </div>
+        <div class="sb-actions">
+          <button type="button" class="btn btn-ghost" id="sbAuto" data-testid="sandbox-btn-auto-tune">Sintonia automática</button>
+          <button type="button" class="btn btn-ghost" id="sbReset" data-testid="sandbox-btn-reset">Golden Master</button>
+        </div>
+        <a class="btn btn-primary" id="sbTransfer" href="index.html" data-testid="sandbox-btn-transfer-to-sim">Carregar driver no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="sb-main">
+        <div class="sb-kpis">
+          <div class="kpi"><div class="kpi-l">F3 (−3 dB)</div><div class="kpi-v" id="kF3" data-testid="sandbox-f3-metric">—</div></div>
+          <div class="kpi"><div class="kpi-l">Pico</div><div class="kpi-v" id="kPk" data-testid="sandbox-peak-metric">—</div></div>
+          <div class="kpi"><div class="kpi-l"><span style="text-transform:none">h</span> = Fb/Fs</div><div class="kpi-v" id="kH" data-testid="sandbox-h-metric">—</div></div>
+          <div class="kpi"><div class="kpi-l"><span style="text-transform:none">α</span> = Vas/Vb</div><div class="kpi-v" id="kA" data-testid="sandbox-alpha-metric">—</div></div>
+        </div>
+        <div class="sb-canvas"><canvas id="sbCanvas" data-testid="sandbox-curve-canvas" role="img" aria-label="Resposta em frequência bass-reflex calculada"></canvas></div>
+        <div class="sb-foot">
+          <div class="legend"><span><i></i>Projeto atual</span><span><i class="ref"></i>Golden Master 130 L / 44.62 Hz</span></div>
+          <span class="gm-status" id="gmStatus" data-testid="sandbox-golden-status">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GUARDIAN ================= -->
+<section class="sec" id="guardian" aria-labelledby="g-title" style="background:var(--panel);">
+  <div class="wrap guard">
+    <div class="guard-copy">
+      <p class="overline">Engineering Guardian</p>
+      <h2 id="g-title">A física tem contrato. E é testada a cada commit.</h2>
+      <p>37 suítes automatizadas cobrem conservação de energia, imunidade a NaN nas 5 topologias, integridade do build modular, colisões CAD, higiene de exportação, segurança anti-XSS e acessibilidade.</p>
+      <span class="badge badge-green" style="margin-top:22px;" data-testid="guardian-status-badge"><span class="dot"></span>37 passed · 0 failed</span>
+      <div class="gm-card" data-testid="guardian-golden-master-card">
+        <h4>Golden Master · Oversound 18 SUB 800 XT</h4>
+        <div class="gm-rows">
+          <div><span>Vb</span><b>130 L</b></div>
+          <div><span>Fb auto</span><b>44.62 Hz ± 0.02</b></div>
+          <div><span>Vtot bruto</span><b>148.73 L ± 0.05</b></div>
+          <div><span>F3 real</span><b>42.90 Hz ± 0.20</b></div>
+          <div><span>Pico</span><b>+1.46 dB ≈ 70 Hz</b></div>
+          <div><span>Dutos</span><b>2× 6" round</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="term" data-testid="guardian-terminal">
+      <div class="term-bar"><i></i><i></i><i></i><em>bassforge — guardian</em></div>
+      <pre><span class="c">$</span> <span class="w">node scripts/build.js --check</span>
+build --check: index.html=<span class="g">MATCH</span> | drivers-db.html=<span class="g">MATCH</span>
+<span class="c">$</span> <span class="w">node tests/guardian.test.js</span>
+<span class="g">[PASS]</span> 01. Golden Master: Fb, Vtot, F3 e pico
+<span class="g">[PASS]</span> 02. Conservação de energia G2 / G10
+<span class="g">[PASS]</span> 05. Imunidade NaN em 5 topologias
+<span class="o"> ...</span>
+<span class="g">[PASS]</span> 33. Ergonomia contextual e acessibilidade
+<span class="g">[PASS]</span> 34. Metrologia avançada: FRD/ZMA, RoomGain
+<span class="g">[PASS]</span> 35. Metrologia de impedância e extrator .ZMA
+<span class="g">[PASS]</span> 36. Auditoria P0/P1: Eq.27, PGS, XSS, Offline &amp; DVC
+<span class="g">[PASS]</span> 37. Exportadores R12/3D/OBJ, Z_total &amp; Nesting 10mm
+RESULTADO: <span class="g">37 passed</span>, 0 failed</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ================= OFFLINE ================= -->
+<section class="sec" id="offline" aria-labelledby="off-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="overline">Arquitetura</p>
+      <h2 id="off-title">Software autônomo. Funciona daqui a dez anos.</h2>
+    </div>
+    <div class="off">
+      <div class="off-card" data-testid="offline-card-architecture"><span class="ico"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span><h4>Abre direto do disco</h4><p>HTML5 e ES6 puros compilados por um montador sem dependências. Funciona por <code>file://</code>, sem npm, sem CDN e sem servidor.</p></div>
+      <div class="off-card" data-testid="offline-card-privacy"><span class="ico"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><h4>Seus projetos são seus</h4><p>Zero telemetria. Drivers e projetos ficam no <code>localStorage</code> do seu navegador.</p></div>
+      <div class="off-card" data-testid="offline-card-durability"><span class="ico"><svg aria-hidden="true"><use href="#i-file"/></svg></span><h4>Formatos abertos</h4><p>Saídas em DXF R12, OBJ, JSON e macro <code>.FCMacro</code>, prontas para CNC e CAD externos.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="final" aria-labelledby="final-title">
+  <div class="wrap final-in">
+    <h2 id="final-title">Escolha o driver. <em>Projete o gabinete.</em></h2>
+    <div class="hero-ctas" style="margin-top:0;">
+      <a class="btn btn-primary" href="drivers-db.html" data-testid="final-cta-drivers-db">Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-secondary" href="index.html" data-testid="final-cta-simulator">Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="brand" style="margin-bottom:14px;"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l2-6 3 12 3-15 3 15 2-6h4" fill="none" stroke="#38a3d1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>BassForge <small>SUITE</small></div>
+        <p style="max-width:340px;">Simulador eletroacústico, WoodLock CAD e Banco Oficial de Drivers. Engenharia de gabinetes acústicos 100% offline.</p>
+      </div>
+      <div>
+        <h5>Ferramentas</h5>
+        <ul>
+          <li><a href="drivers-db.html" data-testid="footer-link-drivers-db">Banco de Drivers</a></li>
+          <li><a href="index.html" data-testid="footer-link-simulator">Simulador</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Nesta página</h5>
+        <ul>
+          <li><a href="#modulos" data-testid="footer-link-modules">Módulos</a></li>
+          <li><a href="#sandbox" data-testid="footer-link-sandbox">Sandbox acústico</a></li>
+          <li><a href="#guardian" data-testid="footer-link-guardian">Engineering Guardian</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base"><span data-testid="footer-version-info">BassForge SUITE · build modular src/ → HTML standalone · Guardian 35/35</span><span>HTML5 · ES6 · Canvas 2D</span></div>
+  </div>
+</footer>
+
+<script>
+'use strict';
+(function () {
+  const C = { accent: '#38a3d1', gold: '#d4942a', green: '#2ea070', grid: '#1e2633', gridMajor: '#2a3545', text: '#7d8b9c', fill: 'rgba(56,163,209,0.10)' };
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Golden Master driver (oversound) ---------- */
+  const GM = { brand: 'Oversound', model: '18 SUB 800 XT', diameter_in: 18, fs: 40.0, qms: 7.2, qes: 0.446, re: 5.1, sd: 1186, vas: 185, xmax: 9.8, pe: 800 };
+  const QL = 15;
+  const QT = GM.qes * GM.qms / (GM.qes + GM.qms);
+
+  /* Small (1973) 4th-order vented-box response, dB relative to passband */
+  function ventedDb(f, Fs, Vas, Vb, Fb) {
+    if (!(Fs > 0 && Vb > 0 && Fb > 0 && f > 0)) return 0;
+    const a = Vas / Vb, h = Fb / Fs, sq = Math.sqrt(h);
+    const a1 = (QL + h * QT) / (sq * QL * QT);
+    const a2 = (h + (a + 1 + h * h) * QT * QL) / (h * QT * QL);
+    const a3 = (h * QL + QT) / (sq * QT * QL);
+    const w = f / (Fs * sq), w2 = w * w;
+    const re = w2 * w2 - a2 * w2 + 1, im = -a1 * w2 * w + a3 * w;
+    const v = 10 * Math.log10((w2 * w2 * w2 * w2) / (re * re + im * im));
+    return Number.isFinite(v) ? v : 0;
+  }
+
+  const hp2 = (f, fc, q) => { const w = f / fc, w2 = w * w; return w2 / Math.sqrt((1 - w2) ** 2 + (w / q) ** 2); };
+  const lp2 = (f, fc, q) => { const w = f / fc; return 1 / Math.sqrt((1 - w * w) ** 2 + (w / q) ** 2); };
+  const hp1 = (f, fc) => { const w = f / fc; return w / Math.sqrt(1 + w * w); };
+  const lp1 = (f, fc) => 1 / Math.sqrt(1 + (f / fc) ** 2);
+  const db = x => 20 * Math.log10(Math.max(x, 1e-9));
+
+  const TOPO = {
+    selada: { label: 'Selada · 2ª ordem', fn: f => db(hp2(f, 52, 0.707)) },
+    dutada: { label: 'Dutada · 4ª ordem', fn: f => ventedDb(f, GM.fs, GM.vas, 130, 44.62) },
+    bp4: { label: 'Bandpass 4ª ordem', fn: f => db(hp2(f, 42, 0.75) * lp2(f, 115, 0.7)) + 3 },
+    bp6: { label: 'Bandpass 6ª ordem', fn: f => db(hp2(f, 38, 1.05) * hp1(f, 30) * lp2(f, 92, 1.0) * lp1(f, 140)) + 5 },
+    horn: { label: 'Planar Horn', fn: f => db(hp2(f, 58, 0.62) * lp2(f, 260, 0.6)) + 7 + 0.9 * Math.sin(Math.log(f) * 9) * Math.min(1, f / 120) }
+  };
+
+  /* ---------- Canvas plotting helpers ---------- */
+  function setupCanvas(cv) {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, W: r.width, H: r.height };
+  }
+
+  function makeAxes(W, H, fMin, fMax, dMin, dMax, pad) {
+    const L = pad.l, R = W - pad.r, T = pad.t, B = H - pad.b;
+    const lmin = Math.log10(fMin), lmax = Math.log10(fMax);
+    return {
+      L, R, T, B,
+      x: f => L + (Math.log10(f) - lmin) / (lmax - lmin) * (R - L),
+      fx: x => Math.pow(10, lmin + (x - L) / (R - L) * (lmax - lmin)),
+      y: d => T + (dMax - Math.max(dMin, Math.min(dMax, d))) / (dMax - dMin) * (B - T)
+    };
+  }
+
+  function drawGrid(ctx, ax, fTicks, dTicks, fLabels) {
+    ctx.font = '11px "JetBrains Mono", Consolas, monospace';
+    ctx.fillStyle = C.text; ctx.lineWidth = 1;
+    fTicks.forEach(f => {
+      const x = Math.round(ax.x(f)) + 0.5;
+      ctx.strokeStyle = fLabels.includes(f) ? C.gridMajor : C.grid;
+      ctx.beginPath(); ctx.moveTo(x, ax.T); ctx.lineTo(x, ax.B); ctx.stroke();
+      if (fLabels.includes(f)) { ctx.textAlign = 'center'; ctx.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), x, ax.B + 16); }
+    });
+    dTicks.forEach(d => {
+      const y = Math.round(ax.y(d)) + 0.5;
+      ctx.strokeStyle = d === 0 ? C.gridMajor : C.grid;
+      ctx.beginPath(); ctx.moveTo(ax.L, y); ctx.lineTo(ax.R, y); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.fillText((d > 0 ? '+' : '') + d, ax.L - 8, y + 4);
+    });
+  }
+
+  function tracePath(ctx, ax, pts) {
+    ctx.beginPath();
+    pts.forEach((p, i) => { const X = ax.x(p[0]), Y = ax.y(p[1]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); });
+  }
+
+  const logSpace = (a, b, n) => Array.from({ length: n }, (_, i) => Math.pow(10, Math.log10(a) + i / (n - 1) * (Math.log10(b) - Math.log10(a))));
+
+  /* ---------- HERO analyzer ---------- */
+  const heroCv = document.getElementById('heroCanvas');
+  const HF = logSpace(10, 500, 260);
+  let curTopo = 'dutada';
+  let fromPts = HF.map(f => TOPO.dutada.fn(f)), toPts = fromPts.slice(), morphT = 1, morphStart = 0;
+  let probePhase = 0, lastTs = 0;
+  const probeF = document.getElementById('probeF'), probeDb = document.getElementById('probeDb');
+
+  function interp(arr, f) {
+    const lf = Math.log10(f), a = Math.log10(HF[0]), b = Math.log10(HF[HF.length - 1]);
+    const i = Math.max(0, Math.min(HF.length - 2, Math.floor((lf - a) / (b - a) * (HF.length - 1))));
+    return arr[i];
+  }
+
+  function heroFrame(ts) {
+    const { ctx, W, H } = setupCanvas(heroCv);
+    const ax = makeAxes(W, H, 10, 500, -30, 12, { l: 38, r: 12, t: 14, b: 26 });
+    ctx.clearRect(0, 0, W, H);
+    drawGrid(ctx, ax, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500], [-30, -24, -18, -12, -6, 0, 6, 12], [10, 20, 50, 100, 200, 500]);
+    if (morphT < 1) { morphT = Math.min(1, (ts - morphStart) / 420); }
+    const e = 1 - Math.pow(1 - morphT, 3);
+    const pts = HF.map((f, i) => [f, fromPts[i] + (toPts[i] - fromPts[i]) * e]);
+
+    tracePath(ctx, ax, pts); ctx.lineTo(ax.R, ax.B); ctx.lineTo(ax.L, ax.B); ctx.closePath();
+    const g = ctx.createLinearGradient(0, ax.T, 0, ax.B); g.addColorStop(0, 'rgba(56,163,209,0.22)'); g.addColorStop(1, 'rgba(56,163,209,0)');
+    ctx.fillStyle = g; ctx.fill();
+    tracePath(ctx, ax, pts); ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(212,148,42,.55)'; ctx.lineWidth = 1;
+    const y3 = Math.round(ax.y(-3)) + 0.5; ctx.beginPath(); ctx.moveTo(ax.L, y3); ctx.lineTo(ax.R, y3); ctx.stroke(); ctx.setLineDash([]);
+
+    if (!reduceMotion && lastTs) probePhase += (ts - lastTs) / 6500;
+    lastTs = ts;
+    const s = reduceMotion ? 0.5 : (0.5 - 0.5 * Math.cos(probePhase * Math.PI * 2));
+    const pf = Math.pow(10, 1.15 + s * (Math.log10(450) - 1.15));
+    const pd = TOPO[curTopo].fn(pf) * e + (1 - e) * interp(fromPts, pf);
+    const px = ax.x(pf), py = ax.y(pd);
+    ctx.strokeStyle = 'rgba(230,237,243,.18)'; ctx.beginPath(); ctx.moveTo(px + 0.5, ax.T); ctx.lineTo(px + 0.5, ax.B); ctx.stroke();
+    ctx.fillStyle = '#0b0e13'; ctx.strokeStyle = '#e6edf3'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px, py, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    probeF.textContent = pf < 100 ? pf.toFixed(1) : pf.toFixed(0);
+    probeDb.textContent = (pd >= 0 ? '+' : '') + pd.toFixed(2);
+    if (!reduceMotion || morphT < 1) requestAnimationFrame(heroFrame);
+  }
+
+  document.querySelectorAll('.topo button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.topo; if (!TOPO[k] || k === curTopo) return;
+      const e = 1 - Math.pow(1 - morphT, 3);
+      fromPts = fromPts.map((v, i) => v + (toPts[i] - v) * e);
+      toPts = HF.map(f => TOPO[k].fn(f));
+      curTopo = k; morphT = 0; morphStart = performance.now();
+      document.querySelectorAll('.topo button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      document.getElementById('anTopoLabel').textContent = TOPO[k].label;
+      if (reduceMotion) requestAnimationFrame(heroFrame);
+    });
+  });
+  requestAnimationFrame(heroFrame);
+
+  /* ---------- SANDBOX (otimizado: varredura grossa + refinamento 0.01 Hz) ---------- */
+  const sbCv = document.getElementById('sbCanvas');
+  const vbEl = document.getElementById('sbVb'), fbEl = document.getElementById('sbFb');
+  const SF = logSpace(10, 200, 400);
+  const refPts = SF.map(f => [f, ventedDb(f, GM.fs, GM.vas, 130, 44.62)]);
+  const fmt = (v, d) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d);
+
+  function metrics(Vb, Fb) {
+    let f3Coarse = NaN, pk = -Infinity, pkF = NaN;
+    for (let f = 8; f <= 250; f += 0.5) {
+      const d = ventedDb(f, GM.fs, GM.vas, Vb, Fb);
+      if (Number.isNaN(f3Coarse) && d >= -3) f3Coarse = f;
+      if (d > pk) { pk = d; pkF = f; }
+    }
+    let f3 = f3Coarse;
+    if (Number.isFinite(f3Coarse)) {
+      for (let f = Math.max(8, f3Coarse - 0.5); f <= f3Coarse + 0.01; f += 0.01) {
+        if (ventedDb(f, GM.fs, GM.vas, Vb, Fb) >= -3) { f3 = f; break; }
+      }
+    }
+    if (Number.isFinite(pkF)) {
+      const lo = Math.max(8, pkF - 0.5), hi = Math.min(250, pkF + 0.5);
+      for (let f = lo; f <= hi; f += 0.01) {
+        const d = ventedDb(f, GM.fs, GM.vas, Vb, Fb);
+        if (d > pk) { pk = d; pkF = f; }
+      }
+    }
+    return { f3, pk, pkF };
+  }
+
+  function setFill(el) { const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty('--p', p + '%'); }
+
+  function drawSandbox() {
+    const Vb = parseFloat(vbEl.value), Fb = parseFloat(fbEl.value);
+    const { ctx, W, H } = setupCanvas(sbCv);
+    const ax = makeAxes(W, H, 10, 200, -30, 6, { l: 40, r: 16, t: 14, b: 28 });
+    ctx.clearRect(0, 0, W, H);
+    drawGrid(ctx, ax, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200], [-30, -24, -18, -12, -6, -3, 0, 3, 6], [10, 20, 30, 50, 100, 200]);
+    const pts = SF.map(f => [f, ventedDb(f, GM.fs, GM.vas, Vb, Fb)]);
+    tracePath(ctx, ax, pts); ctx.lineTo(ax.R, ax.B); ctx.lineTo(ax.L, ax.B); ctx.closePath(); ctx.fillStyle = C.fill; ctx.fill();
+    ctx.setLineDash([5, 4]); tracePath(ctx, ax, refPts); ctx.strokeStyle = C.gold; ctx.lineWidth = 1.4; ctx.stroke(); ctx.setLineDash([]);
+    tracePath(ctx, ax, pts); ctx.strokeStyle = C.accent; ctx.lineWidth = 2.2; ctx.stroke();
+    const m = metrics(Vb, Fb);
+    ctx.font = '11px "JetBrains Mono", Consolas, monospace'; ctx.textAlign = 'left';
+    const mark = (f, col, txt, row) => {
+      if (!(f >= 10 && f <= 200)) return;
+      const x = Math.round(ax.x(f)) + 0.5; ctx.strokeStyle = col; ctx.globalAlpha = .7; ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(x, ax.T); ctx.lineTo(x, ax.B); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.fillStyle = col; ctx.fillText(txt, x + 5, ax.T + 12 + row * 14);
+    };
+    mark(Fb, C.green, 'Fb ' + fmt(Fb, 2), 0);
+    mark(m.f3, C.accent, 'F3 ' + fmt(m.f3, 2), 1);
+    if (Number.isFinite(m.pkF) && m.pkF <= 200) { ctx.fillStyle = '#e6edf3'; ctx.beginPath(); ctx.arc(ax.x(m.pkF), ax.y(m.pk), 3.5, 0, Math.PI * 2); ctx.fill(); }
+    return m;
+  }
+
+  function updateSandbox() {
+    const Vb = parseFloat(vbEl.value), Fb = parseFloat(fbEl.value);
+    setFill(vbEl); setFill(fbEl);
+    document.getElementById('sbVbOut').innerHTML = fmt(Vb, 0) + '<small>L</small>';
+    document.getElementById('sbFbOut').innerHTML = fmt(Fb, 2) + '<small>Hz</small>';
+    const m = drawSandbox();
+    const kF3 = document.getElementById('kF3'), kPk = document.getElementById('kPk');
+    kF3.innerHTML = Number.isFinite(m.f3) ? fmt(m.f3, 2) + '<small>Hz</small>' : '—';
+    kPk.innerHTML = (m.pk >= 0 ? '+' : '') + fmt(m.pk, 2) + '<small>dB</small>';
+    kPk.className = 'kpi-v ' + (m.pk > 3 ? 'warn' : m.pk <= 1.5 ? 'ok' : '');
+    document.getElementById('kH').textContent = fmt(Fb / GM.fs, 3);
+    document.getElementById('kA').textContent = fmt(GM.vas / Vb, 3);
+    const isGm = Math.abs(Vb - 130) < 0.5 && Math.abs(Fb - 44.62) < 0.02;
+    const st = document.getElementById('gmStatus');
+    if (isGm) { st.textContent = 'Golden Master conferido: F3 ' + fmt(m.f3, 2) + ' Hz · pico +' + fmt(m.pk, 2) + ' dB'; st.style.color = C.green; }
+    else { st.textContent = 'Δ F3 vs Golden Master: ' + ((m.f3 - 42.90) >= 0 ? '+' : '') + fmt(m.f3 - 42.90, 2) + ' Hz'; st.style.color = C.text; }
+  }
+
+  let raf = 0;
+  const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(updateSandbox); };
+  vbEl.addEventListener('input', schedule);
+  fbEl.addEventListener('input', schedule);
+  document.getElementById('sbAuto').addEventListener('click', () => {
+    const fb = GM.fs * Math.pow(GM.vas / parseFloat(vbEl.value), 0.31);
+    fbEl.value = String(Math.max(20, Math.min(80, Math.round(fb * 100) / 100)));
+    schedule();
+  });
+  document.getElementById('sbReset').addEventListener('click', () => { vbEl.value = '130'; fbEl.value = '44.62'; schedule(); });
+
+  /* Ponte #driver=<base64url> (consumida por checkIncomingDriverLink no Simulador) */
+  function b64url(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  document.getElementById('sbTransfer').href = 'index.html#driver=' + b64url(GM);
+
+  let rz = 0;
+  window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { updateSandbox(); if (reduceMotion) requestAnimationFrame(heroFrame); }, 80); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateSandbox);
+  updateSandbox();
+})();
+</script>
+</body>
+</html>

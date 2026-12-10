@@ -43,19 +43,37 @@ function updateElectrical(fromUser) {
 
   let zTotal = zPerSpk / nSpk;
   let reTotal = rePerSpk / nSpk;
-  const invalidSerPar = (spkMode === 'series-parallel') && (nSpk < 2 || (nSpk % 2 !== 0));
+  let spSer = 1;
+  let spPar = 1;
+  if (spkMode === 'series-parallel' && nSpk >= 4) {
+    let bestSer = 0, bestPar = 0, bestDiff = Infinity;
+    for (let s = 2; s * s <= nSpk; s++) {
+      if (nSpk % s === 0) {
+        const q = nSpk / s;
+        const diff = Math.abs(q - s);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestSer = q;
+          bestPar = s;
+        }
+      }
+    }
+    spSer = bestSer;
+    spPar = bestPar;
+  }
+  const invalidSerPar = (spkMode === 'series-parallel') && (spSer < 2 || spPar < 2);
   if (spkMode === 'series') {
     zTotal = zPerSpk * nSpk;
     reTotal = rePerSpk * nSpk;
   } else if (spkMode === 'series-parallel' && !invalidSerPar) {
-    zTotal = (nSpk / 4.0) * zPerSpk;
-    reTotal = (nSpk / 4.0) * rePerSpk;
+    zTotal = (spSer / spPar) * zPerSpk;
+    reTotal = (spSer / spPar) * rePerSpk;
   }
   if (invalidSerPar) {
     elIssues.push({
       code: 'ELE_INVALID_SERIES_PARALLEL',
       severity: 'critical',
-      msg: `Associação Série-Paralelo inválida para ${nSpk} alto-falante(s) (exige número par ≥ 2).`
+      msg: `Associação Série-Paralelo inválida para ${nSpk} alto-falante(s) (exige arranjo balanceado Ns×Np com Ns, Np ≥ 2, ex.: 4, 6, 8, 9, 12).`
     });
   }
   if (zTotal < 0.5) {
@@ -150,8 +168,12 @@ function updateElectrical(fromUser) {
         ? `<div style="color:var(--danger); font-weight:700; font-size:11px; margin-top:4px;">✕ ${escapeHtmlStr(i.msg)}</div>`
         : `<div style="color:var(--warning); font-weight:700; font-size:11px; margin-top:4px;">⚠ ${escapeHtmlStr(i.msg)}</div>`)
       .join('');
+    const anlRec = Math.ceil((iMax * 1.15) / 10) * 10;
+    const anlCap = Math.max(10, Math.floor(maxAmp / 10) * 10);
+    const anlVal = Math.min(anlRec, anlCap);
+    const anlNote = (anlRec > anlCap) ? ` (limitado ao cabo ${anlCap} A; ideal ${anlRec} A)` : '';
     cableBox.innerHTML = `
-      <div><b>Corrente Máxima DC:</b> ${iMax.toFixed(1)} A (Máx. cabo ${pwrGauge}mm²: ~${maxAmp.toFixed(0)} A) | <b>Fusível ANL:</b> ${Math.ceil((iMax*0.85)/10)*10} A</div>
+      <div><b>Corrente Máxima DC:</b> ${iMax.toFixed(1)} A (Máx. cabo ${pwrGauge}mm²: ~${maxAmp.toFixed(0)} A) | <b>Fusível ANL:</b> ${anlVal} A${anlNote}</div>
       <div><b>Queda de Tensão DC (Loop 2×L):</b> <span style="color:${dropColor};font-weight:700;">${vDrop.toFixed(2)} V (${vDropPct.toFixed(2)}% · V_amp=${vAmp.toFixed(2)}V)</span> | Mín. p/ ≤3%: <b>${Math.ceil(sMin3Pct)} mm²</b></div>
       <div><b>Cabo de Áudio (Loop):</b> R=${rLoopSpk.toFixed(4)} Ω | Perda=${lossDb.toFixed(2)} dB (${lossPct.toFixed(1)}%)</div>
       <div><b>Fator de Amortecimento Real (DF_eff):</b> <span style="color:var(--accent);font-weight:700;">${dfEff.toFixed(1)}</span></div>
@@ -227,7 +249,7 @@ function updateElectrical(fromUser) {
   const l_mh = ((Math.SQRT2 * zTotal) / (2.0 * Math.PI * xoverHz)) * 1000.0;
   const c_uf = (1.0 / (Math.SQRT2 * 2.0 * Math.PI * xoverHz * zTotal)) * 1e6;
   const rZobel = 1.25 * reTotal;
-  const leTotalMh = Math.max(0, leMh * (reTotal / Math.max(0.1, rePerSpk)));
+  const leTotalMh = Math.max(0, leMh * (reTotal / Math.max(0.1, reCoil)));
   const cZobelUf = ((leTotalMh / 1000.0) / Math.max(1e-6, rZobel * rZobel)) * 1e6;
 
   lastElectricalAudit = {

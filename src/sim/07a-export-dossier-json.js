@@ -1,4 +1,10 @@
 
+function safeImgDataUrl(u) {
+  if (typeof u !== 'string') return '';
+  const t = u.trim();
+  return /^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(t) ? t : '';
+}
+
 function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUrl, nestingDataUrl) {
   const d = pack.driver;
   const ac = pack.acoustics;
@@ -60,11 +66,14 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
       </tr>`;
   }).join('');
 
-  const chartsHtml = (chartImages || []).map(ci => `
+  const chartsHtml = (chartImages || []).map(ci => {
+    const safeSrc = safeImgDataUrl(ci && ci.dataUrl);
+    return `
     <div class="chart-item">
-      <div class="chart-cap">${escapeHtmlStr(ci.title)}</div>
-      <img src="${ci.dataUrl}" alt="${escapeHtmlStr(ci.title)}">
-    </div>`).join('');
+      <div class="chart-cap">${escapeHtmlStr(ci && ci.title)}</div>
+      ${safeSrc ? `<img src="${safeSrc}" alt="${escapeHtmlStr(ci && ci.title)}">` : '<div style="font-size:10px;color:#94a3b8;">Imagem indisponível</div>'}
+    </div>`;
+  }).join('');
 
   const checksHtml = pack.validation.issues.map(it => {
     const tag = it.level === 'warn' ? 'AVISO' : 'OK';
@@ -200,9 +209,9 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
       </div>
     </div>
     <div class="tb-grid">
-      <div class="tb-cell"><small>Transdutor / Arranjo</small><b>${escapeHtmlStr(d.name)} (${d.nDrivers}× · ${d.dia_in}″)</b></div>
-      <div class="tb-cell"><small>Topologia / MDF</small><b>${escapeHtmlStr(ac.boxType.toUpperCase())} · MDF ${dm.t} mm</b></div>
-      <div class="tb-cell"><small>Ambiente / Banda</small><b>${escapeHtmlStr(profilePt)} · ${bandArr[0]}–${bandArr[1]} Hz</b></div>
+      <div class="tb-cell"><small>Transdutor / Arranjo</small><b>${escapeHtmlStr(d.name)} (${escapeHtmlStr(d.nDrivers)}× · ${escapeHtmlStr(d.dia_in)}″)</b></div>
+      <div class="tb-cell"><small>Topologia / MDF</small><b>${escapeHtmlStr(String(ac.boxType || '').toUpperCase())} · MDF ${escapeHtmlStr(dm.t)} mm</b></div>
+      <div class="tb-cell"><small>Ambiente / Banda</small><b>${escapeHtmlStr(profilePt)} · ${escapeHtmlStr(bandArr[0])}–${escapeHtmlStr(bandArr[1])} Hz</b></div>
       <div class="tb-cell"><small>Filtros Ativos / Térmica</small><b>${escapeHtmlStr(hpfNote)} · ${escapeHtmlStr(lpfNote)}</b></div>
     </div>
   </div>
@@ -219,18 +228,18 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   <div class="grid">
     <div class="card"><small>Volume Útil / Bruto</small><b>${fmtNumSafe(ac.Vb, 1)} L / ${fmtNumSafe(ac.Vbruto, 1)} L</b></div>
     <div class="card"><small>${tuneLabel}</small><b>${tuneValue}</b></div>
-    <div class="card"><small>Interno [A × B × C/D]</small><b>${dm.A} × ${dm.B} × ${dm.C_top}/${dm.D_bot} mm</b></div>
-    <div class="card"><small>Externo [F × E × Prof]</small><b>${dm.F_ext} × ${dm.E_ext} × ${dm.C_ext_top}/${dm.D_ext_bot} mm</b></div>
+    <div class="card"><small>Interno [A × B × C/D]</small><b>${escapeHtmlStr(dm.A)} × ${escapeHtmlStr(dm.B)} × ${escapeHtmlStr(dm.C_top)}/${escapeHtmlStr(dm.D_bot)} mm</b></div>
+    <div class="card"><small>Externo [F × E × Prof]</small><b>${escapeHtmlStr(dm.F_ext)} × ${escapeHtmlStr(dm.E_ext)} × ${escapeHtmlStr(dm.C_ext_top)}/${escapeHtmlStr(dm.D_ext_bot)} mm</b></div>
   </div>
   <div class="meta"><b>Balanço Volumétrico:</b> ${escapeHtmlStr(volBalanceTxt)} &nbsp;|&nbsp; <b>Montagem:</b> ${escapeHtmlStr(mountLabel)}${bpChambersNote}</div>
   <div class="meta"><b>Ambiente &amp; DSP:</b> ${escapeHtmlStr(envNote)} &nbsp;|&nbsp; ${escapeHtmlStr(hpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(lpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(dtNote)}</div>
-  <div class="meta"><b>Área MDF estimada:</b> ${dm.totalAreaM2} m² (~${dm.sheetsEst} chapa 2750×1830 mm) &nbsp;|&nbsp; <b>Peso estimado MDF:</b> ${dm.weightKg} kg${lvMmVal > 0 ? ` &nbsp;|&nbsp; <b>Duto Lv cortado:</b> ${lvCmVal} cm (${lvMmVal} mm) · Sp = ${ac.SpCm2} cm²` : ''}</div>
+  <div class="meta"><b>Área MDF estimada:</b> ${escapeHtmlStr(dm.totalAreaM2)} m² (~${escapeHtmlStr(dm.sheetsEst)} chapa 2750×1830 mm) &nbsp;|&nbsp; <b>Peso estimado MDF:</b> ${escapeHtmlStr(dm.weightKg)} kg${lvMmVal > 0 ? ` &nbsp;|&nbsp; <b>Duto Lv cortado:</b> ${escapeHtmlStr(lvCmVal)} cm (${escapeHtmlStr(lvMmVal)} mm) · Sp = ${escapeHtmlStr(ac.SpCm2)} cm²` : ''}</div>
 
-  ${blueprintDataUrl ? `
+  ${safeImgDataUrl(blueprintDataUrl) ? `
   <h2>3. Desenhos Técnicos — Blueprint 2D, Vista Explodida 3D Isométrica e Chapa MDF</h2>
-  <div class="fig-block"><div class="fig-cap">3.1 Blueprint Técnico 2D — Vista Lateral (Lv vs C) e Painel Frontal</div><img class="bp-img" src="${blueprintDataUrl}" alt="Blueprint CAD 2D"></div>
-  ${explodedDataUrl ? `<div class="fig-block"><div class="fig-cap">3.2 Vista Explodida 3D Isométrica — Encaixe Estrutural</div><img class="bp-img" src="${explodedDataUrl}" alt="Vista Explodida 3D Isométrica"></div>` : ''}
-  ${nestingDataUrl ? `<div class="fig-block"><div class="fig-cap">3.3 Distribuição na Chapa MDF 2750×1830 mm (Nesting 2D · Kerf 3 mm)</div><img class="bp-img" src="${nestingDataUrl}" alt="Nesting Chapa MDF 2D"></div>` : ''}` : ''}
+  <div class="fig-block"><div class="fig-cap">3.1 Blueprint Técnico 2D — Vista Lateral (Lv vs C) e Painel Frontal</div><img class="bp-img" src="${safeImgDataUrl(blueprintDataUrl)}" alt="Blueprint CAD 2D"></div>
+  ${safeImgDataUrl(explodedDataUrl) ? `<div class="fig-block"><div class="fig-cap">3.2 Vista Explodida 3D Isométrica — Encaixe Estrutural</div><img class="bp-img" src="${safeImgDataUrl(explodedDataUrl)}" alt="Vista Explodida 3D Isométrica"></div>` : ''}
+  ${safeImgDataUrl(nestingDataUrl) ? `<div class="fig-block"><div class="fig-cap">3.3 Distribuição na Chapa MDF 2750×1830 mm (Nesting 2D · Kerf 3 mm)</div><img class="bp-img" src="${safeImgDataUrl(nestingDataUrl)}" alt="Nesting Chapa MDF 2D"></div>` : ''}` : ''}
 
   <h2>4. Plano de Corte Completo (MDF, Sarrafos e Dutos)</h2>
   <table>
@@ -239,7 +248,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   </table>
 
   <h2>5. Gabarito de Furação do Painel Frontal (Origem X=0, Y=0 no canto inferior-esquerdo externo)</h2>
-  <div class="meta">Painel Frontal externo: <b>${dm.F_ext} × ${dm.E_ext} mm</b> (MDF ${dm.t} mm). Meça <b>X</b> a partir da borda esquerda externa e <b>Y</b> a partir da borda inferior externa.</div>
+  <div class="meta">Painel Frontal externo: <b>${escapeHtmlStr(dm.F_ext)} × ${escapeHtmlStr(dm.E_ext)} mm</b> (MDF ${escapeHtmlStr(dm.t)} mm). Meça <b>X</b> a partir da borda esquerda externa e <b>Y</b> a partir da borda inferior externa.</div>
   <table>
     <thead><tr><th>Elemento</th><th>Centro X Ext.</th><th>Centro Y Ext.</th><th>Recorte</th><th>Flange / Comprimento Lv</th></tr></thead>
     <tbody>${holesRows}</tbody>
@@ -271,10 +280,10 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
 
   <h2>10. Checklist de Conferência de Bancada e Marcenaria</h2>
   <div class="chk-grid">
-    <div class="chk-item"><span class="chk-box"></span><span>Conferir espessura real da chapa MDF (${dm.t} mm) antes do corte</span></div>
-    <div class="chk-item"><span class="chk-box"></span><span>Validar esquadro interno [A=${dm.A} × B=${dm.B} mm] na montagem seca</span></div>
+    <div class="chk-item"><span class="chk-box"></span><span>Conferir espessura real da chapa MDF (${escapeHtmlStr(dm.t)} mm) antes do corte</span></div>
+    <div class="chk-item"><span class="chk-box"></span><span>Validar esquadro interno [A=${escapeHtmlStr(dm.A)} × B=${escapeHtmlStr(dm.B)} mm] na montagem seca</span></div>
     <div class="chk-item"><span class="chk-box"></span><span>Conferir furação do driver com o aro real do alto-falante antes de serrar</span></div>
-    <div class="chk-item"><span class="chk-box"></span><span>Verificar comprimento real do duto Lv = ${lvMmVal} mm e folga interna</span></div>
+    <div class="chk-item"><span class="chk-box"></span><span>Verificar comprimento real do duto Lv = ${escapeHtmlStr(lvMmVal)} mm e folga interna</span></div>
     <div class="chk-item"><span class="chk-box"></span><span>Aplicar cola PVA/PU + vedação interna contínua nas juntas (zero vazamento)</span></div>
     <div class="chk-item"><span class="chk-box"></span><span>Testar impedância final e polaridade do conjunto antes de energizar o amplificador</span></div>
   </div>

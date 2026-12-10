@@ -278,7 +278,7 @@ function computeWizardPlan() {
     }
 
     const no_frac = (4.0 * Math.PI * Math.PI / Math.pow(c, 3)) * (Math.pow(Fs, 3) * (Vas / 1000.0) / Qes);
-    const spMinM2 = Math.max(0.8 * Fb * Sd * (Xmax / 1000.0), (4.540262351285604 * Math.sqrt(no_frac * Pe)) / (cfg.vel * Fb));
+    const spMinM2 = Math.max(0.8 * Fb * Sd * (Xmax / 1000.0), (5.36 * Math.sqrt(no_frac * Pe)) / (cfg.vel * Fb));
     const spMinCm2 = spMinM2 * 10000.0;
 
     if (portPref === 'triangle') {
@@ -288,14 +288,14 @@ function computeWizardPlan() {
       triA = side; triB = side;
       const pg = computePortGeometry({ portType, triCount, triA, triB, Fb, Vb, c });
       LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
-      airVel = 4.540262351285604 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
+      airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
     } else if (portPref === 'slot_wall') {
       portType = 'slot_wall';
       slotW = Math.max(20, Math.round(Math.sqrt(spMinCm2 * 5.0)));
       slotH = Math.max(3.5, Math.round((spMinCm2 / slotW) * 2) / 2);
       const pg = computePortGeometry({ portType, slotW, slotH, slotWallThick: 18, Fb, Vb, c });
       LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
-      airVel = 4.540262351285604 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
+      airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
     } else {
       portType = 'round';
       const diaOpts = [3, 4, 6];
@@ -309,7 +309,7 @@ function computeWizardPlan() {
       numDucts = chosen.n; ductDia = chosen.d;
       const pg = computePortGeometry({ portType, numDucts, ductDia, ductThick: 1.5, Fb, Vb, c });
       LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
-      airVel = 4.540262351285604 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
+      airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
     }
   }
 
@@ -326,7 +326,7 @@ function updateWizardPreview() {
   if (drvEl) {
     const ebpVerdict = p.EBP < 50 ? 'Indicado para Selada ou BP4' : (p.EBP <= 85 ? 'Apto para Dutada, BP4 ou Planar' : 'Indicado para Dutada, BP6 ou Planar');
     drvEl.innerHTML =
-      `<div><b>Transdutor:</b> ${dName} (${p.nDrivers}x)</div>` +
+      `<div><b>Transdutor:</b> ${escapeHtmlStr(dName)} (${p.nDrivers}x)</div>` +
       `<div><b>Diagnóstico EBP:</b> <span style="color:var(--accent);font-weight:700;">${p.EBP.toFixed(1)} Hz</span> | <b>Qts:</b> ${p.Qts.toFixed(3)} → <span style="color:var(--success);">${ebpVerdict}</span></div>`;
   }
   if (prevEl) {

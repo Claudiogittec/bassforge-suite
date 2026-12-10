@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
 <title>BassForge — Simulador Eletroacústico</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 {{INLINE_CSS}}
 </style>
@@ -214,6 +211,13 @@
           <input type="range" id="vrRange" class="prop-slider" min="10" max="300" step="1" value="60" aria-label="Ajuste deslizante do volume traseiro VR (L)" oninput="onVrRangeChange(this.value)">
           <div id="bp6ExtraRow" style="display:none; flex-direction:column; gap:5px;">
             <div class="prop-row">
+              <label for="bp6Mode">Modo BP6:</label>
+              <select id="bp6Mode" onchange="onBp6ModeChange()">
+                <option value="parallel" selected>Paralela (2 dutos externos)</option>
+                <option value="series">Série (acoplador interno VR→VF)</option>
+              </select>
+            </div>
+            <div class="prop-row">
               <label for="fbVrInput">Sint. VR (Hz):</label>
               <div style="display:flex; gap:4px; align-items:center;">
                 <input type="number" id="fbVrInput" value="35" min="15" max="120" step="0.01" oninput="onFbVrInputChange(this.value)">
@@ -240,7 +244,7 @@
             </div>
             <div id="bp4SynthParams" style="display:flex; gap:4px; align-items:center;">
               <label for="bpTargetS" style="font-size:11px; color:var(--text-muted); white-space:nowrap;" title="Fator de forma S = 1/(2·Q't) = DF/2">S:</label>
-              <input type="number" id="bpTargetS" value="0.707" min="0.35" max="1.20" step="0.01" style="width:54px;" title="Fator S (0.707=Butterworth, 0.50=Chebyshev, 0.866=Bessel)">
+              <input type="number" id="bpTargetS" value="0.707" min="0.35" max="1.20" step="0.001" style="width:62px;" title="Fator S (0.707=Butterworth, 0.50=Chebyshev, 0.866=Bessel)">
               <label for="bpTargetPa" style="font-size:11px; color:var(--text-muted); white-space:nowrap;" title="Ganho acústico alvo Pa na banda passante (dB)">Pa:</label>
               <input type="number" id="bpTargetPa" value="0.0" min="-6.0" max="6.0" step="0.5" style="width:48px;" title="Ganho acústico alvo Pa (dB)">
               <button type="button" id="bpSynthApplyBtn" class="fb-lock-btn" onclick="applyBandPassSynthesis()" title="Calcular VR, VF e Fb exatos para o alinhamento Band-Pass" style="width:auto; padding:0 7px; font-size:11px; font-weight:700; color:var(--accent);">Aplicar</button>
@@ -1030,7 +1034,7 @@
           <div class="form-group"><label for="tsZnom">Znom <small>(Ω)</small></label><input type="number" id="tsZnom" value="4" step="1" oninput="syncSimZnomToElec(); recalculate()"></div>
         </div>
         <div class="grid-3">
-          <div class="form-group"><label for="tsDia">Diâm <small>(pol)</small></label><input type="number" id="tsDia" value="15" step="1" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsDia">Diâm <small>(pol)</small></label><input type="number" id="tsDia" value="18" step="1" oninput="recalculate()"></div>
           <div class="form-group"><label for="tsCoils">Hvc / Hgap</label><input type="text" id="tsCoils" value="" placeholder="mm/mm" oninput="recalculate()"></div>
           <div class="form-group"><label for="tsMmsCat">Mms Cat. <small>(g)</small></label><input type="number" id="tsMmsCat" value="" step="0.1" placeholder="opc." oninput="recalculate()"></div>
         </div>

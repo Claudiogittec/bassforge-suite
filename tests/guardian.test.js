@@ -2605,6 +2605,292 @@ runSuite('35. Metrologia Impedância: Leach n, Zobel G11, Camadas Complexas/Log-
   near(slAud.aud.fcMeasured, slAud.fcSim, 0.8, 'Fsc medida no .ZMA selada deve bater com Fc simulada');
 });
 
+// =========================================================================
+// SUITE 36: Auditoria 100% — Regressões P0/P1/P2 (Small Eq.27, Matriz DIV,
+//           CAD-11, BP6 Série, Anti-XSS, Offline 0 CDN, Elétrica & Vírgula ZMA)
+// =========================================================================
+runSuite('36. Auditoria 100% — Regressões P0/P1/P2 (Small Eq.27, PGS, XSS, Offline, DVC & .ZMA)', () => {
+  const { ctx: s36Ctx, elements: s36Els } = buildMockDom(indexHtml);
+  const near = (a, b, tol, lbl) => assert(Math.abs(a - b) <= tol, `${lbl}: esperado ${b} ± ${tol}, obtido ${a}`);
+
+  // 1. Small 1972 Eq. 27 (Qes_s em x_ref_peak_mm — G8_ConeExcursion em Selada @ f -> 0)
+  const eq27 = vm.runInContext(`(() => {
+    // Caso A: Oversound em caixa selada (com HPF desligado) no limite DC
+    document.getElementById('driverPreset').value = 'oversound';
+    loadPreset();
+    selectTopology('sealed');
+    document.getElementById('vbInput').value = '130';
+    isHpfEnabled = false;
+    recalculate();
+    const rho = 1.205585 * (293.15 / 293.15);
+    const c = 343.37;
+    const sdM2 = 1186 / 10000;
+    const cms = (185 / 1000) / (rho * c * c * sdM2 * sdM2);
+    const ws = 2 * Math.PI * 40.0;
+    const alpha = 185 / 130;
+    const xDcExpected = (Math.sqrt((2 * 800 * cms) / (ws * 0.446)) * 1000) / (1 + alpha);
+    const xOversound = currentCurves.G8_ConeExcursion[0]; // @ 10 Hz (~limite estático + leve ressonância)
+
+    // Caso B: Driver com Qms baixo (2.0) e Qes=0.6 (diferença Qes vs Qts ~30%) em selada gigante (alpha->0)
+    generateSimulationData({
+      boxType: 'sealed', Vb: 50000, Fb: 30, QL: 7, Fs: 40, Qes: 0.6, Qms: 2.0, Qts: (0.6*2.0)/2.6,
+      Vas: 100, Re: 4, Pe: 500, Sd_m2: 0.05, Xmax_mm: 20, alpha: 100/50000, h: 1, fc: 40, qtc: (0.6*2.0)/2.6,
+      hpfHz: 0, hpfType: 'LR24', lpfHz: 0, lpfType: 'LR24', deltaT: 0, tempC: 20, rho: 1.205585, c: 343.37,
+      nDrivers: 1, spl_rated: 90, isBrLike: false, hasPort: false, vDuto: 0, zNom: 4, Le_mH: 0, fPipe1: 0, portRadiusM: 0
+    });
+    const cmsB = 0.1 / (1.205585 * 343.37 * 343.37 * 0.05 * 0.05);
+    const xDcExactB = Math.sqrt((2 * 500 * cmsB) / (2 * Math.PI * 40 * 0.6)) * 1000;
+    const w0 = 2 * Math.PI * 40 * Math.sqrt(1 + 100/50000), wLow = 2 * Math.PI * currentCurves.frequencies[0];
+    const rn = wLow / w0;
+    const qtcB = ((0.6*2.0)/2.6) * Math.sqrt(1 + 100/50000);
+    const hExc10 = 1 / Math.hypot(1 - rn*rn, rn / qtcB);
+    return { xOversound, xDcExpected, xLow10: currentCurves.G8_ConeExcursion[0], xLowExact10: (xDcExactB / (1 + 100/50000)) * hExc10 };
+  })()`, s36Ctx);
+  near(eq27.xLow10, eq27.xLowExact10, 0.05, 'Small 1972 Eq.27: G8_ConeExcursion deve usar Qes (não Qts)');
+  assert(eq27.xOversound > eq27.xDcExpected * 0.95 && eq27.xOversound < eq27.xDcExpected * 1.15, 'Oversound G8 consistente com Small Eq.27');
+
+  // 2. Matriz DIV mantém furos de driver no Baffle + CAD-11 sheetLayout ativo
+  const cadFixes = vm.runInContext(`(() => {
+    document.getElementById('driverPreset').value = 'oversound';
+    loadPreset();
+    document.getElementById('wlMatrixCols').value = '3';
+    document.getElementById('wlMatrixRows').value = '4';
+    updateWoodlock();
+    const drvHoles = (lastBuildPack.baffleHoles || []).filter(h => h.kind === 'driver').length;
+
+    document.getElementById('wlMatrixCols').value = '1';
+    document.getElementById('wlMatrixRows').value = '1';
+    document.getElementById('wlWidthA').value = '2800';
+    updateWoodlock();
+    const hasOverflow = (lastBuildPack.validation.issues || []).some(i => i.code === 'SHEET_OVERFLOW_P0');
+    document.getElementById('wlWidthA').value = '0';
+    return { drvHoles, hasOverflow };
+  })()`, s36Ctx);
+  assert(cadFixes.drvHoles >= 1, `Matriz DIV 3x4 deve preservar furos de driver em baffleHoles (obtido ${cadFixes.drvHoles})`);
+  assert.strictEqual(cadFixes.hasOverflow, true, 'CAD-11 deve detectar SHEET_OVERFLOW_P0 via sheetLayout para peça > 2750 mm');
+
+  // Teste unitário de computeSheetNesting2D para peça MDF de duto com cota <= 0
+  const nestInvalid = vm.runInContext(`computeSheetNesting2D([{ id: 'P_PORT_1', name: 'Parede Duto Régua', kind: 'port', area: 0, qty: 1, cutSize: { w: 488, h: 0 } }])`, s36Ctx);
+  assert(nestInvalid.invalidParts.length === 1, 'Nesting 2D não pode descartar silenciosamente peça MDF de duto com cota <= 0');
+
+  // 3. #bp6Mode no DOM & PROJECT_FIELD_IDS + P_PORT_1 alinhado em VF no PGS
+  assert(indexHtml.includes('id="bp6Mode"'), 'index.html deve expor seletor #bp6Mode na UI');
+  const bp6Chk = vm.runInContext(`(() => {
+    const hasId = PROJECT_FIELD_IDS.includes('bp6Mode');
+    document.getElementById('boxType').value = 'bp6';
+    document.getElementById('bp6Mode').value = 'series';
+    document.getElementById('portType').value = 'round';
+    updateWoodlock();
+    const p1 = (lastBuildPack.geometry.parts || []).find(p => p.id === 'P_PORT_1');
+    const vfHole = (lastBuildPack.baffleHoles || []).find(h => h.kind === 'port' && h.panel === 'topo' && !/Traseir/i.test(h.label || ''));
+    return { hasId, p1OriginX: p1 ? p1.origin[0] : -1, p1W: p1 ? p1.size[0] : 0, vfHoleXExt: vfHole ? vfHole.xExt : -1 };
+  })()`, s36Ctx);
+  assert.strictEqual(bp6Chk.hasId, true, 'PROJECT_FIELD_IDS deve incluir bp6Mode');
+  near(bp6Chk.p1OriginX + bp6Chk.p1W / 2, bp6Chk.vfHoleXExt, 1.0, 'P_PORT_1 em BP6 deve estar alinhado ao centro do furo VF (não F/2)');
+
+  // 4. Anti-XSS: buildPackHtmlString, updateWizardPreview & previewTSV
+  const xssBuild = vm.runInContext(`(() => {
+    const packCopy = JSON.parse(JSON.stringify(lastBuildPack));
+    packCopy.driver.dia_in = '18<img src=x onerror=alert(1)>';
+    const html = buildPackHtmlString(packCopy, [{ title: 'T', dataUrl: 'javascript:alert(9)" onerror="alert(8)' }], 'javascript:alert(1)', '', '');
+    return html;
+  })()`, s36Ctx);
+  assert(!xssBuild.includes('<img src=x') && xssBuild.includes('&lt;img src=x'), 'buildPackHtmlString deve escapar dia_in');
+  assert(!xssBuild.includes('javascript:alert('), 'buildPackHtmlString deve bloquear URLs não data:image/* em <img>');
+
+  const wizXss = vm.runInContext(`(() => {
+    const sel = document.getElementById('driverPreset');
+    const opt = document.createElement('option');
+    opt.value = 'xss_drv';
+    opt.text = '<svg onload=alert(1)>Sub';
+    sel.appendChild(opt);
+    sel.selectedIndex = sel.options.length - 1;
+    updateWizardPreview();
+    return document.getElementById('wizDriverSummary').innerHTML;
+  })()`, s36Ctx);
+  assert(!wizXss.includes('<svg onload='), 'updateWizardPreview deve escapar nome do driver antes de innerHTML');
+
+  // 5. Offline 100%: 0 dependências CDN externas em index.html, drivers-db.html e landing.html
+  const landingHtml = fs.existsSync(path.join(ROOT, 'landing.html')) ? fs.readFileSync(path.join(ROOT, 'landing.html'), 'utf8') : '';
+  for (const [fname, content] of [['index.html', indexHtml], ['drivers-db.html', dbHtml], ['landing.html', landingHtml]]) {
+    assert(!/<script[^>]+src=["']https?:\/\//i.test(content), `${fname}: não deve carregar <script src="https://..."> externo`);
+    assert(!/fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com/i.test(content), `${fname}: não deve referenciar CDNs de fontes ou scripts externos`);
+  }
+
+  // Verifica previewTSV anti-XSS no contexto de drivers-db.html
+  const dbMainJs36 = extractInlineScripts(dbHtml).find(s => s.includes('CLAudioDatabaseAgent'));
+  const dbEls36 = new Map();
+  const mkDbEl36 = id => {
+    if (!dbEls36.has(id)) dbEls36.set(id, { id, value: '', innerHTML: '', textContent: '', disabled: false, checked: false, style: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, appendChild() {}, querySelectorAll: () => [] });
+    return dbEls36.get(id);
+  };
+  const dbCtx36 = vm.createContext({
+    console, Math, JSON, Number, String, Array, Object, Boolean, Date, RegExp, Error, Set, Map,
+    parseFloat, parseInt, isNaN, isFinite, encodeURIComponent, decodeURIComponent, btoa, atob,
+    setTimeout: () => 0, clearTimeout: () => {}, alert: () => {}, confirm: () => true,
+    localStorage: { _m: {}, getItem(k) { return this._m[k] || null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } },
+    URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} },
+    Blob: function(p, o) { this.parts = p; this.opts = o; },
+    window: { location: { href: 'http://localhost/drivers-db.html', pathname: '/drivers-db.html', search: '', hash: '' }, addEventListener() {} },
+    document: { getElementById: id => mkDbEl36(id), querySelector: () => null, querySelectorAll: () => [], createElement: t => mkDbEl36('dyn_' + t), addEventListener() {}, body: { appendChild() {}, removeChild() {} } }
+  });
+  vm.runInContext(dbMainJs36, dbCtx36);
+  vm.runInContext(`previewTSV(JSON.stringify([{ brand: '<img src=x onerror=alert(1)>', model: 'M1', diameter_in: 12, pe: 500, sd: 500, fs: 40, vas: 50, qes: 0.4, qms: 6, xmax: 10, re: 3.5 }]), 'bad.json')`, dbCtx36);
+  const prevHtml36 = mkDbEl36('tsv-preview-area').innerHTML;
+  assert(!prevHtml36.includes('<img src=x') && prevHtml36.includes('&lt;img src=x'), 'previewTSV deve escapar HTML XSS antes de innerHTML');
+
+  // 6. Elétrica: series-parallel 3x3 (9 drivers), Zobel DVC (reCoil) & Fusível ANL
+  const elChecks = vm.runInContext(`(() => {
+    document.getElementById('elCoils').value = '1';
+    document.getElementById('elZCoil').value = '4';
+    document.getElementById('tsRe').value = '3.5';
+    document.getElementById('elNumSpk').value = '9';
+    document.getElementById('elSpkMode').value = 'series-parallel';
+    updateElectrical(false);
+    const inv9 = lastElectricalAudit.issues.some(i => i.code === 'ELE_INVALID_SERIES_PARALLEL');
+    const z9 = lastElectricalAudit.zTotal;
+
+    document.getElementById('elNumSpk').value = '3';
+    updateElectrical(false);
+    const inv3 = lastElectricalAudit.issues.some(i => i.code === 'ELE_INVALID_SERIES_PARALLEL');
+
+    // Zobel DVC: 1 driver DVC 4+4 em paralelo vs série (Le = 2 mH/bobina, Re = 3.2/bobina)
+    document.getElementById('elNumSpk').value = '1';
+    document.getElementById('elCoils').value = '2';
+    document.getElementById('elZCoil').value = '4';
+    document.getElementById('tsRe').value = '3.2';
+    document.getElementById('elLeMh').value = '2.0';
+    document.getElementById('elCoilMode').value = 'parallel';
+    updateElectrical(false);
+    const dspPar = document.getElementById('elDspResult').innerHTML;
+    document.getElementById('elCoilMode').value = 'series';
+    updateElectrical(false);
+    const dspSer = document.getElementById('elDspResult').innerHTML;
+    return { inv9, z9, inv3, dspPar, dspSer };
+  })()`, s36Ctx);
+  assert.strictEqual(elChecks.inv9, false, 'Série-Paralelo 3x3 (9 drivers) deve ser válido');
+  near(elChecks.z9, 4.0, 1e-6, 'Série-Paralelo 3x3 de drivers 4Ω deve resultar em 4.0 Ω');
+  assert.strictEqual(elChecks.inv3, true, 'Série-Paralelo para 3 drivers deve ser inválido');
+  assert(elChecks.dspPar.includes('C_z = <b>250.0 µF') && elChecks.dspSer.includes('C_z = <b>62.5 µF'), `Zobel DVC deve escalar Le por reCoil (L/2 em paralelo=250.0 µF, 2L em série=62.5 µF)`);
+
+  // 7. Vírgula decimal em parseZmaText
+  const zmaComma = vm.runInContext(`parseZmaText("40,5 12,34 -15,2\\n80,0 5,67 10,1")`, s36Ctx);
+  assert.strictEqual(zmaComma.length, 2, 'parseZmaText deve aceitar separador decimal por vírgula');
+  near(zmaComma[0].freq, 40.5, 1e-6, 'parseZmaText vírgula freq');
+  near(zmaComma[0].mag, 12.34, 1e-6, 'parseZmaText vírgula mag');
+});
+
+// =========================================================================
+// SUITE 37: Regressões Finais P1 (Constante 5.36, Z_total AmpLimits,
+//           DXF R12/3D/OBJ, Colisões 6-Eixos BP & Nesting Margem 10mm)
+// =========================================================================
+runSuite('37. Exportadores R12/3D/OBJ, AmpLimits Z_total, Colisões BP & Nesting Margem 10mm', () => {
+  const { ctx: s37Ctx } = buildMockDom(indexHtml);
+  const near = (a, b, tol, lbl) => assert(Math.abs(a - b) <= tol, `${lbl}: esperado ${b} ± ${tol}, obtido ${a}`);
+
+  // 1. P1-5: Constante 5.36 impede Auto-Design de escolher 2x5" subdimensionado para Oversound 18"
+  const autoPort = vm.runInContext(`(() => {
+    document.getElementById('driverPreset').value = 'oversound';
+    loadPreset({ autoDesign: true });
+    return {
+      n: parseInt(document.getElementById('numDucts').value),
+      d: parseFloat(document.getElementById('ductDia').value),
+      airVel: currentCurves.meta.airVel
+    };
+  })()`, s37Ctx);
+  assert(autoPort.airVel <= 17.5, `P1-5: Auto-Design com constante 5.36 deve manter velocidade laminar <= 17.5 m/s (obtido ${autoPort.airVel.toFixed(2)} m/s com ${autoPort.n}x${autoPort.d}")`);
+
+  // 2. P1-11: simApplyAmpLimits escala Z_total e perda de cabo entre paralelo (2 Ω) vs série (8 Ω)
+  const ampZ = vm.runInContext(`(() => {
+    document.getElementById('driverPreset').value = 'oversound';
+    loadPreset();
+    document.getElementById('simNumDrivers').value = '2';
+    document.getElementById('elNumSpk').value = '2';
+    document.getElementById('elCoils').value = '1';
+    document.getElementById('elZCoil').value = '4';
+    document.getElementById('elAmpPower').value = '1600';
+    document.getElementById('elSpkLen').value = '10';
+    document.getElementById('elSpkGauge').value = '1.5';
+    document.getElementById('simApplyAmpLimits').checked = true;
+    document.getElementById('elSpkMode').value = 'parallel';
+    recalculate();
+    const g4Par = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G4_NormAmp, 200);
+    document.getElementById('elSpkMode').value = 'series';
+    recalculate();
+    const g4Ser = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G4_NormAmp, 200);
+    document.getElementById('simApplyAmpLimits').checked = false;
+    document.getElementById('elSpkLen').value = '3';
+    document.getElementById('elSpkGauge').value = '4';
+    document.getElementById('simNumDrivers').value = '1';
+    document.getElementById('elNumSpk').value = '1';
+    return { g4Par, g4Ser };
+  })()`, s37Ctx);
+  assert(ampZ.g4Par < ampZ.g4Ser - 0.3, `P1-11: paralelo (Z=2Ω) deve sofrer maior queda por resistência do cabo que série (Z=8Ω): par=${ampZ.g4Par.toFixed(2)} dB vs ser=${ampZ.g4Ser.toFixed(2)} dB`);
+
+  // 3. P1-12 & P1-13: DXF 2D/3D sem $INSUNITS, BP4 com CIRCLE no DXF 2D, Matriz DIV 3x1 no OBJ & índices OBJ válidos
+  const cadExp = vm.runInContext(`(() => {
+    document.getElementById('driverPreset').value = 'oversound';
+    loadPreset();
+    selectTopology('bp4');
+    document.getElementById('portType').value = 'round';
+    updateWoodlock();
+    const bp4Dxf2d = buildPgsDxfString(lastBuildPack);
+    const bp4Dxf3d = buildPgs3dDxfString(lastBuildPack, 0);
+    const bp4Obj = buildPgsObjString(lastBuildPack, 0);
+
+    // Verifica Brace LR x BP Divider
+    document.getElementById('wlBraceLR').checked = true;
+    updateWoodlock();
+    const bpBraceCol = (lastBuildPack.geometry.collisions3d || []).some(c => c.code === 'BRACE_DIVIDER_3D_COLLISION');
+    document.getElementById('wlBraceLR').checked = false;
+
+    // Matriz 3x1 + Trapézio no OBJ e DXF 3D
+    selectTopology('sealed');
+    document.getElementById('wlShape').value = 'trapezoidal';
+    document.getElementById('wlAngle').value = '15';
+    document.getElementById('wlMatrixCols').value = '3';
+    updateWoodlock();
+    const trapObj = buildPgsObjString(lastBuildPack, 0);
+    const trapDxf3d = buildPgs3dDxfString(lastBuildPack, 0);
+    document.getElementById('wlMatrixCols').value = '1';
+    document.getElementById('wlShape').value = 'rectangular';
+
+    // L-Bend OBJ fechamento
+    selectTopology('bass-reflex');
+    document.getElementById('wlPortRouting').value = 'l_bend';
+    updateWoodlock();
+    const lbObj = buildPgsObjString(lastBuildPack, 0);
+    document.getElementById('wlPortRouting').value = 'straight';
+
+    return { bp4Dxf2d, bp4Dxf3d, bp4Obj, bpBraceCol, trapObj, trapDxf3d, lbObj };
+  })()`, s37Ctx);
+
+  assert(!cadExp.bp4Dxf2d.includes('$INSUNITS'), 'P1-13: DXF 2D R12 (AC1009) não deve conter $INSUNITS');
+  assert(!cadExp.bp4Dxf3d.includes('$INSUNITS'), 'P1-13: DXF 3D R12 (AC1009) não deve conter $INSUNITS');
+  assert(/\r?\nCIRCLE\r?\n/.test(cadExp.bp4Dxf2d), 'P1-13: DXF 2D de BP4 deve exportar entidades CIRCLE para divisória/tampo');
+  assert(cadExp.bpBraceCol === true, 'P1-14: detectPgs3dCollisions deve acusar colisão entre P_BRACE_LR e P_BP_DIVIDER');
+  assert(cadExp.trapObj.includes('o P_MATRIX_V_1') && cadExp.trapObj.includes('o P_MATRIX_V_2'), 'P1-12: OBJ deve expandir todas as divisórias P_MATRIX_V_1..k');
+  for (const [tag, objStr] of [['bp4Obj', cadExp.bp4Obj], ['trapObj', cadExp.trapObj], ['lbObj', cadExp.lbObj]]) {
+    const objLines = objStr.split(/\r?\n/);
+    const vCnt = objLines.filter(l => l.startsWith('v ')).length;
+    const badFace = objLines.filter(l => l.startsWith('f ')).some(fl => fl.slice(2).trim().split(/\s+/).some(tok => {
+      const idx = parseInt(tok, 10);
+      return !(idx >= 1 && idx <= vCnt);
+    }));
+    assert(!badFace, `P1-12: ${tag} possui índices de face fora de 1..${vCnt}`);
+    assert(!/NaN|Infinity|undefined/.test(objStr), `P1-12: ${tag} contém NaN/Infinity/undefined`);
+  }
+
+  // 4. P1-15: Nesting 2D com margem periférica padrão de 10 mm
+  const nestM = vm.runInContext(`computeSheetNesting2D([
+    { id: 'P_OK', name: 'Painel Normal', kind: 'mdf', qty: 1, cutSize: { w: 600, h: 400 } },
+    { id: 'P_EDGE', name: 'Chapa Exata Sem Margem', kind: 'mdf', qty: 1, cutSize: { w: 2750, h: 1830 } }
+  ])`, s37Ctx);
+  assert.strictEqual(nestM.marginMm, 10, 'P1-15: margem padrão de refilo deve ser 10 mm');
+  assert(nestM.placements.length === 1 && nestM.placements[0].x >= 10 && nestM.placements[0].y >= 10, 'P1-15: colocação deve iniciar após margem >= 10 mm');
+  assert.strictEqual(nestM.oversizedParts.length, 1, 'P1-15: peça 2750x1830 sem margem de refilo deve ir para oversizedParts');
+});
+
 console.log('\n---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------\n');

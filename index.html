@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
 <title>BassForge — Simulador Eletroacústico</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: dark;
@@ -1014,11 +1011,20 @@
   .comparison-table tr:nth-child(even) { background: rgba(255, 255, 255, 0.02); }
 
   @media (max-width: 900px) {
-    html, body { height: auto; overflow-y: auto; }
+    html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
+    header { height: auto; min-height: 44px; padding: 6px 10px; flex-wrap: wrap; gap: 6px; }
+    .brand { flex-wrap: wrap; gap: 6px; max-width: 100%; }
+    .desktop-menubar { height: auto; min-height: 28px; padding: 4px 8px; flex-wrap: wrap; gap: 4px; }
+    .menubar-left, .menubar-right { flex-wrap: wrap; gap: 4px; max-width: 100%; }
     .app-container { flex-direction: column; overflow-y: auto; }
     .sidebar { width: 100%; height: auto; }
     main { height: auto; }
     .tabs-bar { flex-wrap: wrap; }
+  }
+  @media (max-width: 640px) {
+    .brand-sub, .brand-sep { display: none; }
+    .suite-pill { padding: 3px 7px; font-size: 10.5px; }
+    .tb-btn { padding: 2px 7px; font-size: 10.5px; }
   }
 </style>
 </head>
@@ -1224,6 +1230,13 @@
           <input type="range" id="vrRange" class="prop-slider" min="10" max="300" step="1" value="60" aria-label="Ajuste deslizante do volume traseiro VR (L)" oninput="onVrRangeChange(this.value)">
           <div id="bp6ExtraRow" style="display:none; flex-direction:column; gap:5px;">
             <div class="prop-row">
+              <label for="bp6Mode">Modo BP6:</label>
+              <select id="bp6Mode" onchange="onBp6ModeChange()">
+                <option value="parallel" selected>Paralela (2 dutos externos)</option>
+                <option value="series">Série (acoplador interno VR→VF)</option>
+              </select>
+            </div>
+            <div class="prop-row">
               <label for="fbVrInput">Sint. VR (Hz):</label>
               <div style="display:flex; gap:4px; align-items:center;">
                 <input type="number" id="fbVrInput" value="35" min="15" max="120" step="0.01" oninput="onFbVrInputChange(this.value)">
@@ -1250,7 +1263,7 @@
             </div>
             <div id="bp4SynthParams" style="display:flex; gap:4px; align-items:center;">
               <label for="bpTargetS" style="font-size:11px; color:var(--text-muted); white-space:nowrap;" title="Fator de forma S = 1/(2·Q't) = DF/2">S:</label>
-              <input type="number" id="bpTargetS" value="0.707" min="0.35" max="1.20" step="0.01" style="width:54px;" title="Fator S (0.707=Butterworth, 0.50=Chebyshev, 0.866=Bessel)">
+              <input type="number" id="bpTargetS" value="0.707" min="0.35" max="1.20" step="0.001" style="width:62px;" title="Fator S (0.707=Butterworth, 0.50=Chebyshev, 0.866=Bessel)">
               <label for="bpTargetPa" style="font-size:11px; color:var(--text-muted); white-space:nowrap;" title="Ganho acústico alvo Pa na banda passante (dB)">Pa:</label>
               <input type="number" id="bpTargetPa" value="0.0" min="-6.0" max="6.0" step="0.5" style="width:48px;" title="Ganho acústico alvo Pa (dB)">
               <button type="button" id="bpSynthApplyBtn" class="fb-lock-btn" onclick="applyBandPassSynthesis()" title="Calcular VR, VF e Fb exatos para o alinhamento Band-Pass" style="width:auto; padding:0 7px; font-size:11px; font-weight:700; color:var(--accent);">Aplicar</button>
@@ -2040,7 +2053,7 @@
           <div class="form-group"><label for="tsZnom">Znom <small>(Ω)</small></label><input type="number" id="tsZnom" value="4" step="1" oninput="syncSimZnomToElec(); recalculate()"></div>
         </div>
         <div class="grid-3">
-          <div class="form-group"><label for="tsDia">Diâm <small>(pol)</small></label><input type="number" id="tsDia" value="15" step="1" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsDia">Diâm <small>(pol)</small></label><input type="number" id="tsDia" value="18" step="1" oninput="recalculate()"></div>
           <div class="form-group"><label for="tsCoils">Hvc / Hgap</label><input type="text" id="tsCoils" value="" placeholder="mm/mm" oninput="recalculate()"></div>
           <div class="form-group"><label for="tsMmsCat">Mms Cat. <small>(g)</small></label><input type="number" id="tsMmsCat" value="" step="0.1" placeholder="opc." oninput="recalculate()"></div>
         </div>
@@ -2869,7 +2882,7 @@ function onSimNumDriversChange() {
 }
 
 const PROJECT_FIELD_IDS = [
-  'driverPreset', 'boxType', 'simNumDrivers', 'autoDesignProfile', 'vbInput', 'fbInput', 'vrInput', 'fbVrInput', 'qlInput', 'tempInput',
+  'driverPreset', 'boxType', 'bp6Mode', 'simNumDrivers', 'autoDesignProfile', 'vbInput', 'fbInput', 'vrInput', 'fbVrInput', 'qlInput', 'tempInput',
   'portType', 'numDucts', 'ductDia', 'ductThick', 'numDuctsVr', 'ductDiaVr', 'ductThickVr', 'slotW', 'slotH', 'slotWallThick', 'triCount', 'triA', 'triB',
   'cabinLen', 'roomLen', 'roomWid', 'roomHgt', 'roomPlacement', 'roomRt60',
   'hpfCutoff', 'hpfType', 'lpfCutoff', 'lpfType', 'thermalDeltaT',
@@ -3207,7 +3220,7 @@ function parseRoomGainProfile(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line || /^[#*;\/A-Za-z]/.test(line)) continue;
-    const cols = line.split(/[\s,;]+/).map(Number);
+    const cols = line.replace(/(\d),(\d)/g, '$1.$2').split(/[\s,;]+/).map(Number);
     if (cols.length >= 2 && Number.isFinite(cols[0]) && Number.isFinite(cols[1])) {
       const f = cols[0];
       const db = cols[1];
@@ -3830,7 +3843,7 @@ function initUI() {
   buildChartGridForEnv();
   loadDriversFromStorage();
   if (!checkIncomingDriverLink()) {
-    loadPreset({ autoDesign: true });
+    loadPreset({ autoDesign: false });
   }
 }
 
@@ -4201,7 +4214,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     : Math.max(20, diaInPort * 2.54 * 1.06 + 3.5);
   const estCcm = (Vb * 1000.0) / Math.max(100, estAcm * estBcm);
   const maxSafeLv = Math.min(48.0, Math.max(12.0, estCcm - 5.5));
-  const spMinLaminarM2 = (4.540262351285604 * Math.sqrt(noFrac * Pe)) / (Math.max(8.0, velTarget) * Math.max(10.0, Fb));
+  const spMinLaminarM2 = (5.36 * Math.sqrt(noFrac * Pe)) / (Math.max(8.0, velTarget) * Math.max(10.0, Fb));
 
   if (pType === 'round' || pType === 'flared') {
     const nEl = document.getElementById('numDucts');
@@ -4212,7 +4225,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     let tier1 = null, tier2 = null, tier3 = null;
     for (const [tryN, tryD] of candidates) {
       const pg = computePortGeometry({ portType: pType, numDucts: tryN, ductDia: tryD, ductThick: dThick, Fb, Vb, c: cVal });
-      const vel = (4.540262351285604 * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
+      const vel = (5.36 * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
       if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= velTarget * 1.08) {
         tier1 = [tryN, tryD, vel];
         break;
@@ -4796,6 +4809,7 @@ function computePortGeometry(opts) {
     const areaOneCm2 = 0.5 * aCm * bCm;
     Sp = (nTri * areaOneCm2) / 10000.0;
     DeqM = 2.0 * Math.sqrt(Sp / Math.PI);
+    var triDeqOneM = 2.0 * Math.sqrt((areaOneCm2 / 10000.0) / Math.PI);
     DeqIn = DeqM / 0.0254;
     DhCm = (4.0 * areaOneCm2) / (aCm + bCm + hypCm);
     aspectRatio = Math.max(aCm, bCm) / Math.min(aCm, bCm);
@@ -4824,8 +4838,8 @@ function computePortGeometry(opts) {
 
   const omega_b = 2.0 * Math.PI * Fb;
   const LeffM = (cVal * cVal * Sp) / (Math.pow(omega_b, 2) * (Vb / 1000.0));
-  // Para múltiplos dutos cilíndricos separados, a correção de extremidade atua na boca de cada tubo individual (Small 1973 / Dickason)
-  const dEndM = (!isSlot && !isTri) ? (Math.max(0.5, parseFloat(opts.ductDia) || 4.0) * 0.0254) : DeqM;
+  // Para múltiplos dutos separados (cilíndricos ou triângulos de canto), a correção de extremidade atua na boca de cada tubo individual
+  const dEndM = isTri ? triDeqOneM : ((!isSlot) ? (Math.max(0.5, parseFloat(opts.ductDia) || 4.0) * 0.0254) : DeqM);
   const deltaL = kEnd * dEndM;
   const LvM = LeffM - deltaL;
   const LvCm = LvM * 100.0;
@@ -6188,7 +6202,7 @@ function recalculate() {
       });
       airVelVr = (bpEval && Number.isFinite(bpEval.maxUpr))
         ? (bpEval.maxUpr / Math.max(1e-6, portGeomVr.Sp))
-        : (4.540262351285604 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeomVr.Sp) * Math.max(1.0, FbVr)));
+        : (5.36 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeomVr.Sp) * Math.max(1.0, FbVr)));
     }
     DeqIn = portGeom.DeqIn;
     LvCm = portGeom.LvCm;
@@ -6202,7 +6216,7 @@ function recalculate() {
         ? (planarEval.maxUp / Math.max(1e-6, portGeom.Sp))
         : ((boxType === 'bass-reflex' && brEvalRef && Number.isFinite(brEvalRef.maxUp) && brEvalRef.maxUp > 0)
           ? (brEvalRef.maxUp / Math.max(1e-6, portGeom.Sp))
-          : (4.540262351285604 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeom.Sp) * Math.max(1.0, Fb)))));
+          : (5.36 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeom.Sp) * Math.max(1.0, Fb)))));
     machPct = (airVel / c) * 100.0;
 
     const ptBox = document.getElementById('portTelemetryBox');
@@ -6390,6 +6404,32 @@ function recalculate() {
   const spkGaugeOpt = Math.max(0.5, parseFloat(document.getElementById('elSpkGauge')?.value) || 4.0);
   const ampRgOhm = applyAmpLimits ? (0.04 + (0.017241 * 2.0 * spkLenOpt) / spkGaugeOpt) : 0.0;
   const ampPowerW = applyAmpLimits ? Math.max(1.0, parseFloat(document.getElementById('elAmpPower')?.value) || Pe) : Pe;
+  const elNSpkAmp = Math.max(1, parseInt(document.getElementById('elNumSpk')?.value) || nDrivers || 1);
+  const elCoilsAmp = parseInt(document.getElementById('elCoils')?.value) === 2 ? 2 : 1;
+  const elZCoilAmp = Math.max(0.25, parseFloat(document.getElementById('elZCoil')?.value) || zNomMeta);
+  const elCoilModeAmp = document.getElementById('elCoilMode')?.value || 'parallel';
+  const elSpkModeAmp = document.getElementById('elSpkMode')?.value || 'parallel';
+  const zPerSpkAmp = (elCoilsAmp === 1) ? elZCoilAmp : (elCoilModeAmp === 'series' ? elZCoilAmp * 2.0 : elZCoilAmp / 2.0);
+  const rePerSpkAmp = (elCoilsAmp === 1) ? Re : (elCoilModeAmp === 'series' ? Re * 2.0 : Re / 2.0);
+  let ampZTotal = zPerSpkAmp / elNSpkAmp;
+  let ampReTotal = rePerSpkAmp / elNSpkAmp;
+  if (elSpkModeAmp === 'series') {
+    ampZTotal = zPerSpkAmp * elNSpkAmp;
+    ampReTotal = rePerSpkAmp * elNSpkAmp;
+  } else if (elSpkModeAmp === 'series-parallel' && elNSpkAmp >= 4) {
+    let bS = 0, bP = 0, bD = Infinity;
+    for (let s = 2; s * s <= elNSpkAmp; s++) {
+      if (elNSpkAmp % s === 0) {
+        const q = elNSpkAmp / s;
+        if (Math.abs(q - s) < bD) { bD = Math.abs(q - s); bS = q; bP = s; }
+      }
+    }
+    if (bS >= 2 && bP >= 2) {
+      ampZTotal = zPerSpkAmp * (bS / bP);
+      ampReTotal = rePerSpkAmp * (bS / bP);
+    }
+  }
+  const ampZScale = applyAmpLimits ? (ampReTotal / Math.max(0.1, Re)) : 1.0;
 
   const usePathDelay = !!document.getElementById('simUsePathDelay')?.checked;
   let pathDelayM = 0.0;
@@ -6460,6 +6500,8 @@ function recalculate() {
     applyAmpLimits,
     ampRgOhm,
     ampPowerW,
+    ampZTotal,
+    ampZScale,
     applyZobel: applyZobelNow,
     zobelR: zobR,
     zobelCUf: zobCUf,
@@ -6579,13 +6621,16 @@ function generateSimulationData(p) {
   };
   const applyAmpLimits = !!p.applyAmpLimits;
   const ampRgOhm = applyAmpLimits ? Math.max(0, Number(p.ampRgOhm) || 0) : 0;
+  const ampZScale = (applyAmpLimits && Number.isFinite(p.ampZScale) && p.ampZScale > 0) ? p.ampZScale : 1.0;
   const evalCableTransfer = (zRe, zIm) => {
     if (!(ampRgOhm > 0)) return { mag: 1.0, db: 0.0, phaseRad: 0.0 };
-    const dRe = zRe + ampRgOhm;
-    const dIm = zIm;
+    const zReS = zRe * ampZScale;
+    const zImS = zIm * ampZScale;
+    const dRe = zReS + ampRgOhm;
+    const dIm = zImS;
     const d2 = Math.max(1e-18, dRe * dRe + dIm * dIm);
-    const hRe = (zRe * dRe + zIm * dIm) / d2;
-    const hIm = (zIm * dRe - zRe * dIm) / d2;
+    const hRe = (zReS * dRe + zImS * dIm) / d2;
+    const hIm = (zImS * dRe - zReS * dIm) / d2;
     const mag = Math.max(1e-9, Math.hypot(hRe, hIm));
     return { mag, db: 20.0 * Math.log10(mag), phaseRad: Math.atan2(hIm, hRe) };
   };
@@ -6646,8 +6691,8 @@ function generateSimulationData(p) {
   const Mms = 1.0 / (Math.pow(ws, 2) * Cms);
   const Bl = Math.sqrt((ws * Mms * p.Re) / Qes_s);
 
-  // Deslocamento de pico de referência em malha aberta na potência Pe (Small 1972 Eq. 27)
-  const x_ref_peak_mm = Math.sqrt((2.0 * p.Pe * Cms) / (ws * Qts_s)) * 1000.0;
+  // Deslocamento de pico de referência em malha aberta na potência Pe (Small 1972 Eq. 27: X_dc,pk = sqrt(2*Pe*Cms/(ws*Qes)))
+  const x_ref_peak_mm = Math.sqrt((2.0 * p.Pe * Cms) / (ws * Qes_s)) * 1000.0;
   const x_ref_box_mm = x_ref_peak_mm / (1.0 + alpha_s);
 
   // Normalizador da função de transferência de velocidade |sn / D(sn)| (sem HPF, para que HPF atenue G9)
@@ -6868,9 +6913,9 @@ function generateSimulationData(p) {
       G8.push(exc_mm);
       G1.push(exc_mm > 1e-6 ? Math.min(p.Pe, p.Pe * Math.pow(p.Xmax_mm / exc_mm, 2)) : p.Pe);
 
-      // Velocidade real de pico do ar nos dutos |Up_pk| / Sp * |H_HPF| [m/s]
-      const vFront = (ev.Upf_mag / bpModel.SpFront) * tot_lin;
-      const vRear = (p.boxType === 'bp6') ? ((ev.Upr_mag / bpModel.SpRear) * tot_lin) : 0.0;
+      // Velocidade RMS real do ar nos dutos (|Up_pk| / sqrt(2)) / Sp * |H_HPF| [m/s]
+      const vFront = ((ev.Upf_mag / Math.SQRT2) / bpModel.SpFront) * tot_lin;
+      const vRear = (p.boxType === 'bp6') ? (((ev.Upr_mag / Math.SQRT2) / bpModel.SpRear) * tot_lin) : 0.0;
       G9.push(Math.max(vFront, vRear));
       G9_front.push(vFront);
       G9_rear.push(vRear);
@@ -6924,8 +6969,8 @@ function generateSimulationData(p) {
       // G1: Potência máxima limitada por Pe térmico e Xmax mecânico real
       G1.push(exc_mm > 1e-6 ? Math.min(p.Pe, p.Pe * Math.pow(p.Xmax_mm / exc_mm, 2)) : p.Pe);
 
-      // G9: Velocidade real de pico do ar no duto |Up_pk| / Sp * |H_HPF| [m/s]
-      const vPort = (ev.Up_mag / planarModel.Sp) * tot_lin;
+      // G9: Velocidade RMS real do ar no duto (|Up_pk| / sqrt(2)) / Sp * |H_HPF| [m/s]
+      const vPort = ((ev.Up_mag / Math.SQRT2) / planarModel.Sp) * tot_lin;
       G9.push(vPort);
       G9_front.push(vPort);
       G9_rear.push(0);
@@ -7031,14 +7076,14 @@ function generateSimulationData(p) {
   // G6_SPLMaxReal: SPL máximo acústico real limitado por min(Pe térmico, Xmax mecânico [, Amplificador V/I/W])
   const peSafeG6 = Math.max(1e-6, p.Pe || 1.0);
   const ampPSafe = (applyAmpLimits && Number.isFinite(p.ampPowerW) && p.ampPowerW > 0) ? p.ampPowerW : peSafeG6;
-  const zRefAmp = Math.max(0.5, Number(p.zNom) || Number(p.Re) || 4.0);
+  const zRefAmp = (applyAmpLimits && Number.isFinite(p.ampZTotal) && p.ampZTotal > 0) ? p.ampZTotal : Math.max(0.5, Number(p.zNom) || Number(p.Re) || 4.0);
   const vAmpMax2 = ampPSafe * zRefAmp;
   const iAmpMax2 = ampPSafe / zRefAmp;
   const G6_maxReal = G6.map((splTh, i) => {
     const pMech = G1[i] != null ? G1[i] : peSafeG6;
     let pLimit = Math.min(peSafeG6, pMech);
     if (applyAmpLimits) {
-      const zI = Math.max(0.2, G11[i] != null ? G11[i] : zRefAmp);
+      const zI = Math.max(0.2, (G11[i] != null ? G11[i] * ampZScale : zRefAmp));
       const pAmpAtF = Math.min(ampPSafe, vAmpMax2 / zI, iAmpMax2 * zI);
       pLimit = Math.min(pLimit, pAmpAtF);
     }
@@ -9039,8 +9084,7 @@ function validateBuildGeometry(opts) {
   const drvZoneH = Math.max(flangeOD, B - portReserveBottom - portReserveTop);
   const cellW = drvZoneW / cols;
   const cellH = drvZoneH / rows;
-  const isMatrixDiv = (parseInt(opts.matrixCols) || 1) > 1 || (parseInt(opts.matrixRows) || 1) > 1;
-  for (let i = 0; i < (isMatrixDiv ? 0 : nDrivers); i++) {
+  for (let i = 0; i < nDrivers; i++) {
     const col = i % cols;
     const row = Math.floor(i / cols);
     let xInt, yInt;
@@ -10580,7 +10624,7 @@ function updateWoodlock() {
 
   // CAD-11 & CAD-12: Propaga falhas de chapa MDF (2750x1830) e PGS G04/G08 para o bloqueio P0
   const pgsModel = lastBuildPack.geometry;
-  const nestingRes = pgsModel && pgsModel.manufacturing ? pgsModel.manufacturing.nesting : null;
+  const nestingRes = pgsModel && pgsModel.manufacturing ? (pgsModel.manufacturing.sheetLayout || pgsModel.manufacturing.nesting) : null;
   if (nestingRes && Array.isArray(nestingRes.oversizedParts) && nestingRes.oversizedParts.length > 0) {
     const names = nestingRes.oversizedParts.map(p => `${p.name} (${p.w}×${p.h} mm)`).join(', ');
     validation.issues.push({
@@ -10827,12 +10871,15 @@ let wlExplodeRatio = 0.0;
 // Fonte Única de Verdade (XYZ Cartesiano em mm, origem: ext-bottom-left-rear).
 // Funções 100% puras: NÃO acessam o DOM, NÃO alteram o Physics Core.
 // ============================================================================
-function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3) {
+function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3, margin = 10) {
   const flatItems = [];
   const oversizedParts = [];
   const invalidParts = [];
+  const m = Math.max(0, Number(margin) || 0);
+  const useW = Math.max(1, sheetW - 2 * m);
+  const useH = Math.max(1, sheetH - 2 * m);
   (parts || []).forEach(p => {
-    if (p.kind === 'port' && p.area <= 0) return; // tubos PVC não entram na chapa MDF
+    if (p.kind === 'port' && p.area <= 0 && !/mdf|parede|régua|regua|triângulo|triangulo|quadrado/i.test(p.name || '')) return; // apenas tubos PVC não entram na chapa MDF
     const w = p.cutSize ? p.cutSize.w : p.w;
     const h = p.cutSize ? p.cutSize.h : p.h;
     if (!(Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0)) {
@@ -10861,7 +10908,7 @@ function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3) {
     const tryOrientations = [
       { w: item.w, h: item.h, rotated: false },
       { w: item.h, h: item.w, rotated: true }
-    ].filter(o => o.w <= sheetW && o.h <= sheetH);
+    ].filter(o => o.w <= useW && o.h <= useH);
     if (tryOrientations.length === 0) {
       oversizedParts.push({ partId: item.partId, name: item.name, w: item.w, h: item.h });
       return;
@@ -10871,8 +10918,8 @@ function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3) {
       const sh = sheets[sIdx];
       for (const shelf of sh.shelves) {
         for (const o of tryOrientations) {
-          if (o.h <= shelf.h && shelf.curX + o.w <= sheetW) {
-            placements.push({ sheetIdx: sIdx, partId: item.partId, name: item.name, kind: item.kind, x: +shelf.curX.toFixed(1), y: +shelf.y.toFixed(1), w: o.w, h: o.h, rotated: o.rotated });
+          if (o.h <= shelf.h && shelf.curX + o.w <= useW) {
+            placements.push({ sheetIdx: sIdx, partId: item.partId, name: item.name, kind: item.kind, x: +(m + shelf.curX).toFixed(1), y: +(m + shelf.y).toFixed(1), w: o.w, h: o.h, rotated: o.rotated });
             shelf.curX += o.w + kerf;
             placed = true;
             break;
@@ -10884,10 +10931,10 @@ function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3) {
         const usedY = sh.shelves.reduce((acc, sf) => acc + sf.h + kerf, 0);
         // Escolhe orientação com menor altura para economizar prateleira
         const best = tryOrientations.slice().sort((a, b) => a.h - b.h)[0];
-        if (usedY + best.h <= sheetH) {
+        if (usedY + best.h <= useH) {
           const newShelf = { y: usedY, h: best.h, curX: best.w + kerf };
           sh.shelves.push(newShelf);
-          placements.push({ sheetIdx: sIdx, partId: item.partId, name: item.name, kind: item.kind, x: 0, y: +usedY.toFixed(1), w: best.w, h: best.h, rotated: best.rotated });
+          placements.push({ sheetIdx: sIdx, partId: item.partId, name: item.name, kind: item.kind, x: +m.toFixed(1), y: +(m + usedY).toFixed(1), w: best.w, h: best.h, rotated: best.rotated });
           placed = true;
         }
       }
@@ -10896,14 +10943,14 @@ function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3) {
       const sh = startNewSheet();
       const best = tryOrientations.slice().sort((a, b) => a.h - b.h)[0];
       sh.shelves.push({ y: 0, h: best.h, curX: best.w + kerf });
-      placements.push({ sheetIdx: sh.idx, partId: item.partId, name: item.name, kind: item.kind, x: 0, y: 0, w: best.w, h: best.h, rotated: best.rotated });
+      placements.push({ sheetIdx: sh.idx, partId: item.partId, name: item.name, kind: item.kind, x: +m.toFixed(1), y: +m.toFixed(1), w: best.w, h: best.h, rotated: best.rotated });
     }
   });
 
   const usedAreaMm2 = placements.reduce((acc, pl) => acc + pl.w * pl.h, 0);
   const totalSheetAreaMm2 = Math.max(1, sheets.length * sheetW * sheetH);
   return {
-    sheetW, sheetH, kerfMm: kerf,
+    sheetW, sheetH, kerfMm: kerf, marginMm: m,
     sheetsCount: sheets.length,
     utilizationPct: +((usedAreaMm2 / totalSheetAreaMm2) * 100).toFixed(1),
     placements,
@@ -10981,6 +11028,10 @@ function detectPgs3dCollisions(model, ac) {
       return Math.hypot(du.cx - drv.cx, du.cy - drv.cy) < (du.r + drv.r - tol);
     }
     if (du.axis === '-X') {
+      if (drv.axis === '-X') {
+        if (Math.min(du.x1, drv.x1) - Math.max(du.x0, drv.x0) <= tol) return false;
+        return Math.hypot(du.cy - drv.cy, du.cz - drv.cz) < (du.r + drv.r - tol);
+      }
       // Cilindro ao longo de X (x0..x1, cy, cz, r) vs cilindro do driver ao longo de Z (cx, cy, z0..z1, r)
       const qx = clampVal(drv.cx, du.x0, du.x1);
       const qz = clampVal(du.cz, drv.z0, drv.z1);
@@ -10988,6 +11039,11 @@ function detectPgs3dCollisions(model, ac) {
       return d3 < (du.r + drv.r - tol);
     }
     if (du.axis === '-Y') {
+      if (drv.axis === '-X') {
+        const qy = clampVal(drv.cy, du.y0, du.y1);
+        const qx = clampVal(du.cx, drv.x0, drv.x1);
+        return Math.hypot(qx - du.cx, qy - drv.cy, du.cz - drv.cz) < (du.r + drv.r - tol);
+      }
       const qy = clampVal(drv.cy, du.y0, du.y1);
       const qz = clampVal(du.cz, drv.z0, drv.z1);
       const d3 = Math.hypot(du.cx - drv.cx, qy - drv.cy, du.cz - qz);
@@ -11081,9 +11137,31 @@ function detectPgs3dCollisions(model, ac) {
     }
   });
 
+  // Colisões entre travas eixo-X e divisórias internas Band-Pass (P_BP_DIVIDER*)
+  const bpDivs = parts.filter(p => String(p.id || '').startsWith('P_BP_DIVIDER'));
+  if (bpDivs.length > 0) {
+    const xBraces = parts.filter(p => p.id === 'P_BRACE_LR' || p.id === 'P_BRACE_BAFFLE' || p.id === 'P_BRACE_REAR');
+    xBraces.forEach(br => {
+      const [bx, by, bz] = br.origin, [bdx, bdy, bdz] = br.size;
+      const bBox = [bx, bx + bdx, by, by + bdy, bz, bz + bdz];
+      bpDivs.forEach(dv => {
+        const [dx0, dy0, dz0] = dv.origin, [ddx, ddy, ddz] = dv.size;
+        const dBox = [dx0, dx0 + ddx, dy0, dy0 + ddy, dz0, dz0 + ddz];
+        if (aabbOverlap(bBox, dBox)) {
+          collisions.push({
+            code: 'BRACE_DIVIDER_3D_COLLISION',
+            ductId: br.id,
+            targetId: dv.id,
+            msg: `Colisão 3D: ${br.name || br.id} intercepta divisória Band-Pass (${dv.id}). Ajuste o travamento.`
+          });
+        }
+      });
+    });
+  }
+
   if (ductPrims.length === 0) return collisions;
 
-  // 2. Colisão 3D Duto × Ímã/Cesta do Driver (quando montagem normal, ímã interno)
+  // 2. Colisão 3D Duto × Ímã/Cesta do Driver (quando montagem normal, ímã interno no baffle frontal)
   if (!isInverted) {
     const drvCyls = [];
     cutouts.filter(c => c.kind === 'driver' && c.partId === 'P_FRONT_BAFFLE' && c.dia).forEach(dc => {
@@ -11221,9 +11299,19 @@ function validatePgsGeometry(model, p0Validation) {
   const g11Pass = (model.joints || []).every(j => !!partMap[j.partA] && !!partMap[j.partB]) && parts.every(p => seqIds.has(p.id));
   checks.push({ code: 'G11', label: 'Montagem, uniões e sequência', pass: g11Pass, detail: `${model.joints.length} uniões · ${model.manufacturing.assemblySequence.length} etapas` });
 
-  // G12: Correspondência 3D <-> Plano de Corte
+  // G12: Correspondência 3D <-> Plano de Corte (inclui checagem estrutural 3D vs cutSize em painéis MDF retangulares)
   const cl = model.manufacturing.cutList || [];
-  const g12Pass = cl.length === parts.length && cl.every((c, i) => c.id === parts[i].id && Math.abs(c.w - parts[i].cutSize.w) < 0.05 && Math.abs(c.h - parts[i].cutSize.h) < 0.05);
+  const isTrapModelG12 = !!(env.C_ext && env.D_ext && Math.abs(env.C_ext - env.D_ext) > 0.5);
+  const g12Pass = cl.length === parts.length && cl.every((c, i) => {
+    const p = parts[i];
+    if (c.id !== p.id || Math.abs(c.w - p.cutSize.w) >= 0.05 || Math.abs(c.h - p.cutSize.h) >= 0.05) return false;
+    if (p.kind === 'mdf' && !isTrapModelG12 && !p.leftTopExtend && !p.rightTopExtend && !p.frontSplit && !p.topSplit && Array.isArray(p.size)) {
+      const dims = p.size.slice().sort((a, b) => b - a);
+      const cutSorted = [p.cutSize.w, p.cutSize.h].sort((a, b) => b - a);
+      return Math.abs(dims[0] - cutSorted[0]) <= (2 * t + 8) && Math.abs(dims[1] - cutSorted[1]) <= (2 * t + 8);
+    }
+    return true;
+  });
   checks.push({ code: 'G12', label: 'Correspondência 3D ↔ Plano de Corte', pass: g12Pass, detail: `Fonte única: ${parts.length} sólidos === ${cl.length} itens de corte` });
 
   return checks;
@@ -11310,14 +11398,17 @@ function buildPgsGeometryModel(pack) {
       } else if (p.orient === 'WHEEL_ARCH') {
         id = 'P_WHEEL_ARCH';
         const wa = (ac.vehicleFit && ac.vehicleFit.wheelArch) ? ac.vehicleFit.wheelArch : { K: 120, H: 260, J: 180 };
-        origin = [0, 0, +(Math.max(t, (D_ext - wa.H) / 2)).toFixed(1)];
-        size = [wa.K, wa.J, wa.H];
+        const wK = Math.max(t, +(wa.K - t).toFixed(1));
+        const wJ = Math.max(t, +(wa.J - t).toFixed(1));
+        const wH = Math.max(t, Math.min(+(D_ext - 2 * t).toFixed(1), wa.H));
+        origin = [t, t, +(Math.max(t, (D_ext - wH) / 2)).toFixed(1)];
+        size = [wK, wJ, wH];
         explodeDir = [-0.8, -0.3, 0]; explodeDist = +(expBase * 0.8).toFixed(1); assemblyOrder = 4; frontFace = '+X';
         extraMeta.wheelArch = wa;
       } else if (p.orient === 'PROTECT_BAR') {
         id = 'P_PROTECT_BAR';
-        origin = [+(F / 2 - 25).toFixed(1), 0, +D_ext.toFixed(1)];
-        size = [50, E, t];
+        origin = [+(F / 2 - 25).toFixed(1), t, +(D_ext + 20).toFixed(1)];
+        size = [50, B, t];
         explodeDir = [0, 0, 1.15]; explodeDist = +(expBase * 0.95).toFixed(1); assemblyOrder = 8; frontFace = '+Z';
       } else if (p.orient === 'DIVISÓRIA_1' || p.orient === 'DIVISÓRIA_2') {
         const aRearS = (ac.bpChambers && ac.bpChambers.A_rear_side) ? ac.bpChambers.A_rear_side : (A / 4);
@@ -11585,9 +11676,15 @@ function buildPgsGeometryModel(pack) {
         extraMeta.axis = '-X';
         ductAxis = '-X';
       } else if (isBpTopRoundP) {
-        const px = isRearP && ac.bpChambers ? (t + (ac.bpChambers.dualDiv ? ac.bpChambers.A_rear_side : ac.bpChambers.A_rear) / 2) : (F / 2);
+        const vfHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.panel === 'topo' && !/Traseir/i.test(hl.label || ''));
+        const aRearEff = ac.bpChambers ? (ac.bpChambers.dualDiv ? ac.bpChambers.A_rear_side : ac.bpChambers.A_rear) : 0;
+        const aFrontEff = ac.bpChambers ? ac.bpChambers.A_front : (A / 2);
+        const cxTop = isRearP && ac.bpChambers
+          ? (t + aRearEff / 2)
+          : (vfHole ? vfHole.xExt : (ac.bpChambers ? (t + aRearEff + t + aFrontEff / 2) : (F / 2)));
+        const czTop = vfHole ? (t + vfHole.yInt) : (D_ext - C_ext + C_ext / 2);
         const yStartTop = Math.max(t, E + portOff - p.h);
-        origin = [+px.toFixed(1), +yStartTop.toFixed(1), +(D_ext - C_ext + C_ext / 2).toFixed(1)];
+        origin = [+(cxTop - p.w / 2).toFixed(1), +yStartTop.toFixed(1), +(czTop - p.w / 2).toFixed(1)];
         size = [p.w, p.h, p.w];
         explodeDir = [0, 0.75, 0];
         extraMeta.axis = '-Y';
@@ -12766,6 +12863,12 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   ctx.fillText(`F=${g.F_ext.toFixed(0)}mm (A=${g.A.toFixed(0)}mm) · MDF ${g.t}mm`, frontX0, sideY0 + ePx + 15);
 }
 
+function safeImgDataUrl(u) {
+  if (typeof u !== 'string') return '';
+  const t = u.trim();
+  return /^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(t) ? t : '';
+}
+
 function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUrl, nestingDataUrl) {
   const d = pack.driver;
   const ac = pack.acoustics;
@@ -12827,11 +12930,14 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
       </tr>`;
   }).join('');
 
-  const chartsHtml = (chartImages || []).map(ci => `
+  const chartsHtml = (chartImages || []).map(ci => {
+    const safeSrc = safeImgDataUrl(ci && ci.dataUrl);
+    return `
     <div class="chart-item">
-      <div class="chart-cap">${escapeHtmlStr(ci.title)}</div>
-      <img src="${ci.dataUrl}" alt="${escapeHtmlStr(ci.title)}">
-    </div>`).join('');
+      <div class="chart-cap">${escapeHtmlStr(ci && ci.title)}</div>
+      ${safeSrc ? `<img src="${safeSrc}" alt="${escapeHtmlStr(ci && ci.title)}">` : '<div style="font-size:10px;color:#94a3b8;">Imagem indisponível</div>'}
+    </div>`;
+  }).join('');
 
   const checksHtml = pack.validation.issues.map(it => {
     const tag = it.level === 'warn' ? 'AVISO' : 'OK';
@@ -12967,9 +13073,9 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
       </div>
     </div>
     <div class="tb-grid">
-      <div class="tb-cell"><small>Transdutor / Arranjo</small><b>${escapeHtmlStr(d.name)} (${d.nDrivers}× · ${d.dia_in}″)</b></div>
-      <div class="tb-cell"><small>Topologia / MDF</small><b>${escapeHtmlStr(ac.boxType.toUpperCase())} · MDF ${dm.t} mm</b></div>
-      <div class="tb-cell"><small>Ambiente / Banda</small><b>${escapeHtmlStr(profilePt)} · ${bandArr[0]}–${bandArr[1]} Hz</b></div>
+      <div class="tb-cell"><small>Transdutor / Arranjo</small><b>${escapeHtmlStr(d.name)} (${escapeHtmlStr(d.nDrivers)}× · ${escapeHtmlStr(d.dia_in)}″)</b></div>
+      <div class="tb-cell"><small>Topologia / MDF</small><b>${escapeHtmlStr(String(ac.boxType || '').toUpperCase())} · MDF ${escapeHtmlStr(dm.t)} mm</b></div>
+      <div class="tb-cell"><small>Ambiente / Banda</small><b>${escapeHtmlStr(profilePt)} · ${escapeHtmlStr(bandArr[0])}–${escapeHtmlStr(bandArr[1])} Hz</b></div>
       <div class="tb-cell"><small>Filtros Ativos / Térmica</small><b>${escapeHtmlStr(hpfNote)} · ${escapeHtmlStr(lpfNote)}</b></div>
     </div>
   </div>
@@ -12986,18 +13092,18 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   <div class="grid">
     <div class="card"><small>Volume Útil / Bruto</small><b>${fmtNumSafe(ac.Vb, 1)} L / ${fmtNumSafe(ac.Vbruto, 1)} L</b></div>
     <div class="card"><small>${tuneLabel}</small><b>${tuneValue}</b></div>
-    <div class="card"><small>Interno [A × B × C/D]</small><b>${dm.A} × ${dm.B} × ${dm.C_top}/${dm.D_bot} mm</b></div>
-    <div class="card"><small>Externo [F × E × Prof]</small><b>${dm.F_ext} × ${dm.E_ext} × ${dm.C_ext_top}/${dm.D_ext_bot} mm</b></div>
+    <div class="card"><small>Interno [A × B × C/D]</small><b>${escapeHtmlStr(dm.A)} × ${escapeHtmlStr(dm.B)} × ${escapeHtmlStr(dm.C_top)}/${escapeHtmlStr(dm.D_bot)} mm</b></div>
+    <div class="card"><small>Externo [F × E × Prof]</small><b>${escapeHtmlStr(dm.F_ext)} × ${escapeHtmlStr(dm.E_ext)} × ${escapeHtmlStr(dm.C_ext_top)}/${escapeHtmlStr(dm.D_ext_bot)} mm</b></div>
   </div>
   <div class="meta"><b>Balanço Volumétrico:</b> ${escapeHtmlStr(volBalanceTxt)} &nbsp;|&nbsp; <b>Montagem:</b> ${escapeHtmlStr(mountLabel)}${bpChambersNote}</div>
   <div class="meta"><b>Ambiente &amp; DSP:</b> ${escapeHtmlStr(envNote)} &nbsp;|&nbsp; ${escapeHtmlStr(hpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(lpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(dtNote)}</div>
-  <div class="meta"><b>Área MDF estimada:</b> ${dm.totalAreaM2} m² (~${dm.sheetsEst} chapa 2750×1830 mm) &nbsp;|&nbsp; <b>Peso estimado MDF:</b> ${dm.weightKg} kg${lvMmVal > 0 ? ` &nbsp;|&nbsp; <b>Duto Lv cortado:</b> ${lvCmVal} cm (${lvMmVal} mm) · Sp = ${ac.SpCm2} cm²` : ''}</div>
+  <div class="meta"><b>Área MDF estimada:</b> ${escapeHtmlStr(dm.totalAreaM2)} m² (~${escapeHtmlStr(dm.sheetsEst)} chapa 2750×1830 mm) &nbsp;|&nbsp; <b>Peso estimado MDF:</b> ${escapeHtmlStr(dm.weightKg)} kg${lvMmVal > 0 ? ` &nbsp;|&nbsp; <b>Duto Lv cortado:</b> ${escapeHtmlStr(lvCmVal)} cm (${escapeHtmlStr(lvMmVal)} mm) · Sp = ${escapeHtmlStr(ac.SpCm2)} cm²` : ''}</div>
 
-  ${blueprintDataUrl ? `
+  ${safeImgDataUrl(blueprintDataUrl) ? `
   <h2>3. Desenhos Técnicos — Blueprint 2D, Vista Explodida 3D Isométrica e Chapa MDF</h2>
-  <div class="fig-block"><div class="fig-cap">3.1 Blueprint Técnico 2D — Vista Lateral (Lv vs C) e Painel Frontal</div><img class="bp-img" src="${blueprintDataUrl}" alt="Blueprint CAD 2D"></div>
-  ${explodedDataUrl ? `<div class="fig-block"><div class="fig-cap">3.2 Vista Explodida 3D Isométrica — Encaixe Estrutural</div><img class="bp-img" src="${explodedDataUrl}" alt="Vista Explodida 3D Isométrica"></div>` : ''}
-  ${nestingDataUrl ? `<div class="fig-block"><div class="fig-cap">3.3 Distribuição na Chapa MDF 2750×1830 mm (Nesting 2D · Kerf 3 mm)</div><img class="bp-img" src="${nestingDataUrl}" alt="Nesting Chapa MDF 2D"></div>` : ''}` : ''}
+  <div class="fig-block"><div class="fig-cap">3.1 Blueprint Técnico 2D — Vista Lateral (Lv vs C) e Painel Frontal</div><img class="bp-img" src="${safeImgDataUrl(blueprintDataUrl)}" alt="Blueprint CAD 2D"></div>
+  ${safeImgDataUrl(explodedDataUrl) ? `<div class="fig-block"><div class="fig-cap">3.2 Vista Explodida 3D Isométrica — Encaixe Estrutural</div><img class="bp-img" src="${safeImgDataUrl(explodedDataUrl)}" alt="Vista Explodida 3D Isométrica"></div>` : ''}
+  ${safeImgDataUrl(nestingDataUrl) ? `<div class="fig-block"><div class="fig-cap">3.3 Distribuição na Chapa MDF 2750×1830 mm (Nesting 2D · Kerf 3 mm)</div><img class="bp-img" src="${safeImgDataUrl(nestingDataUrl)}" alt="Nesting Chapa MDF 2D"></div>` : ''}` : ''}
 
   <h2>4. Plano de Corte Completo (MDF, Sarrafos e Dutos)</h2>
   <table>
@@ -13006,7 +13112,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   </table>
 
   <h2>5. Gabarito de Furação do Painel Frontal (Origem X=0, Y=0 no canto inferior-esquerdo externo)</h2>
-  <div class="meta">Painel Frontal externo: <b>${dm.F_ext} × ${dm.E_ext} mm</b> (MDF ${dm.t} mm). Meça <b>X</b> a partir da borda esquerda externa e <b>Y</b> a partir da borda inferior externa.</div>
+  <div class="meta">Painel Frontal externo: <b>${escapeHtmlStr(dm.F_ext)} × ${escapeHtmlStr(dm.E_ext)} mm</b> (MDF ${escapeHtmlStr(dm.t)} mm). Meça <b>X</b> a partir da borda esquerda externa e <b>Y</b> a partir da borda inferior externa.</div>
   <table>
     <thead><tr><th>Elemento</th><th>Centro X Ext.</th><th>Centro Y Ext.</th><th>Recorte</th><th>Flange / Comprimento Lv</th></tr></thead>
     <tbody>${holesRows}</tbody>
@@ -13038,10 +13144,10 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
 
   <h2>10. Checklist de Conferência de Bancada e Marcenaria</h2>
   <div class="chk-grid">
-    <div class="chk-item"><span class="chk-box"></span><span>Conferir espessura real da chapa MDF (${dm.t} mm) antes do corte</span></div>
-    <div class="chk-item"><span class="chk-box"></span><span>Validar esquadro interno [A=${dm.A} × B=${dm.B} mm] na montagem seca</span></div>
+    <div class="chk-item"><span class="chk-box"></span><span>Conferir espessura real da chapa MDF (${escapeHtmlStr(dm.t)} mm) antes do corte</span></div>
+    <div class="chk-item"><span class="chk-box"></span><span>Validar esquadro interno [A=${escapeHtmlStr(dm.A)} × B=${escapeHtmlStr(dm.B)} mm] na montagem seca</span></div>
     <div class="chk-item"><span class="chk-box"></span><span>Conferir furação do driver com o aro real do alto-falante antes de serrar</span></div>
-    <div class="chk-item"><span class="chk-box"></span><span>Verificar comprimento real do duto Lv = ${lvMmVal} mm e folga interna</span></div>
+    <div class="chk-item"><span class="chk-box"></span><span>Verificar comprimento real do duto Lv = ${escapeHtmlStr(lvMmVal)} mm e folga interna</span></div>
     <div class="chk-item"><span class="chk-box"></span><span>Aplicar cola PVA/PU + vedação interna contínua nas juntas (zero vazamento)</span></div>
     <div class="chk-item"><span class="chk-box"></span><span>Testar impedância final e polaridade do conjunto antes de energizar o amplificador</span></div>
   </div>
@@ -13277,7 +13383,6 @@ function buildPgsDxfString(pack) {
   push(
     0, 'SECTION', 2, 'HEADER',
     9, '$ACADVER', 1, 'AC1009',
-    9, '$INSUNITS', 70, 4,
     9, '$MEASUREMENT', 70, 1,
     9, '$DIMTXT', 40, '20.0',
     9, '$DIMASZ', 40, '14.0',
@@ -13384,13 +13489,13 @@ function buildPgsDxfString(pack) {
   addLinearDim('COTAS_DIM', bx0, by0, bx0 + F, by0, bx0 + F / 2, by0 - 55, 0, `F=${F.toFixed(0)} mm`);
   addLinearDim('COTAS_DIM', bx0, by0, bx0, by0 + E, bx0 - 65, by0 + E / 2, 90, `E=${E.toFixed(0)} mm`);
 
-  // 3. Vista Lateral 1:1 (Corte Lateral) à direita do Baffle
+  // 3. Vista Lateral 1:1 (Corte Lateral) à direita do Baffle (Traseira à esquerda, Baffle Frontal vertical à direita)
   const sx0 = bx0 + Math.max(F + 320, 1280);
   const sy0 = by0;
   addLine('VISTA_LATERAL', sx0, sy0, sx0 + D_ext, sy0);
-  addLine('VISTA_LATERAL', sx0 + D_ext, sy0, sx0 + C_ext, sy0 + E);
-  addLine('VISTA_LATERAL', sx0 + C_ext, sy0 + E, sx0, sy0 + E);
-  addLine('VISTA_LATERAL', sx0, sy0 + E, sx0, sy0);
+  addLine('VISTA_LATERAL', sx0 + D_ext, sy0, sx0 + D_ext, sy0 + E);
+  addLine('VISTA_LATERAL', sx0 + D_ext, sy0 + E, sx0 + D_ext - C_ext, sy0 + E);
+  addLine('VISTA_LATERAL', sx0 + D_ext - C_ext, sy0 + E, sx0, sy0);
   if (ac.planarGeom) {
     // Linha do baffle recuado dentro do gabinete Planar (profundidade CG = C + G)
     const zBaf = sx0 + t + ac.planarGeom.C_chamber;
@@ -13412,11 +13517,13 @@ function buildPgsDxfString(pack) {
     });
     addText('TEXTO_COTAS', sx0, sy0 - 95, 18, `SIDE-FIRING (EIXO A) Lv=${ac.lvMm} mm (${sideHoles2d.length}x recorte lateral)`);
   } else if (ac.portRouting === 'l_bend' && ac.portRoutePlan && ac.portRoutePlan.l2Mm >= 10) {
-    // CAD-14: Duto em L (90°) na vista lateral (Trecho 1 + Curva 90° + Trecho 2)
+    // CAD-14: Duto em L (90°) na vista lateral (Trecho 1 + Joelho + Trecho 2)
     const rp2d = ac.portRoutePlan;
     const pH = Math.min(B * 0.25, 100);
     const l1 = Math.max(40, rp2d.l1Mm);
+    const l2Draw = Math.min(Math.max(30, E - 2 * t - pH - 16), rp2d.l2Mm);
     addRect('BAFFLE_FURACAO', sx0 + D_ext - t - l1, sy0 + t + 10, l1, pH);
+    addRect('BAFFLE_FURACAO', sx0 + D_ext - t - l1 - pH, sy0 + t + 10 + pH, pH, l2Draw);
     addText('TEXTO_COTAS', sx0 + D_ext - t - l1, sy0 + t + pH + 18, 16, `L-PORT L1=${Math.round(l1)} + 90deg + L2=${Math.round(rp2d.l2Mm)} mm (Lv=${ac.lvMm} mm)`);
   } else if (ac.lvMm > 0) {
     const pH = Math.min(B * 0.25, 110);
@@ -13428,6 +13535,32 @@ function buildPgsDxfString(pack) {
     `CORTE LATERAL 1:1 | MDF ${t} mm`);
   addText('TEXTO_COTAS', sx0, sy0 + E + 22, 18,
     `C_ext=${C_ext.toFixed(0)} / D_ext=${D_ext.toFixed(0)} mm | E=${E.toFixed(0)} mm`);
+
+  // 4. Gabarito dedicado para Band-Pass (Divisória interna + Tampo superior VF/VR)
+  if (ac.bpChambers && ac.bpChambers.isBp) {
+    const bpDivHoles = (pack.baffleHoles || []).filter(hl => String(hl.panel || '').startsWith('divisoria'));
+    const bpTopHoles = (pack.baffleHoles || []).filter(hl => hl.panel === 'topo');
+    if (bpDivHoles.length > 0) {
+      const dx0 = sx0 + Math.max(D_ext, C_ext) + 280;
+      addRect('PECAS_CORTE', dx0, sy0, C_ext, E);
+      bpDivHoles.forEach(hl => {
+        if (hl.shape === 'round') {
+          addCircle('BAFFLE_FURACAO', dx0 + hl.xExt, sy0 + hl.yExt, hl.dia / 2);
+          if (hl.kind === 'driver' && hl.flangeDia) addCircle('PECAS_CORTE', dx0 + hl.xExt, sy0 + hl.yExt, hl.flangeDia / 2);
+        }
+      });
+      addText('TEXTO_COTAS', dx0, sy0 + E + 22, 18, `DIVISORIA BP (${bpDivHoles.length}x recorte)`);
+    }
+    if (bpTopHoles.length > 0) {
+      const tx0 = sx0 + Math.max(D_ext, C_ext) + 280 + (bpDivHoles.length > 0 ? C_ext + 240 : 0);
+      addRect('PECAS_CORTE', tx0, sy0, F, C_ext);
+      bpTopHoles.forEach(hl => {
+        if (hl.shape === 'round') addCircle('BAFFLE_FURACAO', tx0 + hl.xExt, sy0 + hl.yExt, hl.dia / 2);
+        else if (hl.shape === 'slot') addRect('BAFFLE_FURACAO', tx0 + hl.xExt - hl.w / 2, sy0 + hl.yExt - hl.h / 2, hl.w, hl.h);
+      });
+      addText('TEXTO_COTAS', tx0, sy0 + C_ext + 22, 18, `TAMPO SUPERIOR BP (${bpTopHoles.length}x duto)`);
+    }
+  }
 
   push(0, 'ENDSEC', 0, 'EOF');
   return lines.join('\r\n') + '\r\n';
@@ -13557,6 +13690,19 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
       addLine3d(layer, pB[i], pF[i]);
     }
   };
+  const addPrismYZDxf = (layer, x0, wx, quadYZ) => {
+    const pL = quadYZ.map(([y, z]) => pt(x0, y, z));
+    const pR = quadYZ.map(([y, z]) => pt(x0 + wx, y, z));
+    addFace3d(layer, pL[0], pL[1], pL[2], pL[3]);
+    addFace3d(layer, pR[0], pR[1], pR[2], pR[3]);
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      addFace3d(layer, pL[i], pL[j], pR[j], pR[i]);
+      addLine3d(layer, pL[i], pL[j]);
+      addLine3d(layer, pR[i], pR[j]);
+      addLine3d(layer, pL[i], pR[i]);
+    }
+  };
   const addCircleOnPlaneZ = (layer, cx, cy, zPlane, r, segs = 36) => {
     if (!(r > 0)) return;
     for (let i = 0; i < segs; i++) {
@@ -13579,7 +13725,7 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
   };
 
   // HEADER (AC1009, mm)
-  push(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$INSUNITS', 70, 4, 9, '$MEASUREMENT', 70, 1, 0, 'ENDSEC');
+  push(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$MEASUREMENT', 70, 1, 0, 'ENDSEC');
 
   // TABLES: LAYER + VPORT (*ACTIVE em vista isométrica 3D)
   const layers = [
@@ -13611,6 +13757,9 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
   const portOff3d = Number(ac3d.portOffsetMm || 0);
   const routing3d = ac3d.portRouting || 'straight';
   const rp3d = ac3d.portRoutePlan || null;
+  const isTrap3d = (env.C_ext && env.D_ext && Math.abs(env.C_ext - env.D_ext) > 0.5);
+  const zRb3d = t;
+  const zRt3d = Math.max(t, env.D_ext - env.C_ext + t);
 
   (geom.parts || []).forEach(p => {
     const ex = p.explodeDir[0] * p.explodeDist * er;
@@ -13623,21 +13772,60 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
 
     if (p.id === 'P_SIDES') {
       const xRight = F - t + p.explodeDist * er;
-      addBox3d('PAINEIS_3D', ox, oy, oz, dx, dy, dz);
-      addBox3d('PAINEIS_3D', xRight, oy, oz, dx, dy, dz);
+      if (isTrap3d || p.trapezoid) {
+        const zFr = oz + dz;
+        addPrismYZDxf('PAINEIS_3D', ox, dx, [[oy, zRb3d + ez], [oy, zFr], [oy + dy, zFr], [oy + dy, zRt3d + ez]]);
+        addPrismYZDxf('PAINEIS_3D', xRight, dx, [[oy, zRb3d + ez], [oy, zFr], [oy + dy, zFr], [oy + dy, zRt3d + ez]]);
+      } else {
+        addBox3d('PAINEIS_3D', ox, oy, oz, dx, dy, dz);
+        addBox3d('PAINEIS_3D', xRight, oy, oz, dx, dy, dz);
+      }
       // CAD-04: Recortes Side-Firing na face lateral direita (+X)
       const xFaceR = xRight + dx + 0.5;
       (geom.cutouts || []).filter(c => c.partId === 'P_SIDES' || c.panel === 'lateral_dir').forEach(c => {
+        const zOffC = isTrap3d ? zRt3d : t;
         if (c.shape === 'round' && c.dia) {
-          addCircleOnPlaneX('FURACAO_3D', xFaceR, t + c.yInt + ey, t + c.xInt + ez, c.dia / 2, 36);
+          addCircleOnPlaneX('FURACAO_3D', xFaceR, t + c.yInt + ey, zOffC + c.xInt + ez, c.dia / 2, 36);
         } else if (c.shape === 'slot' && c.w && c.h) {
-          const z0s = t + c.xInt - c.w / 2 + ez, y0s = t + c.yInt - c.h / 2 + ey;
+          const z0s = zOffC + c.xInt - c.w / 2 + ez, y0s = t + c.yInt - c.h / 2 + ey;
           const a = pt(xFaceR, y0s, z0s), b = pt(xFaceR, y0s, z0s + c.w), d = pt(xFaceR, y0s + c.h, z0s + c.w), e = pt(xFaceR, y0s + c.h, z0s);
           addLine3d('FURACAO_3D', a, b); addLine3d('FURACAO_3D', b, d); addLine3d('FURACAO_3D', d, e); addLine3d('FURACAO_3D', e, a);
         }
       });
+    } else if (p.id === 'P_REAR' && (isTrap3d || p.trapezoid)) {
+      addPrismYZDxf('PAINEIS_3D', ox, dx, [[oy, zRb3d - t + ez], [oy, zRb3d + ez], [oy + dy, zRt3d + ez], [oy + dy, zRt3d - t + ez]]);
+    } else if (p.id === 'P_MATRIX_V' && p.matrixMeta) {
+      const cols = Math.max(2, parseInt(p.matrixMeta.cols) || 2);
+      for (let k = 1; k < cols; k++) {
+        const xk = t + k * (env.A / cols) - t / 2 + ex;
+        if (isTrap3d) addPrismYZDxf('DIVISORIAS_3D', xk, dx, [[oy, zRb3d + ez], [oy, oz + dz], [oy + dy, oz + dz], [oy + dy, zRt3d + ez]]);
+        else addBox3d('DIVISORIAS_3D', xk, oy, oz, dx, dy, dz);
+      }
+    } else if (p.id === 'P_MATRIX_H' && p.matrixMeta) {
+      const rows = Math.max(2, parseInt(p.matrixMeta.rows) || 2);
+      for (let j = 1; j < rows; j++) {
+        const yj = t + j * (env.B / rows) - t / 2;
+        const zsh = isTrap3d ? (zRb3d + ((yj - t) / Math.max(1, env.B)) * (zRt3d - zRb3d)) : oz;
+        addBox3d('DIVISORIAS_3D', ox, yj + ey, zsh + ez, dx, dy, Math.max(10, env.D_ext - t - zsh));
+      }
+    } else if (p.id === 'P_PLANAR_CHAMFER' && ac3d.planarGeom && ac3d.planarGeom.Z_leg > 0) {
+      const zl = ac3d.planarGeom.Z_leg, inv = 1 / Math.SQRT2;
+      const diag = [
+        [[t, t + zl], [t + zl, t], [1, 1]],
+        [[t + env.A - zl, t], [t + env.A, t + zl], [-1, 1]],
+        [[t, t + env.B - zl], [t + zl, t + env.B], [1, -1]],
+        [[t + env.A - zl, t + env.B], [t + env.A, t + env.B - zl], [-1, -1]]
+      ];
+      diag.forEach(([p1, p2, n]) => {
+        const ux = n[0] * inv * t, uy = n[1] * inv * t;
+        addPrismXYDxf('DIVISORIAS_3D', [[p1[0] + ex, p1[1] + ey], [p2[0] + ex, p2[1] + ey], [p2[0] - ux + ex, p2[1] - uy + ey], [p1[0] - ux + ex, p1[1] - uy + ey]], oz, oz + dz);
+      });
     } else if (p.kind === 'divider') {
-      addBox3d('DIVISORIAS_3D', ox, oy, oz, dx, dy, dz);
+      if ((isTrap3d || p.trapezoid) && (p.id === 'P_CENTER_DIV' || String(p.id).startsWith('P_BP_DIVIDER'))) {
+        addPrismYZDxf('DIVISORIAS_3D', ox, dx, [[oy, zRb3d + ez], [oy, oz + dz], [oy + dy, oz + dz], [oy + dy, zRt3d + ez]]);
+      } else {
+        addBox3d('DIVISORIAS_3D', ox, oy, oz, dx, dy, dz);
+      }
     } else if (p.kind === 'batten') {
       addBox3d('TRAVAMENTOS_3D', ox, oy, oz, dx, dy, dz);
     } else if (p.kind === 'port') {
@@ -13890,34 +14078,55 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
     }
     for (let i = 0; i < segs; i++) {
       const n = (i + 1) % segs;
-      addQuad(oA[i], oA[n], oB[n], oB[i]);
-      addQuad(iA[n], iA[i], iB[i], iB[n]);
-      addQuad(oB[i], oB[n], iB[n], iB[i]);
-      addQuad(iA[i], iA[n], oA[n], oA[i]);
+      addQuad(oA[i], oB[i], oB[n], oA[n]); // parede externa (+outward)
+      addQuad(iA[i], iA[n], iB[n], iB[i]); // parede interna (-outward)
+      addQuad(oB[i], iB[i], iB[n], oB[n]); // tampa superior (+Y)
+      addQuad(iA[i], oA[i], oA[n], iA[n]); // tampa inferior (-Y)
     }
   };
   const addElbow90Obj = (objName, cx, cy, zStart, rOuter, rElbIn, dirX, arcSegs = 8, radSegs = 16) => {
     if (!(rOuter > 0)) return;
     const R = Math.max(rOuter * 1.15, rElbIn);
+    const ri = Math.max(1, rOuter - 2);
     const xc = cx + dirX * R, zc = zStart;
     out.push(`o ${objName}`);
-    const rings = [];
+    const ringsOut = [], ringsIn = [];
     for (let j = 0; j <= arcSegs; j++) {
       const th = (j / arcSegs) * (Math.PI * 0.5);
       const rx = -dirX * Math.cos(th), rz = -Math.sin(th);
-      const ring = [];
+      const ringO = [], ringI = [];
       for (let i = 0; i < radSegs; i++) {
         const a = (i / radSegs) * Math.PI * 2;
-        const ca = Math.cos(a) * rOuter, sa = Math.sin(a) * rOuter;
-        ring.push(addV(xc + (R + ca) * rx, cy + sa, zc + (R + ca) * rz));
+        const ca = Math.cos(a), sa = Math.sin(a);
+        ringO.push(addV(xc + (R + ca * rOuter) * rx, cy + sa * rOuter, zc + (R + ca * rOuter) * rz));
+        ringI.push(addV(xc + (R + ca * ri) * rx, cy + sa * ri, zc + (R + ca * ri) * rz));
       }
-      rings.push(ring);
+      ringsOut.push(ringO);
+      ringsIn.push(ringI);
     }
     for (let j = 0; j < arcSegs; j++) {
       for (let i = 0; i < radSegs; i++) {
         const n = (i + 1) % radSegs;
-        addQuad(rings[j][i], rings[j][n], rings[j + 1][n], rings[j + 1][i]);
+        addQuad(ringsOut[j][i], ringsOut[j][n], ringsOut[j + 1][n], ringsOut[j + 1][i]);
+        addQuad(ringsIn[j][n], ringsIn[j][i], ringsIn[j + 1][i], ringsIn[j + 1][n]);
       }
+    }
+    // Tampas nas duas extremidades (j = 0 e j = arcSegs)
+    for (let i = 0; i < radSegs; i++) {
+      const n = (i + 1) % radSegs;
+      addQuad(ringsIn[0][i], ringsOut[0][i], ringsOut[0][n], ringsIn[0][n]);
+      addQuad(ringsOut[arcSegs][i], ringsIn[arcSegs][i], ringsIn[arcSegs][n], ringsOut[arcSegs][n]);
+    }
+  };
+  const addPrismYZObj = (objName, x0, wx, quadYZ) => {
+    out.push(`o ${objName}`);
+    const lV = quadYZ.map(([y, z]) => addV(x0, y, z));
+    const rV = quadYZ.map(([y, z]) => addV(x0 + wx, y, z));
+    addQuad(lV[0], lV[1], lV[2], lV[3]);
+    addQuad(rV[0], rV[3], rV[2], rV[1]);
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      addQuad(lV[i], rV[i], rV[j], lV[j]);
     }
   };
   const addPrismXYObj = (objName, quadXY, z0, z1) => {
@@ -13937,6 +14146,10 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
   const routingObj = acObj.portRouting || 'straight';
   const rpObj = acObj.portRoutePlan || null;
 
+  const isTrapObj = (env.C_ext && env.D_ext && Math.abs(env.C_ext - env.D_ext) > 0.5);
+  const zRbObj = t;
+  const zRtObj = Math.max(t, env.D_ext - env.C_ext + t);
+
   (geom.parts || []).forEach(p => {
     const ex = p.explodeDir[0] * p.explodeDist * er;
     const ey = p.explodeDir[1] * p.explodeDist * er;
@@ -13948,15 +14161,52 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
 
     if (p.id === 'P_SIDES') {
       const xRight = F - t + p.explodeDist * er;
-      addBox('P_SIDE_LEFT', ox, oy, oz, dx, dy, dz);
-      addBox('P_SIDE_RIGHT', xRight, oy, oz, dx, dy, dz);
+      if (isTrapObj || p.trapezoid) {
+        const zFr = oz + dz;
+        addPrismYZObj('P_SIDE_LEFT', ox, dx, [[oy, zRbObj + ez], [oy, zFr], [oy + dy, zFr], [oy + dy, zRtObj + ez]]);
+        addPrismYZObj('P_SIDE_RIGHT', xRight, dx, [[oy, zRbObj + ez], [oy, zFr], [oy + dy, zFr], [oy + dy, zRtObj + ez]]);
+      } else {
+        addBox('P_SIDE_LEFT', ox, oy, oz, dx, dy, dz);
+        addBox('P_SIDE_RIGHT', xRight, oy, oz, dx, dy, dz);
+      }
       // CAD-04: Aros 3D dos dutos Side-Firing na face lateral direita (+X)
       const xFaceR = xRight + dx;
+      const zOffObj = isTrapObj ? zRtObj : t;
       (geom.cutouts || []).filter(c => c.partId === 'P_SIDES' || c.panel === 'lateral_dir').forEach((c, idx) => {
         if (c.shape === 'round' && c.dia) {
-          addTubeX(`RING_SIDE_PORT_${idx + 1}`, xFaceR, t + c.yInt + ey, t + c.xInt + ez, c.dia / 2 + 8, c.dia / 2, 5, 36);
+          addTubeX(`RING_SIDE_PORT_${idx + 1}`, xFaceR, t + c.yInt + ey, zOffObj + c.xInt + ez, c.dia / 2 + 8, c.dia / 2, 5, 36);
         }
       });
+    } else if (p.id === 'P_REAR' && (isTrapObj || p.trapezoid)) {
+      addPrismYZObj('P_REAR', ox, dx, [[oy, zRbObj - t + ez], [oy, zRbObj + ez], [oy + dy, zRtObj + ez], [oy + dy, zRtObj - t + ez]]);
+    } else if (p.id === 'P_MATRIX_V' && p.matrixMeta) {
+      const cols = Math.max(2, parseInt(p.matrixMeta.cols) || 2);
+      for (let k = 1; k < cols; k++) {
+        const xk = t + k * (env.A / cols) - t / 2 + ex;
+        if (isTrapObj) addPrismYZObj(`P_MATRIX_V_${k}`, xk, dx, [[oy, zRbObj + ez], [oy, oz + dz], [oy + dy, oz + dz], [oy + dy, zRtObj + ez]]);
+        else addBox(`P_MATRIX_V_${k}`, xk, oy, oz, dx, dy, dz);
+      }
+    } else if (p.id === 'P_MATRIX_H' && p.matrixMeta) {
+      const rows = Math.max(2, parseInt(p.matrixMeta.rows) || 2);
+      for (let j = 1; j < rows; j++) {
+        const yj = t + j * (env.B / rows) - t / 2;
+        const zsh = isTrapObj ? (zRbObj + ((yj - t) / Math.max(1, env.B)) * (zRtObj - zRbObj)) : oz;
+        addBox(`P_MATRIX_H_${j}`, ox, yj + ey, zsh + ez, dx, dy, Math.max(10, env.D_ext - t - zsh));
+      }
+    } else if (p.id === 'P_PLANAR_CHAMFER' && acObj.planarGeom && acObj.planarGeom.Z_leg > 0) {
+      const zl = acObj.planarGeom.Z_leg, inv = 1 / Math.SQRT2;
+      const diag = [
+        [[t, t + zl], [t + zl, t], [1, 1]],
+        [[t + env.A - zl, t], [t + env.A, t + zl], [-1, 1]],
+        [[t, t + env.B - zl], [t + zl, t + env.B], [1, -1]],
+        [[t + env.A - zl, t + env.B], [t + env.A, t + env.B - zl], [-1, -1]]
+      ];
+      diag.forEach(([p1, p2, n], idx) => {
+        const ux = n[0] * inv * t, uy = n[1] * inv * t;
+        addPrismXYObj(`P_PLANAR_CHAMFER_${idx + 1}`, [[p1[0] + ex, p1[1] + ey], [p2[0] + ex, p2[1] + ey], [p2[0] - ux + ex, p2[1] - uy + ey], [p1[0] - ux + ex, p1[1] - uy + ey]], oz, oz + dz);
+      });
+    } else if ((isTrapObj || p.trapezoid) && (p.id === 'P_CENTER_DIV' || String(p.id).startsWith('P_BP_DIVIDER'))) {
+      addPrismYZObj(p.id, ox, dx, [[oy, zRbObj + ez], [oy, oz + dz], [oy + dy, oz + dz], [oy + dy, zRtObj + ez]]);
     } else if (p.kind === 'port') {
       if (p.area <= 0) {
         const wall = Math.max(2, p.thickness || 2);
@@ -14769,19 +15019,37 @@ function updateElectrical(fromUser) {
 
   let zTotal = zPerSpk / nSpk;
   let reTotal = rePerSpk / nSpk;
-  const invalidSerPar = (spkMode === 'series-parallel') && (nSpk < 2 || (nSpk % 2 !== 0));
+  let spSer = 1;
+  let spPar = 1;
+  if (spkMode === 'series-parallel' && nSpk >= 4) {
+    let bestSer = 0, bestPar = 0, bestDiff = Infinity;
+    for (let s = 2; s * s <= nSpk; s++) {
+      if (nSpk % s === 0) {
+        const q = nSpk / s;
+        const diff = Math.abs(q - s);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestSer = q;
+          bestPar = s;
+        }
+      }
+    }
+    spSer = bestSer;
+    spPar = bestPar;
+  }
+  const invalidSerPar = (spkMode === 'series-parallel') && (spSer < 2 || spPar < 2);
   if (spkMode === 'series') {
     zTotal = zPerSpk * nSpk;
     reTotal = rePerSpk * nSpk;
   } else if (spkMode === 'series-parallel' && !invalidSerPar) {
-    zTotal = (nSpk / 4.0) * zPerSpk;
-    reTotal = (nSpk / 4.0) * rePerSpk;
+    zTotal = (spSer / spPar) * zPerSpk;
+    reTotal = (spSer / spPar) * rePerSpk;
   }
   if (invalidSerPar) {
     elIssues.push({
       code: 'ELE_INVALID_SERIES_PARALLEL',
       severity: 'critical',
-      msg: `Associação Série-Paralelo inválida para ${nSpk} alto-falante(s) (exige número par ≥ 2).`
+      msg: `Associação Série-Paralelo inválida para ${nSpk} alto-falante(s) (exige arranjo balanceado Ns×Np com Ns, Np ≥ 2, ex.: 4, 6, 8, 9, 12).`
     });
   }
   if (zTotal < 0.5) {
@@ -14876,8 +15144,12 @@ function updateElectrical(fromUser) {
         ? `<div style="color:var(--danger); font-weight:700; font-size:11px; margin-top:4px;">✕ ${escapeHtmlStr(i.msg)}</div>`
         : `<div style="color:var(--warning); font-weight:700; font-size:11px; margin-top:4px;">⚠ ${escapeHtmlStr(i.msg)}</div>`)
       .join('');
+    const anlRec = Math.ceil((iMax * 1.15) / 10) * 10;
+    const anlCap = Math.max(10, Math.floor(maxAmp / 10) * 10);
+    const anlVal = Math.min(anlRec, anlCap);
+    const anlNote = (anlRec > anlCap) ? ` (limitado ao cabo ${anlCap} A; ideal ${anlRec} A)` : '';
     cableBox.innerHTML = `
-      <div><b>Corrente Máxima DC:</b> ${iMax.toFixed(1)} A (Máx. cabo ${pwrGauge}mm²: ~${maxAmp.toFixed(0)} A) | <b>Fusível ANL:</b> ${Math.ceil((iMax*0.85)/10)*10} A</div>
+      <div><b>Corrente Máxima DC:</b> ${iMax.toFixed(1)} A (Máx. cabo ${pwrGauge}mm²: ~${maxAmp.toFixed(0)} A) | <b>Fusível ANL:</b> ${anlVal} A${anlNote}</div>
       <div><b>Queda de Tensão DC (Loop 2×L):</b> <span style="color:${dropColor};font-weight:700;">${vDrop.toFixed(2)} V (${vDropPct.toFixed(2)}% · V_amp=${vAmp.toFixed(2)}V)</span> | Mín. p/ ≤3%: <b>${Math.ceil(sMin3Pct)} mm²</b></div>
       <div><b>Cabo de Áudio (Loop):</b> R=${rLoopSpk.toFixed(4)} Ω | Perda=${lossDb.toFixed(2)} dB (${lossPct.toFixed(1)}%)</div>
       <div><b>Fator de Amortecimento Real (DF_eff):</b> <span style="color:var(--accent);font-weight:700;">${dfEff.toFixed(1)}</span></div>
@@ -14953,7 +15225,7 @@ function updateElectrical(fromUser) {
   const l_mh = ((Math.SQRT2 * zTotal) / (2.0 * Math.PI * xoverHz)) * 1000.0;
   const c_uf = (1.0 / (Math.SQRT2 * 2.0 * Math.PI * xoverHz * zTotal)) * 1e6;
   const rZobel = 1.25 * reTotal;
-  const leTotalMh = Math.max(0, leMh * (reTotal / Math.max(0.1, rePerSpk)));
+  const leTotalMh = Math.max(0, leMh * (reTotal / Math.max(0.1, reCoil)));
   const cZobelUf = ((leTotalMh / 1000.0) / Math.max(1e-6, rZobel * rZobel)) * 1e6;
 
   lastElectricalAudit = {
@@ -15031,7 +15303,7 @@ function parseZmaText(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line || !/^[+-]?\d/.test(line)) continue;
-    const cols = line.split(/[\s,;]+/).map(Number);
+    const cols = line.replace(/(\d),(\d)/g, '$1.$2').split(/[\s,;]+/).map(Number);
     if (cols.length >= 2 && Number.isFinite(cols[0]) && Number.isFinite(cols[1])) {
       const freq = cols[0];
       const mag = cols[1];
@@ -15995,7 +16267,7 @@ function computeWizardPlan() {
     }
 
     const no_frac = (4.0 * Math.PI * Math.PI / Math.pow(c, 3)) * (Math.pow(Fs, 3) * (Vas / 1000.0) / Qes);
-    const spMinM2 = Math.max(0.8 * Fb * Sd * (Xmax / 1000.0), (4.540262351285604 * Math.sqrt(no_frac * Pe)) / (cfg.vel * Fb));
+    const spMinM2 = Math.max(0.8 * Fb * Sd * (Xmax / 1000.0), (5.36 * Math.sqrt(no_frac * Pe)) / (cfg.vel * Fb));
     const spMinCm2 = spMinM2 * 10000.0;
 
     if (portPref === 'triangle') {
@@ -16005,14 +16277,14 @@ function computeWizardPlan() {
       triA = side; triB = side;
       const pg = computePortGeometry({ portType, triCount, triA, triB, Fb, Vb, c });
       LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
-      airVel = 4.540262351285604 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
+      airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
     } else if (portPref === 'slot_wall') {
       portType = 'slot_wall';
       slotW = Math.max(20, Math.round(Math.sqrt(spMinCm2 * 5.0)));
       slotH = Math.max(3.5, Math.round((spMinCm2 / slotW) * 2) / 2);
       const pg = computePortGeometry({ portType, slotW, slotH, slotWallThick: 18, Fb, Vb, c });
       LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
-      airVel = 4.540262351285604 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
+      airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
     } else {
       portType = 'round';
       const diaOpts = [3, 4, 6];
@@ -16026,7 +16298,7 @@ function computeWizardPlan() {
       numDucts = chosen.n; ductDia = chosen.d;
       const pg = computePortGeometry({ portType, numDucts, ductDia, ductThick: 1.5, Fb, Vb, c });
       LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
-      airVel = 4.540262351285604 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
+      airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
     }
   }
 
@@ -16043,7 +16315,7 @@ function updateWizardPreview() {
   if (drvEl) {
     const ebpVerdict = p.EBP < 50 ? 'Indicado para Selada ou BP4' : (p.EBP <= 85 ? 'Apto para Dutada, BP4 ou Planar' : 'Indicado para Dutada, BP6 ou Planar');
     drvEl.innerHTML =
-      `<div><b>Transdutor:</b> ${dName} (${p.nDrivers}x)</div>` +
+      `<div><b>Transdutor:</b> ${escapeHtmlStr(dName)} (${p.nDrivers}x)</div>` +
       `<div><b>Diagnóstico EBP:</b> <span style="color:var(--accent);font-weight:700;">${p.EBP.toFixed(1)} Hz</span> | <b>Qts:</b> ${p.Qts.toFixed(3)} → <span style="color:var(--success);">${ebpVerdict}</span></div>`;
   }
   if (prevEl) {

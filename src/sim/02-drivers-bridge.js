@@ -346,7 +346,7 @@ function initUI() {
   buildChartGridForEnv();
   loadDriversFromStorage();
   if (!checkIncomingDriverLink()) {
-    loadPreset({ autoDesign: true });
+    loadPreset({ autoDesign: false });
   }
 }
 

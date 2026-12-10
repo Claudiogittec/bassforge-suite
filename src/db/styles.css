@@ -511,7 +511,12 @@
       header { height: auto; min-height: 44px; padding: 6px 12px; flex-wrap: wrap; }
     }
     @media (max-width: 900px) {
-      body { height: auto; overflow-y: auto; }
+      html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
+      .brand { flex-wrap: wrap; gap: 6px; max-width: 100%; }
       .app-body { flex-direction: column; overflow: visible; }
       .pane-form { width: 100%; border-right: none; border-bottom: 1px solid var(--bdr); }
+    }
+    @media (max-width: 640px) {
+      .brand-sub, .brand-sep { display: none; }
+      .suite-pill { padding: 3px 7px; font-size: 10.5px; }
     }

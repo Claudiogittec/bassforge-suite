@@ -735,7 +735,7 @@ function recalculate() {
       });
       airVelVr = (bpEval && Number.isFinite(bpEval.maxUpr))
         ? (bpEval.maxUpr / Math.max(1e-6, portGeomVr.Sp))
-        : (4.540262351285604 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeomVr.Sp) * Math.max(1.0, FbVr)));
+        : (5.36 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeomVr.Sp) * Math.max(1.0, FbVr)));
     }
     DeqIn = portGeom.DeqIn;
     LvCm = portGeom.LvCm;
@@ -749,7 +749,7 @@ function recalculate() {
         ? (planarEval.maxUp / Math.max(1e-6, portGeom.Sp))
         : ((boxType === 'bass-reflex' && brEvalRef && Number.isFinite(brEvalRef.maxUp) && brEvalRef.maxUp > 0)
           ? (brEvalRef.maxUp / Math.max(1e-6, portGeom.Sp))
-          : (4.540262351285604 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeom.Sp) * Math.max(1.0, Fb)))));
+          : (5.36 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeom.Sp) * Math.max(1.0, Fb)))));
     machPct = (airVel / c) * 100.0;
 
     const ptBox = document.getElementById('portTelemetryBox');
@@ -937,6 +937,32 @@ function recalculate() {
   const spkGaugeOpt = Math.max(0.5, parseFloat(document.getElementById('elSpkGauge')?.value) || 4.0);
   const ampRgOhm = applyAmpLimits ? (0.04 + (0.017241 * 2.0 * spkLenOpt) / spkGaugeOpt) : 0.0;
   const ampPowerW = applyAmpLimits ? Math.max(1.0, parseFloat(document.getElementById('elAmpPower')?.value) || Pe) : Pe;
+  const elNSpkAmp = Math.max(1, parseInt(document.getElementById('elNumSpk')?.value) || nDrivers || 1);
+  const elCoilsAmp = parseInt(document.getElementById('elCoils')?.value) === 2 ? 2 : 1;
+  const elZCoilAmp = Math.max(0.25, parseFloat(document.getElementById('elZCoil')?.value) || zNomMeta);
+  const elCoilModeAmp = document.getElementById('elCoilMode')?.value || 'parallel';
+  const elSpkModeAmp = document.getElementById('elSpkMode')?.value || 'parallel';
+  const zPerSpkAmp = (elCoilsAmp === 1) ? elZCoilAmp : (elCoilModeAmp === 'series' ? elZCoilAmp * 2.0 : elZCoilAmp / 2.0);
+  const rePerSpkAmp = (elCoilsAmp === 1) ? Re : (elCoilModeAmp === 'series' ? Re * 2.0 : Re / 2.0);
+  let ampZTotal = zPerSpkAmp / elNSpkAmp;
+  let ampReTotal = rePerSpkAmp / elNSpkAmp;
+  if (elSpkModeAmp === 'series') {
+    ampZTotal = zPerSpkAmp * elNSpkAmp;
+    ampReTotal = rePerSpkAmp * elNSpkAmp;
+  } else if (elSpkModeAmp === 'series-parallel' && elNSpkAmp >= 4) {
+    let bS = 0, bP = 0, bD = Infinity;
+    for (let s = 2; s * s <= elNSpkAmp; s++) {
+      if (elNSpkAmp % s === 0) {
+        const q = elNSpkAmp / s;
+        if (Math.abs(q - s) < bD) { bD = Math.abs(q - s); bS = q; bP = s; }
+      }
+    }
+    if (bS >= 2 && bP >= 2) {
+      ampZTotal = zPerSpkAmp * (bS / bP);
+      ampReTotal = rePerSpkAmp * (bS / bP);
+    }
+  }
+  const ampZScale = applyAmpLimits ? (ampReTotal / Math.max(0.1, Re)) : 1.0;
 
   const usePathDelay = !!document.getElementById('simUsePathDelay')?.checked;
   let pathDelayM = 0.0;
@@ -1007,6 +1033,8 @@ function recalculate() {
     applyAmpLimits,
     ampRgOhm,
     ampPowerW,
+    ampZTotal,
+    ampZScale,
     applyZobel: applyZobelNow,
     zobelR: zobR,
     zobelCUf: zobCUf,
@@ -1126,13 +1154,16 @@ function generateSimulationData(p) {
   };
   const applyAmpLimits = !!p.applyAmpLimits;
   const ampRgOhm = applyAmpLimits ? Math.max(0, Number(p.ampRgOhm) || 0) : 0;
+  const ampZScale = (applyAmpLimits && Number.isFinite(p.ampZScale) && p.ampZScale > 0) ? p.ampZScale : 1.0;
   const evalCableTransfer = (zRe, zIm) => {
     if (!(ampRgOhm > 0)) return { mag: 1.0, db: 0.0, phaseRad: 0.0 };
-    const dRe = zRe + ampRgOhm;
-    const dIm = zIm;
+    const zReS = zRe * ampZScale;
+    const zImS = zIm * ampZScale;
+    const dRe = zReS + ampRgOhm;
+    const dIm = zImS;
     const d2 = Math.max(1e-18, dRe * dRe + dIm * dIm);
-    const hRe = (zRe * dRe + zIm * dIm) / d2;
-    const hIm = (zIm * dRe - zRe * dIm) / d2;
+    const hRe = (zReS * dRe + zImS * dIm) / d2;
+    const hIm = (zImS * dRe - zReS * dIm) / d2;
     const mag = Math.max(1e-9, Math.hypot(hRe, hIm));
     return { mag, db: 20.0 * Math.log10(mag), phaseRad: Math.atan2(hIm, hRe) };
   };
@@ -1193,8 +1224,8 @@ function generateSimulationData(p) {
   const Mms = 1.0 / (Math.pow(ws, 2) * Cms);
   const Bl = Math.sqrt((ws * Mms * p.Re) / Qes_s);
 
-  // Deslocamento de pico de referência em malha aberta na potência Pe (Small 1972 Eq. 27)
-  const x_ref_peak_mm = Math.sqrt((2.0 * p.Pe * Cms) / (ws * Qts_s)) * 1000.0;
+  // Deslocamento de pico de referência em malha aberta na potência Pe (Small 1972 Eq. 27: X_dc,pk = sqrt(2*Pe*Cms/(ws*Qes)))
+  const x_ref_peak_mm = Math.sqrt((2.0 * p.Pe * Cms) / (ws * Qes_s)) * 1000.0;
   const x_ref_box_mm = x_ref_peak_mm / (1.0 + alpha_s);
 
   // Normalizador da função de transferência de velocidade |sn / D(sn)| (sem HPF, para que HPF atenue G9)
@@ -1415,9 +1446,9 @@ function generateSimulationData(p) {
       G8.push(exc_mm);
       G1.push(exc_mm > 1e-6 ? Math.min(p.Pe, p.Pe * Math.pow(p.Xmax_mm / exc_mm, 2)) : p.Pe);
 
-      // Velocidade real de pico do ar nos dutos |Up_pk| / Sp * |H_HPF| [m/s]
-      const vFront = (ev.Upf_mag / bpModel.SpFront) * tot_lin;
-      const vRear = (p.boxType === 'bp6') ? ((ev.Upr_mag / bpModel.SpRear) * tot_lin) : 0.0;
+      // Velocidade RMS real do ar nos dutos (|Up_pk| / sqrt(2)) / Sp * |H_HPF| [m/s]
+      const vFront = ((ev.Upf_mag / Math.SQRT2) / bpModel.SpFront) * tot_lin;
+      const vRear = (p.boxType === 'bp6') ? (((ev.Upr_mag / Math.SQRT2) / bpModel.SpRear) * tot_lin) : 0.0;
       G9.push(Math.max(vFront, vRear));
       G9_front.push(vFront);
       G9_rear.push(vRear);
@@ -1471,8 +1502,8 @@ function generateSimulationData(p) {
       // G1: Potência máxima limitada por Pe térmico e Xmax mecânico real
       G1.push(exc_mm > 1e-6 ? Math.min(p.Pe, p.Pe * Math.pow(p.Xmax_mm / exc_mm, 2)) : p.Pe);
 
-      // G9: Velocidade real de pico do ar no duto |Up_pk| / Sp * |H_HPF| [m/s]
-      const vPort = (ev.Up_mag / planarModel.Sp) * tot_lin;
+      // G9: Velocidade RMS real do ar no duto (|Up_pk| / sqrt(2)) / Sp * |H_HPF| [m/s]
+      const vPort = ((ev.Up_mag / Math.SQRT2) / planarModel.Sp) * tot_lin;
       G9.push(vPort);
       G9_front.push(vPort);
       G9_rear.push(0);
@@ -1578,14 +1609,14 @@ function generateSimulationData(p) {
   // G6_SPLMaxReal: SPL máximo acústico real limitado por min(Pe térmico, Xmax mecânico [, Amplificador V/I/W])
   const peSafeG6 = Math.max(1e-6, p.Pe || 1.0);
   const ampPSafe = (applyAmpLimits && Number.isFinite(p.ampPowerW) && p.ampPowerW > 0) ? p.ampPowerW : peSafeG6;
-  const zRefAmp = Math.max(0.5, Number(p.zNom) || Number(p.Re) || 4.0);
+  const zRefAmp = (applyAmpLimits && Number.isFinite(p.ampZTotal) && p.ampZTotal > 0) ? p.ampZTotal : Math.max(0.5, Number(p.zNom) || Number(p.Re) || 4.0);
   const vAmpMax2 = ampPSafe * zRefAmp;
   const iAmpMax2 = ampPSafe / zRefAmp;
   const G6_maxReal = G6.map((splTh, i) => {
     const pMech = G1[i] != null ? G1[i] : peSafeG6;
     let pLimit = Math.min(peSafeG6, pMech);
     if (applyAmpLimits) {
-      const zI = Math.max(0.2, G11[i] != null ? G11[i] : zRefAmp);
+      const zI = Math.max(0.2, (G11[i] != null ? G11[i] * ampZScale : zRefAmp));
       const pAmpAtF = Math.min(ampPSafe, vAmpMax2 / zI, iAmpMax2 * zI);
       pLimit = Math.min(pLimit, pAmpAtF);
     }

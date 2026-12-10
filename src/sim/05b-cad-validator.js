@@ -180,8 +180,7 @@ function validateBuildGeometry(opts) {
   const drvZoneH = Math.max(flangeOD, B - portReserveBottom - portReserveTop);
   const cellW = drvZoneW / cols;
   const cellH = drvZoneH / rows;
-  const isMatrixDiv = (parseInt(opts.matrixCols) || 1) > 1 || (parseInt(opts.matrixRows) || 1) > 1;
-  for (let i = 0; i < (isMatrixDiv ? 0 : nDrivers); i++) {
+  for (let i = 0; i < nDrivers; i++) {
     const col = i % cols;
     const row = Math.floor(i / cols);
     let xInt, yInt;
