@@ -766,7 +766,20 @@ function validateBuildGeometry(opts) {
     }
   }
 
-  // 7. Aviso documentado de flange estimado e isolamento Free-Air
+  // 7. Aviso documentado de flange estimado, Planar C4 manual e isolamento Free-Air
+  if (boxType === 'planar' && planarGeomOpt && planarGeomOpt.style === 'square' && !planarGeomOpt.isAutoC4 && planarGeomOpt.C4 < cutoutDia) {
+    issues.push({
+      level: 'critical',
+      code: 'PLANAR_C4_TOO_SMALL',
+      msg: `Altura manual C4 (${planarGeomOpt.C4} mm) do baffle recuado é menor que o recorte do driver (${cutoutDia} mm). Aumente C4 ou B.`
+    });
+  } else if (boxType === 'planar' && planarGeomOpt && planarGeomOpt.style === 'square' && planarGeomOpt.C4 < flangeOD) {
+    issues.push({
+      level: 'warn',
+      code: 'PLANAR_C4_FLANGE_TIGHT',
+      msg: `Altura útil C4 (${planarGeomOpt.C4} mm) do baffle Planar está abaixo do flange estimado (${flangeOD} mm). Considere ampliar B ou acionar Autofix CAD.`
+    });
+  }
   if (boxType === 'free-air') {
     issues.push({
       level: 'ok',

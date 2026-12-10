@@ -655,8 +655,30 @@
               </select>
             </div>
             <div class="form-group">
+              <label for="wlPlanarRearMode" title="Define se a câmara traseira Vb é ventilada (Planar Bass-Reflex) ou selada (Planar Selada + Guia λ/4)">Submodo Câmara Planar</label>
+              <select id="wlPlanarRearMode" onchange="onPlanarGeomChange()">
+                <option value="vented" selected>Planar Bass-Reflex (Ventilada + Guia G)</option>
+                <option value="sealed">Planar Selada + Guia λ/4</option>
+              </select>
+            </div>
+            <div class="form-group">
               <label for="wlPlanarRecuoG" title="Profundidade do túnel frontal λ/4 (recuo do baffle). 0 = automático (~42% de B)">Recuo Túnel G (mm · 0=Auto)</label>
               <input type="number" id="wlPlanarRecuoG" value="0" min="0" max="600" step="5" onchange="onPlanarGeomChange()">
+            </div>
+            <div class="form-group">
+              <label for="wlPlanarC4" title="Altura do baffle recuado na Planar Quadrada. 0 = automático">Altura Baffle C4 (mm · 0=Auto)</label>
+              <input type="number" id="wlPlanarC4" value="0" min="0" max="1400" step="5" onchange="onPlanarGeomChange()">
+            </div>
+            <div class="form-group">
+              <label for="wlPlanarZLeg" title="Cateto dos 4 chanfros de 45° na Planar Triângulo/Euclides. 0 = automático (~22% de min(A,B))">Cateto Canto Z_leg (mm · 0=Auto)</label>
+              <input type="number" id="wlPlanarZLeg" value="0" min="0" max="600" step="5" onchange="onPlanarGeomChange()">
+            </div>
+            <div class="form-group" id="grpPlanarPeakSolver">
+              <label for="planarTargetPeakHz" title="Busca numérica em evalPlanarFrequency() ajustando G [80..600 mm] para atingir a frequência-alvo do pico acoplado">Pico Alvo Planar (Hz)</label>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <input type="number" id="planarTargetPeakHz" value="200" min="80" max="450" step="5" style="flex:1;">
+                <button type="button" class="chart-pill-btn" id="btnPlanarSolvePeak" style="border-color:var(--accent);color:var(--accent);white-space:nowrap;" onclick="applyPlanarTargetPeak()">Sintonizar G</button>
+              </div>
             </div>
             <div class="form-group" id="grpWlBracing">
               <span class="field-group-title">Travamento Estrutural (6 Eixos)</span>
@@ -670,6 +692,7 @@
               </div>
             </div>
           </div>
+          <div id="planarTelemetryBox" style="display:none; font-size:11px; line-height:1.45; background:rgba(20,184,166,0.08); border:1px solid rgba(20,184,166,0.30); border-radius:6px; padding:7px 10px; margin-bottom:10px; color:var(--text-main);"></div>
           <div class="input-row" style="margin-bottom:10px;">
             <div class="form-group">
               <label for="wlWidthA">Largura Int. A (mm) <small id="wlMinALabel" style="color:var(--accent);"></small></label>

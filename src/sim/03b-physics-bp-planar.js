@@ -233,12 +233,13 @@ function evalBandPassFrequency(m, f) {
 // guia de onda frontal 1D com atenuação visco-térmica e impedância de radiação
 // de Beranek em semi-espaço 2pi, diferenciando Planar Quadrado vs Triângulo/Euclides.
 // =========================================================================
-function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInput }) {
+function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInput, c4Input, zLegInput, planarRearMode }) {
   const A_mm = Math.max(150, parseFloat(A) || 550);
   const B_mm = Math.max(150, parseFloat(B) || 480);
   const t_mm = Math.max(6, parseFloat(t) || 18);
   const nDrv = Math.max(1, parseInt(nDrivers, 10) || 1);
   const style = (planarStyle === 'triangle') ? 'triangle' : 'square';
+  const rearMode = (planarRearMode === 'sealed') ? 'sealed' : 'vented';
   const rawG = parseFloat(recuoGInput);
   const isAutoG = !Number.isFinite(rawG) || rawG <= 0;
   const recuoG = isAutoG
@@ -249,21 +250,35 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInp
   const bayA_mm = (nBays === 2) ? Math.max(120, (A_mm - t_mm) / 2.0) : A_mm;
 
   let C4 = null, Z_leg = null, S_side = null, Z_hyp = null;
+  let isAutoC4 = true, isAutoZLeg = true;
   let St_bay_m2, Pt_bay_m;
 
   if (style === 'triangle') {
-    Z_leg = Math.round(Math.min(A_mm, B_mm) * 0.22);
+    const rawZ = parseFloat(zLegInput);
+    isAutoZLeg = !Number.isFinite(rawZ) || rawZ <= 0;
+    const maxZLeg = Math.max(25, Math.floor(0.45 * Math.min(bayA_mm, B_mm)));
+    Z_leg = isAutoZLeg
+      ? Math.round(Math.min(A_mm, B_mm) * 0.22)
+      : Math.round(Math.max(20, Math.min(maxZLeg, rawZ)));
+    // Seção octogonal do túnel por baia: A_bay*B - 4*(0.5*zl^2) = A_bay*B - 2*zl^2
+    const zlBay = (nBays === 2)
+      ? Math.min(Z_leg, isAutoZLeg ? bayA_mm * 0.28 : Math.floor(bayA_mm * 0.45))
+      : Z_leg;
+    if (nBays === 2 && !isAutoZLeg) Z_leg = Math.round(zlBay);
     S_side = Math.round(Math.max(40, B_mm - 2 * Z_leg));
     Z_hyp = Math.round(Z_leg * Math.SQRT2);
-    // Seção octogonal do túnel por baia: A_bay*B - 4*(0.5*zl^2) = A_bay*B - 2*zl^2
-    const zlBay = (nBays === 2) ? Math.min(Z_leg, bayA_mm * 0.28) : Z_leg;
     const a_m = bayA_mm / 1000.0;
     const b_m = B_mm / 1000.0;
     const z_m = zlBay / 1000.0;
     St_bay_m2 = Math.max(0.01, a_m * b_m - 2.0 * z_m * z_m);
     Pt_bay_m = Math.max(0.2, 2.0 * (a_m - 2.0 * z_m) + 2.0 * (b_m - 2.0 * z_m) + 4.0 * Math.SQRT2 * z_m);
   } else {
-    C4 = Math.max(50.0, Math.round(B_mm - Math.min(110, B_mm * 0.18) - t_mm));
+    const rawC4 = parseFloat(c4Input);
+    isAutoC4 = !Number.isFinite(rawC4) || rawC4 <= 0;
+    const maxC4 = Math.max(50, Math.round(B_mm - t_mm - 20));
+    C4 = isAutoC4
+      ? Math.max(50.0, Math.round(B_mm - Math.min(110, B_mm * 0.18) - t_mm))
+      : Math.round(Math.max(50, Math.min(maxC4, rawC4)));
     // Seção retangular do túnel frontal acima da divisória: bayA x C4
     const a_m = bayA_mm / 1000.0;
     const c4_m = C4 / 1000.0;
@@ -274,11 +289,15 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInp
   const St_total_m2 = St_bay_m2 * nBays;
   const rh_m = (2.0 * St_bay_m2) / Pt_bay_m;
   const aMouth_m = Math.sqrt(St_total_m2 / Math.PI);
+  const dEnd_m = (8.0 / (3.0 * Math.PI)) * aMouth_m;
   const Lt_m = recuoG / 1000.0;
+  const Leff_m = Lt_m + dEnd_m;
+  const Vguia_L = +(St_total_m2 * Lt_m * 1000.0).toFixed(2);
+  const ventTopology = (rearMode === 'sealed') ? 'none' : (style === 'triangle' ? 'corner4' : 'bottomSlot');
 
   return {
-    style, recuoG, isAutoG, C4, Z_leg, S_side, Z_hyp,
-    nBays, St_m2: St_total_m2, Pt_m: Pt_bay_m * nBays, rh_m, aMouth_m, Lt_m
+    style, rearMode, ventTopology, recuoG, isAutoG, C4, isAutoC4, Z_leg, isAutoZLeg, S_side, Z_hyp,
+    nBays, St_m2: St_total_m2, Pt_m: Pt_bay_m * nBays, rh_m, aMouth_m, dEnd_m, Lt_m, Leff_m, Vguia_L
   };
 }
 
@@ -317,6 +336,7 @@ function buildPlanarAcousticModel(p) {
   const Gab = (wb * Cab) / QL;
 
   const planarStyle = (p.planarStyle === 'triangle') ? 'triangle' : 'square';
+  const planarRearMode = (p.planarRearMode === 'sealed') ? 'sealed' : 'vented';
   const Lt_m = Math.max(0.05, (p.planarTunnelMm || 200) / 1000.0);
   const St_m2 = Math.max(0.01, p.planarSt_m2 || Math.max(Sd_m2 * 1.45, 0.16));
   const rh_m = Math.max(0.02, p.planarRh_m || Math.sqrt(St_m2 / Math.PI));
@@ -336,7 +356,7 @@ function buildPlanarAcousticModel(p) {
   const QtWaveguide = (planarStyle === 'triangle') ? 24.0 : 20.0;
 
   return {
-    boxType: 'planar', planarStyle,
+    boxType: 'planar', planarStyle, planarRearMode,
     Fs, Qms, Qes, Qts, Re, Vas, Sd_m2, Pe, Vb, Fb, QL, Qp, rho, c, Sp,
     Cas, Mas, Ram, Rae, Rat, bl2OverSd2, Pg_pk,
     Cab, Map, Rap, Gab,
@@ -348,6 +368,7 @@ function buildPlanarAcousticModel(p) {
 function evalPlanarFrequency(m, f) {
   const w = 2.0 * Math.PI * Math.max(1e-3, f);
   const k = w / m.c;
+  const isSealedRear = (m.planarRearMode === 'sealed');
 
   // 1. Impedância acústica do transdutor
   const zAdmRe = m.Ram;
@@ -355,14 +376,17 @@ function evalPlanarFrequency(m, f) {
   const zAdRe = m.Rat;
   const zAdIm = zAdmIm;
 
-  // 2. Câmara traseira dutada (Vb, QL, Fb)
+  // 2. Câmara traseira (Vb, QL) — dutada (Fb) ou selada (yP = 0)
   const yCbRe = m.Gab;
   const yCbIm = w * m.Cab;
-  const zPRe = m.Rap;
-  const zPIm = w * m.Map;
-  const zPMag2 = Math.max(1e-30, zPRe * zPRe + zPIm * zPIm);
-  const yPRe = zPRe / zPMag2;
-  const yPIm = -zPIm / zPMag2;
+  let yPRe = 0.0, yPIm = 0.0;
+  if (!isSealedRear) {
+    const zPRe = m.Rap;
+    const zPIm = w * m.Map;
+    const zPMag2 = Math.max(1e-30, zPRe * zPRe + zPIm * zPIm);
+    yPRe = zPRe / zPMag2;
+    yPIm = -zPIm / zPMag2;
+  }
 
   const yRRe = yCbRe + yPRe;
   const yRIm = yCbIm + yPIm;
@@ -407,7 +431,7 @@ function evalPlanarFrequency(m, f) {
   const tuRe = denTRe / denTMag2;
   const tuIm = -denTIm / denTMag2;
 
-  // 5. Solução da rede acoplada (Planar Quadrado vs Triângulo / Euclides)
+  // 5. Solução da rede acoplada (Planar Quadrado vs Triângulo / Euclides; selada ou ventilada)
   let zLoadRe, zLoadIm;
   let rMouthConeRe, rMouthConeIm;
   let rMouthPortRe, rMouthPortIm;
@@ -416,7 +440,17 @@ function evalPlanarFrequency(m, f) {
   const zrCbRe = zRRe * yCbRe - zRIm * yCbIm;
   const zrCbIm = zRRe * yCbIm + zRIm * yCbRe;
 
-  if (m.planarStyle === 'triangle') {
+  if (isSealedRear) {
+    // Câmara traseira selada: todo fluxo frontal entra no guia ABCD até a boca 2pi
+    zLoadRe = zRRe + zThRe;
+    zLoadIm = zRIm + zThIm;
+    rPortRawRe = 0.0;
+    rPortRawIm = 0.0;
+    rMouthConeRe = tuRe;
+    rMouthConeIm = tuIm;
+    rMouthPortRe = 0.0;
+    rMouthPortIm = 0.0;
+  } else if (m.planarStyle === 'triangle') {
     // Triângulo / Euclides: duto acoplado na garganta do túnel octogonal (z = 0)
     const yPZthRe = yPRe * zThRe - yPIm * zThIm;
     const yPZthIm = yPRe * zThIm + yPIm * zThRe;
@@ -486,6 +520,160 @@ function evalPlanarFrequency(m, f) {
   const Zin_im = -(m.bl2OverSd2 * zMechIm) / zMechMag2;
 
   return { H_re, H_im, Hcone_mag, Hvent_mag, Uc_mag, Up_mag, Zin_re, Zin_im };
+}
+
+function solvePlanarTargetPeakG(opts) {
+  const targetHz = Math.max(80, Math.min(450, parseFloat(opts.targetHz) || 200));
+  const rearMode = (opts.planarRearMode === 'sealed') ? 'sealed' : 'vented';
+  const gMin = 80;
+  const gMax = 600;
+
+  const evalPeakForG = (gMm, stepHz) => {
+    const tg = resolvePlanarTunnelGeometry({
+      A: opts.A,
+      B: opts.B,
+      t: opts.t,
+      nDrivers: opts.nDrivers,
+      planarStyle: opts.planarStyle,
+      recuoGInput: gMm,
+      c4Input: opts.c4Input,
+      zLegInput: opts.zLegInput,
+      planarRearMode: rearMode
+    });
+    const m = buildPlanarAcousticModel({
+      ...opts,
+      planarRearMode: rearMode,
+      planarTunnelMm: tg.recuoG,
+      planarSt_m2: tg.St_m2,
+      planarRh_m: tg.rh_m,
+      planarAMouth_m: tg.aMouth_m
+    });
+    const fLo = Math.max(60, rearMode === 'sealed' ? m.Fs * 1.25 : m.Fb * 1.35);
+    const fHi = 550;
+    let peakDb = -999;
+    let fPeak = m.fQuarterWave;
+    for (let f = fLo; f <= fHi; f += stepHz) {
+      const ev = evalPlanarFrequency(m, f);
+      const db = 20.0 * Math.log10(Math.max(1e-6, Math.hypot(ev.H_re, ev.H_im)));
+      if (db > peakDb) {
+        peakDb = db;
+        fPeak = f;
+      }
+    }
+    for (let f = Math.max(fLo, fPeak - stepHz); f <= Math.min(fHi, fPeak + stepHz); f += 0.2) {
+      const ev = evalPlanarFrequency(m, f);
+      const db = 20.0 * Math.log10(Math.max(1e-6, Math.hypot(ev.H_re, ev.H_im)));
+      if (db > peakDb) {
+        peakDb = db;
+        fPeak = f;
+      }
+    }
+    return {
+      gMm: tg.recuoG,
+      fPeak: +fPeak.toFixed(2),
+      peakDb: +peakDb.toFixed(2),
+      fQuarterWaveGeo: +m.fQuarterWave.toFixed(2),
+      Leff_mm: +(m.Leff_m * 1000.0).toFixed(1),
+      dEnd_mm: +(m.dEnd_m * 1000.0).toFixed(1),
+      St_m2: +tg.St_m2.toFixed(4),
+      C4: tg.C4,
+      Z_leg: tg.Z_leg
+    };
+  };
+
+  let bestCoarse = null;
+  let bestErr = Infinity;
+  for (let g = gMin; g <= gMax; g += 5) {
+    const r = evalPeakForG(g, 2.0);
+    const err = Math.abs(r.fPeak - targetHz);
+    if (err < bestErr) {
+      bestErr = err;
+      bestCoarse = r;
+    }
+  }
+  const cG = bestCoarse ? bestCoarse.gMm : 200;
+  let best = bestCoarse;
+  bestErr = Infinity;
+  for (let g = Math.max(gMin, cG - 6); g <= Math.min(gMax, cG + 6); g += 1) {
+    const r = evalPeakForG(g, 1.0);
+    const err = Math.abs(r.fPeak - targetHz);
+    if (err < bestErr) {
+      bestErr = err;
+      best = r;
+    }
+  }
+  return {
+    bestG: best.gMm,
+    targetHz,
+    fPeak: best.fPeak,
+    peakDb: best.peakDb,
+    fQuarterWaveGeo: best.fQuarterWaveGeo,
+    Leff_mm: best.Leff_mm,
+    dEnd_mm: best.dEnd_mm,
+    St_m2: best.St_m2,
+    C4: best.C4,
+    Z_leg: best.Z_leg,
+    errorHz: +(best.fPeak - targetHz).toFixed(2),
+    clamped: (best.gMm <= gMin || best.gMm >= gMax)
+  };
+}
+
+function applyPlanarTargetPeak() {
+  const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
+  const deltaT = Math.max(0, parseFloat(document.getElementById('thermalDeltaT')?.value) || 0);
+  const thermalFactor = 1.0 + 0.00393 * deltaT;
+  const Fs = parseFloat(document.getElementById('tsFs')?.value) || 40;
+  const Qes = (parseFloat(document.getElementById('tsQes')?.value) || 0.44) * thermalFactor;
+  const Qms = parseFloat(document.getElementById('tsQms')?.value) || 7.2;
+  const Qts = (Qms * Qes) / (Qms + Qes);
+  const Re = (parseFloat(document.getElementById('tsRe')?.value) || 4.0) * thermalFactor;
+  const Vas = (parseFloat(document.getElementById('tsVas')?.value) || 100) * nDrivers;
+  const Sd_m2 = ((parseFloat(document.getElementById('tsSd')?.value) || 800) / 10000.0) * nDrivers;
+  const Pe = (parseFloat(document.getElementById('tsPe')?.value) || 800) * nDrivers;
+  const Vb = parseFloat(document.getElementById('vbInput')?.value) || 80;
+  const Fb = parseFloat(document.getElementById('fbInput')?.value) || Fs;
+  const QL = parseFloat(document.getElementById('qlInput')?.value) || 15;
+  const tempC = parseFloat(document.getElementById('tempInput')?.value);
+  const tSafe = Number.isFinite(tempC) ? tempC : 20.0;
+  const c = 20.0547605 * Math.sqrt(273.15 + tSafe);
+  const rho = 1.205585 * (293.15 / (273.15 + tSafe));
+
+  const A = parseFloat(document.getElementById('wlWidthA')?.value) || 550;
+  const B = parseFloat(document.getElementById('wlHeightB')?.value) || 480;
+  const t = parseFloat(document.getElementById('wlThickness')?.value) || 18;
+  const planarStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
+  const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
+  const c4Input = document.getElementById('wlPlanarC4')?.value;
+  const zLegInput = document.getElementById('wlPlanarZLeg')?.value;
+  const targetHz = parseFloat(document.getElementById('planarTargetPeakHz')?.value) || 200;
+
+  let SpFront = 0.01;
+  if (planarRearMode !== 'sealed' && typeof computePortGeometry === 'function') {
+    const pg = computePortGeometry({
+      portType: document.getElementById('portType')?.value || 'round',
+      numDucts: parseInt(document.getElementById('numDucts')?.value) || 2,
+      ductDia: parseFloat(document.getElementById('ductDia')?.value) || 6.0,
+      ductThick: parseFloat(document.getElementById('ductThick')?.value) || 1.5,
+      slotW: parseFloat(document.getElementById('slotW')?.value) || 35,
+      slotH: parseFloat(document.getElementById('slotH')?.value) || 6,
+      slotWallThick: parseFloat(document.getElementById('slotWallThick')?.value) || 18,
+      triCount: parseInt(document.getElementById('triCount')?.value) || 2,
+      triA: parseFloat(document.getElementById('triA')?.value) || 14,
+      triB: parseFloat(document.getElementById('triB')?.value) || 14,
+      Fb, Vb, c
+    });
+    if (pg && pg.Sp > 0) SpFront = pg.Sp;
+  }
+
+  const res = solvePlanarTargetPeakG({
+    targetHz, A, B, t, nDrivers, planarStyle, planarRearMode, c4Input, zLegInput,
+    Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vb, Fb, QL, rho, c, SpFront
+  });
+
+  const recuoEl = document.getElementById('wlPlanarRecuoG');
+  if (recuoEl) recuoEl.value = String(res.bestG);
+  recalculate();
+  return res;
 }
 
 function onPlanarGeomChange() {

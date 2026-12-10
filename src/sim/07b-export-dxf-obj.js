@@ -169,7 +169,9 @@ function buildPgsDxfString(pack) {
     // Linha do baffle recuado dentro do gabinete Planar (profundidade CG = C + G)
     const zBaf = sx0 + t + ac.planarGeom.C_chamber;
     addLine('BAFFLE_FURACAO', zBaf, sy0 + t, zBaf, sy0 + E - t);
-    addText('TEXTO_COTAS', sx0, sy0 - 95, 20, `PLANAR ${ac.planarGeom.style.toUpperCase()} | CG=${ac.planarGeom.CG} mm (C=${ac.planarGeom.C_chamber} + G=${ac.planarGeom.recuoG} mm)`);
+    const pgModeTag = ac.planarGeom.rearMode === 'sealed' ? 'SELADA' : 'BR';
+    const pgDimTag = ac.planarGeom.style === 'square' ? `C4=${ac.planarGeom.C4}mm` : `Z_leg=${ac.planarGeom.Z_leg}mm`;
+    addText('TEXTO_COTAS', sx0, sy0 - 95, 20, `PLANAR ${ac.planarGeom.style.toUpperCase()} (${pgModeTag}) | CG=${ac.planarGeom.CG} mm (C=${ac.planarGeom.C_chamber} + G=${ac.planarGeom.recuoG} mm · ${pgDimTag})`);
   } else if (ac.portRouting === 'side_firing') {
     // CAD-04: Furação Side-Firing real na face lateral direita (eixo Z = xExt, eixo Y = yExt)
     const sideHoles2d = (pack.baffleHoles || []).filter(hl => hl.panel === 'lateral_dir');

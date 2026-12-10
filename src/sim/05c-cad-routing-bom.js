@@ -224,6 +224,7 @@ function updateWoodlock() {
   const portOffsetEl = document.getElementById('wlPortOffset');
   let portOffsetMm = parseFloat(portOffsetEl?.value) || 0;
   const planarStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
+  const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
   const t = parseFloat(document.getElementById('wlThickness').value) || 18.0;
   const A = parseFloat(document.getElementById('wlWidthA').value) || 800.0;
   const B = parseFloat(document.getElementById('wlHeightB').value) || 450.0;
@@ -233,6 +234,7 @@ function updateWoodlock() {
   const boxType = document.getElementById('boxType').value;
   const isFreeAir = (boxType === 'free-air');
   const isPlanar = (boxType === 'planar');
+  const isPlanarVented = (isPlanar && planarRearMode === 'vented');
   const isVented = (boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6');
   const isBp = (boxType === 'bp4' || boxType === 'bp6');
   const bp6Mode = document.getElementById('bp6Mode')?.value || 'parallel';
@@ -269,6 +271,7 @@ function updateWoodlock() {
   let VdutoRear = 0.0;
   let portGeom = null;
   let portGeomRear = null;
+  let planarVentGeom = null;
   const VbpRear = isBp ? (parseFloat(document.getElementById('vrInput')?.value) || 0) : 0;
   if (isVented) {
     portGeom = computePortGeometry({
@@ -297,9 +300,14 @@ function updateWoodlock() {
       const intFracR = (portOffsetMm > 0 && portGeomRear.LvCm > 0) ? Math.max(0, 1.0 - (portOffsetMm / 10.0) / portGeomRear.LvCm) : 1.0;
       VdutoRear = portGeomRear.vDuto * intFracR;
     }
-  } else if (isPlanar) {
-    // Planar Horn (Dutada + Túnel λ/4): duto interno na boca frontal permite recuo [-t, 0 mm]
-    const offBounds = getPortOffsetBounds({ boxType, portType, lvMm: 200, t });
+  } else if (isPlanarVented) {
+    // Planar Bass-Reflex (Câmara Ventilada + Guia G): calcula duto traseiro real sem confundir Lv_vent com G
+    planarVentGeom = computePortGeometry({
+      portType, numDucts, ductDia, ductThick, slotW, slotH, slotWallThick,
+      triCount, triA, triB, Fb, Vb, c: cVal
+    });
+    const lvVentBounds = Math.max(50, Math.round(Math.max(0, planarVentGeom.LvCm || 0) * 10.0));
+    const offBounds = getPortOffsetBounds({ boxType, portType, lvMm: lvVentBounds, t });
     portOffsetMm = Math.max(offBounds.min, Math.min(offBounds.max, portOffsetMm));
     if (portOffsetEl) {
       portOffsetEl.min = String(offBounds.min);
@@ -309,6 +317,8 @@ function updateWoodlock() {
     }
     const offLbl = document.getElementById('wlPortOffsetLabel');
     if (offLbl) offLbl.textContent = `Posição Duto (${offBounds.hint})`;
+    const intFracPl = (portOffsetMm > 0 && planarVentGeom.LvCm > 0) ? Math.max(0, 1.0 - (portOffsetMm / 10.0) / planarVentGeom.LvCm) : 1.0;
+    Vduto = Math.max(0, (planarVentGeom.vDuto || 0) * intFracPl);
   } else {
     const offBounds = getPortOffsetBounds({ boxType, portType, lvMm: 0, t });
     portOffsetMm = 0;
@@ -319,7 +329,7 @@ function updateWoodlock() {
       portOffsetEl.value = '0';
     }
     const offLbl = document.getElementById('wlPortOffsetLabel');
-    if (offLbl) offLbl.textContent = `Posição Duto (${offBounds.hint})`;
+    if (offLbl) offLbl.textContent = isPlanar ? 'Posição Duto (Planar Selada — sem duto)' : `Posição Duto (${offBounds.hint})`;
   }
   const lvRearMmCanon = portGeomRear ? Math.round(Math.max(0, portGeomRear.LvCm * 10.0)) : 0;
 
@@ -409,23 +419,52 @@ function updateWoodlock() {
   let planarGeom = null;
   if (isPlanar) {
     const recuoGInput = document.getElementById('wlPlanarRecuoG')?.value;
-    const tg = resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInput });
+    const c4Input = document.getElementById('wlPlanarC4')?.value;
+    const zLegInput = document.getElementById('wlPlanarZLeg')?.value;
+    const tg = resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInput, c4Input, zLegInput, planarRearMode });
     const recuoG = tg.recuoG;
     const CG = +(C_top + recuoG).toFixed(1);
     const DG = +(D_bot + recuoG).toFixed(1);
-    if (tg.style === 'triangle') {
-      planarGeom = {
-        style: 'triangle', recuoG, isAutoG: tg.isAutoG, CG, DG,
-        C_chamber: +C_medExact.toFixed(1), C4: null,
-        Z_leg: tg.Z_leg, Z: tg.Z_hyp, S: tg.S_side, St_m2: +tg.St_m2.toFixed(4)
-      };
-    } else {
-      planarGeom = {
-        style: 'square', recuoG, isAutoG: tg.isAutoG, CG, DG,
-        C_chamber: +C_medExact.toFixed(1), C4: tg.C4,
-        Z_leg: null, Z: null, S: null, St_m2: +tg.St_m2.toFixed(4)
-      };
-    }
+    const curvesMetaPre = (typeof currentCurves !== 'undefined' && currentCurves && currentCurves.meta) ? currentCurves.meta : {};
+    const fQwGeoPlan = Number.isFinite(curvesMetaPre.fQuarterWaveGeo) && curvesMetaPre.fQuarterWaveGeo > 0
+      ? curvesMetaPre.fQuarterWaveGeo
+      : (cVal / (4.0 * tg.Leff_m));
+    const fPeakPlan = Number.isFinite(curvesMetaPre.fQuarterWave) && curvesMetaPre.fQuarterWave > 0
+      ? curvesMetaPre.fQuarterWave
+      : fQwGeoPlan;
+    const peakDbPlan = (curvesMetaPre.planarMetrics && Number.isFinite(curvesMetaPre.planarMetrics.peakDb))
+      ? curvesMetaPre.planarMetrics.peakDb
+      : 0;
+    const lvVentMm = (isPlanarVented && planarVentGeom) ? Math.round(Math.max(0, planarVentGeom.LvCm * 10.0)) : 0;
+    const spVentCm2 = (isPlanarVented && planarVentGeom) ? +(planarVentGeom.Sp * 10000.0).toFixed(1) : 0;
+    const vDutoVentL = isPlanarVented ? +Vduto.toFixed(2) : 0;
+    planarGeom = {
+      style: tg.style,
+      rearMode: tg.rearMode,
+      ventTopology: tg.ventTopology,
+      recuoG,
+      isAutoG: tg.isAutoG,
+      CG,
+      DG,
+      C_chamber: +C_medExact.toFixed(1),
+      C4: tg.C4,
+      isAutoC4: tg.isAutoC4,
+      Z_leg: tg.Z_leg,
+      isAutoZLeg: tg.isAutoZLeg,
+      Z: tg.Z_hyp,
+      S: tg.S_side,
+      St_m2: +tg.St_m2.toFixed(4),
+      aMouth_mm: +(tg.aMouth_m * 1000.0).toFixed(1),
+      dEnd_mm: +(tg.dEnd_m * 1000.0).toFixed(1),
+      Leff_mm: +(tg.Leff_m * 1000.0).toFixed(1),
+      Vguia_L: tg.Vguia_L,
+      fQuarterWaveGeo: +fQwGeoPlan.toFixed(1),
+      fPeakCoupled: +fPeakPlan.toFixed(1),
+      peakCoupledDb: +peakDbPlan.toFixed(2),
+      Lv_vent_mm: lvVentMm,
+      Vduto_vent_L: vDutoVentL,
+      Svent_cm2: spVentCm2
+    };
   }
 
   const F_ext = A + 2.0 * t;
@@ -635,9 +674,23 @@ function updateWoodlock() {
   }
 
   // Dutos como peça real de BOM (com Lv cortado canônico unificado em mm inteiros)
-  const lvMmCanon = (isVented && portGeom) ? Math.round(Math.max(0, portGeom.LvCm * 10.0)) : 0;
+  const lvMmCanon = (isVented && portGeom)
+    ? Math.round(Math.max(0, portGeom.LvCm * 10.0))
+    : (isPlanarVented && planarGeom ? planarGeom.Lv_vent_mm : 0);
   const lvCmCanon = +(lvMmCanon / 10.0).toFixed(1);
   const portBom = [];
+  if (isPlanarVented && planarGeom && planarGeom.Lv_vent_mm > 0) {
+    portBom.push({
+      kind: 'planar_vent',
+      name: planarGeom.ventTopology === 'corner4'
+        ? 'Ventilação Traseira Planar (4× cantos 45°)'
+        : 'Ventilação Traseira Planar (Fenda Inferior)',
+      qty: planarGeom.ventTopology === 'corner4' ? 4 : 1,
+      Lv_mm: planarGeom.Lv_vent_mm,
+      Sp_cm2: planarGeom.Svent_cm2,
+      Vduto_L: planarGeom.Vduto_vent_L
+    });
+  }
   if (isVented && portGeom) {
     const lvMm = lvMmCanon;
     const lvCmStr = lvCmCanon.toFixed(1);
@@ -869,9 +922,10 @@ function updateWoodlock() {
       lvMm: lvMmCanon,
       lvRearMm: lvRearMmCanon,
       LvCm: lvCmCanon,
-      SpCm2: portGeom ? +(portGeom.Sp * 10000).toFixed(1) : 0,
+      SpCm2: portGeom ? +(portGeom.Sp * 10000).toFixed(1) : (planarGeom ? planarGeom.Svent_cm2 : 0),
       Vsub: +Vsub.toFixed(2),
       Vduto: +(Vduto + VdutoRear).toFixed(2),
+      Vguia: planarGeom ? planarGeom.Vguia_L : 0,
       Vbracing: +VbracingExact.toFixed(2),
       VtotSim: +(Vb + VbpRear + Vsub + Vduto + VdutoRear).toFixed(2),
       Vbruto: +VbrutoExact.toFixed(2),
@@ -942,12 +996,36 @@ function updateWoodlock() {
   const summaryBox = document.getElementById('wlSummaryBox');
   if (summaryBox) {
     summaryBox.innerHTML = `
-      <div><b>Balanço Volumétrico:</b> ${isFreeAir ? '<span style="color:var(--accent);font-weight:700;">Baffle Infinito (Vb → ∞ · Painel Único)</span>' : `Vb=${Vb.toFixed(1)}L${VbpRear > 0 ? ` + VR=${VbpRear.toFixed(1)}L` : ''} + Vsub=${Vsub.toFixed(1)}L + Vduto=${(Vduto + VdutoRear).toFixed(2)}L + Vtravas=${VbracingExact.toFixed(2)}L = <span style="color:var(--accent);font-weight:700;">${VbrutoExact.toFixed(2)} L Brutos</span>`}</div>
+      <div><b>Balanço Volumétrico:</b> ${isFreeAir ? '<span style="color:var(--accent);font-weight:700;">Baffle Infinito (Vb → ∞ · Painel Único)</span>' : `Vb=${Vb.toFixed(1)}L${VbpRear > 0 ? ` + VR=${VbpRear.toFixed(1)}L` : ''} + Vsub=${Vsub.toFixed(1)}L + Vduto=${(Vduto + VdutoRear).toFixed(2)}L + Vtravas=${VbracingExact.toFixed(2)}L = <span style="color:var(--accent);font-weight:700;">${VbrutoExact.toFixed(2)} L Brutos</span>${planarGeom ? ` · V_guia=${planarGeom.Vguia_L.toFixed(1)} L (frontal)` : ''}`}</div>
       <div><b>Cotas Internas [A×B×C/D]:</b> A=${A.toFixed(0)} mm | B=${B.toFixed(0)} mm | C=${C_top.toFixed(1)} mm | D=${D_bot.toFixed(1)} mm${planarGeom ? ` | <span style="color:var(--accent);">CG=${planarGeom.CG} mm (Boca G=${planarGeom.recuoG} mm)</span>` : ''}</div>
       <div><b>Cotas Externas [F×E]:</b> F=${F_ext.toFixed(0)} mm | E=${E_ext.toFixed(0)} mm | Vol. Externo=${V_ext.toFixed(1)} L</div>
       <div><b>Modo Fundamental Painel (f₁₁):</b> s/ travas=${f11_unbraced.toFixed(0)} Hz → <span style="color:var(--success);font-weight:700;">c/ travas=${f11_braced.toFixed(0)} Hz</span></div>
       <div><b>Chapa MDF &amp; Orçamento:</b> Área=${totalArea.toFixed(3)} m² (${sheetsNeeded.toFixed(2)} chapa 2750×1830) | Peso=<b>${woodWeightKg.toFixed(1)} kg</b> | Custo Est.: <span style="color:var(--warning);font-weight:700;">R$ ${estCost.toFixed(2)}</span></div>
     `;
+  }
+
+  const plTelBox = document.getElementById('planarTelemetryBox');
+  if (plTelBox) {
+    if (isPlanar && planarGeom) {
+      const modeLbl = planarGeom.rearMode === 'sealed'
+        ? '<span style="color:#a78bfa;font-weight:700;">Planar Selada + Guia λ/4</span>'
+        : '<span style="color:#14b8a6;font-weight:700;">Planar Bass-Reflex (Ventilada + Guia G)</span>';
+      const mouthDimTxt = planarGeom.style === 'triangle'
+        ? `Z_leg=${planarGeom.Z_leg} mm (${planarGeom.isAutoZLeg ? 'Auto' : 'Manual'}) · S=${planarGeom.S} mm`
+        : `C4=${planarGeom.C4} mm (${planarGeom.isAutoC4 ? 'Auto' : 'Manual'})`;
+      const ventTxt = planarGeom.rearMode === 'sealed'
+        ? 'Câmara traseira selada (sem dutos traseiros · Lv_vent = 0 mm)'
+        : `Fb=${Fb.toFixed(1)} Hz · Lv_vent=${planarGeom.Lv_vent_mm} mm · S_vent=${planarGeom.Svent_cm2} cm² · Vduto_vent=${planarGeom.Vduto_vent_L.toFixed(2)} L`;
+      plTelBox.style.display = 'block';
+      plTelBox.innerHTML =
+        `<div><b>Submodo Planar:</b> ${modeLbl} | <b>Guia Frontal G:</b> ${planarGeom.recuoG} mm (${planarGeom.isAutoG ? 'Auto' : 'Manual'}) | ${mouthDimTxt}</div>` +
+        `<div><b>Seção Guia St:</b> ${(planarGeom.St_m2 * 10000).toFixed(0)} cm² | <b>d_End Beranek:</b> ${planarGeom.dEnd_mm} mm | <b>L_eff:</b> ${planarGeom.Leff_mm} mm | <b>V_guia:</b> ${planarGeom.Vguia_L.toFixed(1)} L</div>` +
+        `<div><b>f_λ/4 geométrica (c/4L_eff):</b> <span style="color:var(--accent);">${planarGeom.fQuarterWaveGeo.toFixed(1)} Hz</span> &nbsp;|&nbsp; <b>Pico real acoplado (solver TMM):</b> <span style="color:var(--success);font-weight:700;">${planarGeom.fPeakCoupled.toFixed(1)} Hz (+${planarGeom.peakCoupledDb.toFixed(2)} dB)</span></div>` +
+        `<div><b>Ventilação Traseira (independente de G):</b> ${ventTxt}</div>`;
+    } else {
+      plTelBox.style.display = 'none';
+      plTelBox.textContent = '';
+    }
   }
 
   // Renderiza painel do Validador Geométrico + trava botões de exportação se houver erro crítico
@@ -959,12 +1037,16 @@ function updateWoodlock() {
     if (grp) grp.style.display = show ? '' : 'none';
   };
   toggleFieldGroup('wlPlanarStyle', isPlanar);
+  toggleFieldGroup('wlPlanarRearMode', isPlanar);
   toggleFieldGroup('wlPlanarRecuoG', isPlanar);
+  toggleFieldGroup('wlPlanarC4', isPlanar && planarStyle === 'square');
+  toggleFieldGroup('wlPlanarZLeg', isPlanar && planarStyle === 'triangle');
+  toggleFieldGroup('planarTargetPeakHz', isPlanar);
   toggleFieldGroup('wlAngle', shape === 'trapezoidal');
   toggleFieldGroup('wlSlotOrient', isSlotType && !isPlanar && !isFreeAir);
   toggleFieldGroup('wlPortLayout', nDrivers >= 2 && boxType === 'bass-reflex');
   toggleFieldGroup('wlPortRouting', boxType === 'bass-reflex');
-  toggleFieldGroup('wlPortOffset', isVented && !isFreeAir);
+  toggleFieldGroup('wlPortOffset', (isVented || isPlanarVented) && !isFreeAir);
   toggleFieldGroup('wlShape', !isFreeAir);
   toggleFieldGroup('wlMountMode', !isFreeAir);
   toggleFieldGroup('wlBattens', !isFreeAir);

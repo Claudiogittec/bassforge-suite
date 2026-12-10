@@ -154,7 +154,9 @@ function analyzeTransferAlignment(p) {
     return r;
   };
     let maxUp = 0;
-    const peakLo = Math.max(planarModel.Fb * 1.35, 55.0);
+    const peakLo = (planarModel.planarRearMode === 'sealed')
+      ? Math.max(planarModel.Fs * 1.25, 55.0)
+      : Math.max(planarModel.Fb * 1.35, 55.0);
     const peakHi = Math.min(1800.0, Math.max(planarModel.fQuarterWave * 3.0, 600.0));
     for (let i = 0; i < N; i++) {
       const f = Math.pow(10, logMin + (i / (N - 1)) * (logMax - logMin));
@@ -175,6 +177,18 @@ function analyzeTransferAlignment(p) {
       if (upVal > maxUp) maxUp = upVal;
     }
     if (peakDb < -900) { peakDb = 0; fPeak = planarModel.fQuarterWave; }
+    else if (peakIdx > 0 && peakIdx < N - 1) {
+      const fRefLo = Math.max(peakLo, freqs[peakIdx - 1]);
+      const fRefHi = Math.min(peakHi, freqs[peakIdx + 1]);
+      for (let f = fRefLo; f <= fRefHi; f += 0.25) {
+        const evR = evalPlanarFrequency(planarModel, f);
+        const dbR = 20.0 * Math.log10(Math.max(1e-6, Math.hypot(evR.H_re, evR.H_im)));
+        if (dbR > peakDb) {
+          peakDb = dbR;
+          fPeak = f;
+        }
+      }
+    }
     // Vale real λ/2 acoplado (mínimo local de |H(jw)| acima do pico λ/4 considerando dispersão de Beranek xr(ka))
     let dipDb = 999;
     let fDip = Math.min(2000.0, fPeak * 2.0);
@@ -332,10 +346,12 @@ let lastInputValidationError = null;
 
 function recalculate() {
   const boxType = document.getElementById('boxType').value;
-  const isVented = (boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6' || boxType === 'planar');
+  const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
+  const isPlanarVented = (boxType === 'planar' && planarRearMode !== 'sealed');
+  const isVented = (boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6' || isPlanarVented);
   const isBP = (boxType === 'bp4' || boxType === 'bp6');
   const isFreeAir = (boxType === 'free-air');
-  const isSealedOrFree = (boxType === 'sealed' || isFreeAir);
+  const isSealedOrFree = (boxType === 'sealed' || isFreeAir || (boxType === 'planar' && planarRearMode === 'sealed'));
   document.getElementById('portControls').style.display = (isVented ? 'block' : 'none');
   const ltSec = document.getElementById('linkwitzSection');
   if (ltSec) ltSec.style.display = (boxType === 'sealed') ? 'flex' : 'none';
@@ -550,12 +566,17 @@ function recalculate() {
   const wlTMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
   const planarStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
   const planarRecuoInput = document.getElementById('wlPlanarRecuoG')?.value;
+  const planarC4Input = document.getElementById('wlPlanarC4')?.value;
+  const planarZLegInput = document.getElementById('wlPlanarZLeg')?.value;
   const planarTunnelGeom = resolvePlanarTunnelGeometry({
-    A: wlAMm, B: wlBMm, t: wlTMm, nDrivers, planarStyle, recuoGInput: planarRecuoInput
+    A: wlAMm, B: wlBMm, t: wlTMm, nDrivers, planarStyle,
+    recuoGInput: planarRecuoInput, c4Input: planarC4Input, zLegInput: planarZLegInput,
+    planarRearMode
   });
   const planarTunnelMm = planarTunnelGeom.recuoG;
-  let fQuarterWave = c / (4.0 * (planarTunnelGeom.Lt_m + (8.0 / (3.0 * Math.PI)) * planarTunnelGeom.aMouth_m));
-  let fHalfWave = 2.0 * fQuarterWave;
+  const fQuarterWaveGeo = c / (4.0 * planarTunnelGeom.Leff_m);
+  let fQuarterWave = fQuarterWaveGeo;
+  let fHalfWave = 2.0 * fQuarterWaveGeo;
 
   if (isVented) {
     const tuningModeCont = document.getElementById('tuningModeContainer');
@@ -579,7 +600,7 @@ function recalculate() {
       const h_ratio = Fb / Fs;
       const brEval = analyzeTransferAlignment({
         boxType, Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vb, alpha, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType,
-        planarStyle, planarTunnelMm,
+        planarStyle, planarRearMode, planarTunnelMm,
         planarSt_m2: planarTunnelGeom.St_m2,
         planarRh_m: planarTunnelGeom.rh_m,
         planarAMouth_m: planarTunnelGeom.aMouth_m
@@ -851,21 +872,25 @@ function recalculate() {
       if (qtc < 0.40) alignColor = '#f59e0b';
       kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)} · Isolamento Frente/Trás`;
     } else if (boxType === 'planar') {
-      const plEval = analyzeTransferAlignment({ boxType, Fs, fc, qtc });
+      Fb = Fs;
+      const plEval = analyzeTransferAlignment({
+        boxType, Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vb, alpha, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType,
+        planarStyle, planarRearMode: 'sealed', planarTunnelMm,
+        planarSt_m2: planarTunnelGeom.St_m2,
+        planarRh_m: planarTunnelGeom.rh_m,
+        planarAMouth_m: planarTunnelGeom.aMouth_m
+      });
+      planarEval = plEval;
+      if (plEval.fQuarterWave > 0) fQuarterWave = plEval.fQuarterWave;
+      if (plEval.fHalfWave > 0) fHalfWave = plEval.fHalfWave;
       if (plEval.f3Exact > 0) F3 = plEval.f3Exact;
-      alignLabel = 'Alinhamento Planar';
-      if (qtc < 0.55) {
-        alignName = 'Planar Câmara Grande';
-        alignSub = `Qtc=${qtc.toFixed(2)} · Controle suave`;
-      } else if (qtc <= 0.82) {
-        alignName = 'Planar Horn';
-        alignSub = `Qtc=${qtc.toFixed(2)} · Boca +3.2dB @ ${(fc * 2.1).toFixed(0)}Hz`;
-      } else {
-        alignName = 'Planar Câmara Compacta';
-        alignSub = `Qtc=${qtc.toFixed(2)} · Pico +${plEval.peakDb.toFixed(1)}dB`;
-        alignColor = '#f59e0b';
-      }
-      kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)} · Boca ${(fc * 2.1).toFixed(0)}Hz`;
+      ripple = Math.max(0, plEval.peakDb);
+      const styleTag = (planarStyle === 'triangle') ? 'Triângulo' : 'Quadrada';
+      alignLabel = 'Planar TMM (Selada + λ/4)';
+      alignName = `Planar ${styleTag} (Selada)`;
+      alignColor = '#14b8a6';
+      alignSub = `Qtc=${qtc.toFixed(2)} · Pico ${fQuarterWave.toFixed(0)}Hz (λ/4 geo ${fQuarterWaveGeo.toFixed(0)}Hz · G=${planarTunnelMm}mm)`;
+      kpi2SubTxt = `F3/Fs = ${(F3 / Fs).toFixed(3)} · Guia λ/4`;
     } else {
       alignLabel = 'Alinhamento 2ª Ordem';
       const vbB2Raw = (Qts < 0.7071 && Qts > 0.05) ? (Vas / (Math.pow(0.7071 / Qts, 2) - 1.0)) : null;
@@ -922,7 +947,7 @@ function recalculate() {
   if (kpiVtotSubEl) {
     kpiVtotSubEl.textContent = boxType === 'free-air'
       ? 'Baffle Infinito'
-      : (boxType === 'sealed' ? 'Vb + Vsub' : 'Vb+Vsub+Vduto');
+      : ((boxType === 'sealed' || (boxType === 'planar' && planarRearMode === 'sealed')) ? 'Vb + Vsub' : 'Vb+Vsub+Vduto');
   }
   updateEnvKpiCard({ F100, c, cabinM, tempC });
 
@@ -1022,7 +1047,7 @@ function recalculate() {
   generateSimulationData({
     boxType, Fs, Qes, Qms, Re, Le_mH, leExp: leExpVal, Sd_m2, Vas, Xmax_mm, Pe, Qts, zNom: zNomMeta, slotAR: slotARMeta,
     Vb, Vr, bp6Mode, FbVr, QL, tempC, cabinM, hpfHz, hpfType, lpfHz, lpfType, dspIssues, c, rho, F100, spl_rated, alpha, Fb, F3, FH, qtc, fc, airVel,
-    fPipe1, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fHalfWave, planarTunnelMm, planarStyle,
+    fPipe1, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fQuarterWaveGeo, fHalfWave, planarTunnelMm, planarStyle, planarRearMode,
     planarSt_m2: planarTunnelGeom.St_m2,
     planarRh_m: planarTunnelGeom.rh_m,
     planarAMouth_m: planarTunnelGeom.aMouth_m,
@@ -1265,6 +1290,8 @@ function generateSimulationData(p) {
 
   let minEpdrVal = 1e9;
   let minEpdrFreq = 40.0;
+  let minEpdrZMag = 0.0;
+  let minEpdrPhaseDeg = 0.0;
 
   const recordBoxImpedance = (zRawRe, zRawIm, f) => {
     const zRawMag = Math.hypot(zRawRe, zRawIm);
@@ -1272,8 +1299,9 @@ function generateSimulationData(p) {
     const zTot = applyZobelFlag ? applyZobelParallel(zRawRe, zRawIm, f, zobRVal, zobCUfVal) : { re: zRawRe, im: zRawIm };
     const zBoxVal = Math.hypot(zTot.re, zTot.im);
     const thetaZ = Math.atan2(zTot.im, zTot.re);
+    const phaseDeg = thetaZ * 180.0 / Math.PI;
     G11.push(zBoxVal);
-    G11_phaseDeg.push(thetaZ * 180.0 / Math.PI);
+    G11_phaseDeg.push(phaseDeg);
     G11_re.push(zTot.re);
     G11_im.push(zTot.im);
     G11_imAbs.push(Math.abs(zTot.im));
@@ -1281,6 +1309,8 @@ function generateSimulationData(p) {
     if (epdr_f < minEpdrVal) {
       minEpdrVal = epdr_f;
       minEpdrFreq = f;
+      minEpdrZMag = zBoxVal;
+      minEpdrPhaseDeg = phaseDeg;
     }
     return zTot;
   };
@@ -1487,8 +1517,9 @@ function generateSimulationData(p) {
       G7.push(g_mag_db + t_cabin_db);
       G5.push(spl_th + t_cabin_db);
 
-      // G2: Vent SPL (radiação do duto) & G10: Cone/Tunnel SPL (radiação do cone via túnel)
-      const ventSplPl = p.spl_rated + 20.0 * Math.log10(Math.max(1e-6, ev.Hvent_mag)) + tot_db;
+      // G2: Vent SPL (radiação do duto; 0 quando câmara traseira selada) & G10: Cone/Tunnel SPL
+      const isSealedRearPl = (planarModel.planarRearMode === 'sealed');
+      const ventSplPl = isSealedRearPl ? 0 : (p.spl_rated + 20.0 * Math.log10(Math.max(1e-6, ev.Hvent_mag)) + tot_db);
       const coneSplPl = p.spl_rated + 20.0 * Math.log10(Math.max(1e-6, ev.Hcone_mag)) + tot_db;
       G2.push(ventSplPl);
       G2_front.push(ventSplPl);
@@ -1502,12 +1533,12 @@ function generateSimulationData(p) {
       // G1: Potência máxima limitada por Pe térmico e Xmax mecânico real
       G1.push(exc_mm > 1e-6 ? Math.min(p.Pe, p.Pe * Math.pow(p.Xmax_mm / exc_mm, 2)) : p.Pe);
 
-      // G9: Velocidade RMS real do ar no duto (|Up_pk| / sqrt(2)) / Sp * |H_HPF| [m/s]
-      const vPort = ((ev.Up_mag / Math.SQRT2) / planarModel.Sp) * tot_lin;
+      // G9: Velocidade RMS real do ar no duto (|Up_pk| / sqrt(2)) / Sp * |H_HPF| [m/s] (0 se selada)
+      const vPort = isSealedRearPl ? 0.0 : (((ev.Up_mag / Math.SQRT2) / planarModel.Sp) * tot_lin);
       G9.push(vPort);
       G9_front.push(vPort);
       G9_rear.push(0);
-      if (portRadM > 0 && vPort >= 0.05 && f <= 2000) {
+      if (!isSealedRearPl && portRadM > 0 && vPort >= 0.05 && f <= 2000) {
         const stPl = computePortStrouhal(f, vPort, portRadM);
         if (stPl < minStrouhal) { minStrouhal = stPl; minStrouhalFreq = f; }
       }
@@ -1741,9 +1772,11 @@ function generateSimulationData(p) {
       airVel: p.airVel,
       fPipe1: p.fPipe1,
       fQuarterWave: fQW,
+      fQuarterWaveGeo: Number.isFinite(p.fQuarterWaveGeo) ? p.fQuarterWaveGeo : (planarModel ? planarModel.fQuarterWave : 0),
       fHalfWave: fHW,
       planarTunnelMm: p.planarTunnelMm || 0,
       planarStyle: p.planarStyle || 'square',
+      planarRearMode: p.planarRearMode || 'vented',
       velLimit: p.velLimit,
       portRadiusM: portRadM,
       portRadiusVrM: portRadVrM,
@@ -1765,6 +1798,8 @@ function generateSimulationData(p) {
       powerCompDb: p.powerCompDb,
       minEpdrVal: safeMinEpdr,
       minEpdrFreq: minEpdrFreq,
+      minEpdrZMag: epdrValid ? minEpdrZMag : safeMinEpdr,
+      minEpdrPhaseDeg: epdrValid ? minEpdrPhaseDeg : 0,
       passivityOk: passivityOk,
       minZMag: Number.isFinite(minZMag) ? minZMag : 0,
       dspIssues: Array.isArray(p.dspIssues) ? p.dspIssues : [],

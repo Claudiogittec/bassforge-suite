@@ -27,8 +27,17 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   const bpChambersNote = (ac.bpChambers && ac.bpChambers.isBp)
     ? ` &nbsp;|&nbsp; <b>Câmaras BP:</b> Traseira A = ${fmtNumSafe(ac.bpChambers.A_rear, 0)} mm (VR) · Frontal G = ${fmtNumSafe(ac.bpChambers.A_front, 0)} mm (VF)`
     : '';
+  const pg = ac.planarGeom || null;
+  const planarSubLabel = pg
+    ? (pg.rearMode === 'sealed' ? 'Planar Selada + Guia λ/4' : 'Planar Bass-Reflex (Câmara Ventilada + Guia G)')
+    : '';
+  const planarNote = pg
+    ? `<div class="meta"><b>${escapeHtmlStr(planarSubLabel)}:</b> Guia Frontal <b>G = ${escapeHtmlStr(pg.recuoG)} mm</b> (${pg.isAutoG ? 'Auto' : 'Manual'}) · ${pg.style === 'square' ? `Baffle C4 = ${escapeHtmlStr(pg.C4)} mm (${pg.isAutoC4 ? 'Auto' : 'Manual'})` : `Chanfros 4×45° Z_leg = ${escapeHtmlStr(pg.Z_leg)} mm (${pg.isAutoZLeg ? 'Auto' : 'Manual'}) · S = ${escapeHtmlStr(pg.S)} mm`} · St = ${fmtNumSafe((pg.St_m2 || 0) * 10000, 0)} cm² · d_End = ${fmtNumSafe(pg.dEnd_mm, 1)} mm · L_eff = ${fmtNumSafe(pg.Leff_mm, 1)} mm · V_guia = ${fmtNumSafe(pg.Vguia_L, 1)} L (frontal, externo a Vb) &nbsp;|&nbsp; <b>f_λ/4 geom:</b> ${fmtNumSafe(pg.fQuarterWaveGeo, 1)} Hz vs. <b>Pico acoplado TMM:</b> ${fmtNumSafe(pg.fPeakCoupled, 1)} Hz (+${fmtNumSafe(pg.peakCoupledDb, 2)} dB)</div>`
+      + `<div class="meta"><b>Ventilação Traseira Planar:</b> ${pg.rearMode === 'sealed' ? 'Câmara traseira selada (sem dutos traseiros · Lv_vent = 0 mm)' : `Lv_vent = ${escapeHtmlStr(pg.Lv_vent_mm)} mm · S_vent = ${fmtNumSafe(pg.Svent_cm2, 1)} cm² · Vduto_vent = ${fmtNumSafe(pg.Vduto_vent_L, 2)} L (${escapeHtmlStr(pg.ventTopology)})`}</div>`
+    : '';
   const bandArr = Array.isArray(ac.band) ? ac.band : [10, 1000];
-  const isSealedLike = (ac.boxType === 'sealed' || ac.boxType === 'free-air');
+  const isPlanarSealed = !!(pg && pg.rearMode === 'sealed');
+  const isSealedLike = (ac.boxType === 'sealed' || ac.boxType === 'free-air' || isPlanarSealed);
   const tuneLabel = isSealedLike ? 'Ressonância Fc / Corte F3' : 'Sintonia Fb / Corte F3';
   const tuneValue = isSealedLike
     ? `${fmtNumSafe(ac.fc || 0, 2)} Hz / ${fmtNumSafe(ac.F3, 2)} Hz`
@@ -232,8 +241,9 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     <div class="card"><small>Externo [F × E × Prof]</small><b>${escapeHtmlStr(dm.F_ext)} × ${escapeHtmlStr(dm.E_ext)} × ${escapeHtmlStr(dm.C_ext_top)}/${escapeHtmlStr(dm.D_ext_bot)} mm</b></div>
   </div>
   <div class="meta"><b>Balanço Volumétrico:</b> ${escapeHtmlStr(volBalanceTxt)} &nbsp;|&nbsp; <b>Montagem:</b> ${escapeHtmlStr(mountLabel)}${bpChambersNote}</div>
+  ${planarNote}
   <div class="meta"><b>Ambiente &amp; DSP:</b> ${escapeHtmlStr(envNote)} &nbsp;|&nbsp; ${escapeHtmlStr(hpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(lpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(dtNote)}</div>
-  <div class="meta"><b>Área MDF estimada:</b> ${escapeHtmlStr(dm.totalAreaM2)} m² (~${escapeHtmlStr(dm.sheetsEst)} chapa 2750×1830 mm) &nbsp;|&nbsp; <b>Peso estimado MDF:</b> ${escapeHtmlStr(dm.weightKg)} kg${lvMmVal > 0 ? ` &nbsp;|&nbsp; <b>Duto Lv cortado:</b> ${escapeHtmlStr(lvCmVal)} cm (${escapeHtmlStr(lvMmVal)} mm) · Sp = ${escapeHtmlStr(ac.SpCm2)} cm²` : ''}</div>
+  <div class="meta"><b>Área MDF estimada:</b> ${escapeHtmlStr(dm.totalAreaM2)} m² (~${escapeHtmlStr(dm.sheetsEst)} chapa 2750×1830 mm) &nbsp;|&nbsp; <b>Peso estimado MDF:</b> ${escapeHtmlStr(dm.weightKg)} kg${lvMmVal > 0 ? ` &nbsp;|&nbsp; <b>${pg ? 'Ventilação Traseira Lv_vent' : 'Duto Lv cortado'}:</b> ${escapeHtmlStr(lvCmVal)} cm (${escapeHtmlStr(lvMmVal)} mm) · Sp = ${escapeHtmlStr(ac.SpCm2)} cm²` : ''}</div>
 
   ${safeImgDataUrl(blueprintDataUrl) ? `
   <h2>3. Desenhos Técnicos — Blueprint 2D, Vista Explodida 3D Isométrica e Chapa MDF</h2>
@@ -283,7 +293,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     <div class="chk-item"><span class="chk-box"></span><span>Conferir espessura real da chapa MDF (${escapeHtmlStr(dm.t)} mm) antes do corte</span></div>
     <div class="chk-item"><span class="chk-box"></span><span>Validar esquadro interno [A=${escapeHtmlStr(dm.A)} × B=${escapeHtmlStr(dm.B)} mm] na montagem seca</span></div>
     <div class="chk-item"><span class="chk-box"></span><span>Conferir furação do driver com o aro real do alto-falante antes de serrar</span></div>
-    <div class="chk-item"><span class="chk-box"></span><span>Verificar comprimento real do duto Lv = ${escapeHtmlStr(lvMmVal)} mm e folga interna</span></div>
+    <div class="chk-item"><span class="chk-box"></span><span>${pg ? `Conferir recuo físico da guia Planar G = ${escapeHtmlStr(pg.recuoG)} mm (${pg.style === 'square' ? `C4 = ${escapeHtmlStr(pg.C4)} mm` : `4×45° Z_leg = ${escapeHtmlStr(pg.Z_leg)} mm`}) e ${pg.rearMode === 'sealed' ? 'vedação da câmara traseira selada' : `ventilação traseira Lv_vent = ${escapeHtmlStr(lvMmVal)} mm`}` : (isSealedLike ? 'Conferir vedação hermética total da câmara (topologia sem dutos)' : `Verificar comprimento real do duto Lv = ${escapeHtmlStr(lvMmVal)} mm e folga interna`)}</span></div>
     <div class="chk-item"><span class="chk-box"></span><span>Aplicar cola PVA/PU + vedação interna contínua nas juntas (zero vazamento)</span></div>
     <div class="chk-item"><span class="chk-box"></span><span>Testar impedância final e polaridade do conjunto antes de energizar o amplificador</span></div>
   </div>
@@ -303,7 +313,8 @@ function generateBuildPackHtml() {
   }
   const ac = lastBuildPack.acoustics;
   const profile = getAnalysisProfile(ac.analysisEnv || getAnalysisEnv());
-  const isSealedLike = (ac.boxType === 'sealed' || ac.boxType === 'free-air');
+  const isPlanarSealed = (ac.boxType === 'planar' && ac.planarGeom && ac.planarGeom.rearMode === 'sealed');
+  const isSealedLike = (ac.boxType === 'sealed' || ac.boxType === 'free-air' || isPlanarSealed);
   const targetCount = 8;
   const selectedSlots = [];
   for (let i = 0; i < profile.order.length && selectedSlots.length < targetCount; i++) {
@@ -358,6 +369,7 @@ function generateBuildPackHtml() {
     isVented: ['bass-reflex', 'bp4', 'bp6'].includes(ac.boxType),
     lvMm: ac.lvMm,
     bpChambers: ac.bpChambers,
+    planarGeom: ac.planarGeom,
     mountMode: ac.mountMode,
     validation: lastBuildPack.validation
   }, bpCanvas);

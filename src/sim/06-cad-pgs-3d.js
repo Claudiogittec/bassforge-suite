@@ -1009,6 +1009,7 @@ function renderActiveWoodlockCanvas() {
       isVented: ['bass-reflex', 'bp4', 'bp6'].includes(ac.boxType),
       lvMm: ac.lvMm,
       bpChambers: ac.bpChambers,
+      planarGeom: ac.planarGeom,
       mountMode: ac.mountMode,
       validation: lastBuildPack.validation
     });
@@ -1791,16 +1792,19 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   ctx.fillStyle = '#060911';
   ctx.fillRect(0, 0, w, h);
 
-  // Vista 1: Corte Lateral (Esquerda) - Cotas B, C, D, E + Duto Lv vs C
+  // Vista 1: Corte Lateral (Esquerda) - Cotas B, C, D, E + Duto Lv vs C (ou Guia Planar G)
   const pad = 28;
   const halfW = w * 0.44;
-  const maxDimSide = Math.max(g.D_bot + 2*g.t, g.E_ext, 100);
+  const pg = g.planarGeom || null;
+  const cTopShell = pg ? pg.CG : g.C_top;
+  const dBotShell = pg ? pg.DG : g.D_bot;
+  const maxDimSide = Math.max(dBotShell + 2*g.t, g.E_ext, 100);
   const scaleSide = Math.min((halfW - 2*pad) / maxDimSide, (h - 2*pad - 24) / maxDimSide);
 
   const sideX0 = pad + 10;
   const sideY0 = pad + 14;
-  const wTopPx = (g.C_top + 2*g.t) * scaleSide;
-  const wBotPx = (g.D_bot + 2*g.t) * scaleSide;
+  const wTopPx = (cTopShell + 2*g.t) * scaleSide;
+  const wBotPx = (dBotShell + 2*g.t) * scaleSide;
   const hExtPx = g.E_ext * scaleSide;
   const tSidePx = Math.max(2, g.t * scaleSide);
 
@@ -1815,6 +1819,40 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
+  if (pg) {
+    // Desenha câmara traseira C, baffle recuado e guia frontal G
+    const cChTopPx = pg.C_chamber * scaleSide;
+    const gRecPx = pg.recuoG * scaleSide;
+    const xBaf = sideX0 + tSidePx + cChTopPx;
+    ctx.fillStyle = 'rgba(20, 184, 166, 0.14)';
+    ctx.fillRect(xBaf + tSidePx, sideY0 + tSidePx, Math.max(4, gRecPx), hExtPx - 2 * tSidePx);
+    ctx.fillStyle = 'rgba(248, 113, 113, 0.30)';
+    ctx.strokeStyle = '#f87171';
+    ctx.lineWidth = 1.6;
+    if (pg.style === 'square' && pg.C4) {
+      const c4Px = pg.C4 * scaleSide;
+      const yBafTop = sideY0 + tSidePx;
+      ctx.fillRect(xBaf, yBafTop, tSidePx, c4Px);
+      ctx.strokeRect(xBaf, yBafTop, tSidePx, c4Px);
+      ctx.fillStyle = 'rgba(20, 184, 166, 0.35)';
+      ctx.strokeStyle = '#14b8a6';
+      ctx.fillRect(xBaf, yBafTop + c4Px, gRecPx + tSidePx, tSidePx);
+      ctx.strokeRect(xBaf, yBafTop + c4Px, gRecPx + tSidePx, tSidePx);
+    } else {
+      ctx.fillRect(xBaf, sideY0 + tSidePx, tSidePx, hExtPx - 2 * tSidePx);
+      ctx.strokeRect(xBaf, sideY0 + tSidePx, tSidePx, hExtPx - 2 * tSidePx);
+    }
+    if (pg.rearMode !== 'sealed' && pg.Lv_vent_mm > 0) {
+      const lvVPx = Math.min(cChTopPx - 2, pg.Lv_vent_mm * scaleSide);
+      const pHpx = Math.max(10, Math.min(hExtPx * 0.18, 60 * scaleSide));
+      const pY = sideY0 + hExtPx - tSidePx - pHpx - 4;
+      ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
+      ctx.strokeStyle = '#f97316';
+      ctx.fillRect(Math.max(sideX0 + tSidePx, xBaf - lvVPx), pY, lvVPx, pHpx);
+      ctx.strokeRect(Math.max(sideX0 + tSidePx, xBaf - lvVPx), pY, lvVPx, pHpx);
+    }
+  }
 
   // Desenha duto real na vista lateral (Lv vs C na frente, ou Lv vs B no tampo em BP4/BP6)
   if (g.isVented && (g.lvMm > 0 || (g.bpChambers && g.bpChambers.lvRearMm > 0))) {
@@ -1861,11 +1899,15 @@ function drawWoodlockBlueprint(g, targetCanvas) {
 
   ctx.fillStyle = '#e5e7eb';
   ctx.font = 'bold 11px var(--font)';
-  ctx.fillText((g.bpChambers && g.bpChambers.isBp) ? 'CORTE LATERAL (Lv vs B)' : 'CORTE LATERAL (Lv vs C)', sideX0, 18);
+  ctx.fillText(pg ? 'CORTE LATERAL PLANAR (C + Guia G = CG)' : ((g.bpChambers && g.bpChambers.isBp) ? 'CORTE LATERAL (Lv vs B)' : 'CORTE LATERAL (Lv vs C)'), sideX0, 18);
   ctx.fillStyle = '#38bdf8';
   ctx.font = '10px var(--mono)';
-  ctx.fillText(`C=${g.C_top.toFixed(0)}mm`, sideX0 + 6, sideY0 + 14);
-  if (g.isVented && g.validation) {
+  ctx.fillText(pg ? `C=${pg.C_chamber.toFixed(0)}+G=${pg.recuoG} → CG=${pg.CG.toFixed(0)}mm` : `C=${g.C_top.toFixed(0)}mm`, sideX0 + 6, sideY0 + 14);
+  if (pg) {
+    ctx.fillStyle = pg.rearMode === 'sealed' ? '#c4b5fd' : '#5eead4';
+    const pgSub = pg.rearMode === 'sealed' ? 'Selada + Guia λ/4' : `Vent Lv=${pg.Lv_vent_mm}mm`;
+    ctx.fillText(pg.style === 'square' ? `C4=${pg.C4}mm · ${pgSub}` : `Z_leg=${pg.Z_leg}mm · ${pgSub}`, sideX0 + 6, sideY0 + 27);
+  } else if (g.isVented && g.validation) {
     ctx.fillStyle = g.validation.clearanceMm < 40 ? '#f87171' : '#4ade80';
     ctx.fillText(`Folga=${g.validation.clearanceMm.toFixed(0)}mm`, sideX0 + 6, sideY0 + 27);
   }
@@ -1899,6 +1941,29 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   ctx.setLineDash([3, 3]);
   ctx.strokeRect(frontX0 + tPx, sideY0 + tPx, fPx - 2*tPx, ePx - 2*tPx);
   ctx.setLineDash([]);
+
+  // Em Planar Horn na vista frontal, desenha divisória da boca C4 (Quadrada) ou 4 chanfros 45° Z_leg (Triângulo)
+  if (pg) {
+    const xL = frontX0 + tPx, xR = frontX0 + fPx - tPx;
+    const yT = sideY0 + tPx, yB = sideY0 + ePx - tPx;
+    ctx.strokeStyle = '#14b8a6';
+    ctx.fillStyle = 'rgba(20, 184, 166, 0.22)';
+    ctx.lineWidth = 1.4;
+    if (pg.style === 'square' && pg.C4) {
+      const yDiv = yT + pg.C4 * scaleFront;
+      ctx.beginPath(); ctx.moveTo(xL, yDiv); ctx.lineTo(xR, yDiv); ctx.stroke();
+    } else if (pg.style === 'triangle' && pg.Z_leg) {
+      const zl = pg.Z_leg * scaleFront;
+      [[[xL, yT + zl], [xL + zl, yT], [xL, yT]],
+       [[xR - zl, yT], [xR, yT + zl], [xR, yT]],
+       [[xL, yB - zl], [xL + zl, yB], [xL, yB]],
+       [[xR - zl, yB], [xR, yB - zl], [xR, yB]]].forEach(tri => {
+        ctx.beginPath();
+        ctx.moveTo(tri[0][0], tri[0][1]); ctx.lineTo(tri[1][0], tri[1][1]); ctx.lineTo(tri[2][0], tri[2][1]);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      });
+    }
+  }
 
   // Em BP4/BP6, desenha a(s) Divisória(s) Interna(s) separando VR e VF
   if (isBpView) {

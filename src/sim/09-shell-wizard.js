@@ -88,17 +88,25 @@ function updateDesktopStatusBar(s) {
     if (s.boxType === 'bass-reflex') sbBox.textContent = `Dutada ${s.Vb.toFixed(1)}L @ ${s.Fb.toFixed(1)}Hz · F3 ${s.F3.toFixed(1)}Hz`;
     else if (s.boxType === 'bp4') sbBox.textContent = `BP4 VR=${(s.Vr||0).toFixed(0)}L / VF=${s.Vb.toFixed(0)}L @ ${s.Fb.toFixed(1)}Hz`;
     else if (s.boxType === 'bp6') sbBox.textContent = `BP6 ${(s.bp6Mode==='series'?'Série':'Paral.')} ${(s.FbVr||35).toFixed(0)}/${s.Fb.toFixed(0)}Hz`;
-    else if (s.boxType === 'planar') sbBox.textContent = `Planar ${s.Vb.toFixed(1)}L @ ${s.Fb.toFixed(1)}Hz · F3 ${s.F3.toFixed(1)}Hz`;
+    else if (s.boxType === 'planar') {
+      const plMode = currentCurves?.meta?.planarRearMode || 'vented';
+      sbBox.textContent = plMode === 'sealed'
+        ? `Planar Selada ${s.Vb.toFixed(1)}L · G=${s.planarTunnelMm}mm · F3 ${s.F3.toFixed(1)}Hz`
+        : `Planar BR ${s.Vb.toFixed(1)}L @ ${s.Fb.toFixed(1)}Hz · F3 ${s.F3.toFixed(1)}Hz`;
+    }
     else if (s.boxType === 'free-air') sbBox.textContent = `Free-Air (Vb→∞) · Fc ${s.fc.toFixed(1)}Hz · F3 ${s.F3.toFixed(1)}Hz`;
     else sbBox.textContent = `Selada ${s.Vb.toFixed(1)}L · Fc ${s.fc.toFixed(1)}Hz · F3 ${s.F3.toFixed(1)}Hz`;
   }
   if (sbPort) {
+    const plModeP = currentCurves?.meta?.planarRearMode || 'vented';
     sbPort.textContent = (s.boxType === 'bp6')
       ? `VF ${s.LvCm.toFixed(1)}cm (${s.airVel.toFixed(1)} m/s) · VR ${(s.LvVrCm||0).toFixed(1)}cm (${(s.airVelVr||0).toFixed(1)} m/s)`
       : ((s.boxType === 'bass-reflex' || s.boxType === 'bp4')
           ? `Lv ${s.LvCm.toFixed(1)}cm · ${s.airVel.toFixed(1)} m/s · f₁ ${s.fPipe1.toFixed(0)}Hz`
           : (s.boxType === 'planar'
-              ? `Lv ${s.LvCm.toFixed(1)}cm · ${s.airVel.toFixed(1)} m/s · λ/4 ${(s.fQuarterWave || 150).toFixed(0)}Hz · λ/2 ${(s.fHalfWave || 300).toFixed(0)}Hz`
+              ? (plModeP === 'sealed'
+                  ? `Selada + Guia G=${s.planarTunnelMm}mm · Pico ${(s.fQuarterWave || 150).toFixed(0)}Hz · λ/2 ${(s.fHalfWave || 300).toFixed(0)}Hz`
+                  : `Lv_vent ${s.LvCm.toFixed(1)}cm · ${s.airVel.toFixed(1)} m/s · Pico ${(s.fQuarterWave || 150).toFixed(0)}Hz · λ/2 ${(s.fHalfWave || 300).toFixed(0)}Hz`)
               : (s.boxType === 'free-air' ? `Baffle Infinito` : `Caixa Selada (sem duto)`)));
   }
   if (sbEpdr && currentCurves && currentCurves.meta) {

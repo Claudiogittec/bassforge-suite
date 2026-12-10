@@ -2891,6 +2891,156 @@ runSuite('37. Exportadores R12/3D/OBJ, AmpLimits Z_total, Colisões BP & Nesting
   assert.strictEqual(nestM.oversizedParts.length, 1, 'P1-15: peça 2750x1830 sem margem de refilo deve ir para oversizedParts');
 });
 
+// =========================================================================
+// SUITE 38: Arquitetura Planar Horn (2 Submodos BR/Selada, C4/Z_leg,
+//           Busca Numérica 200 Hz JBL 15SWT2200) & EPDR Load Compatibility
+// =========================================================================
+runSuite('38. Planar Horn 2 Submodos (BR/Selada), C4/Z_leg, Busca 200Hz & EPDR Load Compat.', () => {
+  const { ctx: s38Ctx } = buildMockDom(indexHtml);
+  const near = (a, b, tol, lbl) => assert(Math.abs(a - b) <= tol, `${lbl}: esperado ${b} ± ${tol}, obtido ${a}`);
+
+  // 38.1 Planar Bass-Reflex (vented) vs 38.2 Planar Selada + Guia λ/4 (sealed)
+  const planarModes = vm.runInContext(`(() => {
+    document.getElementById('driverPreset').value = 'oversound';
+    loadPreset();
+    document.getElementById('wlPlanarStyle').value = 'square';
+    document.getElementById('wlPlanarRearMode').value = 'vented';
+    document.getElementById('wlPlanarRecuoG').value = '0';
+    selectTopology('planar');
+    const cVented = currentCurves;
+    const packVented = lastBuildPack;
+    const maxVelVented = Math.max(...cVented.G9_PortAirVel);
+    const maxVentSpl = Math.max(...cVented.G2_VentSPL);
+
+    // 38.3 Separação estrita G vs Lv_vent: mudar G (160 -> 360 mm) NÃO muda Lv_vent nem Vduto_vent
+    document.getElementById('wlPlanarRecuoG').value = '160';
+    onPlanarGeomChange();
+    const pg160 = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+    document.getElementById('wlPlanarRecuoG').value = '360';
+    onPlanarGeomChange();
+    const pg360 = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+
+    // Planar Selada + Guia λ/4
+    document.getElementById('wlPlanarRearMode').value = 'sealed';
+    document.getElementById('wlPlanarRecuoG').value = '220';
+    onPlanarGeomChange();
+    const cSealed = currentCurves;
+    const packSealed = lastBuildPack;
+    const portOffsetDisabled = document.getElementById('wlPortOffset').disabled;
+    const maxVelSealed = Math.max(...cSealed.G9_PortAirVel);
+    const maxVentSplSealed = Math.max(...cSealed.G2_VentSPL);
+
+    // 38.4 Controles individuais manuais C4 e Z_leg + BuildPack HTML checklist sem Lv = 0 mm
+    document.getElementById('wlPlanarRearMode').value = 'vented';
+    document.getElementById('wlPlanarRecuoG').value = '200';
+    document.getElementById('wlPlanarC4').value = '430';
+    onPlanarGeomChange();
+    const sqC4_430 = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+    document.getElementById('wlPlanarC4').value = '360';
+    onPlanarGeomChange();
+    const sqC4_360 = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+    document.getElementById('wlPlanarC4').value = '0';
+
+    document.getElementById('wlPlanarStyle').value = 'triangle';
+    document.getElementById('wlPlanarZLeg').value = '140';
+    onPlanarGeomChange();
+    const triZ140 = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+    document.getElementById('wlPlanarZLeg').value = '80';
+    onPlanarGeomChange();
+    const triZ80 = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+    const triHtml = generateBuildPackHtml();
+
+    document.getElementById('wlPlanarZLeg').value = '0';
+    document.getElementById('wlPlanarStyle').value = 'square';
+    document.getElementById('wlPlanarRecuoG').value = '0';
+    return {
+      packVented, maxVelVented, maxVentSpl, pg160, pg360,
+      packSealed, portOffsetDisabled, maxVelSealed, maxVentSplSealed,
+      sqC4_430, sqC4_360, triZ140, triZ80, triHtml
+    };
+  })()`, s38Ctx);
+
+  assert(planarModes.packVented.acoustics.planarGeom.rearMode === 'vented', '38.1: submodo padrão deve ser vented');
+  assert(planarModes.packVented.acoustics.planarGeom.Lv_vent_mm > 0, '38.1: Planar BR deve ter Lv_vent_mm > 0');
+  assert(planarModes.packVented.acoustics.planarGeom.Vduto_vent_L > 0, '38.1: Planar BR deve ter Vduto_vent_L > 0');
+  assert(planarModes.maxVelVented > 0.5, '38.1: Planar BR deve ter velocidade de ar G9 > 0');
+  assert(planarModes.packVented.geometry.validation.every(v => v.pass), '38.1: Planar BR deve passar PGS 12/12');
+
+  assert(planarModes.packSealed.acoustics.planarGeom.rearMode === 'sealed', '38.2: submodo sealed deve refletir no planarGeom');
+  assert.strictEqual(planarModes.packSealed.acoustics.planarGeom.Lv_vent_mm, 0, '38.2: Planar Selada deve ter Lv_vent_mm === 0');
+  assert.strictEqual(planarModes.packSealed.acoustics.planarGeom.Vduto_vent_L, 0, '38.2: Planar Selada deve ter Vduto_vent_L === 0');
+  assert.strictEqual(planarModes.portOffsetDisabled, true, '38.2: Planar Selada deve desabilitar #wlPortOffset');
+  assert.strictEqual(planarModes.maxVelSealed, 0, '38.2: Planar Selada deve ter G9 === 0');
+  assert.strictEqual(planarModes.maxVentSplSealed, 0, '38.2: Planar Selada deve ter G2_VentSPL === 0');
+  assert(planarModes.packSealed.geometry.validation.every(v => v.pass), '38.2: Planar Selada deve passar PGS 12/12');
+
+  assert.strictEqual(planarModes.pg160.Lv_vent_mm, planarModes.pg360.Lv_vent_mm, '38.3: alterar G não pode alterar Lv_vent_mm');
+  assert.strictEqual(planarModes.pg160.Vduto_vent_L, planarModes.pg360.Vduto_vent_L, '38.3: alterar G não pode alterar Vduto_vent_L');
+  assert(planarModes.pg360.Vguia_L > planarModes.pg160.Vguia_L, '38.3: aumentar G deve aumentar Vguia_L');
+
+  assert(planarModes.sqC4_430.St_m2 > planarModes.sqC4_360.St_m2, '38.4: C4 manual maior deve aumentar St_m2');
+  assert(planarModes.triZ80.St_m2 > planarModes.triZ140.St_m2, '38.4: Z_leg manual menor deve aumentar St_m2 octogonal');
+  assert.strictEqual(planarModes.triHtml.ok, true, '38.4: BuildPack HTML Planar Triângulo deve gerar ok=true');
+  assert(!planarModes.triHtml.html.includes('Lv = 0 mm'), '38.4: Checklist Planar no BuildPack HTML não pode exibir Lv = 0 mm');
+  assert(planarModes.triHtml.html.includes('f_λ/4 geom') && planarModes.triHtml.html.includes('Pico acoplado TMM'), '38.4: BuildPack HTML Planar deve distinguir f_λ/4 geométrica e pico TMM acoplado');
+
+  // 38.5 Busca Numérica de 200 Hz com JBL 15SWT2200 (Vb=75 L, Fb=41 Hz)
+  const jblPeak = vm.runInContext(`(() => {
+    applyDbDriver({ name: 'JBL 15SWT2200', fs: 41, qes: 0.45, qms: 16.32, vas: 76.3, re: 3.4, pe: 1100, sd: 814, xmax: 9.5, diameter_in: 15 });
+    document.getElementById('boxType').value = 'planar';
+    document.getElementById('wlPlanarStyle').value = 'triangle';
+    document.getElementById('wlPlanarRearMode').value = 'vented';
+    document.getElementById('wlWidthA').value = '500';
+    document.getElementById('wlHeightB').value = '480';
+    setTuningMode(false);
+    document.getElementById('vbInput').value = '75';
+    document.getElementById('fbInput').value = '41';
+    document.getElementById('planarTargetPeakHz').value = '200';
+    const res = applyPlanarTargetPeak();
+    return {
+      res,
+      fPeakMeta: currentCurves.meta.fQuarterWave,
+      fGeoMeta: currentCurves.meta.fQuarterWaveGeo,
+      pg: lastBuildPack.acoustics.planarGeom
+    };
+  })()`, s38Ctx);
+  near(jblPeak.fPeakMeta, 200, 3.0, '38.5: Busca numérica JBL 15SWT2200 deve cravar pico acoplado em ~200 Hz');
+  assert(jblPeak.fGeoMeta > 0 && Math.abs(jblPeak.fGeoMeta - jblPeak.fPeakMeta) > 5, '38.5: f_λ/4 geométrica e pico TMM acoplado devem ser relatados distintamente');
+  assert.strictEqual(jblPeak.pg.recuoG, jblPeak.res.bestG, '38.5: BuildPack deve receber o G ótimo da busca');
+
+  // 38.6 EPDR Amplifier Load Compatibility (consistência f_min, |Z|, fase φ, I_pico e escala 2x paralelo)
+  const epdrAudit = vm.runInContext(`(() => {
+    document.getElementById('driverPreset').value = 'oversound';
+    loadPreset();
+    const m1 = currentCurves.meta;
+    let bestI = 0, bestD = Infinity;
+    for (let i = 0; i < currentCurves.frequencies.length; i++) {
+      const d = Math.abs(currentCurves.frequencies[i] - m1.minEpdrFreq);
+      if (d < bestD) { bestD = d; bestI = i; }
+    }
+    const zAtI = currentCurves.G11_InBoxZ[bestI];
+    const phiAtI = currentCurves.G11_PhaseDeg[bestI];
+    document.getElementById('elCoils').value = '1';
+    document.getElementById('elZCoil').value = '4';
+    document.getElementById('elAmpPower').value = '1600';
+    document.getElementById('elNumSpk').value = '1';
+    updateElectrical(false);
+    const a1 = JSON.parse(JSON.stringify(lastElectricalAudit.epdrCompat));
+    document.getElementById('elNumSpk').value = '2';
+    document.getElementById('elSpkMode').value = 'parallel';
+    updateElectrical(false);
+    const a2 = JSON.parse(JSON.stringify(lastElectricalAudit.epdrCompat));
+    const htmlWiring = document.getElementById('elWiringResult').innerHTML;
+    return { m1, zAtI, phiAtI, a1, a2, htmlWiring };
+  })()`, s38Ctx);
+
+  near(epdrAudit.m1.minEpdrZMag, epdrAudit.zAtI, 0.05, '38.6: minEpdrZMag deve bater com G11_InBoxZ em minEpdrFreq');
+  near(epdrAudit.m1.minEpdrPhaseDeg, epdrAudit.phiAtI, 0.5, '38.6: minEpdrPhaseDeg deve bater com G11_PhaseDeg em minEpdrFreq');
+  near(epdrAudit.a2.epdrMinOhm, epdrAudit.a1.epdrMinOhm * 0.5, 0.02, '38.6: associação 2x paralelo deve dividir EPDR por 2');
+  assert(epdrAudit.a2.iPeakA > epdrAudit.a1.iPeakA * 1.3, '38.6: associação 2x paralelo deve elevar significativamente I_pico');
+  assert(epdrAudit.htmlWiring.includes('Classe AB:') && epdrAudit.htmlWiring.includes('Classe D:'), '38.6: #elWiringResult deve diferenciar Classe AB e Classe D');
+});
+
 console.log('\n---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------\n');

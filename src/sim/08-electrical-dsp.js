@@ -83,16 +83,53 @@ function updateElectrical(fromUser) {
       msg: `Impedância resultante Z_final = ${zTotal.toFixed(2)} Ω < 0.50 Ω — risco crítico de curto/queima do amplificador.`
     });
   }
+  const pwrW = Math.max(1, parseFloat(document.getElementById('elAmpPower').value) || 1600.0);
+  const derate70 = Boolean(document.getElementById('elDerate70')?.checked);
+  const effPwrW = derate70 ? pwrW * 0.70 : pwrW;
+  const vRmsTarget = Math.sqrt(effPwrW * Math.max(0.1, zTotal));
+  const vPeakTarget = vRmsTarget * Math.SQRT2;
+  const iRmsTarget = Math.sqrt(effPwrW / Math.max(0.1, zTotal));
+
+  let epdrCompat = null;
   if (typeof currentCurves !== 'undefined' && currentCurves?.meta && Number.isFinite(currentCurves.meta.minEpdrVal) && currentCurves.meta.minEpdrVal > 0 && currentCurves.meta.minEpdrVal < 1e8) {
-    const epdrScaled = currentCurves.meta.minEpdrVal * (reTotal / Math.max(0.1, reDriver));
+    const zScaleAssoc = reTotal / Math.max(0.1, reDriver);
+    const epdrScaled = currentCurves.meta.minEpdrVal * zScaleAssoc;
+    const zMagRaw = (Number.isFinite(currentCurves.meta.minEpdrZMag) && currentCurves.meta.minEpdrZMag > 0)
+      ? currentCurves.meta.minEpdrZMag
+      : currentCurves.meta.minEpdrVal;
+    const zMagAtEpdr = zMagRaw * zScaleAssoc;
+    const phaseAtEpdr = Number.isFinite(currentCurves.meta.minEpdrPhaseDeg) ? currentCurves.meta.minEpdrPhaseDeg : 0;
+    const freqAtEpdr = Number.isFinite(currentCurves.meta.minEpdrFreq) ? currentCurves.meta.minEpdrFreq : 40;
+    const iPeakAtEpdr = vPeakTarget / Math.max(0.1, zMagAtEpdr);
     const epdrLim = Math.max(1.0, 0.5 * zTotal);
     if (epdrScaled < epdrLim) {
       elIssues.push({
         code: 'ELE_EPDR_SOA_STRESS',
         severity: 'warn',
-        msg: `Estresse SOA: EPDR escalado (~${epdrScaled.toFixed(2)} Ω) abaixo de ${epdrLim.toFixed(2)} Ω.`
+        msg: `Estresse SOA: EPDR escalado (~${epdrScaled.toFixed(2)} Ω @ ${freqAtEpdr.toFixed(0)} Hz) abaixo de ${epdrLim.toFixed(2)} Ω.`
       });
     }
+    const classAbText = epdrScaled >= 3.2
+      ? 'Estável p/ Classe AB 4 Ω (SOA seguro)'
+      : (epdrScaled >= 1.8 ? 'Exige Classe AB estável em 2 Ω (alta dissipação SOA)' : 'Crítico p/ Classe AB (< 1.8 Ω SOA — risco térmico/proteção)');
+    const classDText = (zMagAtEpdr >= 1.8 && epdrScaled >= 1.2)
+      ? 'Compatível Classe D ≥ 2 Ω (EPDR complementar)'
+      : (zMagAtEpdr >= 0.9 ? 'Exige Classe D 1 Ω de alta corrente de pico' : 'Crítico Classe D (< 0.9 Ω real — risco OCP)');
+    const assocNote = nSpk > 1
+      ? `${nSpk}× falantes (${coils} bob., fator ${zScaleAssoc.toFixed(2)}× sobre 1 driver)`
+      : `1× falante (${coils} bob., fator ${zScaleAssoc.toFixed(2)}×)`;
+    epdrCompat = {
+      epdrMinOhm: +epdrScaled.toFixed(3),
+      freqHz: +freqAtEpdr.toFixed(1),
+      zMagOhm: +zMagAtEpdr.toFixed(3),
+      phaseDeg: +phaseAtEpdr.toFixed(1),
+      iPeakA: +iPeakAtEpdr.toFixed(1),
+      zScaleAssoc: +zScaleAssoc.toFixed(3),
+      nSpk,
+      assocNote,
+      classAbText,
+      classDText
+    };
   }
 
   const wiringBox = document.getElementById('elWiringResult');
@@ -103,16 +140,21 @@ function updateElectrical(fromUser) {
         ? `<div style="color:var(--danger); font-weight:700; font-size:11px; margin-top:4px;">✕ ${escapeHtmlStr(i.msg)}</div>`
         : `<div style="color:var(--warning); font-weight:700; font-size:11px; margin-top:4px;">⚠ ${escapeHtmlStr(i.msg)}</div>`)
       .join('');
+    const epdrHtml = epdrCompat ? `
+      <div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border-dark); font-size:11px; line-height:1.45;">
+        <div><b>Compatibilidade Carga–Amplificador (EPDR):</b> EPDR_min = <span style="color:var(--warning);font-weight:700;">${epdrCompat.epdrMinOhm.toFixed(2)} Ω</span> @ <b>${epdrCompat.freqHz.toFixed(0)} Hz</b> · |Z| = ${epdrCompat.zMagOhm.toFixed(2)} Ω · φ = ${epdrCompat.phaseDeg >= 0 ? '+' : ''}${epdrCompat.phaseDeg.toFixed(1)}° · I_pico = <b>${epdrCompat.iPeakA.toFixed(1)} A</b></div>
+        <div><b>Associação (${escapeHtmlStr(epdrCompat.assocNote)}):</b> <b>Classe AB:</b> ${escapeHtmlStr(epdrCompat.classAbText)} | <b>Classe D:</b> ${escapeHtmlStr(epdrCompat.classDText)}</div>
+      </div>` : '';
     wiringBox.innerHTML = `
       <div><b>Por Alto-Falante:</b> Z_spk = ${zPerSpk.toFixed(2)} Ω | Re_spk = ${rePerSpk.toFixed(2)} Ω</div>
       <div><b>Carga Final no Amplificador:</b> <span style="color:${zTotal < 0.5 ? 'var(--danger)' : 'var(--accent)'}; font-weight:800; font-size:14px;">Z_final = ${zTotal.toFixed(2)} Ω</span> (Re_total = ${reTotal.toFixed(2)} Ω)</div>
       <div style="color:var(--text-muted); font-size:11px;">Verifica compatibilidade com a impedância mínima de ponte (Bridge) do amplificador.</div>
+      ${epdrHtml}
       ${wiringAlerts}
     `;
   }
 
   // Cabos de Força 12V (ida + volta) e Áudio
-  const pwrW = Math.max(1, parseFloat(document.getElementById('elAmpPower').value) || 1600.0);
   const vBat = Math.max(1, parseFloat(document.getElementById('elVbat').value) || 12.6);
   const pwrLen = Math.max(0.1, parseFloat(document.getElementById('elPwrLen').value) || 4.5);
   const pwrGauge = Math.max(0.5, parseFloat(document.getElementById('elPwrGauge').value) || 21.0);
@@ -199,13 +241,7 @@ function updateElectrical(fromUser) {
   const hpfHzRaw = parseFloat(document.getElementById('hpfCutoff').value) || 36.0;
   const hpfHz = isHpfEnabled ? Math.max(10.0, hpfHzRaw) : 20.0;
 
-  const derate70 = Boolean(document.getElementById('elDerate70')?.checked);
   const measV = Math.max(0, parseFloat(document.getElementById('elMeasV')?.value) || 0);
-  const effPwrW = derate70 ? pwrW * 0.70 : pwrW;
-
-  const vRmsTarget = Math.sqrt(effPwrW * zTotal);
-  const vPeakTarget = vRmsTarget * Math.SQRT2;
-  const iRmsTarget = Math.sqrt(effPwrW / Math.max(0.1, zTotal));
   const gainDb = 20.0 * Math.log10(vRmsTarget / Math.max(0.05, preoutV));
   if (gainDb < 0) {
     elIssues.push({
@@ -255,7 +291,7 @@ function updateElectrical(fromUser) {
   lastElectricalAudit = {
     valid: !elIssues.some(i => i.severity === 'critical'),
     issues: elIssues,
-    zTotal, reTotal, iMax, maxAmp, vDropPct, vAmp, peTotal, estCoilC
+    zTotal, reTotal, iMax, maxAmp, vDropPct, vAmp, peTotal, estCoilC, epdrCompat
   };
 
   const dspBox = document.getElementById('elDspResult');
