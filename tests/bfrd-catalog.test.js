@@ -46,6 +46,8 @@ function main() {
   const simHtml = build.buildSimHtml();
   assert(simHtml.includes('const BFRD01_PRESET = Object.freeze(' + JSON.stringify(preset) + ');'));
   assert(presetSource.includes('bfrd01: BFRD01_PRESET,'));
+  assert(presetSource.includes('const ENV_PROFILES = {'), 'environment profiles must remain in the simulator source');
+  assert(simHtml.includes('const ENV_PROFILES = {'), 'environment profiles must remain in the compiled simulator');
   assert(bridgeSource.includes("setVal('tsMmsCat', p.mms_cat || '');"));
   assert(bridgeSource.includes("setVal('tsBlCat', p.bl_cat || '');"));
   assert(dbTemplate.includes('value="synthetic_reference"'), 'catalog form must preserve synthetic origin');
