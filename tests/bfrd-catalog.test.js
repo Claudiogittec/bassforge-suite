@@ -7,6 +7,8 @@ const consistency = require('../tools/bfrd-reference/consistency.js');
 const build = require('../scripts/build.js');
 const dbApp = fs.readFileSync(path.join(__dirname, '../src/db/app.js'), 'utf8');
 const presetSource = fs.readFileSync(path.join(__dirname, '../src/sim/01-presets-analysis.js'), 'utf8');
+const bridgeSource = fs.readFileSync(path.join(__dirname, '../src/sim/02-drivers-bridge.js'), 'utf8');
+const dbTemplate = fs.readFileSync(path.join(__dirname, '../src/db/template.html'), 'utf8');
 function main() {
   assert.strictEqual(record.id, 'BFRD-01');
   assert.strictEqual(record.classification, 'synthetic_reference');
@@ -44,6 +46,9 @@ function main() {
   const simHtml = build.buildSimHtml();
   assert(simHtml.includes('const BFRD01_PRESET = Object.freeze(' + JSON.stringify(preset) + ');'));
   assert(presetSource.includes('bfrd01: BFRD01_PRESET,'));
+  assert(bridgeSource.includes("setVal('tsMmsCat', p.mms_cat || '');"));
+  assert(bridgeSource.includes("setVal('tsBlCat', p.bl_cat || '');"));
+  assert(dbTemplate.includes('value="synthetic_reference"'), 'catalog form must preserve synthetic origin');
   const dbHtml = build.buildDbHtml();
   assert(dbHtml.includes('"reference_id": "BFRD-01"'));
   assert(dbHtml.includes('"origin": "synthetic_reference"'));

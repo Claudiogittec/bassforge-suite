@@ -53,8 +53,19 @@ function loadBfrd01Record(root = DEFAULT_ROOT) {
   const file = path.join(root, 'engineering', 'bfrd', 'BFRD-01.json');
   const record = JSON.parse(readUtf8LF(file));
   if (record.id !== 'BFRD-01' || record.schema !== 'bassforge-bfrd-reference/v1') throw new Error('Invalid canonical BFRD-01 record');
-  const required = ['Fs', 'Re', 'Qes', 'Qms', 'Mms', 'Sd', 'Xmax', 'Le', 'BL'];
-  if (required.some(key => !record.params || !Number.isFinite(record.params[key]?.value))) throw new Error('Canonical BFRD-01 record is missing a primary parameter');
+  const requiredUnits = { Fs: 'Hz', Re: 'ohm', Qes: '1', Qms: '1', Mms: 'kg', Sd: 'm2', Xmax: 'm', Le: 'H', BL: 'T.m' };
+  for (const [key, unit] of Object.entries(requiredUnits)) {
+    const quantity = record.params && record.params[key];
+    if (!quantity || !Number.isFinite(quantity.value) || quantity.unit !== unit) {
+      throw new Error(`Canonical BFRD-01 parameter ${key} must be finite and expressed in ${unit}`);
+    }
+  }
+  for (const [key, unit] of Object.entries({ P0: 'Pa', rho0: 'kg/m3', c0: 'm/s', T: 'degC' })) {
+    const quantity = record.environment && record.environment[key];
+    if (!quantity || !Number.isFinite(quantity.value) || quantity.unit !== unit) {
+      throw new Error(`Canonical BFRD-01 environment ${key} must be finite and expressed in ${unit}`);
+    }
+  }
   return record;
 }
 function deriveBfrdVasL(record) {
