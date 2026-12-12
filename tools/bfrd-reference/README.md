@@ -131,8 +131,12 @@ paralela antes de série; planar por último.
   bp6 *série* irradia só pelo duto frontal.
 - **Caso degenerado:** câmaras + dutos idênticos ⇒ `U_pr = −U_pf` exatos ⇒
   saída nula. Não é bug: o solver emite o aviso
-  `BP6_DEGENERATE_CANCELLATION` e aplica piso numérico de SPL (−600 dB) em
-  vez de `-Inf`, mantendo o contrato de curvas finitas.
+  `BP6_DEGENERATE_CANCELLATION` (com `floor_db: -600` e `reason` explícito) e
+  aplica piso numérico de SPL em vez de `-Inf`, mantendo o contrato de curvas
+  finitas. **−600 dB é piso de representação, não valor físico**: o sistema é
+  exatamente nulo em toda a faixa. O predicado exato da causa é
+  `V_rear === V_front && dutos equivalentes`; Vr = Vf com dutos diferentes
+  **não** é degenerado (a saída existe).
 - Limites: `Vr→∞ ⇒ vented(Vf)` e `Vf→∞ ⇒ vented(Vr)`: |Ze| Δ≤0,22%,
   excursão Δ≤0,06% (SPL fora da comparação pelo motivo da bp4);
   `Sp_r→0 ⇒ bp4` é **exato** quando as perdas são desprezíveis

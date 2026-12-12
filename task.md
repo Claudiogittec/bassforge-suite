@@ -91,5 +91,17 @@ Origem: revisão msg38 — "Pode seguir com a 5.2 bp6_parallel". Escopo sugerido
 - [x] Harness `tests/bfrd-reference-solver.test.js`: geometria bp6 assimétrica (Fb_r≈44,94 / Fb_f≈89,87 Hz), smoke `bp6_parallel` fechada, `excursion_kind` nas 5 topologias fechadas, Fb analítico independente, finitude, notch de excursão @Fb_r, multi-pico de |Ze|, passa-faixa, GD, picos de velocidade por duto, degenerado e limites.
 - [x] Limites medidos: `Vr→∞` Δ|Ze|=0,16% Δx=0,06%; `Vf→∞` Δ|Ze|=0,22% Δx=0,06%; `Sp_r→0⇒bp4` **exato** (0,000%) com Ql=1e12; com Ql=7 só SPL (0,59 dB) e excursão (7,0%) são comparáveis — |Ze| diverge por `AMORTECIMENTO_CONVENTION` (âncora `ωb_r→0` vs `ωcR`), documentado no README.
 - [x] README: seção 5.2 (modelo, radiação dupla, degenerado, limites, divergência de Qp a reavaliar na 5.2.1) e correção da nota do limite bp4 (SPL não converge ao vented porque o vented soma `U_cone`).
-- [ ] Fase 5.2.1 (pendente, só se revisão/exigência): comparação numérica bp6 vs `index.html` + eventual `Qp` calibrável se o Δ exceder a tolerância.
+- [x] Revisão externa msg 39: **5.0.1 APROVADA**, **5.2 APROVADA**; pediu (a) `floor_db`/`reason` explícitos no aviso de degenerado + nota de leitura no README e (b) predicado exato "câmaras iguais E dutos iguais". Aplicado: aviso com `floor_db:-600` e `reason`, `samePort()` no módulo, README com "piso de representação, não valor físico", testes do degenerado e do caso Vr=Vf com dutos diferentes (não é degenerado).
+- [x] Gate: `build --check` MATCH, `bfrd-reference` 10/10, Guardian **42/42**, `bfrd-reference-solver` failed=0. Commit `21f9740` pushado (+ ajustes da msg39).
+
+# Tarefa: BFRD-01 Fase 5.2.1 — comparação numérica bp6_parallel vs index.html
+
+Origem: revisão msg 39 (critérios definidos pelo DeepSeek). Medir TRÊS eixos separadamente, não a média:
+
+- [ ] Δ|Ze| global **e** separado perto de `Fb_r` e `Fb_f` (a divergência de `Qp` afeta mais o pico traseiro ou o frontal?).
+- [ ] ΔSPL na banda passante **e** nas duas bordas (`band_edges_3db`).
+- [ ] Δvelocidade do duto **separadamente** para `port_rear` e `port_front`.
+- [ ] Critério de decisão da 5.3 (`Qp` calibrável): se algum Δ exceder ±10% em |Ze| perto de Fb, ±1 dB SPL na banda ou ±15% de velocidade por port **e** o excesso for sistemático (mesmo sinal em todos os reference_points, não ruído) ⇒ abrir 5.3. Se todos ficarem dentro ⇒ registrar no README que `Qp=60` tem efeito abaixo da tolerância e seguir sem calibrar. **Não relaxar tolerância em silêncio.**
+- [ ] Se a 5.3 entrar: `Qp` é convenção, não física — expor `loss_model: "radiation_only" | "qpf_calibrated"` explícito e documentar o valor como "convenção do index.html". Depois a 5.4 (bp6_series) herda o Qp calibrável.
+- Nota de longo prazo (msg 39): fase de harmonização de convenções antes da Fase 9 (sealed/bp4/bp6 com uma única convenção de amortecimento justificada); não corrigir retroativamente a bp4 validada.
 

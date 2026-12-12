@@ -572,12 +572,27 @@ function main() {
     port_rear: symPort, port_front: symPort,
   }};
   const outSym = solver.solve({ driver: DRIVER, architecture: archSym, test_case: tcBp6('TC-SYM6') });
-  const symMsg = (outSym.diagnostics.messages || []).some(m => m.code === 'BP6_DEGENERATE_CANCELLATION');
+  const symDiag = (outSym.diagnostics.messages || []).find(m => m.code === 'BP6_DEGENERATE_CANCELLATION');
+  const symMsg = !!symDiag && symDiag.floor_db === -600
+    && /identical chambers and ports/.test(symDiag.reason || '');
   const symFinite = outSym.results.spl_rel_db.every(Number.isFinite)
     && outSym.results.excursion_m.every(Number.isFinite);
   const symFloor = outSym.results.spl_rel_db.every(v => v < -500);
   tag5('bp6 câmaras idênticas ⇒ aviso + piso finito', symMsg && symFinite && symFloor,
-    `msg=${symMsg} splMax=${Math.max(...outSym.results.spl_rel_db).toFixed(0)} dB`);
+    `floor_db=${symDiag ? symDiag.floor_db : '—'} splMax=${Math.max(...outSym.results.spl_rel_db).toFixed(0)} dB`);
+
+  // Vr = Vf com dutos DIFERENTES não é degenerado (predicado exato, msg 39):
+  // a saída existe e o aviso não pode aparecer.
+  const archSameV = { type: 'bp6_parallel', schema_version: '1.0', geometry: {
+    V_rear: { value: 0.03, unit: 'm3' }, V_front: { value: 0.03, unit: 'm3' },
+    Fb_rear: { value: 45, unit: 'Hz' }, Fb_front: { value: 90, unit: 'Hz' },
+    port_rear: g6.port_rear, port_front: g6.port_front,
+  }};
+  const outSameV = solver.solve({ driver: DRIVER, architecture: archSameV, test_case: tcBp6('TC-SAMEV6') });
+  const sameVOk = !(outSameV.diagnostics.messages || []).some(m => m.code === 'BP6_DEGENERATE_CANCELLATION')
+    && Math.max(...outSameV.results.spl_rel_db) > -500;
+  tag5('bp6 Vr=Vf com dutos diferentes ≠ degenerado', sameVOk,
+    `splMax=${Math.max(...outSameV.results.spl_rel_db).toFixed(1)} dB`);
 
   // Limites ⇒ vented: |Ze| e excursão convergem; SPL NÃO (o vented soma a
   // radiação direta do cone, que a bp6 paralela não tem — o cone fica entre

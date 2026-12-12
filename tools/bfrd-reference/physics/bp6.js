@@ -210,6 +210,20 @@ function splDb(hMag, hRef) {
   return 20 * Math.log10(Math.max(r, SPL_FLOOR_RATIO));
 }
 
+// Predicado EXATO do caso degenerado simétrico: câmaras de mesmo volume e
+// dutos equivalentes ⇒ U_pr = −U_pf em toda a faixa. O disparo do aviso é
+// baseado na saída (maxH === 0), que é mais estrito que o predicado — este só
+// serve para explicar a CAUSA no diagnóstico. Vr = Vf com dutos diferentes
+// NÃO é degenerado.
+function samePort(a, b) {
+  if (!a || !b) return false;
+  return a.shape === b.shape
+    && a.count === b.count
+    && a.k_factor === b.k_factor
+    && a.diameter && b.diameter && a.diameter.value === b.diameter.value
+    && a.length && b.length && a.length.value === b.length.value;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Simulação bp6 paralela completa (Fase 5.2)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -276,13 +290,21 @@ function simulateBp6Parallel({ driver, environment, test_case, derived }) {
 
   const messages = [];
   if (!(hRef > 0)) {
+    const geom = test_case._geometry;
+    const symmetric = (eff.Vr === eff.Vf)
+      && samePort(geom.port_rear, geom.port_front);
     messages.push({
       level: 'warning',
       code: 'BP6_DEGENERATE_CANCELLATION',
+      // Piso de REPRESENTAÇÃO, não valor físico (revisão msg 39).
+      floor_db: 20 * Math.log10(SPL_FLOOR_RATIO),
+      reason: symmetric
+        ? 'identical chambers and ports ⇒ U_pr = −U_pf'
+        : 'exact cancellation: output null over the whole grid',
       text: 'bp6_parallel: os dois dutos irradiam com a mesma magnitude e '
           + 'fases opostas (câmaras acústicas idênticas) → saída nula. '
           + 'Diferencie V_rear/V_front e/ou Fb_rear/Fb_front; SPL limitado ao '
-          + 'piso numérico (−600 dB).',
+          + 'piso numérico de representação (−600 dB), não a um resíduo físico.',
     });
   }
 
