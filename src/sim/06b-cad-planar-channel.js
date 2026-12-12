@@ -3,6 +3,19 @@
 // parts/cutList/nesting/BOM/montagem. Geometria real de seção (X,Y) e percurso (Z)
 // usada por G08 (obstrução) e G09 (3 estados) em 06-cad-pgs-3d.js.
 
+// G08 — limiar de obstrução significativa (não de contato): interseção seção×travamento
+// abaixo desta área é ruído de contato tangencial, não obstrução funcional do canal.
+// ~Ø5,6 mm (área de um círculo de Ø5,6 mm ≈ 24,6 mm²). Heurística auditável e nomeada
+// (revisão DeepSeek ffee8217, Ajuste 1) — nunca um literal solto no corpo da função.
+const CHANNEL_OBSTRUCTION_MIN_AREA_MM2 = 25;
+// G08 — faixa heurística da profundidade do envelope do conjunto do driver atrás do
+// baffle (estimativa v1: 1,1 × raio do envelope, limitada a [80, 220] mm). Origem:
+// estimativa de engenharia do envelope (cesto + ímã + bobina) — NÃO é norma nem dado
+// de catálogo. Fora da faixa, o clamp é diagnosticável (MAGNET_DEPTH_CLAMPED), nunca
+// silencioso (Ajuste 3).
+const MAGNET_DEPTH_MIN_MM = 80;
+const MAGNET_DEPTH_MAX_MM = 220;
+
 function buildPlanarAcousticChannels(ac, dr, g) {
   const out = [];
   const pg = (ac && ac.planarGeom) || null;
@@ -110,19 +123,37 @@ function planarSectionPointDist(section, cx, cy) {
 // G08 (41.7): obstrução real do canal por travamento (seção×retângulo) ou pelo conjunto
 // do driver atrás do baffle (seção×círculo dia/2, percurso Z do ímã). AABB não é usado:
 // triângulo corner4 e furo circular seriam superestimados como quadrados.
+// Ajuste 2 (revisão ffee8217): raio dia/2 é o ENVELOPE CONSERVADOR v1 do conjunto do
+// driver (cesto + ímã + bobina) — um único cilindro. Roadmap v2: dois cilindros (cesto
+// e ímã separados) SOMENTE se aparecer evidência de falso positivo/negativo nos 1.063
+// drivers do catálogo; sem evidência, não complicar o v1.
+// Ajuste 3 (revisão ffee8217): profundidade do ímã clampada em
+// [MAGNET_DEPTH_MIN_MM, MAGNET_DEPTH_MAX_MM] é diagnosticável — cada clamp emite
+// {level:'warning', code:'MAGNET_DEPTH_CLAMPED', original_mm, clamped_mm} em
+// model.channelDiagnostics.magnetDepthWarnings (refletido no relatório HTML §9).
+// O warning NÃO reprova o G08: a validação geométrica prossegue com o envelope clampado.
 function planarChannelObstructed(model, parts, t) {
   const channels = Array.isArray(model.acousticChannels) ? model.acousticChannels : [];
   if (!channels.length) return false;
   const tol = 2.0;
   const frontBaffle = (model.parts || []).find(p => p.id === 'P_FRONT_BAFFLE') || null;
+  const magnetDepthWarnings = [];
   const drivers = (!frontBaffle) ? [] : (model.cutouts || []).filter(c => c.kind === 'driver').map(c => {
     const r = ((Number(c.dia) || Number(c.flangeDia) || 300) / 2) || 150;
-    const magDepth = Math.max(80, Math.min(220, r * 1.1));
+    const originalMm = r * 1.1;
+    const magDepth = Math.max(MAGNET_DEPTH_MIN_MM, Math.min(MAGNET_DEPTH_MAX_MM, originalMm));
+    if (originalMm < MAGNET_DEPTH_MIN_MM || originalMm > MAGNET_DEPTH_MAX_MM) {
+      magnetDepthWarnings.push({
+        level: 'warning', code: 'MAGNET_DEPTH_CLAMPED',
+        original_mm: +originalMm.toFixed(1), clamped_mm: magDepth
+      });
+    }
     return {
       cx: t + (Number(c.xInt) || 0), cy: t + (Number(c.yInt) || 0), r,
       z0: frontBaffle.origin[2] - magDepth, z1: frontBaffle.origin[2]
     };
   });
+  model.channelDiagnostics = { magnetDepthWarnings };
   for (const ch of channels) {
     const sec = Array.isArray(ch.section) ? ch.section : [];
     if (sec.length < 3 || !Number.isFinite(ch.z0_mm) || !Number.isFinite(ch.z1_mm)) return true;
@@ -132,7 +163,7 @@ function planarChannelObstructed(model, parts, t) {
       if (p.kind !== 'batten' || bounds.has(p.id) || !Array.isArray(p.origin) || !Array.isArray(p.size)) return false;
       if (!zOverlap([p.origin[2], p.origin[2] + p.size[2]])) return false;
       const area = planarSectionRectArea(sec, p.origin[0], p.origin[1], p.origin[0] + p.size[0], p.origin[1] + p.size[1]);
-      return area > 25;
+      return area > CHANNEL_OBSTRUCTION_MIN_AREA_MM2;
     });
     if (battenHit) return true;
     const drvHit = drivers.some(dv => zOverlap([dv.z0, dv.z1]) && planarSectionPointDist(sec, dv.cx, dv.cy) < dv.r - 0.5);

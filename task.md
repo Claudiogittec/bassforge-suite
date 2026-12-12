@@ -10,6 +10,20 @@ Veredito do GPT: Suíte 40 fecha o bug de contrato no solver/CAD; falta o canal 
 - [x] `07a-export-dossier-json.js`: bloco dos 3 níveis de validação no pacote HTML (`COMPUTATIONAL_VERIFIED` / `GEOMETRY_VERIFIED` / `EXPERIMENTALLY_VALIDATED: PENDENTE`).
 - [x] `tests/guardian.test.js`: Suíte 41 (41.1 corner4 · 41.2 bottomSlot · 41.3 selada · 41.4 rastreabilidade · 41.5 não-contaminação · 41.6 negativo G09 · 41.7 G08 obstrução · 41.8 DXF REF · 41.9 BOM sem peça fictícia · 41.10 regressão BR).
 - [x] Build `--mirror`, `--check` MATCH, Guardian 41/41, commit + push (bassforge-suite + espelho bassforge-pro-x).
-- [ ] Reportar o resultado para revisão externa — canal DeepSeek indicado pelo usuário (`ffee8217-9240-4b1c-b79b-e0040fce8396`), em substituição à conversa do GPT.
+- [x] Reportar o resultado para revisão externa — canal DeepSeek (`ffee8217-9240-4b1c-b79b-e0040fce8396`). Revisão recebida (msgs 20/22/24): G08 aprovado com 3 ajustes de rastreabilidade; ordem Fase 3 → Fase 4; 5 arquivos BFRD-01 mantidos como propostos.
 
 Fora de escopo: `evalPlanarFrequency()`/TMM congelado intacto; OBJ/FreeCAD sem canal (sem layers — não contaminar geometria).
+
+# Tarefa: rodada BFRD-01 — ajustes G08 + congelamento SPEC/CONTRACT v1.0 (Fase 3 placeholder)
+
+Origem: revisão DeepSeek msgs 20/22/24 da conversa `ffee8217` ("se você recebeu, confirme"; canal depois atingiu rate-limit de modelo gratuito — msg 24 autoriza aplicar autonomamente).
+
+- [x] G08 Ajuste 1 (`06b`): constante nomeada `CHANNEL_OBSTRUCTION_MIN_AREA_MM2 = 25` (~Ø5,6 mm; limiar de obstrução significativa, não de contato) substituindo o literal `25`.
+- [x] G08 Ajuste 2 (`06b`): comentário de que `dia/2` é envelope conservador v1 do conjunto (cesto + ímã + bobina); roadmap v2 com dois cilindros apenas se houver evidência de falso positivo/negativo nos 1.063 drivers do catálogo.
+- [x] G08 Ajuste 3 (`06b`+`07a`): clamp do ímã `[80, 220]` mm diagnosticável — fora da faixa emite `{level:'warning', code:'MAGNET_DEPTH_CLAMPED', original_mm, clamped_mm}` em `model.channelDiagnostics.magnetDepthWarnings`; relatório HTML §9 reflete o aviso nos 3 níveis declarando que a validação geométrica (G08) usou o envelope clampado. Origem documentada no código: estimativa heurística v1 de envelope (não norma/catálogo). Warning NÃO reprova o G08.
+- [x] Guardian Suíte 41: asserções 41.11 (constante nomeada, warning sintético dia=500 → original 275 → clampado 220, relatório contém `MAGNET_DEPTH_CLAMPED`); contagem permanece 41/41.
+- [x] Criar os 5 arquivos aprovados exatamente como propostos: `engineering/bfrd/BFRD-01-SPEC.md`, `engineering/bfrd/BFRD-01-CONTRACT.md`, `engineering/bfrd/BFRD-01-CHANGELOG.md`, `tools/bfrd-reference/README.md`, `tests/bfrd-reference.test.js` (placeholder com cabeçalho explícito: Fase 3 precede Fase 4; T3.1–T3.10 vivem neste arquivo, consumidos pela Fase 4 via `diagnostics.consistency_checks`).
+- [x] Guardian chama `tests/bfrd-reference.test.js` como sub-suíte externa com linha própria, sem alterar o contador 41/41 (falha incrementa `failed`).
+- [x] Revalidar: `node scripts/build.js --mirror`, `node scripts/build.js --check` → MATCH, `node tests/guardian.test.js` → 41/41 (+ linha BFRD-01 PASS), `node tests/bfrd-reference.test.js` → placeholder sem falhar (exit 0). Commit suite + espelho (só `index.html` no pro-x; WIP Python dele intocado) e reporte ao DeepSeek com saídas + diff resumido do G08 + achado Vas.
+
+> **Achado pré-Fase 3 (não corrigir silenciosamente — SPEC v1.0 congelada):** conferência aritmética dos derivados: Qts 0,38009 ✓, Cms 0,187632 mm/N ✓, Rms 7,0686 ✓, BL 19,7599 ✓ (todos dentro de §4.1); porém `Vas` recalcula **28,9795 L** vs **28,985 L** da tabela §3.2 — divergência 5,5×10⁻³ L > tolerância ±1×10⁻³ L (§4.1). Decidir na Fase 3: corrigendum v1.0.1 (28,985 → 28,980) ou revisão de tolerância — nunca relaxar tolerância após o fato sem nova versão (regra da própria SPEC §4). Reportado ao DeepSeek nesta rodada.

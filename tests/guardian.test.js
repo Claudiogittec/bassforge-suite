@@ -3275,6 +3275,19 @@ runSuite('41. Canal Acústico Planar (acousticChannels) no PGS/DXF — sem peça
     const report = generateBuildPackHtml();
     const reportHtml = report && report.html ? report.html : '';
 
+    // 41.11 (revisão ffee8217, Ajustes 1–3 do G08): constante nomeada + clamp diagnosticável
+    const triMagnetWarnings = (triModel.channelDiagnostics && triModel.channelDiagnostics.magnetDepthWarnings) || [];
+    const synthModel = {
+      parts: [{ id: 'P_FRONT_BAFFLE', origin: [0, 0, 100] }],
+      cutouts: [{ kind: 'driver', dia: 500, xInt: 100, yInt: 100 }],
+      acousticChannels: [{ section: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }], z0_mm: 0, z1_mm: 50, boundaryPartIds: [] }]
+    };
+    planarChannelObstructed(synthModel, synthModel.parts, 18);
+    const synthMagnetWarnings = (synthModel.channelDiagnostics && synthModel.channelDiagnostics.magnetDepthWarnings) || [];
+    const clampPackClone = JSON.parse(JSON.stringify(lastBuildPack));
+    clampPackClone.geometry.channelDiagnostics = { magnetDepthWarnings: [{ level: 'warning', code: 'MAGNET_DEPTH_CLAMPED', original_mm: 275, clamped_mm: 220 }] };
+    const reportHtmlClamped = buildPackHtmlString(clampPackClone, [], '', '', '');
+
     // Testes negativos G09/G08 sobre clones do modelo triangular
     const negLv = JSON.parse(JSON.stringify(triModel));
     negLv.acousticChannels[0].Lv_mm = 10;
@@ -3328,7 +3341,9 @@ runSuite('41. Canal Acústico Planar (acousticChannels) no PGS/DXF — sem peça
       triChannels, triG09, triG08, triParts, triCutList, triBomKinds, triPieceNames, triChannelParts,
       dxf2dHasRef: dxf2dTri.split('ENTITIES')[1].includes('BF_PLANAR_VENT_REF'),
       dxf3dHasRef: dxf3dTri.split('ENTITIES')[1].includes('BF_PLANAR_VENT_REF'),
-      reportHtml,
+      reportHtml, triMagnetWarnings, synthMagnetWarnings, reportHtmlClamped,
+      obstructionMinAreaMm2: CHANNEL_OBSTRUCTION_MIN_AREA_MM2,
+      magnetDepthRange: [MAGNET_DEPTH_MIN_MM, MAGNET_DEPTH_MAX_MM],
       g09NegLv, g09NegSp, g09NegTopo, g08NegObsPass: g08NegObs.pass, g08NegObsDetail: g08NegObs.detail,
       sqChannels, sqG09, sealedChannels, sealedG09, sealedParts, sealedCutList,
       sealedRefEntities2d, sealedRefEntities3d,
@@ -3393,7 +3408,40 @@ runSuite('41. Canal Acústico Planar (acousticChannels) no PGS/DXF — sem peça
   assert.strictEqual(r.brChannels, 0, '41.10: BR convencional não gera acousticChannels');
   assert.strictEqual(r.brG09.pass, true, '41.10: G09 BR aprovado');
   assert(r.brG09.detail.includes('P_PORT'), `41.10: G09 BR lista dutos P_PORT (${r.brG09.detail})`);
+
+  // 41.11 Ajustes G08 (revisão ffee8217): constante nomeada, envelope dia/2 e clamp diagnosticável
+  assert.strictEqual(r.obstructionMinAreaMm2, 25, '41.11: CHANNEL_OBSTRUCTION_MIN_AREA_MM2 deve ser a constante nomeada 25 mm²');
+  assert.strictEqual(r.magnetDepthRange[0], 80, '41.11: piso do envelope do ímã deve ser 80 mm');
+  assert.strictEqual(r.magnetDepthRange[1], 220, '41.11: teto do envelope do ímã deve ser 220 mm');
+  assert(Array.isArray(r.triMagnetWarnings), '41.11: modelo triangular deve expor channelDiagnostics.magnetDepthWarnings (array)');
+  assert.strictEqual(r.synthMagnetWarnings.length, 1, `41.11: driver dia=500 deve emitir exatamente 1 warning de clamp (obtido ${JSON.stringify(r.synthMagnetWarnings)})`);
+  assert.strictEqual(r.synthMagnetWarnings[0].level, 'warning', '41.11: warning MAGNET_DEPTH_CLAMPED deve ter level warning');
+  assert.strictEqual(r.synthMagnetWarnings[0].code, 'MAGNET_DEPTH_CLAMPED', '41.11: código deve ser MAGNET_DEPTH_CLAMPED');
+  assert.strictEqual(r.synthMagnetWarnings[0].original_mm, 275, '41.11: original_mm = 1,1 × raio(250) = 275');
+  assert.strictEqual(r.synthMagnetWarnings[0].clamped_mm, 220, '41.11: clamped_mm = teto 220');
+  assert(r.reportHtmlClamped.includes('MAGNET_DEPTH_CLAMPED'), '41.11: relatório HTML deve refletir MAGNET_DEPTH_CLAMPED quando há clamp');
+  assert(r.reportHtmlClamped.includes('envelope clampado'), '41.11: relatório deve declarar que a validação geométrica usou o envelope clampado');
+  assert(!r.reportHtml.includes('MAGNET_DEPTH_CLAMPED'), '41.11: fixture triangular (15″) sem clamp não pode exibir o aviso');
 });
+
+// BFRD-01 Fase 3 (sub-suíte externa — NÃO conta nas 41 suítes do Guardian):
+// harness separado tests/bfrd-reference.test.js, chamado aqui com linha própria.
+// Sucesso imprime [PASS] sem incrementar `passed` (mantém 41/41 estável);
+// falha imprime [FAIL] e incrementa `failed` (reprova o gate).
+try {
+  const bfrdRef = require(path.join(ROOT, 'tests', 'bfrd-reference.test.js'));
+  assert.strictEqual(bfrdRef.status, 'placeholder', 'BFRD-01: placeholder deve declarar status placeholder');
+  assert.strictEqual(bfrdRef.phase, 3, 'BFRD-01: placeholder deve declarar phase 3 (Fase 3 precede a Fase 4)');
+  assert.deepStrictEqual(bfrdRef.tests, [], 'BFRD-01: placeholder deve declarar tests [] até a Fase 3 completa');
+  for (const f of ['engineering/bfrd/BFRD-01-SPEC.md', 'engineering/bfrd/BFRD-01-CONTRACT.md', 'engineering/bfrd/BFRD-01-CHANGELOG.md', 'tools/bfrd-reference/README.md']) {
+    assert(fs.existsSync(path.join(ROOT, f)), `BFRD-01: arquivo obrigatório ausente: ${f}`);
+  }
+  console.log('  [PASS] BFRD-01 (sub-suíte externa) Fase 3 placeholder — T3.1–T3.10 pendentes, sem falhar');
+} catch (err) {
+  console.error('  [FAIL] BFRD-01 (sub-suíte externa) Fase 3 placeholder');
+  console.error(`         ${err.message}`);
+  failed++;
+}
 
 console.log('\n---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);

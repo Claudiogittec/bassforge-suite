@@ -35,6 +35,14 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     ? `<div class="meta"><b>${escapeHtmlStr(planarSubLabel)}:</b> Guia Frontal <b>G = ${escapeHtmlStr(pg.recuoG)} mm</b> (${pg.isAutoG ? 'Auto' : 'Manual'}) · ${pg.style === 'square' ? `Baffle C4 = ${escapeHtmlStr(pg.C4)} mm (${pg.isAutoC4 ? 'Auto' : 'Manual'})` : `Chanfros 4×45° Z_leg = ${escapeHtmlStr(pg.Z_leg)} mm (${pg.isAutoZLeg ? 'Auto' : 'Manual'}) · S = ${escapeHtmlStr(pg.S)} mm`} · St = ${fmtNumSafe((pg.St_m2 || 0) * 10000, 0)} cm² · d_End = ${fmtNumSafe(pg.dEnd_mm, 1)} mm · L_eff = ${fmtNumSafe(pg.Leff_mm, 1)} mm · V_guia = ${fmtNumSafe(pg.Vguia_L, 1)} L (frontal, externo a Vb) &nbsp;|&nbsp; <b>f_λ/4 geom:</b> ${fmtNumSafe(pg.fQuarterWaveGeo, 1)} Hz vs. <b>Pico acoplado TMM:</b> ${fmtNumSafe(pg.fPeakCoupled, 1)} Hz (+${fmtNumSafe(pg.peakCoupledDb, 2)} dB)</div>`
       + `<div class="meta"><b>Ventilação Traseira Planar:</b> ${pg.rearMode === 'sealed' ? 'Câmara traseira selada (sem dutos traseiros · Lv_vent = 0 mm)' : `Lv_vent = ${escapeHtmlStr(pg.Lv_vent_mm)} mm · S_vent = ${fmtNumSafe(pg.Svent_cm2, 1)} cm² · V_air = ${fmtNumSafe(pg.V_air_vent_L, 2)} L + V_mad = ${fmtNumSafe(pg.V_wood_vent_L, 2)} L (V_disp = ${fmtNumSafe(pg.V_displacement_vent_L, 2)} L) (${escapeHtmlStr(pg.ventTopology)})`}</div>`
     : '';
+  // G08 Ajuste 3 (revisão DeepSeek ffee8217): clamp do envelope do conjunto do driver
+  // diagnosticável — refletido aqui nos três níveis de validação (§9), deixando claro
+  // que a validação geométrica (G08) usou o envelope clampado. Sem warning, sem nota.
+  const magnetDepthWarnings = (pack.geometry && pack.geometry.channelDiagnostics && Array.isArray(pack.geometry.channelDiagnostics.magnetDepthWarnings))
+    ? pack.geometry.channelDiagnostics.magnetDepthWarnings : [];
+  const magnetClampNote = magnetDepthWarnings.length
+    ? `<div class="meta"><b>Aviso [MAGNET_DEPTH_CLAMPED]:</b> ${magnetDepthWarnings.map(w => `profundidade do envelope do conjunto do driver ${escapeHtmlStr(w.original_mm)} mm → clampada em ${escapeHtmlStr(w.clamped_mm)} mm (faixa heurística [${MAGNET_DEPTH_MIN_MM}, ${MAGNET_DEPTH_MAX_MM}] mm — estimativa v1, não norma/catálogo)`).join('; ')}. A validação geométrica (G08) usou o envelope clampado; leia COMPUTATIONAL_VERIFIED / GEOMETRY_VERIFIED / EXPERIMENTALLY_VALIDATED com esta ressalva.</div>`
+    : '';
   const bandArr = Array.isArray(ac.band) ? ac.band : [10, 1000];
   const isPlanarSealed = !!(pg && pg.rearMode === 'sealed');
   const isSealedLike = (ac.boxType === 'sealed' || ac.boxType === 'free-air' || isPlanarSealed);
@@ -290,6 +298,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
       <li><b>Nível 2 — Validação geométrica e de fabricação [GEOMETRY_VERIFIED]:</b> dimensões, seções, volumes, espessuras, posições, interfaces, peças, uniões e trajetórias geométricas verificadas contra os contratos de projeto; arquivos de fabricação conferidos quanto à correspondência com o modelo geométrico (PGS G01–G12: ${pack.geometry.validation.filter(v => v.pass).length}/${pack.geometry.validation.length}). <b>Não significa</b> montagem real livre de defeitos nem desempenho acústico medido igual ao previsto.</li>
       <li><b>Nível 3 — Validação experimental [EXPERIMENTALLY_VALIDATED: PENDENTE até ensaio físico documentado]:</b> requer protótipo medido e ensaios documentados com instrumentação, calibração, incertezas, condições ambientais e desvios observados. Somente este nível permite declarar concordância experimental entre previsão e comportamento medido.</li>
     </ul>
+    ${magnetClampNote}
   </div>
   <table>
     <thead><tr><th>Etapa</th><th>ID Peça</th><th>Componente</th><th>Qtd</th><th>Instrução de Montagem</th></tr></thead>
