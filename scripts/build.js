@@ -113,10 +113,12 @@ function buildSimHtml(root = DEFAULT_ROOT) {
   const css = readUtf8LF(path.join(simDir, 'styles.css'));
   const record = loadBfrd01Record(root);
   const preset = buildBfrdPreset(record);
-  const bootstrap = `const BFRD01_RECORD = Object.freeze(${JSON.stringify(record)});
+  const js = SIM_MODULES.map(name => readUtf8LF(path.join(simDir, name))).join('\n');
+  const prelude = `const BFRD01_RECORD = Object.freeze(${JSON.stringify(record)});
 const BFRD01_PRESET = Object.freeze(${JSON.stringify(preset)});
 `;
-  const js = bootstrap + SIM_MODULES.map(name => readUtf8LF(path.join(simDir, name))).join('\n');
+  const jsWithPrelude = js.replace(/^"use strict";/, () => `"use strict";\n${prelude}`);
+  if (jsWithPrelude === js) throw new Error('SIM_MODULES first module must start with "use strict";');
 
   if (!tpl.includes('{{INLINE_CSS}}')) {
     throw new Error('src/sim/template.html missing {{INLINE_CSS}} placeholder');
@@ -128,7 +130,7 @@ const BFRD01_PRESET = Object.freeze(${JSON.stringify(preset)});
   return normLF(
     tpl
       .replace('{{INLINE_CSS}}', () => css)
-      .replace('{{INLINE_JS}}', () => js)
+      .replace('{{INLINE_JS}}', () => jsWithPrelude)
   );
 }
 
