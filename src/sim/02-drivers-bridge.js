@@ -358,7 +358,12 @@ function loadPreset(opts = {}) {
   }
   const p = PRESETS[key];
   if (!p) return;
-  if (opts && opts.autoDesign) {
+  // Correção Fase 5 (BFRD-01): preset com manualTune nunca passa pelo desvio
+  // Auto-Design do dropdown — a geometria declarada (type/Vb/Fb/dutos/QL) é
+  // exata por contrato (bfrd01; idem jbl_opt_c). Sem isto, o onchange
+  // "{autoDesign:true}" do template descartava esses campos via
+  // applyDbDriver() e re-sintetizava a caixa (sealed/11,8 L no BFRD-01).
+  if (opts && opts.autoDesign && !p.manualTune) {
     applyDbDriver({
       name: p.name, diameter_in: p.dia || 15,
       fs: p.Fs, qms: p.Qms, qes: p.Qes, re: p.Re,

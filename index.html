@@ -1149,6 +1149,7 @@
           <option value="jbl">JBL 15SWT2200 (15" · 1100W)</option>
           <option value="eighteen">18 Sound 18W1300 (18" · 600W)</option>
           <option value="dayton">Dayton Audio UMII12-22 (12" · 800W)</option>
+          <option value="bfrd01">BFRD-01 Referência BassForge (300W)</option>
         </optgroup>
         <optgroup id="customDriversGroup" label="Banco de Drivers (DB)"></optgroup>
       </select>
@@ -2409,6 +2410,22 @@ const PRESETS = {
     Fs: 31.0, Qms: 2.75, Qes: 0.71, Re: 4.2, Sd: 505, Vas: 42,
     Xmax: 19.0, Pe: 800, Vsub: 3.8, type: "bass-reflex", Vb: 70, Fb: 30.0,
     numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
+  },
+  // BFRD-01 — driver de referência sintético (SPEC v1.0.1 §2/§3.1/§3.2):
+  // primários Fs/Re/Qes/Qms/Sd/Xmax/Le exatos; Vas=28,98 L é o derivado
+  // recalculado (T3.4, errata v1.0.1). Znom=8/Pe=300 são METADADOS da SPEC
+  // (nominal_impedance/rated_power_rms) — só enriquecem a UI, nunca o solver
+  // de referência. dia=10" é nominal p/ CAD (a SPEC fixa Sd, não o dia:
+  // pistão equivalente Ø20,5 cm); Vsub segue estimateVsubByDia(10)=2,5 L.
+  // Geometria exata = referência do teste cruzado Fase 5 (Vb 70 L, 1×Ø100 mm
+  // = 3,937", QL 7 → Fb calculado 32,606 Hz); manualTune impede o Auto-Design
+  // de re-sintetizar essa geometria no load exato do preset.
+  bfrd01: {
+    name: "BassForge Reference Driver 01 (BFRD-01)", dia: 10,
+    Fs: 30.0, Qms: 4.0, Qes: 0.42, Re: 5.8, Sd: 330, Vas: 28.98,
+    Xmax: 10.0, Pe: 300, Vsub: 2.5, type: "bass-reflex", Vb: 70, Fb: 32.606,
+    numDucts: 1, ductDia: 3.937, ductThick: 1.5, hpf: 25.0,
+    Le: 0.8, Znom: 8, ql: 7.0, manualTune: true
   }
 };
 
@@ -3879,7 +3896,12 @@ function loadPreset(opts = {}) {
   }
   const p = PRESETS[key];
   if (!p) return;
-  if (opts && opts.autoDesign) {
+  // Correção Fase 5 (BFRD-01): preset com manualTune nunca passa pelo desvio
+  // Auto-Design do dropdown — a geometria declarada (type/Vb/Fb/dutos/QL) é
+  // exata por contrato (bfrd01; idem jbl_opt_c). Sem isto, o onchange
+  // "{autoDesign:true}" do template descartava esses campos via
+  // applyDbDriver() e re-sintetizava a caixa (sealed/11,8 L no BFRD-01).
+  if (opts && opts.autoDesign && !p.manualTune) {
     applyDbDriver({
       name: p.name, diameter_in: p.dia || 15,
       fs: p.Fs, qms: p.Qms, qes: p.Qes, re: p.Re,
