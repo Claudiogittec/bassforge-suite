@@ -137,7 +137,7 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
 - [x] Consumir o registro no solver de referência, catálogo de fábrica e preset do simulador via build.
 - [x] Preservar classificação `synthetic_reference` e metadados de domínio validado/pendente.
 - [x] Preparar testes de contrato para conversões, unicidade, bundles e migração do localStorage.
-- [ ] Executar Guardian/CI remoto e revisar resultado antes de liberar para teste integrado.
+- [x] Guardian remoto aprovado: build parity MATCH e 42 suítes + sub-suíte BFRD-01 sem falhas (run 49042778666).
 - [ ] Revisão independente do módulo de integração pendente.
 
 - [x] PR duplicado #3 (base main) encerrado; PR #4 mantém dependência explícita do CONS-01.
