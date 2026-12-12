@@ -414,13 +414,24 @@ function validatePgsGeometry(model, p0Validation) {
     return du.origin[2] < t + 39.5;
   });
   const col3d = Array.isArray(model.collisions3d) ? model.collisions3d : [];
-  const g08Pass = p0Crit.length === 0 && !ductColl3d && col3d.length === 0;
-  const g08Codes = [...p0Crit.map(i => i.code), ...(ductColl3d ? ['DUCT_3D_COLLISION'] : []), ...col3d.map(c => c.code)];
+  // SUÍTE 41 (41.7): obstrução do canal Planar — geometria real em 06b (seção×travamento/círculo do driver)
+  const channels41 = Array.isArray(model.acousticChannels) ? model.acousticChannels : [];
+  const channelObstruction41 = planarChannelObstructed(model, parts, t);
+  const g08Pass = p0Crit.length === 0 && !ductColl3d && col3d.length === 0 && !channelObstruction41;
+  const g08Codes = [...p0Crit.map(i => i.code), ...(ductColl3d ? ['DUCT_3D_COLLISION'] : []), ...col3d.map(c => c.code), ...(channelObstruction41 ? ['CHANNEL_OBSTRUCTION'] : [])];
   checks.push({ code: 'G08', label: 'Interferências e colisões (2D + 3D)', pass: g08Pass, detail: g08Pass ? 'Zero colisões de furos e sólidos' : g08Codes.join(', ') });
 
-  // G09: Comprimento físico dos dutos (CAD-02: exige Lv > espessura do painel t)
-  const g09Pass = (model.ducts || []).every(du => Number.isFinite(du.lvMm) && du.lvMm > t);
-  checks.push({ code: 'G09', label: 'Comprimento físico dos dutos (Lv)', pass: g09Pass, detail: model.ducts.length ? model.ducts.map(d => `${d.id}=${d.lvMm}mm`).join(', ') : 'Sem duto (selada/planar)' });
+  // G09: SUÍTE 41 — três estados em 06b (Planar selada/ventilada); demais topologias: regra clássica (CAD-02: Lv > t)
+  const g09Planar41 = planarG09State(model, channels41, partMap, t);
+  let g09Pass, g09Detail;
+  if (g09Planar41) {
+    g09Pass = g09Planar41.pass;
+    g09Detail = g09Planar41.detail;
+  } else {
+    g09Pass = (model.ducts || []).every(du => Number.isFinite(du.lvMm) && du.lvMm > t);
+    g09Detail = (model.ducts && model.ducts.length) ? model.ducts.map(d => `${d.id}=${d.lvMm}mm`).join(', ') : 'Sem duto (selada)';
+  }
+  checks.push({ code: 'G09', label: 'Comprimento físico dos dutos (Lv)', pass: g09Pass, detail: g09Detail });
 
   // G10: Recortes e furos vinculados a partId válido
   const g10Pass = (model.cutouts || []).every(c => !!partMap[c.partId]);
@@ -634,6 +645,11 @@ function buildPgsGeometryModel(pack) {
           const xCands = [t + 20, t + A * 0.22 - 25, t + A * 0.5 - 25, F - t - 70];
           const clearX = xCands.find(xc => xc >= t + 10 && xc + 50 <= F - t - 10 && !hitsPortFf(xc));
           if (Number.isFinite(clearX)) xFf = clearX;
+        }
+        // SUÍTE 41: FF (faixa inferior junto ao baffle) não pode cruzar o canal corner4 inferior direito
+        if (ac.planarGeom && ac.planarGeom.rearMode === 'vented' && ac.planarGeom.ventTopology === 'corner4' && Number(ac.planarGeom.Z_leg) > 0) {
+          const xSafeMax41 = F - t - Number(ac.planarGeom.Z_leg);
+          if (xFf + 50 > xSafeMax41) xFf = Math.max(t + 8, xSafeMax41 - 50);
         }
         origin = [+xFf.toFixed(1), +(t + 20).toFixed(1), +(t + t).toFixed(1)];
         size = [50, t, Math.max(40, +(D_ext - 3 * t).toFixed(1))];
@@ -919,6 +935,10 @@ function buildPgsGeometryModel(pack) {
   if (partById.P_PLANAR_DIV) addJoint('J_PLANAR_DIV_BASE', 'P_PLANAR_DIV', 'P_BASE', 'planar_throat');
   if (partById.P_PLANAR_CHAMFER) addJoint('J_PLANAR_CHAMFER_FRONT', 'P_PLANAR_CHAMFER', 'P_FRONT_BAFFLE', 'miter_45');
 
+  // SUÍTE 41: Canal acústico da ventilação traseira Planar — síntese/G08/G09 em 06b-cad-planar-channel.js
+  // (entidade derivada dos painéis; NÃO é peça: fora de parts/cutList/nesting/BOM/montagem)
+  const acousticChannels = buildPlanarAcousticChannels(ac, dr, { A, B, E, D_ext, t, partById });
+
   const isFreeAirModel = (ac.boxType === 'free-air');
   const isBp = !!(ac.bpChambers && ac.bpChambers.isBp);
   const internalDivCnt = isBp ? (ac.bpChambers.dualDiv ? 2 : 1) : (ac.hasCenterDiv ? 1 : 0);
@@ -939,6 +959,7 @@ function buildPgsGeometryModel(pack) {
     material: { name: 'MDF', thickness: t, densityKgM3: 750, sheetW: 2750, sheetH: 1830, kerfMm: 3 },
     envelope: { shape: dm.shape || 'rectangular', angleDeg: dm.angle || 0, A, B, C, D, F, E, C_ext, D_ext },
     parts, cutouts, ducts,
+    acousticChannels, planarGeom: ac.planarGeom || null,
     drivers: [{ name: dr.name, qty: dr.nDrivers, diaIn: dr.dia_in, mountMode: ac.mountMode || 'normal', vSub: ac.Vsub }],
     joints,
     dimensions: [

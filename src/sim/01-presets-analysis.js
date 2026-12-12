@@ -178,7 +178,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
   const out = [];
   if (!curves || !Array.isArray(curves.frequencies) || !curves.frequencies.length) return out;
   const m = curves.meta || {};
-  const fLo = Math.max(1, Number.isFinite(fMin) ? fMin : 10);
+  const fLo = Math.max(1, Number.isFinite(fMin) ? fMin : 5);
   const fHi = Number.isFinite(fMax) ? Math.max(fLo, fMax) : 1000;
   const tuneRef = (Number.isFinite(m.Fb) && m.Fb > 0) ? m.Fb
     : ((Number.isFinite(m.fc) && m.fc > 0) ? m.fc : fLo);
@@ -474,7 +474,7 @@ let referenceSnapshot = null;
 let isAutoTune = true;
 let analysisEnv = 'automotive';
 const chartOpts = {
-  fMin: 10,
+  fMin: 5,
   fMax: 1000,
   autoScaleY: true,
   showMarkers: false,

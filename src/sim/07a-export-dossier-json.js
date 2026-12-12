@@ -283,6 +283,14 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   ${pack.geometry ? `
   <h2>9. Sequência de Montagem e Auditoria PGS (G01–G12)</h2>
   <div class="meta"><b>Aproveitamento Chapa MDF 2750×1830 mm (Kerf 3 mm):</b> ${pack.geometry.manufacturing.sheetLayout.sheetsCount} chapa(s) · ${pack.geometry.manufacturing.sheetLayout.utilizationPct}% de uso &nbsp;|&nbsp; <b>Validação PGS:</b> ${pack.geometry.validation.filter(v => v.pass).length}/${pack.geometry.validation.length} aprovados</div>
+  <div class="ok-box" style="margin-top:6px;">
+    <b>Níveis de Validação (independentes — não são um único selo de aprovação)</b>
+    <ul>
+      <li><b>Nível 1 — Validação matemática [COMPUTATIONAL_VERIFIED]:</b> equações, unidades, condições de contorno e resultados numéricos verificados por testes automatizados (consistência dimensional, limites físicos e regressões conhecidas). <b>Não significa</b> que a construção real apresentará os mesmos resultados.</li>
+      <li><b>Nível 2 — Validação geométrica e de fabricação [GEOMETRY_VERIFIED]:</b> dimensões, seções, volumes, espessuras, posições, interfaces, peças, uniões e trajetórias geométricas verificadas contra os contratos de projeto; arquivos de fabricação conferidos quanto à correspondência com o modelo geométrico (PGS G01–G12: ${pack.geometry.validation.filter(v => v.pass).length}/${pack.geometry.validation.length}). <b>Não significa</b> montagem real livre de defeitos nem desempenho acústico medido igual ao previsto.</li>
+      <li><b>Nível 3 — Validação experimental [EXPERIMENTALLY_VALIDATED: PENDENTE até ensaio físico documentado]:</b> requer protótipo medido e ensaios documentados com instrumentação, calibração, incertezas, condições ambientais e desvios observados. Somente este nível permite declarar concordância experimental entre previsão e comportamento medido.</li>
+    </ul>
+  </div>
   <table>
     <thead><tr><th>Etapa</th><th>ID Peça</th><th>Componente</th><th>Qtd</th><th>Instrução de Montagem</th></tr></thead>
     <tbody>${pack.geometry.manufacturing.assemblySequence.map(s => `<tr><td class="num"><b>#${s.step}</b></td><td class="num"><code>${escapeHtmlStr(s.partId)}</code></td><td><b>${escapeHtmlStr(s.name)}</b></td><td class="num">${s.qty}x</td><td>${escapeHtmlStr(s.action)}</td></tr>`).join('')}</tbody>

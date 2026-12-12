@@ -3241,6 +3241,160 @@ runSuite('40. Isolamento Planar Rear Vent (corner4/bottomSlot) vs Duto Convencio
   assert.strictEqual(r.afterAuto.ductDia, '6', '40.4: Auto-Design Planar não pode alterar #ductDia');
 });
 
+// =========================================================================
+// SUITE 41: Canal Acústico Planar Rear Vent no PGS/DXF (acousticChannels, G09 3 estados, G08 obstrução)
+// =========================================================================
+runSuite('41. Canal Acústico Planar (acousticChannels) no PGS/DXF — sem peça fictícia + 3 níveis de validação', () => {
+  const { ctx: s41Ctx } = buildMockDom(indexHtml);
+
+  const r = vm.runInContext(`(() => {
+    applyDbDriver({ name: 'JBL 15SWT2200', fs: 41, qes: 0.45, qms: 16.32, vas: 76.3, re: 3.4, pe: 1100, sd: 814, xmax: 9.5, diameter_in: 15 });
+    document.getElementById('boxType').value = 'planar';
+    document.getElementById('wlPlanarStyle').value = 'triangle';
+    document.getElementById('wlPlanarRearMode').value = 'vented';
+    document.getElementById('wlPlanarRecuoG').value = '292';
+    document.getElementById('wlPlanarZLeg').value = '106';
+    document.getElementById('wlWidthA').value = '500';
+    document.getElementById('wlHeightB').value = '480';
+    setTuningMode(false);
+    document.getElementById('vbInput').value = '75';
+    document.getElementById('fbInput').value = '41';
+    recalculate();
+
+    const triModel = JSON.parse(JSON.stringify(lastBuildPack.geometry));
+    const triChannels = triModel.acousticChannels;
+    const triG09 = triModel.validation.find(c => c.code === 'G09');
+    const triG08 = triModel.validation.find(c => c.code === 'G08');
+    const triParts = triModel.parts.length;
+    const triCutList = triModel.manufacturing.cutList.length;
+    const triBomKinds = lastBuildPack.portBom.map(b => b.kind);
+    const triChannelParts = triModel.parts.filter(p => p.kind === 'planar_rear_vent' || String(p.id).startsWith('CH_PLANAR')).length;
+    const triPieceNames = lastBuildPack.pieces.map(p => p.name);
+    const dxf2dTri = buildPgsDxfString(lastBuildPack);
+    const dxf3dTri = buildPgs3dDxfString(lastBuildPack, 0.0);
+    const report = generateBuildPackHtml();
+    const reportHtml = report && report.html ? report.html : '';
+
+    // Testes negativos G09/G08 sobre clones do modelo triangular
+    const negLv = JSON.parse(JSON.stringify(triModel));
+    negLv.acousticChannels[0].Lv_mm = 10;
+    const g09NegLv = validatePgsGeometry(negLv, { issues: [] }).find(c => c.code === 'G09').pass;
+    const negSp = JSON.parse(JSON.stringify(triModel));
+    negSp.acousticChannels[0].Sp_mm2 = 100;
+    const g09NegSp = validatePgsGeometry(negSp, { issues: [] }).find(c => c.code === 'G09').pass;
+    const negTopo = JSON.parse(JSON.stringify(triModel));
+    negTopo.planarGeom.style = 'square';
+    const g09NegTopo = validatePgsGeometry(negTopo, { issues: [] }).find(c => c.code === 'G09').pass;
+    const negObs = JSON.parse(JSON.stringify(triModel));
+    const ch0 = negObs.acousticChannels[0];
+    negObs.parts.push({
+      id: 'P_BRACE_FAKE', name: 'Travamento obstruindo canal', kind: 'batten', qty: 1, thickness: 18,
+      origin: [ch0.section[0].x + 2, ch0.section[0].y + 2, ch0.z0_mm + 10], size: [30, 30, 25],
+      cutSize: { w: 30, h: 30, bevelDeg: 0 }, area: 0.01, cutoutIds: [], jointIds: []
+    });
+    const g08NegObs = validatePgsGeometry(negObs, { issues: [] }).find(c => c.code === 'G08');
+
+    // Planar Quadrada (bottomSlot)
+    document.getElementById('wlPlanarStyle').value = 'square';
+    document.getElementById('wlPlanarC4').value = '380';
+    recalculate();
+    const sqModel = JSON.parse(JSON.stringify(lastBuildPack.geometry));
+    const sqChannels = sqModel.acousticChannels;
+    const sqG09 = sqModel.validation.find(c => c.code === 'G09');
+
+    // Planar Selada: zero canais, G09 aprovado, sem entidades REF no DXF
+    document.getElementById('wlPlanarRearMode').value = 'sealed';
+    recalculate();
+    const sealedModel = JSON.parse(JSON.stringify(lastBuildPack.geometry));
+    const sealedChannels = sealedModel.acousticChannels.length;
+    const sealedG09 = sealedModel.validation.find(c => c.code === 'G09');
+    const sealedParts = sealedModel.parts.length;
+    const sealedCutList = sealedModel.manufacturing.cutList.length;
+    const dxf2dSealed = buildPgsDxfString(lastBuildPack);
+    const dxf3dSealed = buildPgs3dDxfString(lastBuildPack, 0.0);
+    const sealedRefEntities2d = dxf2dSealed.split('ENTITIES')[1].includes('BF_PLANAR_VENT_REF');
+    const sealedRefEntities3d = dxf3dSealed.split('ENTITIES')[1].includes('BF_PLANAR_VENT_REF');
+
+    // Regressão BR convencional
+    document.getElementById('driverPreset').value = 'oversound';
+    loadPreset();
+    recalculate();
+    const brModel = JSON.parse(JSON.stringify(lastBuildPack.geometry));
+    const brDucts = brModel.ducts.length;
+    const brChannels = brModel.acousticChannels.length;
+    const brG09 = brModel.validation.find(c => c.code === 'G09');
+
+    return {
+      triChannels, triG09, triG08, triParts, triCutList, triBomKinds, triPieceNames, triChannelParts,
+      dxf2dHasRef: dxf2dTri.split('ENTITIES')[1].includes('BF_PLANAR_VENT_REF'),
+      dxf3dHasRef: dxf3dTri.split('ENTITIES')[1].includes('BF_PLANAR_VENT_REF'),
+      reportHtml,
+      g09NegLv, g09NegSp, g09NegTopo, g08NegObsPass: g08NegObs.pass, g08NegObsDetail: g08NegObs.detail,
+      sqChannels, sqG09, sealedChannels, sealedG09, sealedParts, sealedCutList,
+      sealedRefEntities2d, sealedRefEntities3d,
+      brDucts, brChannels, brG09
+    };
+  })()`, s41Ctx);
+
+  // 41.1 Planar triangular: 4 canais corner4 derivados, Sp e Lv coerentes
+  assert.strictEqual(r.triChannels.length, 4, '41.1: Planar triangle vented deve gerar 4 canais corner4');
+  assert(r.triChannels.every(c => c.kind === 'planar_rear_vent' && c.topology === 'corner4' && c.source === 'panel_defined' && c.isCutPart === false), '41.1: canais devem ser entidades derivadas (panel_defined, isCutPart=false)');
+  assert(r.triChannels.every(c => Math.abs(c.Sp_mm2 - 5618) <= 1), `41.1: cada canal corner4 deve ter 5618 mm² (Z_leg=106)`);
+  assert(Math.abs(r.triChannels.reduce((s, c) => s + c.Sp_mm2, 0) / 100 - 224.7) <= 0.2, '41.1: soma Sp dos canais = 224,7 cm²');
+  assert(r.triChannels.every(c => c.Lv_mm > 18 && c.Dh_mm > 0 && c.V_air_mm3 > 0 && c.z1_mm > c.z0_mm), '41.1: Lv/Dh/V_air/percurso Z válidos');
+  assert.strictEqual(r.triG09.pass, true, `41.1: G09 deve aprovar Planar corner4 (${r.triG09.detail})`);
+  assert(r.triG09.detail.includes('corner4'), '41.1: G09 deve citar corner4 explicitamente');
+
+  // 41.2 Planar quadrada: 1 canal bottomSlot 410 cm²
+  assert.strictEqual(r.sqChannels.length, 1, '41.2: Planar square vented deve gerar 1 canal bottomSlot');
+  assert.strictEqual(r.sqChannels[0].topology, 'bottomSlot', '41.2: topologia bottomSlot');
+  assert(Math.abs(r.sqChannels[0].Sp_mm2 - 41000) <= 20, `41.2: fenda inferior 500×82mm = 41000 mm² (obtido ${r.sqChannels[0].Sp_mm2})`);
+  assert.strictEqual(r.sqG09.pass, true, `41.2: G09 deve aprovar bottomSlot (${r.sqG09.detail})`);
+
+  // 41.3 Planar selada: zero canais, G09 aprovado e sem REF no DXF
+  assert.strictEqual(r.sealedChannels, 0, '41.3: Planar selada não pode ter canais ativos');
+  assert.strictEqual(r.sealedG09.pass, true, '41.3: G09 selada deve aprovar sem exigir canal');
+  assert(r.sealedG09.detail.includes('selada'), '41.3: G09 selada deve ter rótulo explícito');
+  assert.strictEqual(r.sealedRefEntities2d, false, '41.3: DXF 2D selada sem entidades BF_PLANAR_VENT_REF');
+  assert.strictEqual(r.sealedRefEntities3d, false, '41.3: DXF 3D selada sem entidades BF_PLANAR_VENT_REF');
+
+  // 41.4 Rastreabilidade: boundaries existem no modelo e incluem os painéis físicos
+  assert(r.triChannels.every(c => c.boundaryPartIds.length > 0), '41.4: canais devem referenciar painéis delimitadores');
+  assert(r.triChannels.every(c => c.boundaryPartIds.includes('P_PLANAR_CHAMFER') && c.boundaryPartIds.includes('P_SIDES')), '41.4: corner4 delimitado por chanfro e laterais');
+  assert(r.sqChannels[0].boundaryPartIds.includes('P_FRONT_BAFFLE') && r.sqChannels[0].boundaryPartIds.includes('P_BASE'), '41.4: bottomSlot delimitado por baffle recuado e piso');
+  assert(r.triG08.pass === true, '41.4: fixture triangular sem obstrução (G08 aprovado)');
+
+  // 41.5 Não-contaminação: partes/cutList idênticos ventilada×selada; canal não é sólido
+  assert.strictEqual(r.triParts, r.sealedParts, '41.5: nº de parts não pode mudar por causa do canal');
+  assert.strictEqual(r.triCutList, r.sealedCutList, '41.5: cutList não pode mudar por causa do canal');
+  assert.strictEqual(r.triChannelParts, 0, '41.5: canal nunca pode virar part (sólido de corte)');
+
+  // 41.6 Teste negativo G09: Lv inválido, Sp corrompido e topologia×estilo devem reprovar
+  assert.strictEqual(r.g09NegLv, false, '41.6: G09 deve reprovar Lv_mm <= t');
+  assert.strictEqual(r.g09NegSp, false, '41.6: G09 deve reprovar Sp_total divergente do BuildPack');
+  assert.strictEqual(r.g09NegTopo, false, '41.6: G09 deve reprovar topologia incompatível com estilo Planar');
+
+  // 41.7 G08: obstrução do canal por travamento não-delimitador deve reprovar
+  assert.strictEqual(r.g08NegObsPass, false, '41.7: G08 deve reprovar canal obstruído');
+  assert(r.g08NegObsDetail.includes('CHANNEL_OBSTRUCTION'), `41.7: código CHANNEL_OBSTRUCTION (obtido ${r.g08NegObsDetail})`);
+
+  // 41.8 DXF: entidades de referência na layer não-cortável (2D e 3D)
+  assert.strictEqual(r.dxf2dHasRef, true, '41.8: DXF 2D Planar ventilada deve ter BF_PLANAR_VENT_REF nas entidades');
+  assert.strictEqual(r.dxf3dHasRef, true, '41.8: DXF 3D Planar ventilada deve ter BF_PLANAR_VENT_REF nas entidades');
+
+  // 41.9 BOM: ventilação Planar só como planar_vent, sem peça fictícia de corte
+  assert(r.triBomKinds.every(k => k === 'planar_vent'), '41.9: portBom Planar só com kind planar_vent');
+  assert(!r.triPieceNames.some(n => /Ventilação Traseira Planar/.test(n)), '41.9: nenhuma peça fictícia de duto em pieces');
+  assert(r.reportHtml.includes('COMPUTATIONAL_VERIFIED') && r.reportHtml.includes('GEOMETRY_VERIFIED') && r.reportHtml.includes('EXPERIMENTALLY_VALIDATED'), '41.9: relatório deve declarar os 3 níveis de validação');
+  assert(/EXPERIMENTALLY_VALIDATED:\s*PENDENTE/.test(r.reportHtml), '41.9: validação experimental deve constar PENDENTE');
+
+  // 41.10 Regressão BR convencional: ducts físicos, zero canais, G09 por P_PORT
+  assert(r.brDucts > 0, '41.10: BR convencional mantém ducts físicos');
+  assert.strictEqual(r.brChannels, 0, '41.10: BR convencional não gera acousticChannels');
+  assert.strictEqual(r.brG09.pass, true, '41.10: G09 BR aprovado');
+  assert(r.brG09.detail.includes('P_PORT'), `41.10: G09 BR lista dutos P_PORT (${r.brG09.detail})`);
+});
+
 console.log('\n---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------\n');

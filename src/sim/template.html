@@ -537,10 +537,10 @@
         <button type="button" class="chart-pill-btn active" data-env-btn="automotive" onclick="setAnalysisEnvironment('automotive')" title="Perfil Automotivo (ganho de cabine e limites SPL)">Automotivo</button>
         <span style="width:1px; height:14px; background:var(--border); margin:0 2px;"></span>
         <span class="chart-toolbar-label">Banda:</span>
-        <button type="button" class="chart-pill-btn" data-freq-btn="15-200" onclick="setFreqRange(15, 200, this)">15–200</button>
-        <button type="button" class="chart-pill-btn" data-freq-btn="15-500" onclick="setFreqRange(15, 500, this)">15–500</button>
-        <button type="button" class="chart-pill-btn active" data-freq-btn="10-1000" onclick="setFreqRange(10, 1000, this)">10–1k</button>
-        <button type="button" class="chart-pill-btn" data-freq-btn="10-2000" onclick="setFreqRange(10, 2000, this)">10–2k</button>
+        <button type="button" class="chart-pill-btn" data-freq-btn="5-200" onclick="setFreqRange(5, 200, this)">5–200</button>
+        <button type="button" class="chart-pill-btn" data-freq-btn="5-500" onclick="setFreqRange(5, 500, this)">5–500</button>
+        <button type="button" class="chart-pill-btn active" data-freq-btn="5-1000" onclick="setFreqRange(5, 1000, this)">5–1k</button>
+        <button type="button" class="chart-pill-btn" data-freq-btn="5-2000" onclick="setFreqRange(5, 2000, this)">5–2k</button>
         <button type="button" class="chart-pill-btn" data-freq-btn="5-20000" onclick="setFreqRange(5, 20000, this)">5–20k</button>
         <span id="snapshotABadge" style="display:none; font-family:var(--mono); font-size:11px; color:var(--warning); font-weight:600; margin-left:2px;"></span>
         <button type="button" id="btnClearA" class="chart-pill-btn" style="display:none; border-color:rgba(212,148,42,0.5); color:var(--warning);" onclick="clearSnapshotA()">Limpar A</button>
@@ -1120,10 +1120,10 @@
       <div class="form-group">
         <span class="field-group-title">Banda de Frequência (Eixo X Logarítmico)</span>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
-          <button type="button" class="chart-pill-btn" data-freq-btn-modal="15-200" onclick="setFreqRange(15, 200, document.querySelector('[data-freq-btn=&quot;15-200&quot;]'))">15–200 Hz</button>
-          <button type="button" class="chart-pill-btn" data-freq-btn-modal="15-500" onclick="setFreqRange(15, 500, document.querySelector('[data-freq-btn=&quot;15-500&quot;]'))">15–500 Hz</button>
-          <button type="button" class="chart-pill-btn active" data-freq-btn-modal="10-1000" onclick="setFreqRange(10, 1000, document.querySelector('[data-freq-btn=&quot;10-1000&quot;]'))">10–1k Hz</button>
-          <button type="button" class="chart-pill-btn" data-freq-btn-modal="10-2000" onclick="setFreqRange(10, 2000, document.querySelector('[data-freq-btn=&quot;10-2000&quot;]'))">10–2k Hz</button>
+          <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-200" onclick="setFreqRange(5, 200, document.querySelector('[data-freq-btn=&quot;5-200&quot;]'))">5–200 Hz</button>
+          <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-500" onclick="setFreqRange(5, 500, document.querySelector('[data-freq-btn=&quot;5-500&quot;]'))">5–500 Hz</button>
+          <button type="button" class="chart-pill-btn active" data-freq-btn-modal="5-1000" onclick="setFreqRange(5, 1000, document.querySelector('[data-freq-btn=&quot;5-1000&quot;]'))">5–1k Hz</button>
+          <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-2000" onclick="setFreqRange(5, 2000, document.querySelector('[data-freq-btn=&quot;5-2000&quot;]'))">5–2k Hz</button>
           <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-20000" onclick="setFreqRange(5, 20000, document.querySelector('[data-freq-btn=&quot;5-20000&quot;]'))">5–20k Hz</button>
         </div>
       </div>

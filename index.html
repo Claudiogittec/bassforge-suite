@@ -1556,10 +1556,10 @@
         <button type="button" class="chart-pill-btn active" data-env-btn="automotive" onclick="setAnalysisEnvironment('automotive')" title="Perfil Automotivo (ganho de cabine e limites SPL)">Automotivo</button>
         <span style="width:1px; height:14px; background:var(--border); margin:0 2px;"></span>
         <span class="chart-toolbar-label">Banda:</span>
-        <button type="button" class="chart-pill-btn" data-freq-btn="15-200" onclick="setFreqRange(15, 200, this)">15–200</button>
-        <button type="button" class="chart-pill-btn" data-freq-btn="15-500" onclick="setFreqRange(15, 500, this)">15–500</button>
-        <button type="button" class="chart-pill-btn active" data-freq-btn="10-1000" onclick="setFreqRange(10, 1000, this)">10–1k</button>
-        <button type="button" class="chart-pill-btn" data-freq-btn="10-2000" onclick="setFreqRange(10, 2000, this)">10–2k</button>
+        <button type="button" class="chart-pill-btn" data-freq-btn="5-200" onclick="setFreqRange(5, 200, this)">5–200</button>
+        <button type="button" class="chart-pill-btn" data-freq-btn="5-500" onclick="setFreqRange(5, 500, this)">5–500</button>
+        <button type="button" class="chart-pill-btn active" data-freq-btn="5-1000" onclick="setFreqRange(5, 1000, this)">5–1k</button>
+        <button type="button" class="chart-pill-btn" data-freq-btn="5-2000" onclick="setFreqRange(5, 2000, this)">5–2k</button>
         <button type="button" class="chart-pill-btn" data-freq-btn="5-20000" onclick="setFreqRange(5, 20000, this)">5–20k</button>
         <span id="snapshotABadge" style="display:none; font-family:var(--mono); font-size:11px; color:var(--warning); font-weight:600; margin-left:2px;"></span>
         <button type="button" id="btnClearA" class="chart-pill-btn" style="display:none; border-color:rgba(212,148,42,0.5); color:var(--warning);" onclick="clearSnapshotA()">Limpar A</button>
@@ -2139,10 +2139,10 @@
       <div class="form-group">
         <span class="field-group-title">Banda de Frequência (Eixo X Logarítmico)</span>
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
-          <button type="button" class="chart-pill-btn" data-freq-btn-modal="15-200" onclick="setFreqRange(15, 200, document.querySelector('[data-freq-btn=&quot;15-200&quot;]'))">15–200 Hz</button>
-          <button type="button" class="chart-pill-btn" data-freq-btn-modal="15-500" onclick="setFreqRange(15, 500, document.querySelector('[data-freq-btn=&quot;15-500&quot;]'))">15–500 Hz</button>
-          <button type="button" class="chart-pill-btn active" data-freq-btn-modal="10-1000" onclick="setFreqRange(10, 1000, document.querySelector('[data-freq-btn=&quot;10-1000&quot;]'))">10–1k Hz</button>
-          <button type="button" class="chart-pill-btn" data-freq-btn-modal="10-2000" onclick="setFreqRange(10, 2000, document.querySelector('[data-freq-btn=&quot;10-2000&quot;]'))">10–2k Hz</button>
+          <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-200" onclick="setFreqRange(5, 200, document.querySelector('[data-freq-btn=&quot;5-200&quot;]'))">5–200 Hz</button>
+          <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-500" onclick="setFreqRange(5, 500, document.querySelector('[data-freq-btn=&quot;5-500&quot;]'))">5–500 Hz</button>
+          <button type="button" class="chart-pill-btn active" data-freq-btn-modal="5-1000" onclick="setFreqRange(5, 1000, document.querySelector('[data-freq-btn=&quot;5-1000&quot;]'))">5–1k Hz</button>
+          <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-2000" onclick="setFreqRange(5, 2000, document.querySelector('[data-freq-btn=&quot;5-2000&quot;]'))">5–2k Hz</button>
           <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-20000" onclick="setFreqRange(5, 20000, document.querySelector('[data-freq-btn=&quot;5-20000&quot;]'))">5–20k Hz</button>
         </div>
       </div>
@@ -2541,7 +2541,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
   const out = [];
   if (!curves || !Array.isArray(curves.frequencies) || !curves.frequencies.length) return out;
   const m = curves.meta || {};
-  const fLo = Math.max(1, Number.isFinite(fMin) ? fMin : 10);
+  const fLo = Math.max(1, Number.isFinite(fMin) ? fMin : 5);
   const fHi = Number.isFinite(fMax) ? Math.max(fLo, fMax) : 1000;
   const tuneRef = (Number.isFinite(m.Fb) && m.Fb > 0) ? m.Fb
     : ((Number.isFinite(m.fc) && m.fc > 0) ? m.fc : fLo);
@@ -2837,7 +2837,7 @@ let referenceSnapshot = null;
 let isAutoTune = true;
 let analysisEnv = 'automotive';
 const chartOpts = {
-  fMin: 10,
+  fMin: 5,
   fMax: 1000,
   autoScaleY: true,
   showMarkers: false,
@@ -7637,10 +7637,10 @@ function selectNonOverlappingFreqLabels(candidates, gapPx = 4) {
 
 function getLogFreqTicks(fMin, fMax, isExpanded = false) {
   const majorMap = {
-    '15-200':  [15, 20, 30, 40, 50, 70, 100, 150, 200],
-    '15-500':  [15, 20, 30, 50, 70, 100, 200, 300, 500],
-    '10-1000': [10, 20, 30, 50, 100, 200, 300, 500, 1000],
-    '10-2000': [10, 20, 50, 100, 200, 500, 1000, 2000],
+    '5-200':  [5, 10, 20, 30, 40, 50, 70, 100, 150, 200],
+    '5-500':  [5, 10, 20, 30, 50, 70, 100, 200, 300, 500],
+    '5-1000': [5, 10, 20, 30, 50, 100, 200, 300, 500, 1000],
+    '5-2000': [5, 10, 20, 50, 100, 200, 500, 1000, 2000],
     '5-20000': isExpanded
       ? [5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 13000, 16000, 20000]
       : [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]
@@ -11034,7 +11034,7 @@ function updateWoodlock() {
         wheelArch: hasWheelArch ? { K: wheelK, H: wheelH, J: wheelJ } : null,
         protectBar: hasProtectBar
       },
-      band: [chartOpts.fMin || 10, chartOpts.fMax || 1000],
+      band: [chartOpts.fMin || 5, chartOpts.fMax || 1000],
       lvMm: lvMmCanon,
       lvRearMm: lvRearMmCanon,
       LvCm: lvCmCanon,
@@ -11750,13 +11750,24 @@ function validatePgsGeometry(model, p0Validation) {
     return du.origin[2] < t + 39.5;
   });
   const col3d = Array.isArray(model.collisions3d) ? model.collisions3d : [];
-  const g08Pass = p0Crit.length === 0 && !ductColl3d && col3d.length === 0;
-  const g08Codes = [...p0Crit.map(i => i.code), ...(ductColl3d ? ['DUCT_3D_COLLISION'] : []), ...col3d.map(c => c.code)];
+  // SUÍTE 41 (41.7): obstrução do canal Planar — geometria real em 06b (seção×travamento/círculo do driver)
+  const channels41 = Array.isArray(model.acousticChannels) ? model.acousticChannels : [];
+  const channelObstruction41 = planarChannelObstructed(model, parts, t);
+  const g08Pass = p0Crit.length === 0 && !ductColl3d && col3d.length === 0 && !channelObstruction41;
+  const g08Codes = [...p0Crit.map(i => i.code), ...(ductColl3d ? ['DUCT_3D_COLLISION'] : []), ...col3d.map(c => c.code), ...(channelObstruction41 ? ['CHANNEL_OBSTRUCTION'] : [])];
   checks.push({ code: 'G08', label: 'Interferências e colisões (2D + 3D)', pass: g08Pass, detail: g08Pass ? 'Zero colisões de furos e sólidos' : g08Codes.join(', ') });
 
-  // G09: Comprimento físico dos dutos (CAD-02: exige Lv > espessura do painel t)
-  const g09Pass = (model.ducts || []).every(du => Number.isFinite(du.lvMm) && du.lvMm > t);
-  checks.push({ code: 'G09', label: 'Comprimento físico dos dutos (Lv)', pass: g09Pass, detail: model.ducts.length ? model.ducts.map(d => `${d.id}=${d.lvMm}mm`).join(', ') : 'Sem duto (selada/planar)' });
+  // G09: SUÍTE 41 — três estados em 06b (Planar selada/ventilada); demais topologias: regra clássica (CAD-02: Lv > t)
+  const g09Planar41 = planarG09State(model, channels41, partMap, t);
+  let g09Pass, g09Detail;
+  if (g09Planar41) {
+    g09Pass = g09Planar41.pass;
+    g09Detail = g09Planar41.detail;
+  } else {
+    g09Pass = (model.ducts || []).every(du => Number.isFinite(du.lvMm) && du.lvMm > t);
+    g09Detail = (model.ducts && model.ducts.length) ? model.ducts.map(d => `${d.id}=${d.lvMm}mm`).join(', ') : 'Sem duto (selada)';
+  }
+  checks.push({ code: 'G09', label: 'Comprimento físico dos dutos (Lv)', pass: g09Pass, detail: g09Detail });
 
   // G10: Recortes e furos vinculados a partId válido
   const g10Pass = (model.cutouts || []).every(c => !!partMap[c.partId]);
@@ -11970,6 +11981,11 @@ function buildPgsGeometryModel(pack) {
           const xCands = [t + 20, t + A * 0.22 - 25, t + A * 0.5 - 25, F - t - 70];
           const clearX = xCands.find(xc => xc >= t + 10 && xc + 50 <= F - t - 10 && !hitsPortFf(xc));
           if (Number.isFinite(clearX)) xFf = clearX;
+        }
+        // SUÍTE 41: FF (faixa inferior junto ao baffle) não pode cruzar o canal corner4 inferior direito
+        if (ac.planarGeom && ac.planarGeom.rearMode === 'vented' && ac.planarGeom.ventTopology === 'corner4' && Number(ac.planarGeom.Z_leg) > 0) {
+          const xSafeMax41 = F - t - Number(ac.planarGeom.Z_leg);
+          if (xFf + 50 > xSafeMax41) xFf = Math.max(t + 8, xSafeMax41 - 50);
         }
         origin = [+xFf.toFixed(1), +(t + 20).toFixed(1), +(t + t).toFixed(1)];
         size = [50, t, Math.max(40, +(D_ext - 3 * t).toFixed(1))];
@@ -12255,6 +12271,10 @@ function buildPgsGeometryModel(pack) {
   if (partById.P_PLANAR_DIV) addJoint('J_PLANAR_DIV_BASE', 'P_PLANAR_DIV', 'P_BASE', 'planar_throat');
   if (partById.P_PLANAR_CHAMFER) addJoint('J_PLANAR_CHAMFER_FRONT', 'P_PLANAR_CHAMFER', 'P_FRONT_BAFFLE', 'miter_45');
 
+  // SUÍTE 41: Canal acústico da ventilação traseira Planar — síntese/G08/G09 em 06b-cad-planar-channel.js
+  // (entidade derivada dos painéis; NÃO é peça: fora de parts/cutList/nesting/BOM/montagem)
+  const acousticChannels = buildPlanarAcousticChannels(ac, dr, { A, B, E, D_ext, t, partById });
+
   const isFreeAirModel = (ac.boxType === 'free-air');
   const isBp = !!(ac.bpChambers && ac.bpChambers.isBp);
   const internalDivCnt = isBp ? (ac.bpChambers.dualDiv ? 2 : 1) : (ac.hasCenterDiv ? 1 : 0);
@@ -12275,6 +12295,7 @@ function buildPgsGeometryModel(pack) {
     material: { name: 'MDF', thickness: t, densityKgM3: 750, sheetW: 2750, sheetH: 1830, kerfMm: 3 },
     envelope: { shape: dm.shape || 'rectangular', angleDeg: dm.angle || 0, A, B, C, D, F, E, C_ext, D_ext },
     parts, cutouts, ducts,
+    acousticChannels, planarGeom: ac.planarGeom || null,
     drivers: [{ name: dr.name, qty: dr.nDrivers, diaIn: dr.dia_in, mountMode: ac.mountMode || 'normal', vSub: ac.Vsub }],
     joints,
     dimensions: [
@@ -13395,6 +13416,170 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   ctx.font = '10px var(--mono)';
   ctx.fillText(`F=${g.F_ext.toFixed(0)}mm (A=${g.A.toFixed(0)}mm) · MDF ${g.t}mm`, frontX0, sideY0 + ePx + 15);
 }
+// BassForge 06b: Canal acústico Planar Rear Vent no PGS (Suíte 41)
+// Entidade derivada dos painéis existentes (isCutPart=false): nunca entra em
+// parts/cutList/nesting/BOM/montagem. Geometria real de seção (X,Y) e percurso (Z)
+// usada por G08 (obstrução) e G09 (3 estados) em 06-cad-pgs-3d.js.
+
+function buildPlanarAcousticChannels(ac, dr, g) {
+  const out = [];
+  const pg = (ac && ac.planarGeom) || null;
+  if (!ac || ac.boxType !== 'planar' || !pg || pg.rearMode !== 'vented') return out;
+  if (pg.ventTopology !== 'corner4' && pg.ventTopology !== 'bottomSlot') return out;
+  if (!(Number(pg.Lv_vent_mm) > 0) || !(Number(pg.Svent_cm2) > 0)) return out;
+  const A = g.A, B = g.B, E = g.E, D_ext = g.D_ext, t = g.t, partById = g.partById;
+  const nBays = (Math.max(1, parseInt(dr && dr.nDrivers, 10) || 1) >= 2 || ac.hasCenterDiv) ? 2 : 1;
+  const bayA = (nBays === 2) ? Math.max(120, (A - t) / 2.0) : A;
+  const lvMm = Math.round(Number(pg.Lv_vent_mm));
+  const z1 = +(D_ext - t).toFixed(1);
+  const z0 = +Math.max(t, z1 - lvMm).toFixed(1);
+  const bounds = ids => ids.filter(id => id && !!partById[id]);
+  for (let bay = 1; bay <= nBays; bay++) {
+    const bx0 = +(bay === 1 ? t : t + bayA + t).toFixed(1);
+    const bx1 = +(bx0 + bayA).toFixed(1);
+    const by0 = +t, by1 = +(E - t).toFixed(1);
+    if (pg.ventTopology === 'corner4') {
+      const zl = Math.max(20, Number(pg.Z_leg) || 60);
+      const spMm2 = +(0.5 * zl * zl).toFixed(1);
+      const dhMm = +(4 * spMm2 / (2 * zl + zl * Math.SQRT2)).toFixed(1);
+      const corners = [
+        { pts: [[bx0, by0], [bx0 + zl, by0], [bx0, by0 + zl]], yEdge: 'P_BASE' },
+        { pts: [[bx1, by0], [bx1 - zl, by0], [bx1, by0 + zl]], yEdge: 'P_BASE' },
+        { pts: [[bx0, by1], [bx0 + zl, by1], [bx0, by1 - zl]], yEdge: 'P_TOP' },
+        { pts: [[bx1, by1], [bx1 - zl, by1], [bx1, by1 - zl]], yEdge: 'P_TOP' }
+      ];
+      corners.forEach((cn, ci) => {
+        out.push({
+          id: `CH_PLANAR_VENT_corner4_B${bay}_C${ci + 1}`,
+          kind: 'planar_rear_vent', topology: 'corner4', source: 'panel_defined', isCutPart: false,
+          bayIndex: bay, Lv_mm: lvMm, Sp_mm2: spMm2, Dh_mm: dhMm,
+          V_air_mm3: +(spMm2 * lvMm).toFixed(1),
+          section: cn.pts.map(([px, py]) => ({ x: +px.toFixed(1), y: +py.toFixed(1) })),
+          z0_mm: z0, z1_mm: z1,
+          boundaryPartIds: bounds(['P_PLANAR_CHAMFER', 'P_SIDES', cn.yEdge, bay === 2 ? 'P_CENTER_DIV' : null])
+        });
+      });
+    } else {
+      const slotH = Math.max(15, B - (Number(pg.C4) || Math.round(B * 0.8)) - t);
+      const spMm2 = +(bayA * slotH).toFixed(1);
+      const dhMm = +(4 * spMm2 / (2 * (bayA + slotH))).toFixed(1);
+      out.push({
+        id: `CH_PLANAR_VENT_bottomSlot_B${bay}`,
+        kind: 'planar_rear_vent', topology: 'bottomSlot', source: 'panel_defined', isCutPart: false,
+        bayIndex: bay, Lv_mm: lvMm, Sp_mm2: spMm2, Dh_mm: dhMm,
+        V_air_mm3: +(spMm2 * lvMm).toFixed(1),
+        section: [
+          { x: bx0, y: by0 }, { x: bx1, y: by0 },
+          { x: bx1, y: +(by0 + slotH).toFixed(1) }, { x: bx0, y: +(by0 + slotH).toFixed(1) }
+        ],
+        z0_mm: z0, z1_mm: z1,
+        boundaryPartIds: bounds(['P_FRONT_BAFFLE', 'P_BASE', 'P_SIDES', bay === 2 ? 'P_CENTER_DIV' : null])
+      });
+    }
+  }
+  return out;
+}
+
+// Área da interseção seção-polígono × retângulo XY (Sutherland–Hodgman).
+function planarSectionRectArea(section, rx0, ry0, rx1, ry1) {
+  let poly = section.map(p => [p.x, p.y]);
+  const clip = (pts, inside, intersect) => {
+    const res = [];
+    for (let i = 0; i < pts.length; i++) {
+      const cur = pts[i], prev = pts[(i + pts.length - 1) % pts.length];
+      const ci = inside(cur), pi = inside(prev);
+      if (ci && pi) res.push(cur);
+      else if (pi && !ci) res.push(intersect(prev, cur));
+      else if (!pi && ci) { res.push(intersect(prev, cur)); res.push(cur); }
+    }
+    return res;
+  };
+  const ix = (a, b, x) => { const s = (x - a[0]) / ((b[0] - a[0]) || 1e-9); return [x, a[1] + s * (b[1] - a[1])]; };
+  const iy = (a, b, y) => { const s = (y - a[1]) / ((b[1] - a[1]) || 1e-9); return [a[0] + s * (b[0] - a[0]), y]; };
+  poly = clip(poly, p => p[0] >= rx0, (a, b) => ix(a, b, rx0));
+  poly = clip(poly, p => p[0] <= rx1, (a, b) => ix(a, b, rx1));
+  poly = clip(poly, p => p[1] >= ry0, (a, b) => iy(a, b, ry0));
+  poly = clip(poly, p => p[1] <= ry1, (a, b) => iy(a, b, ry1));
+  let area = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    area += a[0] * b[1] - b[0] * a[1];
+  }
+  return Math.abs(area) / 2;
+}
+
+// Distância centro→seção: 0 se centro dentro do polígono, senão aresta mais próxima.
+function planarSectionPointDist(section, cx, cy) {
+  let inside = false;
+  let best2 = Infinity;
+  for (let i = 0, j = section.length - 1; i < section.length; j = i++) {
+    const xi = section[i].x, yi = section[i].y, xj = section[j].x, yj = section[j].y;
+    if ((yi > cy) !== (yj > cy) && cx < ((xj - xi) * (cy - yi)) / ((yj - yi) || 1e-9) + xi) inside = !inside;
+    const dx = xj - xi, dy = yj - yi;
+    const len2 = dx * dx + dy * dy || 1e-9;
+    let s = ((cx - xi) * dx + (cy - yi) * dy) / len2;
+    s = Math.max(0, Math.min(1, s));
+    const ex = xi + s * dx - cx, ey = yi + s * dy - cy;
+    best2 = Math.min(best2, ex * ex + ey * ey);
+  }
+  return inside ? 0 : Math.sqrt(best2);
+}
+
+// G08 (41.7): obstrução real do canal por travamento (seção×retângulo) ou pelo conjunto
+// do driver atrás do baffle (seção×círculo dia/2, percurso Z do ímã). AABB não é usado:
+// triângulo corner4 e furo circular seriam superestimados como quadrados.
+function planarChannelObstructed(model, parts, t) {
+  const channels = Array.isArray(model.acousticChannels) ? model.acousticChannels : [];
+  if (!channels.length) return false;
+  const tol = 2.0;
+  const frontBaffle = (model.parts || []).find(p => p.id === 'P_FRONT_BAFFLE') || null;
+  const drivers = (!frontBaffle) ? [] : (model.cutouts || []).filter(c => c.kind === 'driver').map(c => {
+    const r = ((Number(c.dia) || Number(c.flangeDia) || 300) / 2) || 150;
+    const magDepth = Math.max(80, Math.min(220, r * 1.1));
+    return {
+      cx: t + (Number(c.xInt) || 0), cy: t + (Number(c.yInt) || 0), r,
+      z0: frontBaffle.origin[2] - magDepth, z1: frontBaffle.origin[2]
+    };
+  });
+  for (const ch of channels) {
+    const sec = Array.isArray(ch.section) ? ch.section : [];
+    if (sec.length < 3 || !Number.isFinite(ch.z0_mm) || !Number.isFinite(ch.z1_mm)) return true;
+    const zOverlap = b0 => Math.min(ch.z1_mm, b0[1]) - Math.max(ch.z0_mm, b0[0]) > tol;
+    const bounds = new Set(ch.boundaryPartIds || []);
+    const battenHit = parts.some(p => {
+      if (p.kind !== 'batten' || bounds.has(p.id) || !Array.isArray(p.origin) || !Array.isArray(p.size)) return false;
+      if (!zOverlap([p.origin[2], p.origin[2] + p.size[2]])) return false;
+      const area = planarSectionRectArea(sec, p.origin[0], p.origin[1], p.origin[0] + p.size[0], p.origin[1] + p.size[1]);
+      return area > 25;
+    });
+    if (battenHit) return true;
+    const drvHit = drivers.some(dv => zOverlap([dv.z0, dv.z1]) && planarSectionPointDist(sec, dv.cx, dv.cy) < dv.r - 0.5);
+    if (drvHit) return true;
+  }
+  return false;
+}
+
+// G09 em 3 estados (Suíte 41): null quando não-Planar (regra clássica de dutos em 06).
+function planarG09State(model, channels, partMap, t) {
+  const pg = model.planarGeom || null;
+  if (!(model.topology === 'planar' || !!pg) || !pg) return null;
+  if (pg.rearMode === 'sealed' || pg.ventTopology === 'none') {
+    return { pass: channels.length === 0, detail: 'Planar selada — sem ventilação traseira' };
+  }
+  const topoOk = (pg.style === 'triangle' && pg.ventTopology === 'corner4') || (pg.style === 'square' && pg.ventTopology === 'bottomSlot');
+  const bays = channels.length ? Math.max(...channels.map(c => Number(c.bayIndex) || 1)) : 0;
+  const expectedQty = pg.ventTopology === 'corner4' ? 4 * bays : bays;
+  const spSumCm2 = channels.reduce((s, c) => s + (Number(c.Sp_mm2) || 0), 0) / 100.0;
+  const spOk = channels.length > 0 && Math.abs(spSumCm2 - (Number(pg.Svent_cm2) || 0)) <= 0.6;
+  const lvOk = channels.length > 0 && channels.every(c => Number.isFinite(c.Lv_mm) && c.Lv_mm > t && Math.abs(c.Lv_mm - (Number(pg.Lv_vent_mm) || 0)) <= 0.51);
+  const boundaryOk = channels.length > 0 && channels.every(c => (c.boundaryPartIds || []).length > 0 && c.boundaryPartIds.every(id => !!partMap[id]));
+  const qtyOk = bays >= 1 && channels.length === expectedQty;
+  return {
+    pass: !!(topoOk && qtyOk && spOk && lvOk && boundaryOk),
+    detail: `Planar ventilada — ${pg.ventTopology}: ${channels.length} canal(is) derivado(s) dos painéis existentes (Lv=${pg.Lv_vent_mm}mm, Sp_total=${spSumCm2.toFixed(1)}cm²)`
+  };
+}
+
 
 function safeImgDataUrl(u) {
   if (typeof u !== 'string') return '';
@@ -13680,6 +13865,14 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   ${pack.geometry ? `
   <h2>9. Sequência de Montagem e Auditoria PGS (G01–G12)</h2>
   <div class="meta"><b>Aproveitamento Chapa MDF 2750×1830 mm (Kerf 3 mm):</b> ${pack.geometry.manufacturing.sheetLayout.sheetsCount} chapa(s) · ${pack.geometry.manufacturing.sheetLayout.utilizationPct}% de uso &nbsp;|&nbsp; <b>Validação PGS:</b> ${pack.geometry.validation.filter(v => v.pass).length}/${pack.geometry.validation.length} aprovados</div>
+  <div class="ok-box" style="margin-top:6px;">
+    <b>Níveis de Validação (independentes — não são um único selo de aprovação)</b>
+    <ul>
+      <li><b>Nível 1 — Validação matemática [COMPUTATIONAL_VERIFIED]:</b> equações, unidades, condições de contorno e resultados numéricos verificados por testes automatizados (consistência dimensional, limites físicos e regressões conhecidas). <b>Não significa</b> que a construção real apresentará os mesmos resultados.</li>
+      <li><b>Nível 2 — Validação geométrica e de fabricação [GEOMETRY_VERIFIED]:</b> dimensões, seções, volumes, espessuras, posições, interfaces, peças, uniões e trajetórias geométricas verificadas contra os contratos de projeto; arquivos de fabricação conferidos quanto à correspondência com o modelo geométrico (PGS G01–G12: ${pack.geometry.validation.filter(v => v.pass).length}/${pack.geometry.validation.length}). <b>Não significa</b> montagem real livre de defeitos nem desempenho acústico medido igual ao previsto.</li>
+      <li><b>Nível 3 — Validação experimental [EXPERIMENTALLY_VALIDATED: PENDENTE até ensaio físico documentado]:</b> requer protótipo medido e ensaios documentados com instrumentação, calibração, incertezas, condições ambientais e desvios observados. Somente este nível permite declarar concordância experimental entre previsão e comportamento medido.</li>
+    </ul>
+  </div>
   <table>
     <thead><tr><th>Etapa</th><th>ID Peça</th><th>Componente</th><th>Qtd</th><th>Instrução de Montagem</th></tr></thead>
     <tbody>${pack.geometry.manufacturing.assemblySequence.map(s => `<tr><td class="num"><b>#${s.step}</b></td><td class="num"><code>${escapeHtmlStr(s.partId)}</code></td><td><b>${escapeHtmlStr(s.name)}</b></td><td class="num">${s.qty}x</td><td>${escapeHtmlStr(s.action)}</td></tr>`).join('')}</tbody>
@@ -13894,6 +14087,19 @@ function buildPgsDxfString(pack) {
   const addLine = (layer, x1, y1, x2, y2) => {
     push(0, 'LINE', 8, layer, 10, f(x1), 20, f(y1), 30, '0.00', 11, f(x2), 21, f(y2), 31, '0.00');
   };
+  // SUÍTE 41: linha tracejada de CONSTRUÇÃO (referência, não-cortável) para o canal acústico Planar
+  const addDashedLine = (layer, x1, y1, x2, y2, dashLen = 12, gapLen = 8) => {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (!(len > 1e-6)) return;
+    const ux = dx / len, uy = dy / len;
+    let d = 0;
+    while (d < len) {
+      const e = Math.min(len, d + dashLen);
+      addLine(layer, x1 + ux * d, y1 + uy * d, x1 + ux * e, y1 + uy * e);
+      d = e + gapLen;
+    }
+  };
   const addRect = (layer, x, y, w, h) => {
     addLine(layer, x, y, x + w, y);
     addLine(layer, x + w, y, x + w, y + h);
@@ -13944,7 +14150,8 @@ function buildPgsDxfString(pack) {
     ['BAFFLE_FURACAO', 1],
     ['VISTA_LATERAL', 3],
     ['TEXTO_COTAS', 2],
-    ['COTAS_DIM', 6]
+    ['COTAS_DIM', 6],
+    ['BF_PLANAR_VENT_REF', 30]
   ];
   push(0, 'SECTION', 2, 'TABLES', 0, 'TABLE', 2, 'LAYER', 70, layers.length);
   layers.forEach(([name, color]) => {
@@ -14077,6 +14284,32 @@ function buildPgsDxfString(pack) {
     addRect('BAFFLE_FURACAO', sx0 + D_ext - t - ac.lvMm, sy0 + t + 10, ac.lvMm, pH);
     addText('TEXTO_COTAS', sx0 + D_ext - t - ac.lvMm, sy0 + t + pH + 18, 18, `DUTO Lv=${ac.lvMm} mm`);
   }
+  // SUÍTE 41 (41.8): Canal acústico Planar Rear Vent em layer de CONSTRUÇÃO não-cortável BF_PLANAR_VENT_REF
+  // Seção real na vista frontal (triângulos corner4 / fenda bottomSlot) + faixa do percurso no corte lateral.
+  // Nenhuma entidade aqui é peça de corte nem material adicional (isCutPart=false no PGS).
+  const channels41d = Array.isArray(geom.acousticChannels) ? geom.acousticChannels : [];
+  if (channels41d.length) {
+    channels41d.forEach(ch => {
+      const pts = (ch.section || []).map(p => [bx0 + p.x, by0 + p.y]);
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        addDashedLine('BF_PLANAR_VENT_REF', a[0], a[1], b[0], b[1]);
+      }
+    });
+    const ch0 = channels41d[0];
+    const yLow = Math.min(...ch0.section.map(p => p.y));
+    const yHigh = Math.max(...ch0.section.map(p => p.y));
+    const zStart = sx0 + Math.min(ch0.z0_mm, ch0.z1_mm);
+    const zEnd = sx0 + Math.max(ch0.z0_mm, ch0.z1_mm);
+    addDashedLine('BF_PLANAR_VENT_REF', zStart, sy0 + yLow, zEnd, sy0 + yLow);
+    addDashedLine('BF_PLANAR_VENT_REF', zStart, sy0 + yHigh, zEnd, sy0 + yHigh);
+    addDashedLine('BF_PLANAR_VENT_REF', zStart, sy0 + yLow, zStart, sy0 + yHigh);
+    addDashedLine('BF_PLANAR_VENT_REF', zEnd, sy0 + yLow, zEnd, sy0 + yHigh);
+    const spTotCm2 = channels41d.reduce((s, c) => s + c.Sp_mm2, 0) / 100.0;
+    addText('BF_PLANAR_VENT_REF', zStart, sy0 + yHigh + 22, 16,
+      `${ch0.topology} ${channels41d.length}x canal derivado paineis | Lv=${ch0.Lv_mm}mm Sp_total=${spTotCm2.toFixed(1)}cm2 | CONSTRUCAO NAO-CORTAVEL`);
+  }
+
   addLinearDim('COTAS_DIM', sx0, sy0, sx0 + D_ext, sy0, sx0 + D_ext / 2, sy0 - 55, 0, `D_ext=${D_ext.toFixed(0)} mm`);
   addText('TEXTO_COTAS', sx0, sy0 + E + 56, 22,
     `CORTE LATERAL 1:1 | MDF ${t} mm`);
@@ -14280,7 +14513,8 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
     ['DIVISORIAS_3D', 6],
     ['DUTOS_3D', 30],
     ['TRAVAMENTOS_3D', 5],
-    ['FURACAO_3D', 1]
+    ['FURACAO_3D', 1],
+    ['BF_PLANAR_VENT_REF', 30]
   ];
   push(0, 'SECTION', 2, 'TABLES', 0, 'TABLE', 2, 'LAYER', 70, layers.length);
   layers.forEach(([name, color]) => push(0, 'LAYER', 2, name, 70, 0, 62, color, 6, 'CONTINUOUS'));
@@ -14498,6 +14732,22 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
           addLine3d('FURACAO_3D', tc[0], tc[1]); addLine3d('FURACAO_3D', tc[1], tc[2]); addLine3d('FURACAO_3D', tc[2], tc[0]);
         }
       });
+    }
+  });
+
+  // SUÍTE 41 (41.8): wireframe de CONSTRUÇÃO do canal acústico Planar (seção real em Z0/Z1 + arestas do percurso).
+  // Apenas LINE em layer não-cortável BF_PLANAR_VENT_REF — sem 3DFACE (não é sólido nem peça de MDF).
+  const channels41w = Array.isArray(geom.acousticChannels) ? geom.acousticChannels : [];
+  channels41w.forEach(ch => {
+    const sec = ch.section || [];
+    if (sec.length < 3) return;
+    const zA = Math.min(ch.z0_mm, ch.z1_mm), zB = Math.max(ch.z0_mm, ch.z1_mm);
+    const poly = sec.map(p => [p.x, p.y]);
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      addLine3d('BF_PLANAR_VENT_REF', pt(a[0], a[1], zA), pt(b[0], b[1], zA));
+      addLine3d('BF_PLANAR_VENT_REF', pt(a[0], a[1], zB), pt(b[0], b[1], zB));
+      addLine3d('BF_PLANAR_VENT_REF', pt(a[0], a[1], zA), pt(a[0], a[1], zB));
     }
   });
 
@@ -17048,7 +17298,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === '5') switchTab('audit');
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
-    const fMin = chartOpts.fMin || 10;
+    const fMin = chartOpts.fMin || 5;
     const fMax = chartOpts.fMax || 1000;
     const dir = (e.key === 'ArrowRight') ? 1 : -1;
     if (pinnedCrosshairFreq == null) {
@@ -17077,7 +17327,7 @@ document.addEventListener('keydown', e => {
     }
   } else if ((e.key === 'Home' || e.key === 'End') && pinnedCrosshairFreq != null) {
     e.preventDefault();
-    pinnedCrosshairFreq = (e.key === 'Home') ? (chartOpts.fMin || 10) : (chartOpts.fMax || 1000);
+    pinnedCrosshairFreq = (e.key === 'Home') ? (chartOpts.fMin || 5) : (chartOpts.fMax || 1000);
     drawAllCharts();
     renderExpanded();
   }

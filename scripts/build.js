@@ -28,6 +28,7 @@ const SIM_MODULES = [
   '05b-cad-validator.js',
   '05c-cad-routing-bom.js',
   '06-cad-pgs-3d.js',
+  '06b-cad-planar-channel.js',
   '07a-export-dossier-json.js',
   '07b-export-dxf-obj.js',
   '07c-export-freecad.js',

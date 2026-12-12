@@ -25,6 +25,7 @@ BassForge_Kit_Oficial/
 │   │   ├── 05b-cad-validator.js       # Validador P0/P1, escapeHtmlStr, fmtNumSafe, bordas e colisões 2D
 │   │   ├── 05c-cad-routing-bom.js     # Roteamento Reto/L-Port/Side-Firing, quick-fix, BOM & updateWoodlock
 │   │   ├── 06-cad-pgs-3d.js           # PGS G01–G12, Nesting 2D, colisões 3D (CAD-03), 3D/2D Renderers
+│   │   ├── 06b-cad-planar-channel.js  # Suíte 41: acousticChannels Planar Rear Vent, G08 obstrução real, G09 3 estados
 │   │   ├── 07a-export-dossier-json.js # Gate CAD-06, Pacote HTML, Dossiê A4 PDF & BuildPack JSON
 │   │   ├── 07b-export-dxf-obj.js      # Exportadores DXF 2D R12, DXF 3D & OBJ 3D (CAD-04/14)
 │   │   ├── 07c-export-freecad.js      # Gerador paramétrico B-Rep FreeCAD (.FCMacro)

@@ -472,7 +472,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === '5') switchTab('audit');
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
-    const fMin = chartOpts.fMin || 10;
+    const fMin = chartOpts.fMin || 5;
     const fMax = chartOpts.fMax || 1000;
     const dir = (e.key === 'ArrowRight') ? 1 : -1;
     if (pinnedCrosshairFreq == null) {
@@ -501,7 +501,7 @@ document.addEventListener('keydown', e => {
     }
   } else if ((e.key === 'Home' || e.key === 'End') && pinnedCrosshairFreq != null) {
     e.preventDefault();
-    pinnedCrosshairFreq = (e.key === 'Home') ? (chartOpts.fMin || 10) : (chartOpts.fMax || 1000);
+    pinnedCrosshairFreq = (e.key === 'Home') ? (chartOpts.fMin || 5) : (chartOpts.fMax || 1000);
     drawAllCharts();
     renderExpanded();
   }

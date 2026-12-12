@@ -18,6 +18,19 @@ function buildPgsDxfString(pack) {
   const addLine = (layer, x1, y1, x2, y2) => {
     push(0, 'LINE', 8, layer, 10, f(x1), 20, f(y1), 30, '0.00', 11, f(x2), 21, f(y2), 31, '0.00');
   };
+  // SUÍTE 41: linha tracejada de CONSTRUÇÃO (referência, não-cortável) para o canal acústico Planar
+  const addDashedLine = (layer, x1, y1, x2, y2, dashLen = 12, gapLen = 8) => {
+    const dx = x2 - x1, dy = y2 - y1;
+    const len = Math.hypot(dx, dy);
+    if (!(len > 1e-6)) return;
+    const ux = dx / len, uy = dy / len;
+    let d = 0;
+    while (d < len) {
+      const e = Math.min(len, d + dashLen);
+      addLine(layer, x1 + ux * d, y1 + uy * d, x1 + ux * e, y1 + uy * e);
+      d = e + gapLen;
+    }
+  };
   const addRect = (layer, x, y, w, h) => {
     addLine(layer, x, y, x + w, y);
     addLine(layer, x + w, y, x + w, y + h);
@@ -68,7 +81,8 @@ function buildPgsDxfString(pack) {
     ['BAFFLE_FURACAO', 1],
     ['VISTA_LATERAL', 3],
     ['TEXTO_COTAS', 2],
-    ['COTAS_DIM', 6]
+    ['COTAS_DIM', 6],
+    ['BF_PLANAR_VENT_REF', 30]
   ];
   push(0, 'SECTION', 2, 'TABLES', 0, 'TABLE', 2, 'LAYER', 70, layers.length);
   layers.forEach(([name, color]) => {
@@ -201,6 +215,32 @@ function buildPgsDxfString(pack) {
     addRect('BAFFLE_FURACAO', sx0 + D_ext - t - ac.lvMm, sy0 + t + 10, ac.lvMm, pH);
     addText('TEXTO_COTAS', sx0 + D_ext - t - ac.lvMm, sy0 + t + pH + 18, 18, `DUTO Lv=${ac.lvMm} mm`);
   }
+  // SUÍTE 41 (41.8): Canal acústico Planar Rear Vent em layer de CONSTRUÇÃO não-cortável BF_PLANAR_VENT_REF
+  // Seção real na vista frontal (triângulos corner4 / fenda bottomSlot) + faixa do percurso no corte lateral.
+  // Nenhuma entidade aqui é peça de corte nem material adicional (isCutPart=false no PGS).
+  const channels41d = Array.isArray(geom.acousticChannels) ? geom.acousticChannels : [];
+  if (channels41d.length) {
+    channels41d.forEach(ch => {
+      const pts = (ch.section || []).map(p => [bx0 + p.x, by0 + p.y]);
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        addDashedLine('BF_PLANAR_VENT_REF', a[0], a[1], b[0], b[1]);
+      }
+    });
+    const ch0 = channels41d[0];
+    const yLow = Math.min(...ch0.section.map(p => p.y));
+    const yHigh = Math.max(...ch0.section.map(p => p.y));
+    const zStart = sx0 + Math.min(ch0.z0_mm, ch0.z1_mm);
+    const zEnd = sx0 + Math.max(ch0.z0_mm, ch0.z1_mm);
+    addDashedLine('BF_PLANAR_VENT_REF', zStart, sy0 + yLow, zEnd, sy0 + yLow);
+    addDashedLine('BF_PLANAR_VENT_REF', zStart, sy0 + yHigh, zEnd, sy0 + yHigh);
+    addDashedLine('BF_PLANAR_VENT_REF', zStart, sy0 + yLow, zStart, sy0 + yHigh);
+    addDashedLine('BF_PLANAR_VENT_REF', zEnd, sy0 + yLow, zEnd, sy0 + yHigh);
+    const spTotCm2 = channels41d.reduce((s, c) => s + c.Sp_mm2, 0) / 100.0;
+    addText('BF_PLANAR_VENT_REF', zStart, sy0 + yHigh + 22, 16,
+      `${ch0.topology} ${channels41d.length}x canal derivado paineis | Lv=${ch0.Lv_mm}mm Sp_total=${spTotCm2.toFixed(1)}cm2 | CONSTRUCAO NAO-CORTAVEL`);
+  }
+
   addLinearDim('COTAS_DIM', sx0, sy0, sx0 + D_ext, sy0, sx0 + D_ext / 2, sy0 - 55, 0, `D_ext=${D_ext.toFixed(0)} mm`);
   addText('TEXTO_COTAS', sx0, sy0 + E + 56, 22,
     `CORTE LATERAL 1:1 | MDF ${t} mm`);
@@ -404,7 +444,8 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
     ['DIVISORIAS_3D', 6],
     ['DUTOS_3D', 30],
     ['TRAVAMENTOS_3D', 5],
-    ['FURACAO_3D', 1]
+    ['FURACAO_3D', 1],
+    ['BF_PLANAR_VENT_REF', 30]
   ];
   push(0, 'SECTION', 2, 'TABLES', 0, 'TABLE', 2, 'LAYER', 70, layers.length);
   layers.forEach(([name, color]) => push(0, 'LAYER', 2, name, 70, 0, 62, color, 6, 'CONTINUOUS'));
@@ -622,6 +663,22 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
           addLine3d('FURACAO_3D', tc[0], tc[1]); addLine3d('FURACAO_3D', tc[1], tc[2]); addLine3d('FURACAO_3D', tc[2], tc[0]);
         }
       });
+    }
+  });
+
+  // SUÍTE 41 (41.8): wireframe de CONSTRUÇÃO do canal acústico Planar (seção real em Z0/Z1 + arestas do percurso).
+  // Apenas LINE em layer não-cortável BF_PLANAR_VENT_REF — sem 3DFACE (não é sólido nem peça de MDF).
+  const channels41w = Array.isArray(geom.acousticChannels) ? geom.acousticChannels : [];
+  channels41w.forEach(ch => {
+    const sec = ch.section || [];
+    if (sec.length < 3) return;
+    const zA = Math.min(ch.z0_mm, ch.z1_mm), zB = Math.max(ch.z0_mm, ch.z1_mm);
+    const poly = sec.map(p => [p.x, p.y]);
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      addLine3d('BF_PLANAR_VENT_REF', pt(a[0], a[1], zA), pt(b[0], b[1], zA));
+      addLine3d('BF_PLANAR_VENT_REF', pt(a[0], a[1], zB), pt(b[0], b[1], zB));
+      addLine3d('BF_PLANAR_VENT_REF', pt(a[0], a[1], zA), pt(a[0], a[1], zB));
     }
   });
 

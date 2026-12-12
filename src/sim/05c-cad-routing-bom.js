@@ -930,7 +930,7 @@ function updateWoodlock() {
         wheelArch: hasWheelArch ? { K: wheelK, H: wheelH, J: wheelJ } : null,
         protectBar: hasProtectBar
       },
-      band: [chartOpts.fMin || 10, chartOpts.fMax || 1000],
+      band: [chartOpts.fMin || 5, chartOpts.fMax || 1000],
       lvMm: lvMmCanon,
       lvRearMm: lvRearMmCanon,
       LvCm: lvCmCanon,
