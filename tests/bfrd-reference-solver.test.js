@@ -6,7 +6,8 @@
 //   - consistency_checks preenchidos (10 checks)
 //   - results_hash determinístico
 //   - topologias com MODEL_INCOMPLETE emitem o aviso (não silenciam)
-//   - topologias free_air, sealed e vented fecham (sem MODEL_INCOMPLETE)
+//   - topologias free_air, sealed, vented (5.0) e bp4 (5.1) fecham
+//     (sem MODEL_INCOMPLETE); bp6_*/planar_horn seguem esboços
 //   - Fase 5.0 (vented completo, msg34 A/B): Fb analítico, notch de excursão
 //     em Fb, duplo pico de |Ze| com vale ~Fb, SPL(Fb) não-nulo, GD finito,
 //     limites Sp→0⇒sealed e Vb→∞⇒free_air, e comparação numérica contra o
@@ -21,6 +22,7 @@
 const path = require('path');
 const solver = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'solver.js'));
 const ventedMod = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'physics', 'vented.js'));
+const bp4Mod = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'physics', 'bp4.js'));
 
 const DRIVER = {
   id: 'BFRD-01', spec_version: '1.0.1', spec_hash: 'test-hash',
@@ -74,7 +76,7 @@ function archVented() {
 function archBp4() {
   return { type: 'bp4', schema_version: '1.0', geometry: {
     V_rear: { value: 0.04, unit: 'm3' }, V_front: { value: 0.02, unit: 'm3' },
-    Fb: { value: 60, unit: 'Hz' },
+    Fb: { value: 60, unit: 'Hz' }, Ql: { value: 7, unit: '1' },
     port: { shape: 'cylindrical', count: 1,
             diameter: { value: 0.08, unit: 'm' },
             length: { value: 0.15, unit: 'm' },
@@ -114,6 +116,17 @@ function tc5(id) {
   return t;
 }
 
+// TC da Fase 5.1 bp4: mesma faixa da msg34; refs cobrindo a banda (pico
+// ~64 Hz no app) + bordas p/ limites e comparação vs index.html.
+function tcBp4(id) {
+  const t = tc(id);
+  t.frequency_grid = { type: 'log', start: { value: 5, unit: 'Hz' },
+                       stop: { value: 500, unit: 'Hz' }, points: 300 };
+  t.reference_frequencies = [10, 20, 30, 40, 50, 60, 70, 80, 100, 150, 200, 1000]
+    .map(f => ({ value: f, unit: 'Hz' }));
+  return t;
+}
+
 // Valores extraídos do index.html compilado (Playwright, 2026-12-12):
 // preset bfrd01 pelo dropdown (geometria exata Vb70/Fb32.606/1×3,937"/QL7),
 // HPF bypass (hpfCutoff=0), QL=7. G4 = resposta normalizada (dB, passband~0),
@@ -131,6 +144,32 @@ const INDEX_POINTS = {
   '200':    { G4:  -0.15401, G8mm: 0.81076, G11: 5.9911, G9:  0.08263 },
 };
 const INDEX_GD_FB_MS = 35.762;
+// Valores BP4 extraídos do index.html (Playwright 2026-12-12, branch bp4):
+// driver BFRD-01 manual (Fs30/Qes0.42/Qms4/Re5.8/Sd330/Vas28.98/Xmax10/
+// Pe300/Le0.8), Vr=40 L, Vf(Vb)=20 L, Fb=60 (isAutoTune=false), QL=7,
+// 1x ductDia 3.15" round, HPF=0. G4 = 20log10|H_bp| do app (pico de banda
+// +5,051 dB @63,8 Hz), G8mm excursão de PICO @Pe300, G9 vel. RMS @Pe no
+// duto frontal, G11 |Ze| em caixa, GD = G13 ms.
+const INDEX_BP4_POINTS = {
+  '10':  { G4: -24.1663, G8mm: 20.5101, G9: 6.1267,  G11: 7.3488 },
+  '20':  { G4: -13.0432, G8mm: 16.9486, G9: 11.0377, G11: 11.6254 },
+  '30':  { G4: -6.6660,  G8mm: 13.2974, G9: 15.3263, G11: 32.6975 },
+  '40':  { G4: -2.2395,  G8mm: 9.4178,  G9: 19.1670, G11: 17.3133 },
+  '50':  { G4: 1.7143,   G8mm: 5.4199,  G9: 23.9925, G11: 9.3324 },
+  '60':  { G4: 4.6679,   G8mm: 2.5831,  G9: 28.2899, G11: 8.4823 },
+  '70':  { G4: 4.1050,   G8mm: 4.4767,  G9: 22.6657, G11: 16.8279 },
+  '80':  { G4: 0.5288,   G8mm: 4.5727,  G9: 13.0756, G11: 16.6887 },
+  '100': { G4: -5.5239,  G8mm: 3.2313,  G9: 5.2199,  G11: 8.8921 },
+  '150': { G4: -14.6030, G8mm: 1.4778, G9: 1.2230,  G11: 6.4738 },
+  '200': { G4: -20.1938, G8mm: 0.8392, G9: 0.4827,  G11: 6.0210 },
+};
+const INDEX_BP4_GD60_MS = 13.748;
+// Tolerâncias declaradas da comparação bp4 vs index.html (medido na sonda
+// 2026-12-12: SPL 0,50 dB / |Ze| 7,3% / exc 7,5% / vel 10,9% / GD 1,3% —
+// folga p/ arredondamento de extração e grade): SPL alinhado@60 ±1,0 dB;
+// |Ze| ±10%; excursão ±12%; vel. duto ±18% (≤100 Hz); GD(Fb) ±15%.
+// Resíduo dominante: app usa Rapf=ωb·Map/Qp (Qp=60 fixo) vs radiação pura
+// do solver de referência (escopo B da 5.0) — registrado, não absorvido.
 // Escalações p/ 2,83 V RMS: app excursão/velocidade são em Pe=300 W
 // (V_Pe_rms = sqrt(Pe·Re)); excursão do solver é amplitude RMS (fasor),
 // a do app é PICO (×sqrt(2) p/ comparar). Tolerâncias declaradas:
@@ -173,7 +212,7 @@ function main() {
     ['free_air',      archFree(),       'ok', true],
     ['sealed',        archSealed(),     'ok', true],
     ['vented',        archVented(),     'ok', true], // Fase 5.0: fechada
-    ['bp4',           archBp4(),        'ok', false],
+    ['bp4',           archBp4(),        'ok', true], // Fase 5.1: fechada
     ['bp6_parallel',  archBp6('bp6_parallel'), 'ok', false],
     ['bp6_series',    archBp6('bp6_series'),   'ok', false],
     ['planar_horn',   archPlanar(),     'ok', false],
@@ -294,6 +333,106 @@ function main() {
   tag5('index.html vel. duto', velMax <= 0.10, `Δmáx=${(velMax*100).toFixed(1)}% (tol 10%)`);
   tag5('index.html GD(Fb)', Math.abs(gdFb - INDEX_GD_FB_MS) / INDEX_GD_FB_MS <= 0.15,
     `ours=${gdFb.toFixed(2)} vs index=${INDEX_GD_FB_MS} ms (tol 15%)`);
+
+  // ── Fase 5.1: bp4 completo (analíticos + limites + vs index.html) ──
+  const outB = solver.solve({ driver: DRIVER, architecture: archBp4(), test_case: tcBp4('TC-BP45') });
+  const rpb = outB.results.reference_points;
+  const fbB = bp4Mod.calcFb(archBp4().geometry.port, 0.02, 1.2041, 343.2);
+  tag5('bp4 Fb analítico (Map·Cab_f)', Math.abs(fbB - 60.9427) < 0.02, `Fb=${fbB.toFixed(4)} Hz`);
+  const finiteB = ['spl_rel_db', 'excursion_m', 'air_velocity_m_s', 'group_delay_ms']
+    .every(k => outB.results[k].every(Number.isFinite))
+    && outB.results.impedance.every(z => Number.isFinite(z.re) && Number.isFinite(z.im));
+  tag5('bp4 arrays finitos (sem NaN/Inf)', finiteB, '');
+  const excMinB = rpb['60'].excursion_m < rpb['50'].excursion_m
+               && rpb['60'].excursion_m < rpb['70'].excursion_m;
+  tag5('bp4 excursão mínimo local @Fb', excMinB,
+    `x50=${(rpb['50'].excursion_m*1000).toFixed(3)} x60=${(rpb['60'].excursion_m*1000).toFixed(3)} x70=${(rpb['70'].excursion_m*1000).toFixed(3)} mm`);
+  const peaksB = outB.results.resonances_hz.filter(r => r.type === 'impedance_peak');
+  const peaksBOk = peaksB.length === 2
+    && Math.abs(peaksB[0].freq - 32.28) < 2.0 && Math.abs(peaksB[1].freq - 74.81) < 2.5
+    && zMag(rpb['60']) < 0.65 * Math.min(zMag(rpb['30']), zMag(rpb['80']));
+  tag5('bp4 duplo pico |Ze| + vale ~Fb', peaksBOk,
+    peaksB.map(p => p.freq.toFixed(2)).join('/') + ` Hz vale=${zMag(rpb['60']).toFixed(2)}Ω`);
+  const splBandOk = rpb['60'].spl_rel_db > rpb['50'].spl_rel_db
+                 && rpb['60'].spl_rel_db > rpb['80'].spl_rel_db
+                 && (rpb['60'].spl_rel_db - rpb['10'].spl_rel_db) > 15
+                 && (rpb['60'].spl_rel_db - rpb['200'].spl_rel_db) > 15;
+  tag5('bp4 SPL passa-faixa (pico na banda)', splBandOk,
+    `ΔSPL(60-10)=${(rpb['60'].spl_rel_db - rpb['10'].spl_rel_db).toFixed(1)} Δ(60-200)=${(rpb['60'].spl_rel_db - rpb['200'].spl_rel_db).toFixed(1)} dB`);
+  let biB = 0, bdB = 1e9;
+  outB.results.freq_hz.forEach((f, i) => { const d = Math.abs(f - 60); if (d < bdB) { bdB = d; biB = i; } });
+  const gdB60 = outB.results.group_delay_ms[biB];
+  tag5('bp4 group_delay(Fb) finito', Number.isFinite(gdB60) && gdB60 > 5 && gdB60 < 30,
+    `gd=${gdB60.toFixed(2)} ms @${outB.results.freq_hz[biB].toFixed(2)} Hz`);
+
+  // Limite Vr→∞ ⇒ vented(V_front): mesmo Zm ⇒ |Ze| e excursão idênticos
+  // (SPL difere na normalização: bp4 irradia só pelo duto, vented cone+duto).
+  const archBigR = archBp4(); archBigR.geometry.V_rear = { value: 100, unit: 'm3' };
+  const outBigR = solver.solve({ driver: DRIVER, architecture: archBigR, test_case: tcBp4('TC-BIGR5') });
+  const archVentVf = { type: 'vented', schema_version: '1.0', geometry: {
+    Vb: { value: 0.02, unit: 'm3' }, Fb: { value: 60, unit: 'Hz' },
+    port: JSON.parse(JSON.stringify(archBp4().geometry.port)),
+    Ql: { value: 7, unit: '1' } } };
+  const outVentVf = solver.solve({ driver: DRIVER, architecture: archVentVf, test_case: tcBp4('TC-VENTVF5') });
+  let zeMaxBigR = 0, excMaxBigR = 0;
+  for (const f of [20, 30, 40, 60, 80, 100]) {
+    const a = outBigR.results.reference_points[String(f)];
+    const b = outVentVf.results.reference_points[String(f)];
+    zeMaxBigR = Math.max(zeMaxBigR, Math.abs(zMag(a) - zMag(b)) / zMag(b));
+    excMaxBigR = Math.max(excMaxBigR, Math.abs(a.excursion_m - b.excursion_m) / b.excursion_m);
+  }
+  tag5('limite Vr→∞ ⇒ vented |Ze|', zeMaxBigR <= 0.01, `Δmáx=${(zeMaxBigR*100).toFixed(3)}% (tol 1%)`);
+  tag5('limite Vr→∞ ⇒ vented excursão', excMaxBigR <= 0.01, `Δmáx=${(excMaxBigR*100).toFixed(3)}% (tol 1%)`);
+
+  // Limite Sp→0 ⇒ sealed(Veq=Vr·Vf/(Vr+Vf)): pico de |Ze| em
+  // Fs·√(1+Vas/Veq) e |Ze| fora do pico; altura do pico difere pela
+  // convenção de amortecimento (sealed.js: Rloss série @Fs; bp4: leaks
+  // paralelos) — registrado aqui, sem comparação de SPL (irradiação difere).
+  const tinyPortB = { shape: 'cylindrical', count: 1, diameter: { value: 0.001, unit: 'm' },
+                      length: { value: 0.15, unit: 'm' }, k_factor: 0.732,
+                      routing: 'straight', wall_proximity: 'free' };
+  const archTinyB = archBp4(); archTinyB.geometry.port = tinyPortB;
+  const VeqB = 0.04 * 0.02 / (0.04 + 0.02);
+  const archSealedVeq = { type: 'sealed', schema_version: '1.0',
+    geometry: { Vb: { value: VeqB, unit: 'm3' }, Ql: { value: 7, unit: '1' } } };
+  const outTinyB = solver.solve({ driver: DRIVER, architecture: archTinyB, test_case: tcBp4('TC-TINYB5') });
+  const outSealedVeq = solver.solve({ driver: DRIVER, architecture: archSealedVeq, test_case: tcBp4('TC-SEALVEQ5') });
+  let zeMaxTinyB = 0;
+  for (const f of [20, 30, 40, 80]) {
+    const a = outTinyB.results.reference_points[String(f)];
+    const b = outSealedVeq.results.reference_points[String(f)];
+    zeMaxTinyB = Math.max(zeMaxTinyB, Math.abs(zMag(a) - zMag(b)) / zMag(b));
+  }
+  const fsVeq = 30 * Math.sqrt(1 + 0.0289795 / VeqB);
+  const tinyPeak = outTinyB.results.resonances_hz.filter(r => r.type === 'impedance_peak');
+  const tinyPeakOk = tinyPeak.length === 1 && Math.abs(tinyPeak[0].freq - fsVeq) < 1.5;
+  tag5('limite Sp→0 ⇒ sealed(Veq) pico', tinyPeakOk,
+    `pico=${tinyPeak.length ? tinyPeak[0].freq.toFixed(2) : '—'} Hz vs analítico ${fsVeq.toFixed(2)} Hz`);
+  tag5('limite Sp→0 ⇒ sealed(Veq) |Ze| fora do pico', zeMaxTinyB <= 0.06, `Δmáx=${(zeMaxTinyB*100).toFixed(1)}% (tol 6%)`);
+
+  // Comparação numérica vs index.html (extração Playwright acima), SPL
+  // alinhado em 60 Hz (referência de banda; fora da banda as normalizações
+  // @1000 Hz do solver e G4 do app não são comparáveis em nível absoluto).
+  let splMaxB2 = 0, zeMaxB2 = 0, excMaxB2 = 0, velMaxB2 = 0;
+  for (const [k, idx] of Object.entries(INDEX_BP4_POINTS)) {
+    const r = rpb[k];
+    splMaxB2 = Math.max(splMaxB2, Math.abs(
+      (r.spl_rel_db - rpb['60'].spl_rel_db) - (idx.G4 - INDEX_BP4_POINTS['60'].G4)));
+    zeMaxB2 = Math.max(zeMaxB2, Math.abs(zMag(r) - idx.G11) / idx.G11);
+    const xOursPeakB = r.excursion_m * 1000 * Math.SQRT2;
+    const xAppPeakB = idx.G8mm * V283_OVER_VPE;
+    excMaxB2 = Math.max(excMaxB2, Math.abs(xOursPeakB - xAppPeakB) / xAppPeakB);
+    if (Number(k) <= 100) {
+      const vAppB = idx.G9 * V283_OVER_VPE;
+      velMaxB2 = Math.max(velMaxB2, Math.abs(r.air_velocity_m_s - vAppB) / vAppB);
+    }
+  }
+  tag5('bp4 index.html SPL alinhado@60', splMaxB2 <= 1.0, `Δmáx=${splMaxB2.toFixed(2)} dB (tol 1,0)`);
+  tag5('bp4 index.html |Ze|', zeMaxB2 <= 0.10, `Δmáx=${(zeMaxB2*100).toFixed(1)}% (tol 10%)`);
+  tag5('bp4 index.html excursão pico', excMaxB2 <= 0.12, `Δmáx=${(excMaxB2*100).toFixed(1)}% (tol 12%)`);
+  tag5('bp4 index.html vel. duto', velMaxB2 <= 0.18, `Δmáx=${(velMaxB2*100).toFixed(1)}% (tol 18%)`);
+  tag5('bp4 index.html GD(Fb)', Math.abs(gdB60 - INDEX_BP4_GD60_MS) / INDEX_BP4_GD60_MS <= 0.15,
+    `ours=${gdB60.toFixed(2)} vs index=${INDEX_BP4_GD60_MS} ms (tol 15%)`);
 
   console.log('─'.repeat(64));
   console.log(`failed=${failed}`);
