@@ -3425,22 +3425,21 @@ runSuite('41. Canal Acústico Planar (acousticChannels) no PGS/DXF — sem peça
 });
 
 // BFRD-01 Fase 3 (sub-suíte externa — NÃO conta nas 41 suítes do Guardian):
-// harness separado tests/bfrd-reference.test.js, chamado aqui com linha própria.
-// Sucesso imprime [PASS] sem incrementar `passed` (mantém 41/41 estável);
-// falha imprime [FAIL] e incrementa `failed` (reprova o gate).
-try {
-  const bfrdRef = require(path.join(ROOT, 'tests', 'bfrd-reference.test.js'));
-  assert.strictEqual(bfrdRef.status, 'placeholder', 'BFRD-01: placeholder deve declarar status placeholder');
-  assert.strictEqual(bfrdRef.phase, 3, 'BFRD-01: placeholder deve declarar phase 3 (Fase 3 precede a Fase 4)');
-  assert.deepStrictEqual(bfrdRef.tests, [], 'BFRD-01: placeholder deve declarar tests [] até a Fase 3 completa');
-  for (const f of ['engineering/bfrd/BFRD-01-SPEC.md', 'engineering/bfrd/BFRD-01-CONTRACT.md', 'engineering/bfrd/BFRD-01-CHANGELOG.md', 'tools/bfrd-reference/README.md']) {
-    assert(fs.existsSync(path.join(ROOT, f)), `BFRD-01: arquivo obrigatório ausente: ${f}`);
-  }
-  console.log('  [PASS] BFRD-01 (sub-suíte externa) Fase 3 placeholder — T3.1–T3.10 pendentes, sem falhar');
-} catch (err) {
-  console.error('  [FAIL] BFRD-01 (sub-suíte externa) Fase 3 placeholder');
-  console.error(`         ${err.message}`);
-  failed++;
+// harness separado tests/bfrd-reference.test.js executado via main() com captura
+// de console; sucesso imprime linha própria [PASS] sem incrementar `passed`
+// (mantém 41/41 estável); falha imprime [FAIL] + buffer e incrementa `failed`.
+{
+  const bfrd = require('./bfrd-reference.test.js');
+  const origLog = console.log;
+  let buf = '';
+  console.log = (...a) => { buf += a.join(' ') + '\n'; };
+  let threw = false;
+  try { bfrd.main(); } catch (e) { threw = true; buf += String(e); }
+  finally { console.log = origLog; }
+
+  const ok = !threw && !buf.includes('[FAIL]') && buf.includes('status=ok');
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] BFRD-01 (sub-suíte externa) Fase 3`);
+  if (!ok) { failed++; console.error(buf); }
 }
 
 console.log('\n---------------------------------------------------------------');

@@ -15,5 +15,7 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
 
 ## Status
 
-- Fase 4 (implementação): pendente.
-- Fase 3 (testes de consistência T3.1–T3.10): pendente.
+- Fase 3 (testes de consistência T3.1–T3.10): implementada em `consistency.js`
+  (módulo puro, fonte única) + harness `tests/bfrd-reference.test.js`.
+- Fase 4 (implementação do solver): pendente — consumirá `runConsistency()`
+  em `diagnostics.consistency_checks` (CONTRACT v1.0 §8).

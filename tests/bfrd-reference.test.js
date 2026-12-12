@@ -1,20 +1,52 @@
-// BFRD-01 — testes de referência (placeholder da Fase 3)
+// BFRD-01 — Harness de testes de referência (Fase 3)
 //
-// Ordem de execução aprovada (revisão DeepSeek, conversa ffee8217 msgs 20/22/24):
-// a Fase 3 precede a Fase 4. Os testes T3.1–T3.10 vivem neste arquivo
-// (conforme SPEC v1.0 §5) e serão consumidos pela Fase 4 via
-// diagnostics.consistency_checks (CONTRACT v1.0 §8) — sem duplicação de lógica.
-//
-// Este arquivo será preenchido na Fase 3 com os testes T3.1–T3.10
-// definidos em engineering/bfrd/BFRD-01-SPEC.md §5.
+// Executa T3.1–T3.10 via tools/bfrd-reference/consistency.js.
+// Sub-suíte externa do Guardian; NÃO conta no total 41/41 do guardian.test.js.
 //
 // Regra de independência: estes testes comparam o BassForge contra o
-// solver de referência em tools/bfrd-reference/ — nunca o contrário.
+// solver de referência — nunca o contrário.
+//
+// Uso: node tests/bfrd-reference.test.js
 
 'use strict';
 
-// TODO(Fase 3): implementar T3.1–T3.10 conforme SPEC v1.0 §5.
-// TODO(Fase 4): solver de referência consome este módulo.
-// TODO(Fase 5+): validação por topologia.
+const path = require('path');
+const c = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'consistency.js'));
 
-module.exports = { status: 'placeholder', phase: 3, tests: [] };
+function fmt(v) {
+  if (Array.isArray(v)) return JSON.stringify(v);
+  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : v.toPrecision(6);
+  return String(v);
+}
+
+function main() {
+  const result = c.runConsistency();
+  let failed = 0;
+
+  console.log('BFRD-01 — Fase 3 (T3.1–T3.10)');
+  console.log('─'.repeat(64));
+
+  for (const chk of result.checks) {
+    const tag = chk.passed ? 'PASS' : 'FAIL';
+    if (!chk.passed) failed += 1;
+    const detail = chk.passed
+      ? `expected=${fmt(chk.expected)} actual=${fmt(chk.actual)}`
+      : `expected=${fmt(chk.expected)} actual=${fmt(chk.actual)}`
+        + (chk.tol != null ? ` tol=${fmt(chk.tol)}` : '')
+        + (chk.delta != null ? ` delta=${fmt(chk.delta)}` : '');
+    console.log(`[${tag}] ${chk.id}  ${detail}`);
+  }
+
+  console.log('─'.repeat(64));
+  console.log(`status=${result.status}  passed=${result.checks.length - failed}  failed=${failed}`);
+
+  if (failed > 0) {
+    process.exitCode = 1;
+  }
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = { main };

@@ -1,5 +1,14 @@
 # BFRD-01 — Changelog
 
+## v1.0.1 — 2026-12-12 — ERRATA (SPEC)
+
+- `BFRD-01-SPEC.md` §3.2: `Vas` 28,985 L → 28,980 L (erro de arredondamento
+  da tabela v1.0; recalculado 28,9795 L). Tolerância §4.1 mantida intacta —
+  corrigendum, não relaxamento.
+- Nova regra (SPEC §11): derivados de §3.2 são arredondamentos de 4
+  algarismos significativos; em divergência, a fórmula prevalece.
+- `BFRD-01-CONTRACT.md` v1.0 inalterado (não referencia o valor de `Vas`).
+
 ## v1.0 — 2026-12-12 — CONGELADO
 
 - BFRD-01-SPEC v1.0 congelada.

@@ -1,8 +1,8 @@
 # BFRD-01 — Especificação Matemática do Driver de Referência Sintético
 
 **Documento:** BFRD-01-SPEC
-**Versão:** 1.0
-**Status:** CONGELADO
+**Versão:** 1.0.1
+**Status:** CONGELADO (v1.0; errata §11 em 2026-12-12)
 **Data de congelamento:** 2026-12-12
 **Módulo:** BFRD-01 (satélite do Physics Core v3.0 — não altera o núcleo)
 **Categoria:** Synthetic Reference Driver (Categoria A)
@@ -98,7 +98,7 @@ consistência. O solver deve recalculá-los e comparar com tolerância.
 | `Qts` | `Qes·Qms / (Qes + Qms)` | 0,38009 | — |
 | `Cms` | `1 / ((2π·Fs)² · Mms)` | 0,187632 | mm/N |
 | `Rms` | `2π·Fs·Mms / Qms` | 7,0686 | N·s/m |
-| `Vas` | `rho0·c0²·Sd²·Cms` | 28,985 | L |
+| `Vas` | `rho0·c0²·Sd²·Cms` | 28,980 | L |
 | `Vd` | `Sd·Xmax` | 330 | cm³ |
 | `I_max_linear` | `sqrt(Pe_ref / Re)` (informativo) | ≈ 7,19 | A |
 | `F_max_linear` | `BL·I_max_linear` (informativo) | ≈ 142 | N |
@@ -212,3 +212,26 @@ Ver `BFRD-01-CONTRACT.md` v1.0.
 Após o congelamento, qualquer alteração exige nova versão (v1.1, v2.0 etc.)
 com registro de mudança e justificativa. O BFRD-01 v1.0 permanece imutável
 como referência histórica.
+
+---
+
+## 11. Errata
+
+### v1.0.1 — 2026-12-12
+
+| Campo | Valor v1.0 | Valor v1.0.1 | Motivo |
+|---|---|---|---|
+| `Vas` (§3.2, tabela de derivados) | 28,985 L | 28,980 L | Erro de arredondamento na tabela v1.0: o valor recalculado a partir dos primários (T3.4) é 28,9795 L, que arredonda para 28,980 L (4 algarismos significativos). A divergência (5,5×10⁻³ L) excedia a tolerância de ±1×10⁻³ L da §4.1 — a tolerância está correta e foi mantida; quem estava errado era o valor exibido. |
+
+Regra formalizada por esta errata:
+
+> Valores derivados na tabela §3.2 são arredondamentos de 4 algarismos
+> significativos das fórmulas; em caso de divergência, a fórmula prevalece
+> e a tabela é corrigida por errata.
+
+Âmbito da correção: apenas o valor exibido de `Vas` em §3.2 (sua única
+ocorrência no documento). Os parâmetros primários (§3.1), as fórmulas e as
+tolerâncias (§4.1) não mudaram — portanto `BFRD-01-CONTRACT.md` v1.0 não é
+afetado. Os demais derivados conferem: `Qts`, `Cms`, `Rms`, `BL` dentro da
+tolerância §4.1; `Vd = Sd·Xmax = 330 cm³` exato; `I_max_linear ≈ 7,19 A` e
+`F_max_linear ≈ 142 N` informativos (√(300/5,8) ≈ 7,191 A; BL·I ≈ 142,1 N).
