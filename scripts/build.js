@@ -49,11 +49,74 @@ function readUtf8LF(filePath) {
   return normLF(fs.readFileSync(filePath, 'utf8'));
 }
 
+function loadBfrd01Record(root = DEFAULT_ROOT) {
+  const file = path.join(root, 'engineering', 'bfrd', 'BFRD-01.json');
+  const record = JSON.parse(readUtf8LF(file));
+  if (record.id !== 'BFRD-01' || record.schema !== 'bassforge-bfrd-reference/v1') throw new Error('Invalid canonical BFRD-01 record');
+  const required = ['Fs', 'Re', 'Qes', 'Qms', 'Mms', 'Sd', 'Xmax', 'Le', 'BL'];
+  if (required.some(key => !record.params || !Number.isFinite(record.params[key]?.value))) throw new Error('Canonical BFRD-01 record is missing a primary parameter');
+  return record;
+}
+function deriveBfrdVasL(record) {
+  const p = record.params, e = record.environment;
+  const omega = 2 * Math.PI * p.Fs.value;
+  const cms = 1 / (omega * omega * p.Mms.value);
+  return e.rho0.value * e.c0.value ** 2 * p.Sd.value ** 2 * cms * 1000;
+}
+function buildBfrdCatalogEntry(record, id) {
+  const p = record.params, nominal = record.metadata;
+  return {
+    id, brand: record.brand, model: record.model, series: 'Engineering Reference',
+    year: Number(record.freeze_date.slice(0, 4)), diameter_in: nominal.nominal_diameter.value,
+    znom: nominal.nominal_impedance.value, pe: nominal.rated_power_rms.value,
+    sd: p.Sd.value * 10000, fs: p.Fs.value, vas: deriveBfrdVasL(record),
+    qes: p.Qes.value, qms: p.Qms.value, xmax: p.Xmax.value * 1000,
+    re: p.Re.value, le: p.Le.value * 1000, hvc: 0, hgap: 0,
+    mms_cat: p.Mms.value * 1000, bl_cat: p.BL.value, origin: 'synthetic_reference',
+    reference_id: record.id, spec_version: record.spec_version, spec_class: record.spec_class,
+    validated_domains: record.validated_domains, pending_domains: record.pending_domains,
+    qts: (p.Qes.value * p.Qms.value) / (p.Qes.value + p.Qms.value)
+  };
+}
+function buildFactoryCatalog(root = DEFAULT_ROOT) {
+  const catalogPath = path.join(root, 'src', 'data', 'drivers-catalog.json');
+  const catalog = JSON.parse(readUtf8LF(catalogPath));
+  if (!Array.isArray(catalog)) throw new Error('src/data/drivers-catalog.json must be an array');
+  const record = loadBfrd01Record(root);
+  const duplicate = catalog.filter(d =>
+    String(d.reference_id || '').toUpperCase() === record.id
+    || (String(d.brand || '').trim().toLowerCase() === record.brand.toLowerCase()
+      && String(d.model || '').trim().toLowerCase() === record.model.toLowerCase())
+  );
+  if (duplicate.length) throw new Error('BFRD-01 already exists in factory catalog; refusing duplicate insertion');
+  const nextId = catalog.reduce((max, d) => Math.max(max, Number(d.id) || 0), 0) + 1;
+  catalog.push(buildBfrdCatalogEntry(record, nextId));
+  return catalog;
+}
+function buildBfrdPreset(record) {
+  const p = record.params, b = record.simulator_box, n = record.metadata;
+  return {
+    name: record.name + ' (BFRD-01)', dia: n.nominal_diameter.value,
+    Fs: p.Fs.value, Qms: p.Qms.value, Qes: p.Qes.value, Re: p.Re.value,
+    Sd: p.Sd.value * 10000, Vas: deriveBfrdVasL(record), Xmax: p.Xmax.value * 1000,
+    Pe: n.rated_power_rms.value, Vsub: b.Vsub.value, type: b.type,
+    Vb: b.Vb.value, Fb: b.Fb.value, numDucts: b.numDucts,
+    ductDia: b.ductDiameter.value, ductThick: b.ductWall.value, hpf: b.hpf.value,
+    Le: p.Le.value * 1000, Znom: n.nominal_impedance.value, ql: b.Ql.value,
+    mms_cat: p.Mms.value * 1000, bl_cat: p.BL.value, manualTune: b.manualTune
+  };
+}
+
 function buildSimHtml(root = DEFAULT_ROOT) {
   const simDir = path.join(root, 'src', 'sim');
   const tpl = readUtf8LF(path.join(simDir, 'template.html'));
   const css = readUtf8LF(path.join(simDir, 'styles.css'));
-  const js = SIM_MODULES.map(name => readUtf8LF(path.join(simDir, name))).join('\n');
+  const record = loadBfrd01Record(root);
+  const preset = buildBfrdPreset(record);
+  const bootstrap = `const BFRD01_RECORD = Object.freeze(${JSON.stringify(record)});
+const BFRD01_PRESET = Object.freeze(${JSON.stringify(preset)});
+`;
+  const js = bootstrap + SIM_MODULES.map(name => readUtf8LF(path.join(simDir, name))).join('\n');
 
   if (!tpl.includes('{{INLINE_CSS}}')) {
     throw new Error('src/sim/template.html missing {{INLINE_CSS}} placeholder');
@@ -74,7 +137,7 @@ function buildDbHtml(root = DEFAULT_ROOT) {
   const catalogPath = path.join(root, 'src', 'data', 'drivers-catalog.json');
   const tpl = readUtf8LF(path.join(dbDir, 'template.html'));
   const css = readUtf8LF(path.join(dbDir, 'styles.css'));
-  const catalogRaw = readUtf8LF(catalogPath).replace(/\n+$/, '');
+  const catalogRaw = JSON.stringify(buildFactoryCatalog(root), null, 2);
   const appJs = readUtf8LF(path.join(dbDir, 'app.js'));
 
   const parsedCatalog = JSON.parse(catalogRaw);
@@ -189,6 +252,11 @@ if (require.main === module) {
 
 module.exports = {
   SIM_MODULES,
+  loadBfrd01Record,
+  deriveBfrdVasL,
+  buildBfrdCatalogEntry,
+  buildFactoryCatalog,
+  buildBfrdPreset,
   buildSimHtml,
   buildDbHtml,
   verifyBuild,

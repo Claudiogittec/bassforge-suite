@@ -12,27 +12,19 @@
 
 'use strict';
 
+// Registro JSON canônico: fonte única dos primários e do ambiente BFRD-01.
+const BFRD01_RECORD = require('../../engineering/bfrd/BFRD-01.json');
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Constantes de referência (SPEC v1.0.1 §3.1)
 // ─────────────────────────────────────────────────────────────────────────────
-const REF_ENV = Object.freeze({
-  P0:   101325,   // Pa
-  rho0: 1.2041,   // kg/m3
-  c0:   343.2,    // m/s
-  T:    20,       // degC
-});
+const REF_ENV = Object.freeze(Object.fromEntries(
+  Object.entries(BFRD01_RECORD.environment).map(([key, quantity]) => [key, quantity.value]),
+));
 
-const REF_PRIMARY = Object.freeze({
-  Fs:  30,        // Hz
-  Re:  5.8,       // ohm
-  Qes: 0.42,      // 1
-  Qms: 4.00,      // 1
-  Mms: 0.150,     // kg
-  Sd:  0.0330,    // m2
-  Xmax:0.010,     // m
-  Le:  0.0008,    // H
-  BL:  19.7599,   // T.m
-});
+const REF_PRIMARY = Object.freeze(Object.fromEntries(
+  Object.entries(BFRD01_RECORD.params).map(([key, quantity]) => [key, quantity.value]),
+));
 
 // Valores esperados dos derivados (SPEC v1.0.1 §3.2, com errata do Vas)
 const REF_DERIVED = Object.freeze({

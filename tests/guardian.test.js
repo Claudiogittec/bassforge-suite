@@ -3474,6 +3474,20 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   }
 });
 
+// BFRD-01 catálogo canônico (sub-suíte externa).
+{
+  const catalogTest = require('./bfrd-catalog.test.js');
+  const origLog = console.log;
+  let buf = '';
+  console.log = (...a) => { buf += a.join(' ') + '\n'; };
+  let threw = false;
+  try { catalogTest.main(); } catch (e) { threw = true; buf += String(e); }
+  finally { console.log = origLog; }
+  const ok = !threw && buf.includes('status=ok');
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] BFRD-01 canonical catalog + simulator + solver`);
+  if (!ok) { failed++; console.error(buf); }
+}
+
 // BFRD-01 Fase 3 (sub-suíte externa — NÃO conta nas 41 suítes do Guardian):
 // harness separado tests/bfrd-reference.test.js executado via main() com captura
 // de console; sucesso imprime linha própria [PASS] sem incrementar `passed`

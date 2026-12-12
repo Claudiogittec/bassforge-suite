@@ -33,6 +33,11 @@
         return {
           id: parseInt(driver.id) > 0 ? parseInt(driver.id) : 0,
           origin: driver.origin || 'datasheet',
+          reference_id: String(driver.reference_id || ''),
+          spec_version: String(driver.spec_version || ''),
+          spec_class: String(driver.spec_class || ''),
+          validated_domains: Array.isArray(driver.validated_domains) ? driver.validated_domains.slice() : [],
+          pending_domains: Array.isArray(driver.pending_domains) ? driver.pending_domains.slice() : [],
           brand: String(driver.brand || '').trim(),
           model: String(driver.model || '').trim(),
           series: String(driver.series || '').trim(),
@@ -519,14 +524,16 @@
       tbody.innerHTML = pageItems.map(d => {
         const isSel = (d.id === selectedDBId);
         const aud = getCachedAudit(d);
-        const origCode = d.origin === 'measured' ? 'M' : (d.origin === 'hybrid' ? 'H' : 'D');
-        const origBg = d.origin === 'measured' ? 'rgba(46,160,112,0.22)' : (d.origin === 'hybrid' ? 'rgba(212,148,42,0.22)' : 'rgba(148,163,184,0.16)');
-        const origFg = d.origin === 'measured' ? 'var(--status-ok)' : (d.origin === 'hybrid' ? 'var(--status-warn)' : 'var(--txt2)');
+        const isReference = d.origin === 'synthetic_reference';
+        const origCode = isReference ? 'R' : (d.origin === 'measured' ? 'M' : (d.origin === 'hybrid' ? 'H' : 'D'));
+        const origBg = isReference ? 'rgba(124,58,237,0.18)' : (d.origin === 'measured' ? 'rgba(46,160,112,0.22)' : (d.origin === 'hybrid' ? 'rgba(212,148,42,0.22)' : 'rgba(148,163,184,0.16)'));
+        const origFg = isReference ? '#7c3aed' : (d.origin === 'measured' ? 'var(--status-ok)' : (d.origin === 'hybrid' ? 'var(--status-warn)' : 'var(--txt2)'));
+        const originTitle = isReference ? 'Referência sintética — não é datasheet nem medição experimental' : d.origin;
 
         return `
           <tr data-id="${d.id}" class="${isSel ? 'selected' : ''}" onclick="selectRow(${d.id})" ondblclick="selectRow(${d.id}); carregarLinhaSelecionada();" title="Duplo clique para carregar no formulário">
             <td class="col-ext">${d.id}</td>
-            <td class="col-ext"><span style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
+            <td class="col-ext"><span title="${escapeHtmlStr(originTitle)}" style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
             <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}</td><td class="col-ext">${escapeHtmlStr(d.series || '—')}</td><td class="col-ext">${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
             <td class="col-ext">${fmtNumSafe(d.znom || 4, 1)}</td><td>${fmtNumSafe(d.pe, 0)}</td><td class="col-ext">${fmtNumSafe(d.sd, 0)}</td><td>${fmtNumSafe(d.fs, 1)}</td><td>${fmtNumSafe(d.vas, 1)}</td><td class="col-ext">${fmtNumSafe(d.qes, 3)}</td><td class="col-ext">${fmtNumSafe(d.qms, 2)}</td>
             <td>${fmtNumSafe(d.xmax, 1)}</td><td>${fmtNumSafe(d.re, 2)}</td><td class="col-ext">${fmtNumSafe(d.le, 2)}</td><td class="col-ext">${fmtNumSafe(d.hvc || 0, 1)}</td><td class="col-ext">${fmtNumSafe(d.hgap || 0, 1)}</td>

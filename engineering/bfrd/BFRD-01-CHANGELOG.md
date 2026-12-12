@@ -39,3 +39,13 @@
   bp6_parallel, bp6_series, planar_horn.
 - Fora do escopo v1.0: térmico, não linear, Xmax_mech, potência de pico,
   múltiplos drivers, Room/Cabin Gain, filtros, EPDR/SOA, WoodLock.
+
+
+## 2026-12-13 — Registro canônico integrado (BFRD-01-CATALOG)
+
+- Criado `engineering/bfrd/BFRD-01.json` como fonte única dos nove primários SI, ambiente, metadados, proveniência e geometria do preset de referência.
+- `tools/bfrd-reference/consistency.js` agora lê primários e ambiente diretamente do registro canônico.
+- `scripts/build.js` projeta o registro para o catálogo de fábrica (ID 1064) e gera o preset do simulador por conversões SI explícitas.
+- O catálogo distingue a origem `synthetic_reference` de datasheets e medições; a migração de localStorage incorpora o novo registro sem apagar drivers do usuário.
+- Testes de contrato cobrem identidade, conversões, Vas derivado, unicidade, bundles e migração do catálogo.
+- SPEC v1.0.1, CONTRACT v1.0 e Physics Core v3.0 permanecem inalterados.

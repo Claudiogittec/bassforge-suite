@@ -129,3 +129,13 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
   sub-suíte Fase 4 solver PASS; `build --check` MATCH.
   Run: https://github.com/Claudiogittec/bassforge-suite/actions/runs/49038525439
 - [ ] Revisão independente do PR #2 antes do merge.
+
+
+## BFRD-01-CATALOG — integração do registro canônico (2026-12-13)
+
+- [x] Definir registro único em `engineering/bfrd/BFRD-01.json` com primários SI, ambiente, metadados, proveniência e geometria do preset.
+- [x] Consumir o registro no solver de referência, catálogo de fábrica e preset do simulador via build.
+- [x] Preservar classificação `synthetic_reference` e metadados de domínio validado/pendente.
+- [x] Preparar testes de contrato para conversões, unicidade, bundles e migração do localStorage.
+- [ ] Executar Guardian/CI remoto e revisar resultado antes de liberar para teste integrado.
+- [ ] Revisão independente do módulo de integração pendente.

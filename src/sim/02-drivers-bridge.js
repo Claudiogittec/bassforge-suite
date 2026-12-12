@@ -403,8 +403,8 @@ function loadPreset(opts = {}) {
   setVal('tsZnom', p.Znom || 4);
   setVal('tsDia', p.dia || 15);
   setVal('tsCoils', '');
-  setVal('tsMmsCat', '');
-  setVal('tsBlCat', '');
+  setVal('tsMmsCat', p.mms_cat || '');
+  setVal('tsBlCat', p.bl_cat || '');
   syncSimLeToElec();
   syncSimZnomToElec();
 
