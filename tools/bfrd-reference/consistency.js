@@ -113,6 +113,10 @@ function runConsistency(primary = REF_PRIMARY, env = REF_ENV) {
   }
 
   // T3.4 — Vas (ERRATA v1.0.1: 28,980 L)
+  // Nota (SPEC v1.0.1 §11): expected é o valor de referência arredondado
+  // (28,980 L); actual é o recalculado pela fórmula (28,9795 L). A diferença
+  // (5e-7 m³) é absorvida pela tolerância ±1e-6 m³ — em divergência, a
+  // fórmula prevalece sobre a tabela.
   {
     const actual = deriveVas(p, env);
     checks.push(check('T3.4', within(actual, REF_DERIVED.Vas, TOL.Vas),

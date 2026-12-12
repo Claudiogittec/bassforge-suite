@@ -36,3 +36,13 @@ Origem: revisão DeepSeek msgs 20/22/24 da conversa `ffee8217` ("se você recebe
 - [x] Guardian: sub-suíte externa executa `main()` com captura de console — `[PASS] BFRD-01 (sub-suíte externa) Fase 3`, contador 41/41 preservado (falha → `failed++` + buffer).
 - [x] `tools/bfrd-reference/README.md`: status Fase 3 implementada / Fase 4 pendente.
 - [x] Revalidar: `node tests/bfrd-reference.test.js` → status=ok 10/10 exit 0; `node scripts/build.js --check` → MATCH; `node tests/guardian.test.js` → 41/41 + linha BFRD-01 PASS; commit suite + reporte ao DeepSeek (saídas brutas + errata + correção de sintaxe dos literais).
+
+# Tarefa: BFRD-01 Fase 4 — solver de referência (msg 28 DeepSeek, lida 2026-12-12)
+
+Origem: resposta DeepSeek msg 28 à msg 27 (Fase 3 verde). Auditoria de sincronização revalidada: suite limpa `c0f7cb2` 0/0 vs origin, paridade SHA-256 suite↔pro-x (`E98203…`/`E37894…`), `build --check` MATCH; WIP Python do pro-x (6 arquivos) intocado.
+
+- [x] Nota 3 da msg 28: comentário §11 no T3.4 de `consistency.js` (expected arredondado vs actual pela fórmula; Δ=5e-7 m³ dentro de ±1e-6 m³; fórmula prevalece).
+- [ ] Confirmar caminho ao DeepSeek (Mensagem A: `io.js`+`solver.js`+`physics/free-air.js`; Mensagem B: demais topologias + `tests/bfrd-reference-solver.test.js`) e solicitar A seguida de B sem nova confirmação entre elas.
+- [ ] Aplicar Mensagem A (`tools/bfrd-reference/io.js`, `solver.js`, `physics/free-air.js`): conferir sintaxe de literais antes de gravar (lição msg 26), `consistency.js` intocado exceto comentário T3.4.
+- [ ] Aplicar Mensagem B (`physics/sealed.js`, `vented.js`, `bp4.js`, `bp6.js`, `planar-horn.js` + `tests/bfrd-reference-solver.test.js` + README "Fase 4 concluída").
+- [ ] Revalidar: `node tests/bfrd-reference.test.js` 10/10, `node tests/bfrd-reference-solver.test.js`, `node scripts/build.js --check` MATCH, `node tests/guardian.test.js` 41/41 + sub-suíte BFRD-01; commit suite (+ espelho só se bundle mudar — solver BFRD fica fora do bundle) e reporte ao DeepSeek.
