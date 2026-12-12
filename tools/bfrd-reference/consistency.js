@@ -87,6 +87,10 @@ function within(actual, expected, tol) {
   return Math.abs(actual - expected) <= tol;
 }
 
+function isPrimaryObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function runConsistency(primary = REF_PRIMARY, env = REF_ENV) {
   const p = primary;
   const checks = [];
@@ -123,11 +127,16 @@ function runConsistency(primary = REF_PRIMARY, env = REF_ENV) {
       REF_DERIVED.Vas, actual, TOL.Vas, 'm3'));
   }
 
-  // T3.5 — BL
+  // T3.5 — BL: recalcular a partir dos demais primários e comparar
+  // com o BL efetivamente recebido. A identidade canônica é verificada
+  // adicionalmente em BFRD-IDENTITY (inclui Le e todos os primários).
   {
-    const actual = deriveBL(p);
-    checks.push(check('T3.5', within(actual, REF_DERIVED.BL ?? 19.7599, TOL.BL),
-      19.7599, actual, TOL.BL, 'T.m'));
+    const expected = deriveBL(p);
+    const actual = p.BL;
+    const matchesReference = within(expected, REF_DERIVED.BL, TOL.BL);
+    const matchesInput = within(actual, expected, TOL.BL);
+    checks.push(check('T3.5', matchesReference && matchesInput,
+      expected, actual, TOL.BL, 'T.m'));
   }
 
   // T3.6 — Vd = Sd·Xmax (exato)
@@ -168,6 +177,22 @@ function runConsistency(primary = REF_PRIMARY, env = REF_ENV) {
     const forbidden = ['nominal_impedance', 'rated_power_rms'];
     const found = forbidden.filter(k => Object.prototype.hasOwnProperty.call(p, k));
     checks.push(check('T3.10', found.length === 0, [], found, null, 'list'));
+  }
+
+  // Gate de identidade fora da sequência congelada T3.1–T3.10.
+  // BFRD-01 v1.0.1 é uma referência sintética fixa: os nove primários
+  // devem ser exatamente os valores SI canônicos, sem tolerância de ajuste.
+  // A checagem explícita também cobre BL e Le, que não eram protegidos por
+  // todos os testes derivados existentes.
+  {
+    const expectedKeys = Object.keys(REF_PRIMARY).sort();
+    const actualKeys = isPrimaryObject(p) ? Object.keys(p).sort() : [];
+    const keySetMatches = expectedKeys.length === actualKeys.length
+      && expectedKeys.every((key, i) => key === actualKeys[i]);
+    const valuesMatch = keySetMatches
+      && expectedKeys.every(key => Number.isFinite(p[key]) && p[key] === REF_PRIMARY[key]);
+    checks.push(check('BFRD-IDENTITY', valuesMatch,
+      REF_PRIMARY, p, null, 'canonical SI primary set'));
   }
 
   const passed = checks.every(c => c.passed);
