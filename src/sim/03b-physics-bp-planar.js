@@ -648,20 +648,12 @@ function applyPlanarTargetPeak() {
   const targetHz = parseFloat(document.getElementById('planarTargetPeakHz')?.value) || 200;
 
   let SpFront = 0.01;
-  if (planarRearMode !== 'sealed' && typeof computePortGeometry === 'function') {
-    const pg = computePortGeometry({
-      portType: document.getElementById('portType')?.value || 'round',
-      numDucts: parseInt(document.getElementById('numDucts')?.value) || 2,
-      ductDia: parseFloat(document.getElementById('ductDia')?.value) || 6.0,
-      ductThick: parseFloat(document.getElementById('ductThick')?.value) || 1.5,
-      slotW: parseFloat(document.getElementById('slotW')?.value) || 35,
-      slotH: parseFloat(document.getElementById('slotH')?.value) || 6,
-      slotWallThick: parseFloat(document.getElementById('slotWallThick')?.value) || 18,
-      triCount: parseInt(document.getElementById('triCount')?.value) || 2,
-      triA: parseFloat(document.getElementById('triA')?.value) || 14,
-      triB: parseFloat(document.getElementById('triB')?.value) || 14,
-      Fb, Vb, c
+  if (planarRearMode !== 'sealed' && typeof computePlanarRearVentGeometry === 'function') {
+    const tg = resolvePlanarTunnelGeometry({
+      A, B, t, nDrivers, planarStyle,
+      recuoGInput: 0, c4Input, zLegInput, planarRearMode
     });
+    const pg = computePlanarRearVentGeometry({ planarTunnelGeom: tg, A, B, t, nDrivers, Fb, Vb, c });
     if (pg && pg.Sp > 0) SpFront = pg.Sp;
   }
 

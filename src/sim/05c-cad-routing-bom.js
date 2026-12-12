@@ -267,6 +267,19 @@ function updateWoodlock() {
   const Fb = parseFloat(document.getElementById('fbInput').value) || 44.62;
   const fbVr = parseFloat(document.getElementById('fbVrInput')?.value) || 35.0;
 
+  const planarRecuoGInput = document.getElementById('wlPlanarRecuoG')?.value;
+  const planarC4Input = document.getElementById('wlPlanarC4')?.value;
+  const planarZLegInput = document.getElementById('wlPlanarZLeg')?.value;
+  const planarTg = isPlanar
+    ? resolvePlanarTunnelGeometry({
+        A, B, t, nDrivers, planarStyle,
+        recuoGInput: planarRecuoGInput,
+        c4Input: planarC4Input,
+        zLegInput: planarZLegInput,
+        planarRearMode
+      })
+    : null;
+
   let Vduto = 0.0;
   let VdutoRear = 0.0;
   let portGeom = null;
@@ -301,13 +314,12 @@ function updateWoodlock() {
       VdutoRear = portGeomRear.vDuto * intFracR;
     }
   } else if (isPlanarVented) {
-    // Planar Bass-Reflex (Câmara Ventilada + Guia G): calcula duto traseiro real sem confundir Lv_vent com G
-    planarVentGeom = computePortGeometry({
-      portType, numDucts, ductDia, ductThick, slotW, slotH, slotWallThick,
-      triCount, triA, triB, Fb, Vb, c: cVal
+    // Planar Bass-Reflex (Câmara Ventilada + Guia G): contrato próprio governado por resolvePlanarTunnelGeometry()
+    planarVentGeom = computePlanarRearVentGeometry({
+      planarTunnelGeom: planarTg, A, B, t, nDrivers, Fb, Vb, c: cVal
     });
     const lvVentBounds = Math.max(50, Math.round(Math.max(0, planarVentGeom.LvCm || 0) * 10.0));
-    const offBounds = getPortOffsetBounds({ boxType, portType, lvMm: lvVentBounds, t });
+    const offBounds = getPortOffsetBounds({ boxType, portType: planarVentGeom.portType, lvMm: lvVentBounds, t });
     portOffsetMm = Math.max(offBounds.min, Math.min(offBounds.max, portOffsetMm));
     if (portOffsetEl) {
       portOffsetEl.min = String(offBounds.min);
@@ -417,11 +429,8 @@ function updateWoodlock() {
 
   // Geometria Planar Horn (Quadrado: CG, Baffle A×C4, Div. A4×R | Triângulo: Octogonal + 4× 45° V×Z)
   let planarGeom = null;
-  if (isPlanar) {
-    const recuoGInput = document.getElementById('wlPlanarRecuoG')?.value;
-    const c4Input = document.getElementById('wlPlanarC4')?.value;
-    const zLegInput = document.getElementById('wlPlanarZLeg')?.value;
-    const tg = resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInput, c4Input, zLegInput, planarRearMode });
+  if (isPlanar && planarTg) {
+    const tg = planarTg;
     const recuoG = tg.recuoG;
     const CG = +(C_top + recuoG).toFixed(1);
     const DG = +(D_bot + recuoG).toFixed(1);

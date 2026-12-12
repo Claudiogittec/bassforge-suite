@@ -3054,6 +3054,7 @@ runSuite('39. Planar v1: V_air/V_wood, Convergência 200Hz, Passividade TMM, EPD
     document.getElementById('wlPlanarStyle').value = 'triangle';
     document.getElementById('wlPlanarRearMode').value = 'vented';
     document.getElementById('wlPlanarRecuoG').value = '292';
+    document.getElementById('wlPlanarZLeg').value = '110';
     document.getElementById('wlWidthA').value = '500';
     document.getElementById('wlHeightB').value = '480';
     setTuningMode(false);
@@ -3144,6 +3145,100 @@ runSuite('39. Planar v1: V_air/V_wood, Convergência 200Hz, Passividade TMM, EPD
   assert(!/Compatível Classe D/.test(r.wiringHtml), '39.4: #elWiringResult não pode emitir veredito fechado "Compatível Classe D"');
   assert(r.metaEpdr.f > 5 && r.metaEpdr.f < 20000, '39.4: f_min do EPDR deve estar dentro da faixa de varredura');
   assert(!/laminar/i.test(r.velMsg), '39.4: restrições físicas não podem usar rótulo "laminar"');
+});
+
+// =========================================================================
+// SUITE 40: Isolamento de Contrato Planar Rear Vent vs Duto Aerodinâmico
+// =========================================================================
+runSuite('40. Isolamento Planar Rear Vent (corner4/bottomSlot) vs Duto Convencional & Auto-Design', () => {
+  const { ctx: s40Ctx } = buildMockDom(indexHtml);
+
+  const r = vm.runInContext(`(() => {
+    applyDbDriver({ name: 'JBL 15SWT2200', fs: 41, qes: 0.45, qms: 16.32, vas: 76.3, re: 3.4, pe: 1100, sd: 814, xmax: 9.5, diameter_in: 15 });
+    document.getElementById('boxType').value = 'planar';
+    document.getElementById('wlPlanarStyle').value = 'triangle';
+    document.getElementById('wlPlanarRearMode').value = 'vented';
+    document.getElementById('wlPlanarRecuoG').value = '292';
+    document.getElementById('wlPlanarZLeg').value = '106';
+    document.getElementById('wlWidthA').value = '500';
+    document.getElementById('wlHeightB').value = '480';
+    setTuningMode(false);
+    document.getElementById('vbInput').value = '75';
+    document.getElementById('fbInput').value = '41';
+
+    // Baseline com portType='triangle' global diferente (2x 20x20)
+    document.getElementById('portType').value = 'triangle';
+    document.getElementById('triCount').value = '2';
+    document.getElementById('triA').value = '20';
+    document.getElementById('triB').value = '20';
+    recalculate();
+    const triA_snap = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+    const triA_bom = JSON.parse(JSON.stringify(lastBuildPack.portBom));
+    const triA_g2 = currentCurves.G2_VentSPL.slice(0, 20);
+
+    // Muda portType global para round 1x 3" — Planar NÃO pode mudar
+    document.getElementById('portType').value = 'round';
+    document.getElementById('numDucts').value = '1';
+    document.getElementById('ductDia').value = '3';
+    recalculate();
+    const triB_snap = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+    const triB_bom = JSON.parse(JSON.stringify(lastBuildPack.portBom));
+    const triB_g2 = currentCurves.G2_VentSPL.slice(0, 20);
+
+    const uiHiddenTri = {
+      portTypeRow: document.getElementById('portTypeRow').style.display,
+      roundFields: document.getElementById('portRoundFields').style.display,
+      slotFields: document.getElementById('portSlotFields').style.display,
+      triFields: document.getElementById('portTriFields').style.display,
+      planarHdr: document.getElementById('planarVentHeader').style.display
+    };
+
+    // Planar Quadrada (bottomSlot) com portType='triangle' global — deve continuar bottomSlot
+    document.getElementById('wlPlanarStyle').value = 'square';
+    document.getElementById('wlPlanarC4').value = '380';
+    document.getElementById('portType').value = 'triangle';
+    recalculate();
+    const sq_snap = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+    const sq_bom = JSON.parse(JSON.stringify(lastBuildPack.portBom));
+
+    // Auto-Design em Planar NÃO deve mutar controles de duto convencional
+    document.getElementById('portType').value = 'round';
+    document.getElementById('numDucts').value = '2';
+    document.getElementById('ductDia').value = '6';
+    runAutoDesignForCurrentState('optimum', 'manual');
+    const afterAuto = {
+      portType: document.getElementById('portType').value,
+      numDucts: document.getElementById('numDucts').value,
+      ductDia: document.getElementById('ductDia').value
+    };
+
+    return { triA_snap, triA_bom, triA_g2, triB_snap, triB_bom, triB_g2, uiHiddenTri, sq_snap, sq_bom, afterAuto };
+  })()`, s40Ctx);
+
+  // 40.1 Planar triangular governada por Z_leg (4x 10.6x10.6 = 224.7 cm2), imune a #portType/#triA/#numDucts
+  assert.strictEqual(r.triA_snap.ventTopology, 'corner4', '40.1: Planar triangle deve ter ventTopology=corner4');
+  assert(Math.abs(r.triA_snap.Svent_cm2 - 224.7) <= 0.2, `40.1: Svent_cm2 deve ser 224.7 cm² para Z_leg=106mm (obtido ${r.triA_snap.Svent_cm2})`);
+  assert.strictEqual(r.triA_snap.Lv_vent_mm, r.triB_snap.Lv_vent_mm, '40.1: Alterar #portType para round não pode mudar Lv_vent_mm da Planar');
+  assert.strictEqual(r.triA_snap.Svent_cm2, r.triB_snap.Svent_cm2, '40.1: Alterar #portType para round não pode mudar Svent_cm2 da Planar');
+  assert.strictEqual(r.triB_bom[0].qty, 4, '40.1: portBom da Planar corner4 deve ter qty=4');
+  assert.deepStrictEqual(r.triA_g2, r.triB_g2, '40.1: Curva G2_VentSPL da Planar não pode mudar ao alterar #portType global');
+
+  // 40.2 Controles convencionais ocultos na UI em modo Planar
+  assert.strictEqual(r.uiHiddenTri.portTypeRow, 'none', '40.2: #portTypeRow deve ficar oculto em Planar');
+  assert.strictEqual(r.uiHiddenTri.roundFields, 'none', '40.2: #portRoundFields deve ficar oculto em Planar');
+  assert.strictEqual(r.uiHiddenTri.slotFields, 'none', '40.2: #portSlotFields deve ficar oculto em Planar');
+  assert.strictEqual(r.uiHiddenTri.triFields, 'none', '40.2: #portTriFields deve ficar oculto em Planar');
+  assert.strictEqual(r.uiHiddenTri.planarHdr, 'block', '40.2: #planarVentHeader deve ficar visível em Planar ventilada');
+
+  // 40.3 Planar quadrada sempre bottomSlot = A x (B - C4 - t) = 500 x (480 - 380 - 18) = 410.0 cm2
+  assert.strictEqual(r.sq_snap.ventTopology, 'bottomSlot', '40.3: Planar square deve ter ventTopology=bottomSlot');
+  assert(Math.abs(r.sq_snap.Svent_cm2 - 410.0) <= 0.2, `40.3: Svent_cm2 bottomSlot deve ser 410.0 cm² (obtido ${r.sq_snap.Svent_cm2})`);
+  assert.strictEqual(r.sq_bom[0].qty, 1, '40.3: portBom da Planar bottomSlot deve ter qty=1');
+
+  // 40.4 Auto-Design Planar não muta duto convencional
+  assert.strictEqual(r.afterAuto.portType, 'round', '40.4: Auto-Design Planar não pode alterar #portType');
+  assert.strictEqual(r.afterAuto.numDucts, '2', '40.4: Auto-Design Planar não pode alterar #numDucts');
+  assert.strictEqual(r.afterAuto.ductDia, '6', '40.4: Auto-Design Planar não pode alterar #ductDia');
 });
 
 console.log('\n---------------------------------------------------------------');

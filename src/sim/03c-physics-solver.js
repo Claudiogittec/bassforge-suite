@@ -401,14 +401,27 @@ function recalculate() {
   const portType = document.getElementById('portType')?.value || 'round';
   const isSlot = (portType === 'slot' || portType === 'slot_wall');
   const isTri = (portType === 'triangle');
+  const isPlanarBox = (boxType === 'planar');
   if (portVrHdr) portVrHdr.textContent = 'Câmara Traseira (VR — Paralela)';
   if (portVrRound) portVrRound.style.display = (boxType === 'bp6' && !isSlot) ? 'flex' : 'none';
+  const portTypeRow = document.getElementById('portTypeRow');
+  const planarVentHdr = document.getElementById('planarVentHeader');
   const roundFields = document.getElementById('portRoundFields');
   const slotFields = document.getElementById('portSlotFields');
   const triFields = document.getElementById('portTriFields');
-  if (roundFields) roundFields.style.display = (!isSlot && !isTri) ? 'flex' : 'none';
-  if (slotFields) slotFields.style.display = isSlot ? 'flex' : 'none';
-  if (triFields) triFields.style.display = isTri ? 'flex' : 'none';
+  if (portTypeRow) portTypeRow.style.display = isPlanarBox ? 'none' : 'flex';
+  if (planarVentHdr) {
+    planarVentHdr.style.display = isPlanarVented ? 'block' : 'none';
+    if (isPlanarVented) {
+      const pStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
+      planarVentHdr.textContent = (pStyle === 'triangle')
+        ? 'Ventilação Traseira Planar (4× Cantos 45°)'
+        : 'Ventilação Traseira Planar (Fenda Inferior)';
+    }
+  }
+  if (roundFields) roundFields.style.display = (!isPlanarBox && !isSlot && !isTri) ? 'flex' : 'none';
+  if (slotFields) slotFields.style.display = (!isPlanarBox && isSlot) ? 'flex' : 'none';
+  if (triFields) triFields.style.display = (!isPlanarBox && isTri) ? 'flex' : 'none';
 
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
   const deltaT = Math.max(0, parseFloat(document.getElementById('thermalDeltaT')?.value) || 0);
@@ -743,10 +756,14 @@ function recalculate() {
     const fbBadge = document.getElementById('fbValBadge');
     if (fbBadge) fbBadge.textContent = Fb.toFixed(2) + ' Hz';
 
-    portGeom = computePortGeometry({
-      portType, numDucts: numD, ductDia: dDia, ductThick: dThick,
-      slotW, slotH, slotWallThick, triCount, triA, triB, Fb, Vb, c
-    });
+    portGeom = (boxType === 'planar' && typeof computePlanarRearVentGeometry === 'function')
+      ? computePlanarRearVentGeometry({
+          planarTunnelGeom, A: wlAMm, B: wlBMm, t: wlTMm, nDrivers, Fb, Vb, c
+        })
+      : computePortGeometry({
+          portType, numDucts: numD, ductDia: dDia, ductThick: dThick,
+          slotW, slotH, slotWallThick, triCount, triA, triB, Fb, Vb, c
+        });
     airVelVr = 0;
     if (boxType === 'bp6') {
       const vrPortType = (bp6Mode === 'parallel' && isSlot) ? portType : (portType === 'flared' ? 'flared' : 'round');

@@ -465,7 +465,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   }
 
   const allowPortUpgrade = (source === 'db' || source === 'manual' || source === 'profile' || source === 'db_sealed_fallback');
-  if (boxType === 'bass-reflex' || boxType === 'planar') {
+  if (boxType === 'bass-reflex') {
     autoSizeBassReflexPort(plan.velTarget, allowPortUpgrade);
     recalculate();
   } else if (boxType === 'bp4' || boxType === 'bp6') {
@@ -889,4 +889,106 @@ function computePortGeometry(opts) {
   const vWall = Math.max(0, vDuto - vAir);
 
   return { portType, isSlot, isTri, hypCm, Sp, DeqM, DeqIn, DhCm, aspectRatio, kEnd, LeffM, LvM, LvCm, vDuto, vAir, vWall, fPipe1, velLimit };
+}
+
+function computePlanarRearVentGeometry(opts) {
+  const tg = opts.planarTunnelGeom || null;
+  const Fb = Math.max(1.0, parseFloat(opts.Fb) || 40.0);
+  const Vb = Math.max(0.5, parseFloat(opts.Vb) || 50.0);
+  const cVal = opts.c || 343.37;
+  const A = Math.max(150, parseFloat(opts.A) || 550);
+  const B = Math.max(150, parseFloat(opts.B) || 480);
+  const t = Math.max(6, parseFloat(opts.t) || 18);
+
+  if (!tg || tg.rearMode === 'sealed' || tg.ventTopology === 'none') {
+    return {
+      active: false,
+      ventTopology: 'none',
+      portType: 'none',
+      isSlot: false,
+      isTri: false,
+      hypCm: 0,
+      Sp: 0,
+      DeqM: 0,
+      DeqIn: 0,
+      DhCm: 0,
+      aspectRatio: 1.0,
+      kEnd: 0,
+      LeffM: 0,
+      LvM: 0,
+      LvCm: 0,
+      vDuto: 0,
+      vAir: 0,
+      vWall: 0,
+      fPipe1: 0,
+      velLimit: 17.0,
+      qty: 0,
+      geomLabel: 'Selada (sem duto traseiro)'
+    };
+  }
+
+  const nBays = Math.max(1, parseInt(tg.nBays, 10) || (Math.max(1, parseInt(opts.nDrivers, 10) || 1) >= 2 ? 2 : 1));
+  const vbBay = Math.max(0.5, Vb / nBays);
+
+  if (tg.ventTopology === 'corner4') {
+    const zLegMm = Math.max(20, parseFloat(tg.Z_leg) || 60);
+    const zCm = zLegMm / 10.0;
+    const pgBay = computePortGeometry({
+      portType: 'triangle',
+      triCount: 4,
+      triA: zCm,
+      triB: zCm,
+      Fb,
+      Vb: vbBay,
+      c: cVal
+    });
+    const spTotal = pgBay.Sp * nBays;
+    const deqTotalM = 2.0 * Math.sqrt(spTotal / Math.PI);
+    return {
+      ...pgBay,
+      active: true,
+      ventTopology: 'corner4',
+      portType: 'triangle',
+      Sp: spTotal,
+      DeqM: deqTotalM,
+      DeqIn: deqTotalM / 0.0254,
+      vDuto: pgBay.vDuto * nBays,
+      vAir: pgBay.vAir * nBays,
+      vWall: pgBay.vWall * nBays,
+      qty: 4 * nBays,
+      zLegMm,
+      geomLabel: `${4 * nBays}× cantos 45° (${Math.round(zLegMm)}×${Math.round(zLegMm)} mm)`
+    };
+  }
+
+  const bayA_mm = (nBays === 2) ? Math.max(120, (A - t) / 2.0) : A;
+  const c4Mm = Math.max(50, parseFloat(tg.C4) || Math.round(B * 0.80));
+  const slotH_mm = Math.max(15, B - c4Mm - t);
+  const pgBay = computePortGeometry({
+    portType: 'slot_wall',
+    slotW: bayA_mm / 10.0,
+    slotH: slotH_mm / 10.0,
+    slotWallThick: t,
+    Fb,
+    Vb: vbBay,
+    c: cVal
+  });
+  const spTotal = pgBay.Sp * nBays;
+  const deqTotalM = 2.0 * Math.sqrt(spTotal / Math.PI);
+  return {
+    ...pgBay,
+    active: true,
+    ventTopology: 'bottomSlot',
+    portType: 'slot_wall',
+    Sp: spTotal,
+    DeqM: deqTotalM,
+    DeqIn: deqTotalM / 0.0254,
+    vDuto: pgBay.vDuto * nBays,
+    vAir: pgBay.vAir * nBays,
+    vWall: pgBay.vWall * nBays,
+    qty: nBays,
+    slotW_mm: +bayA_mm.toFixed(1),
+    slotH_mm: +slotH_mm.toFixed(1),
+    geomLabel: `${nBays > 1 ? nBays + '× ' : ''}Fenda inferior (${Math.round(bayA_mm)}×${Math.round(slotH_mm)} mm)`
+  };
 }
