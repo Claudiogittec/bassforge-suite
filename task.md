@@ -139,3 +139,5 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
 - [x] Preparar testes de contrato para conversões, unicidade, bundles e migração do localStorage.
 - [ ] Executar Guardian/CI remoto e revisar resultado antes de liberar para teste integrado.
 - [ ] Revisão independente do módulo de integração pendente.
+
+- [x] PR duplicado #3 (base main) encerrado; PR #4 mantém dependência explícita do CONS-01.
