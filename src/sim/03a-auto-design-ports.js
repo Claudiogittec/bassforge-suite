@@ -885,5 +885,8 @@ function computePortGeometry(opts) {
     vDuto = (numD * Math.PI * Math.pow(dExtM / 2.0, 2) * Math.max(0.01, LvM) * 1000.0) + 0.08;
   }
 
-  return { portType, isSlot, isTri, hypCm, Sp, DeqM, DeqIn, DhCm, aspectRatio, kEnd, LeffM, LvM, LvCm, vDuto, fPipe1, velLimit };
+  const vAir = (Sp * 10000.0 * Math.max(1.0, LvCm)) / 1000.0;
+  const vWall = Math.max(0, vDuto - vAir);
+
+  return { portType, isSlot, isTri, hypCm, Sp, DeqM, DeqIn, DhCm, aspectRatio, kEnd, LeffM, LvM, LvCm, vDuto, vAir, vWall, fPipe1, velLimit };
 }

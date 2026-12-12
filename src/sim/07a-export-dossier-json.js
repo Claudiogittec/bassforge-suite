@@ -33,7 +33,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     : '';
   const planarNote = pg
     ? `<div class="meta"><b>${escapeHtmlStr(planarSubLabel)}:</b> Guia Frontal <b>G = ${escapeHtmlStr(pg.recuoG)} mm</b> (${pg.isAutoG ? 'Auto' : 'Manual'}) · ${pg.style === 'square' ? `Baffle C4 = ${escapeHtmlStr(pg.C4)} mm (${pg.isAutoC4 ? 'Auto' : 'Manual'})` : `Chanfros 4×45° Z_leg = ${escapeHtmlStr(pg.Z_leg)} mm (${pg.isAutoZLeg ? 'Auto' : 'Manual'}) · S = ${escapeHtmlStr(pg.S)} mm`} · St = ${fmtNumSafe((pg.St_m2 || 0) * 10000, 0)} cm² · d_End = ${fmtNumSafe(pg.dEnd_mm, 1)} mm · L_eff = ${fmtNumSafe(pg.Leff_mm, 1)} mm · V_guia = ${fmtNumSafe(pg.Vguia_L, 1)} L (frontal, externo a Vb) &nbsp;|&nbsp; <b>f_λ/4 geom:</b> ${fmtNumSafe(pg.fQuarterWaveGeo, 1)} Hz vs. <b>Pico acoplado TMM:</b> ${fmtNumSafe(pg.fPeakCoupled, 1)} Hz (+${fmtNumSafe(pg.peakCoupledDb, 2)} dB)</div>`
-      + `<div class="meta"><b>Ventilação Traseira Planar:</b> ${pg.rearMode === 'sealed' ? 'Câmara traseira selada (sem dutos traseiros · Lv_vent = 0 mm)' : `Lv_vent = ${escapeHtmlStr(pg.Lv_vent_mm)} mm · S_vent = ${fmtNumSafe(pg.Svent_cm2, 1)} cm² · Vduto_vent = ${fmtNumSafe(pg.Vduto_vent_L, 2)} L (${escapeHtmlStr(pg.ventTopology)})`}</div>`
+      + `<div class="meta"><b>Ventilação Traseira Planar:</b> ${pg.rearMode === 'sealed' ? 'Câmara traseira selada (sem dutos traseiros · Lv_vent = 0 mm)' : `Lv_vent = ${escapeHtmlStr(pg.Lv_vent_mm)} mm · S_vent = ${fmtNumSafe(pg.Svent_cm2, 1)} cm² · V_air = ${fmtNumSafe(pg.V_air_vent_L, 2)} L + V_mad = ${fmtNumSafe(pg.V_wood_vent_L, 2)} L (V_disp = ${fmtNumSafe(pg.V_displacement_vent_L, 2)} L) (${escapeHtmlStr(pg.ventTopology)})`}</div>`
     : '';
   const bandArr = Array.isArray(ac.band) ? ac.band : [10, 1000];
   const isPlanarSealed = !!(pg && pg.rearMode === 'sealed');
@@ -101,7 +101,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
         const tag = c.severity === 'critical' ? 'CRÍTICO' : (c.severity === 'warn' ? 'AVISO' : 'INFO');
         return `<li><b>[${tag}]</b> ${escapeHtmlStr(c.message)}</li>`;
       }).join('')
-    : `<li><b>[OK]</b> Excursão (&lt; Xmax), velocidade de duto (&lt; limite laminar), potência admissível e atraso de grupo dentro dos critérios na banda ${bandArr[0]}–${bandArr[1]} Hz.</li>`;
+    : `<li><b>[OK]</b> Excursão (&lt; Xmax), velocidade de duto (&lt; limiar empírico de sopro/chuffing), potência admissível e atraso de grupo dentro dos critérios na banda ${bandArr[0]}–${bandArr[1]} Hz.</li>`;
 
   // Captura resumo de Engenharia Elétrica & DSP (texto limpo do DOM se disponível)
   const cleanTxt = id => {
@@ -423,7 +423,7 @@ function checkCadExportGate(pack, opts) {
   const aeroIssue = (pack.validation.issues || []).find(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL');
   if (aeroIssue && !(opts && opts.confirmAeroOverride === true)) {
     if (typeof confirm === 'function' && !(opts && opts.noPrompt)) {
-      const accepted = confirm('ALERTA DE VELOCIDADE NO DUTO (SOPRO/CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja confirmar a exportação CAD mesmo com velocidade acima do limite laminar?');
+      const accepted = confirm('ALERTA DE VELOCIDADE NO DUTO (SOPRO/CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja confirmar a exportação CAD mesmo com velocidade acima do limiar de sopro/chuffing?');
       if (!accepted) {
         return { ok: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED', msg: aeroIssue.msg };
       }

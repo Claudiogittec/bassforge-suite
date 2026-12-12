@@ -173,7 +173,7 @@ function updateDesktopStatusBar(s) {
     if (s.boxType === 'bass-reflex' && s.airVel > 17) {
       tips.push('<span style="color:var(--danger);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (&gt; 17 m/s): aumente área ou use régua/aeroport.</span>');
     } else if (s.boxType === 'bass-reflex') {
-      tips.push('<span style="color:var(--success);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (escoamento laminar).</span>');
+      tips.push('<span style="color:var(--success);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (abaixo do limiar de sopro/chuffing).</span>');
     }
     insBar.innerHTML = tips.map(t => `<span class="insight-chip">${t}</span>`).join('<span style="color:var(--border-strong);">·</span>');
   }

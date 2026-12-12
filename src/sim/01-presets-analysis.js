@@ -229,7 +229,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
       out.push({
         id: 'G9', code: 'PORT_VELOCITY_NEAR_LIMIT', severity: 'warn',
         badge: `${vel.value.toFixed(1)} m/s`, value: vel.value, limit: velLimit, freq: vel.freq,
-        message: `Velocidade do ar de ${vel.value.toFixed(1)} m/s em ${vel.freq.toFixed(0)} Hz está em ${(ratio * 100).toFixed(0)}% do limite laminar (${velLimit.toFixed(1)} m/s).`
+        message: `Velocidade do ar de ${vel.value.toFixed(1)} m/s em ${vel.freq.toFixed(0)} Hz está em ${(ratio * 100).toFixed(0)}% do limiar empírico de sopro/chuffing (${velLimit.toFixed(1)} m/s).`
       });
     }
   }

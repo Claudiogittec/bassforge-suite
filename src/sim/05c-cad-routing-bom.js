@@ -463,6 +463,9 @@ function updateWoodlock() {
       peakCoupledDb: +peakDbPlan.toFixed(2),
       Lv_vent_mm: lvVentMm,
       Vduto_vent_L: vDutoVentL,
+      V_air_vent_L: (isPlanarVented && planarVentGeom) ? +(planarVentGeom.vAir || 0).toFixed(2) : 0,
+      V_wood_vent_L: (isPlanarVented && planarVentGeom) ? +(planarVentGeom.vWall || 0).toFixed(2) : 0,
+      V_displacement_vent_L: vDutoVentL,
       Svent_cm2: spVentCm2
     };
   }
@@ -1015,7 +1018,7 @@ function updateWoodlock() {
         : `C4=${planarGeom.C4} mm (${planarGeom.isAutoC4 ? 'Auto' : 'Manual'})`;
       const ventTxt = planarGeom.rearMode === 'sealed'
         ? 'Câmara traseira selada (sem dutos traseiros · Lv_vent = 0 mm)'
-        : `Fb=${Fb.toFixed(1)} Hz · Lv_vent=${planarGeom.Lv_vent_mm} mm · S_vent=${planarGeom.Svent_cm2} cm² · Vduto_vent=${planarGeom.Vduto_vent_L.toFixed(2)} L`;
+        : `Fb=${Fb.toFixed(1)} Hz · Lv_vent=${planarGeom.Lv_vent_mm} mm · S_vent=${planarGeom.Svent_cm2} cm² · V_air=${planarGeom.V_air_vent_L.toFixed(2)} L + V_mad=${planarGeom.V_wood_vent_L.toFixed(2)} L = V_disp=${planarGeom.V_displacement_vent_L.toFixed(2)} L`;
       plTelBox.style.display = 'block';
       plTelBox.innerHTML =
         `<div><b>Submodo Planar:</b> ${modeLbl} | <b>Guia Frontal G:</b> ${planarGeom.recuoG} mm (${planarGeom.isAutoG ? 'Auto' : 'Manual'}) | ${mouthDimTxt}</div>` +

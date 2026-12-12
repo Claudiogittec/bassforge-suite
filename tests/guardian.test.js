@@ -3041,6 +3041,111 @@ runSuite('38. Planar Horn 2 Submodos (BR/Selada), C4/Z_leg, Busca 200Hz & EPDR L
   assert(epdrAudit.htmlWiring.includes('Classe AB:') && epdrAudit.htmlWiring.includes('Classe D:'), '38.6: #elWiringResult deve diferenciar Classe AB e Classe D');
 });
 
+// =========================================================================
+// SUITE 39: Validação Física Planar v1 — Volumes ar/madeira, convergência do
+//           pico, passividade TMM, EPDR (tensão explícita) & rótulo chuffing
+// =========================================================================
+runSuite('39. Planar v1: V_air/V_wood, Convergência 200Hz, Passividade TMM, EPDR V_ref & Chuffing', () => {
+  const { ctx: s39Ctx } = buildMockDom(indexHtml);
+
+  const r = vm.runInContext(`(() => {
+    applyDbDriver({ name: 'JBL 15SWT2200', fs: 41, qes: 0.45, qms: 16.32, vas: 76.3, re: 3.4, pe: 1100, sd: 814, xmax: 9.5, diameter_in: 15 });
+    document.getElementById('boxType').value = 'planar';
+    document.getElementById('wlPlanarStyle').value = 'triangle';
+    document.getElementById('wlPlanarRearMode').value = 'vented';
+    document.getElementById('wlPlanarRecuoG').value = '292';
+    document.getElementById('wlWidthA').value = '500';
+    document.getElementById('wlHeightB').value = '480';
+    setTuningMode(false);
+    document.getElementById('vbInput').value = '75';
+    document.getElementById('fbInput').value = '41';
+    document.getElementById('portType').value = 'triangle';
+    document.getElementById('triCount').value = '4';
+    document.getElementById('triA').value = '11';
+    document.getElementById('triB').value = '11';
+    recalculate();
+    const pgV = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+
+    document.getElementById('wlPlanarRearMode').value = 'sealed';
+    recalculate();
+    const pgS = JSON.parse(JSON.stringify(lastBuildPack.acoustics.planarGeom));
+    document.getElementById('wlPlanarRearMode').value = 'vented';
+
+    // Convergência numérica do solver de pico
+    document.getElementById('planarTargetPeakHz').value = '200';
+    const solve = applyPlanarTargetPeak();
+    const tg = resolvePlanarTunnelGeometry({ A: 500, B: 480, t: 18, nDrivers: 1, planarStyle: 'triangle', recuoGInput: solve.bestG, planarRearMode: 'vented' });
+    const c0 = 20.0547605 * Math.sqrt(293.15);
+    const base = {
+      Fs: 41, Qes: 0.45, Qms: 16.32, Qts: (16.32 * 0.45) / (16.32 + 0.45), Re: 3.4, Vas: 76.3, Sd_m2: 0.0814, Pe: 1100,
+      Vb: 75, Fb: 41, QL: 15, rho: 1.205585, c: c0, SpFront: 0.0242, planarStyle: 'triangle', planarRearMode: 'vented',
+      planarTunnelMm: tg.recuoG, planarSt_m2: tg.St_m2, planarRh_m: tg.rh_m, planarAMouth_m: tg.aMouth_m
+    };
+    const m = buildPlanarAcousticModel(base);
+    const scan = (mod, lo, hi, step) => {
+      let pk = -999, fp = lo;
+      for (let f = lo; f <= hi; f += step) {
+        const ev = evalPlanarFrequency(mod, f);
+        const db = 20 * Math.log10(Math.max(1e-9, Math.hypot(ev.H_re, ev.H_im)));
+        if (db > pk) { pk = db; fp = f; }
+      }
+      return { fp, pk };
+    };
+    const coarse = scan(m, Math.max(60, 41 * 1.35), 550, 1.0);
+    const fine = scan(m, Math.max(60, 41 * 1.35), 550, 0.05);
+
+    // Passividade e monotonia de perdas
+    let minRatioRe = Infinity, nanCount = 0, negRth = 0;
+    for (let i = 0; i < 200; i++) {
+      const f = Math.pow(10, Math.log10(5) + (i / 199) * (Math.log10(20000) - Math.log10(5)));
+      const ev = evalPlanarFrequency(m, f);
+      if (![ev.H_re, ev.H_im, ev.Zin_re, ev.Zin_im].every(Number.isFinite)) nanCount++;
+      minRatioRe = Math.min(minRatioRe, ev.Zin_re / m.Re);
+    }
+    const peakFor = qt => scan({ ...m, QtWaveguide: qt, alphaWallCoef: qt > 1e6 ? 0 : m.alphaWallCoef }, 100, 400, 0.5).pk;
+    const pkInf = peakFor(1e9), pk24 = peakFor(24), pk5 = peakFor(5);
+
+    // EPDR com tensão explícita
+    document.getElementById('elCoils').value = '1';
+    document.getElementById('elZCoil').value = '4';
+    document.getElementById('elAmpPower').value = '1100';
+    document.getElementById('elNumSpk').value = '1';
+    recalculate();
+    updateElectrical(false);
+    const ep = JSON.parse(JSON.stringify(lastElectricalAudit.epdrCompat));
+    const wiringHtml = document.getElementById('elWiringResult').innerHTML;
+    const metaEpdr = { f: currentCurves.meta.minEpdrFreq, v: currentCurves.meta.minEpdrVal };
+    const velMsg = JSON.stringify(evaluatePhysicalConstraints(currentCurves, 10, 1000).map(c => c.message || ''));
+    return { pgV, pgS, solve, coarse, fine, minRatioRe, nanCount, pkInf, pk24, pk5, ep, wiringHtml, metaEpdr, velMsg, pieces: lastBuildPack.pieces.length };
+  })()`, s39Ctx);
+
+  // 39.1 Separação ar / madeira / deslocamento
+  assert(r.pgV.V_air_vent_L > 0 && r.pgV.V_wood_vent_L > 0, '39.1: Planar BR deve ter V_air_vent_L e V_wood_vent_L > 0');
+  assert(Math.abs(r.pgV.V_air_vent_L + r.pgV.V_wood_vent_L - r.pgV.V_displacement_vent_L) <= 0.03, `39.1: V_air + V_wood deve fechar V_displacement (${r.pgV.V_air_vent_L} + ${r.pgV.V_wood_vent_L} vs ${r.pgV.V_displacement_vent_L})`);
+  assert.strictEqual(r.pgV.Vduto_vent_L, r.pgV.V_displacement_vent_L, '39.1: Vduto_vent_L deve permanecer igual a V_displacement_vent_L (retrocompatibilidade)');
+  assert(Math.abs(r.pgV.V_air_vent_L - 11.02) < 0.1 && Math.abs(r.pgV.V_displacement_vent_L - 16.12) < 0.1, `39.1: 4 triângulos 11×11 cm devem dar ~11.02 L ar / ~16.12 L deslocamento (obtido ${r.pgV.V_air_vent_L}/${r.pgV.V_displacement_vent_L})`);
+  assert(r.pgS.V_air_vent_L === 0 && r.pgS.V_wood_vent_L === 0 && r.pgS.V_displacement_vent_L === 0, '39.1: Planar Selada deve ter V_air/V_wood/V_displacement = 0');
+
+  // 39.2 Convergência numérica
+  assert(Math.abs(r.coarse.fp - r.fine.fp) <= 0.25, `39.2: Δf pico (passo 1 Hz vs 0.05 Hz) deve ser <= 0.25 Hz (${r.coarse.fp} vs ${r.fine.fp})`);
+  assert(Math.abs(r.coarse.pk - r.fine.pk) <= 0.05, `39.2: ΔdB pico deve ser <= 0.05 dB (${r.coarse.pk} vs ${r.fine.pk})`);
+  assert(Math.abs(r.fine.fp - 200) <= 1.0, `39.2: pico refinado deve permanecer próximo de 200 Hz (obtido ${r.fine.fp})`);
+
+  // 39.3 Passividade e monotonia de perdas
+  assert.strictEqual(r.nanCount, 0, '39.3: TMM Planar não pode gerar NaN/Infinity em 5 Hz–20 kHz');
+  assert(r.minRatioRe >= 0.999, `39.3: Re(Z_in) deve ser >= Re em toda a banda (razão mín. ${r.minRatioRe})`);
+  assert(r.pkInf >= r.pk24 - 1e-6 && r.pk24 >= r.pk5 - 1e-6, `39.3: pico deve decrescer com mais perdas (Qt ∞/24/5 = ${r.pkInf.toFixed(2)}/${r.pk24.toFixed(2)}/${r.pk5.toFixed(2)} dB)`);
+
+  // 39.4 EPDR tensão explícita, Classe D sem veredito fechado e rótulo chuffing
+  assert(Math.abs(r.ep.vRmsRef - Math.sqrt(1100 * 4)) < 0.05, `39.4: V_rms de referência deve ser √(P·Z) = 66.33 V (obtido ${r.ep.vRmsRef})`);
+  assert(Math.abs(r.ep.vPeakRef - r.ep.vRmsRef * Math.SQRT2) < 0.05, '39.4: V_pico deve ser √2·V_rms');
+  assert(Math.abs(r.ep.iPeakA - r.ep.vPeakRef / r.ep.zMagOhm) < 0.06, `39.4: I_pico deve ser V_pico/|Z| (${r.ep.iPeakA} vs ${(r.ep.vPeakRef / r.ep.zMagOhm).toFixed(2)})`);
+  assert(r.wiringHtml.includes('sob tensão constante'), '39.4: #elWiringResult deve declarar hipótese de tensão constante');
+  assert(!/Compatível Classe D/.test(r.wiringHtml), '39.4: #elWiringResult não pode emitir veredito fechado "Compatível Classe D"');
+  assert(r.metaEpdr.f > 5 && r.metaEpdr.f < 20000, '39.4: f_min do EPDR deve estar dentro da faixa de varredura');
+  assert(!/laminar/i.test(r.velMsg), '39.4: restrições físicas não podem usar rótulo "laminar"');
+});
+
 console.log('\n---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------\n');

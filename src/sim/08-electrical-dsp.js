@@ -113,8 +113,8 @@ function updateElectrical(fromUser) {
       ? 'Estável p/ Classe AB 4 Ω (SOA seguro)'
       : (epdrScaled >= 1.8 ? 'Exige Classe AB estável em 2 Ω (alta dissipação SOA)' : 'Crítico p/ Classe AB (< 1.8 Ω SOA — risco térmico/proteção)');
     const classDText = (zMagAtEpdr >= 1.8 && epdrScaled >= 1.2)
-      ? 'Compatível Classe D ≥ 2 Ω (EPDR complementar)'
-      : (zMagAtEpdr >= 0.9 ? 'Exige Classe D 1 Ω de alta corrente de pico' : 'Crítico Classe D (< 0.9 Ω real — risco OCP)');
+      ? 'Ref. Classe D: verificar I_pico e |Z_min| no datasheet (EPDR complementar)'
+      : (zMagAtEpdr >= 0.9 ? 'Ref. Classe D: demanda alta corrente de pico — exigir estágio estável em 1 Ω no datasheet' : 'Crítico Classe D: |Z| < 0,9 Ω em f_min — risco de proteção OCP');
     const assocNote = nSpk > 1
       ? `${nSpk}× falantes (${coils} bob., fator ${zScaleAssoc.toFixed(2)}× sobre 1 driver)`
       : `1× falante (${coils} bob., fator ${zScaleAssoc.toFixed(2)}×)`;
@@ -125,6 +125,10 @@ function updateElectrical(fromUser) {
       phaseDeg: +phaseAtEpdr.toFixed(1),
       iPeakA: +iPeakAtEpdr.toFixed(1),
       zScaleAssoc: +zScaleAssoc.toFixed(3),
+      vRmsRef: +vRmsTarget.toFixed(2),
+      vPeakRef: +vPeakTarget.toFixed(2),
+      pAmpRefW: +effPwrW.toFixed(0),
+      zNomRefOhm: +zTotal.toFixed(2),
       nSpk,
       assocNote,
       classAbText,
@@ -142,7 +146,7 @@ function updateElectrical(fromUser) {
       .join('');
     const epdrHtml = epdrCompat ? `
       <div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border-dark); font-size:11px; line-height:1.45;">
-        <div><b>Compatibilidade Carga–Amplificador (EPDR):</b> EPDR_min = <span style="color:var(--warning);font-weight:700;">${epdrCompat.epdrMinOhm.toFixed(2)} Ω</span> @ <b>${epdrCompat.freqHz.toFixed(0)} Hz</b> · |Z| = ${epdrCompat.zMagOhm.toFixed(2)} Ω · φ = ${epdrCompat.phaseDeg >= 0 ? '+' : ''}${epdrCompat.phaseDeg.toFixed(1)}° · I_pico = <b>${epdrCompat.iPeakA.toFixed(1)} A</b></div>
+        <div><b>Compatibilidade Carga–Amplificador (EPDR):</b> EPDR_min = <span style="color:var(--warning);font-weight:700;">${epdrCompat.epdrMinOhm.toFixed(2)} Ω</span> @ <b>${epdrCompat.freqHz.toFixed(0)} Hz</b> · |Z| = ${epdrCompat.zMagOhm.toFixed(2)} Ω · φ = ${epdrCompat.phaseDeg >= 0 ? '+' : ''}${epdrCompat.phaseDeg.toFixed(1)}° · I_pico = <b>${epdrCompat.iPeakA.toFixed(1)} A</b> <span style="color:var(--text-muted);">(sob tensão constante V_rms=${epdrCompat.vRmsRef.toFixed(1)} V / V_pico=${epdrCompat.vPeakRef.toFixed(1)} V p/ ${epdrCompat.pAmpRefW} W @ ${epdrCompat.zNomRefOhm.toFixed(2)} Ω; estimativa, não previsão do amplificador)</span></div>
         <div><b>Associação (${escapeHtmlStr(epdrCompat.assocNote)}):</b> <b>Classe AB:</b> ${escapeHtmlStr(epdrCompat.classAbText)} | <b>Classe D:</b> ${escapeHtmlStr(epdrCompat.classDText)}</div>
       </div>` : '';
     wiringBox.innerHTML = `

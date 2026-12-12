@@ -2591,7 +2591,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
       out.push({
         id: 'G9', code: 'PORT_VELOCITY_NEAR_LIMIT', severity: 'warn',
         badge: `${vel.value.toFixed(1)} m/s`, value: vel.value, limit: velLimit, freq: vel.freq,
-        message: `Velocidade do ar de ${vel.value.toFixed(1)} m/s em ${vel.freq.toFixed(0)} Hz está em ${(ratio * 100).toFixed(0)}% do limite laminar (${velLimit.toFixed(1)} m/s).`
+        message: `Velocidade do ar de ${vel.value.toFixed(1)} m/s em ${vel.freq.toFixed(0)} Hz está em ${(ratio * 100).toFixed(0)}% do limiar empírico de sopro/chuffing (${velLimit.toFixed(1)} m/s).`
       });
     }
   }
@@ -4891,7 +4891,10 @@ function computePortGeometry(opts) {
     vDuto = (numD * Math.PI * Math.pow(dExtM / 2.0, 2) * Math.max(0.01, LvM) * 1000.0) + 0.08;
   }
 
-  return { portType, isSlot, isTri, hypCm, Sp, DeqM, DeqIn, DhCm, aspectRatio, kEnd, LeffM, LvM, LvCm, vDuto, fPipe1, velLimit };
+  const vAir = (Sp * 10000.0 * Math.max(1.0, LvCm)) / 1000.0;
+  const vWall = Math.max(0, vDuto - vAir);
+
+  return { portType, isSlot, isTri, hypCm, Sp, DeqM, DeqIn, DhCm, aspectRatio, kEnd, LeffM, LvM, LvCm, vDuto, vAir, vWall, fPipe1, velLimit };
 }
 
 // ============================================================================
@@ -9965,7 +9968,7 @@ function validateBuildGeometry(opts) {
         requiresConfirm: true,
         airVel: aeroInfo.airVel,
         velLimit: aeroInfo.velLimit,
-        msg: `CAD-06 (Sopro/Chuffing Crítico): Velocidade do ar (${aeroInfo.airVel} m/s) excede o limite laminar (${aeroInfo.velLimit} m/s${portType === 'flared' ? ' flared' : ' reto'}). Exportação CAD exige confirmação explícita ou aumento da área do duto.`
+        msg: `CAD-06 (Sopro/Chuffing Crítico): Velocidade do ar (${aeroInfo.airVel} m/s) excede o limiar empírico de sopro/chuffing (${aeroInfo.velLimit} m/s${portType === 'flared' ? ' flared' : ' reto'}). Exportação CAD exige confirmação explícita ou aumento da área do duto.`
       });
     }
   }
@@ -10452,6 +10455,9 @@ function updateWoodlock() {
       peakCoupledDb: +peakDbPlan.toFixed(2),
       Lv_vent_mm: lvVentMm,
       Vduto_vent_L: vDutoVentL,
+      V_air_vent_L: (isPlanarVented && planarVentGeom) ? +(planarVentGeom.vAir || 0).toFixed(2) : 0,
+      V_wood_vent_L: (isPlanarVented && planarVentGeom) ? +(planarVentGeom.vWall || 0).toFixed(2) : 0,
+      V_displacement_vent_L: vDutoVentL,
       Svent_cm2: spVentCm2
     };
   }
@@ -11004,7 +11010,7 @@ function updateWoodlock() {
         : `C4=${planarGeom.C4} mm (${planarGeom.isAutoC4 ? 'Auto' : 'Manual'})`;
       const ventTxt = planarGeom.rearMode === 'sealed'
         ? 'Câmara traseira selada (sem dutos traseiros · Lv_vent = 0 mm)'
-        : `Fb=${Fb.toFixed(1)} Hz · Lv_vent=${planarGeom.Lv_vent_mm} mm · S_vent=${planarGeom.Svent_cm2} cm² · Vduto_vent=${planarGeom.Vduto_vent_L.toFixed(2)} L`;
+        : `Fb=${Fb.toFixed(1)} Hz · Lv_vent=${planarGeom.Lv_vent_mm} mm · S_vent=${planarGeom.Svent_cm2} cm² · V_air=${planarGeom.V_air_vent_L.toFixed(2)} L + V_mad=${planarGeom.V_wood_vent_L.toFixed(2)} L = V_disp=${planarGeom.V_displacement_vent_L.toFixed(2)} L`;
       plTelBox.style.display = 'block';
       plTelBox.innerHTML =
         `<div><b>Submodo Planar:</b> ${modeLbl} | <b>Guia Frontal G:</b> ${planarGeom.recuoG} mm (${planarGeom.isAutoG ? 'Auto' : 'Manual'}) | ${mouthDimTxt}</div>` +
@@ -13303,7 +13309,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     : '';
   const planarNote = pg
     ? `<div class="meta"><b>${escapeHtmlStr(planarSubLabel)}:</b> Guia Frontal <b>G = ${escapeHtmlStr(pg.recuoG)} mm</b> (${pg.isAutoG ? 'Auto' : 'Manual'}) · ${pg.style === 'square' ? `Baffle C4 = ${escapeHtmlStr(pg.C4)} mm (${pg.isAutoC4 ? 'Auto' : 'Manual'})` : `Chanfros 4×45° Z_leg = ${escapeHtmlStr(pg.Z_leg)} mm (${pg.isAutoZLeg ? 'Auto' : 'Manual'}) · S = ${escapeHtmlStr(pg.S)} mm`} · St = ${fmtNumSafe((pg.St_m2 || 0) * 10000, 0)} cm² · d_End = ${fmtNumSafe(pg.dEnd_mm, 1)} mm · L_eff = ${fmtNumSafe(pg.Leff_mm, 1)} mm · V_guia = ${fmtNumSafe(pg.Vguia_L, 1)} L (frontal, externo a Vb) &nbsp;|&nbsp; <b>f_λ/4 geom:</b> ${fmtNumSafe(pg.fQuarterWaveGeo, 1)} Hz vs. <b>Pico acoplado TMM:</b> ${fmtNumSafe(pg.fPeakCoupled, 1)} Hz (+${fmtNumSafe(pg.peakCoupledDb, 2)} dB)</div>`
-      + `<div class="meta"><b>Ventilação Traseira Planar:</b> ${pg.rearMode === 'sealed' ? 'Câmara traseira selada (sem dutos traseiros · Lv_vent = 0 mm)' : `Lv_vent = ${escapeHtmlStr(pg.Lv_vent_mm)} mm · S_vent = ${fmtNumSafe(pg.Svent_cm2, 1)} cm² · Vduto_vent = ${fmtNumSafe(pg.Vduto_vent_L, 2)} L (${escapeHtmlStr(pg.ventTopology)})`}</div>`
+      + `<div class="meta"><b>Ventilação Traseira Planar:</b> ${pg.rearMode === 'sealed' ? 'Câmara traseira selada (sem dutos traseiros · Lv_vent = 0 mm)' : `Lv_vent = ${escapeHtmlStr(pg.Lv_vent_mm)} mm · S_vent = ${fmtNumSafe(pg.Svent_cm2, 1)} cm² · V_air = ${fmtNumSafe(pg.V_air_vent_L, 2)} L + V_mad = ${fmtNumSafe(pg.V_wood_vent_L, 2)} L (V_disp = ${fmtNumSafe(pg.V_displacement_vent_L, 2)} L) (${escapeHtmlStr(pg.ventTopology)})`}</div>`
     : '';
   const bandArr = Array.isArray(ac.band) ? ac.band : [10, 1000];
   const isPlanarSealed = !!(pg && pg.rearMode === 'sealed');
@@ -13371,7 +13377,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
         const tag = c.severity === 'critical' ? 'CRÍTICO' : (c.severity === 'warn' ? 'AVISO' : 'INFO');
         return `<li><b>[${tag}]</b> ${escapeHtmlStr(c.message)}</li>`;
       }).join('')
-    : `<li><b>[OK]</b> Excursão (&lt; Xmax), velocidade de duto (&lt; limite laminar), potência admissível e atraso de grupo dentro dos critérios na banda ${bandArr[0]}–${bandArr[1]} Hz.</li>`;
+    : `<li><b>[OK]</b> Excursão (&lt; Xmax), velocidade de duto (&lt; limiar empírico de sopro/chuffing), potência admissível e atraso de grupo dentro dos critérios na banda ${bandArr[0]}–${bandArr[1]} Hz.</li>`;
 
   // Captura resumo de Engenharia Elétrica & DSP (texto limpo do DOM se disponível)
   const cleanTxt = id => {
@@ -13693,7 +13699,7 @@ function checkCadExportGate(pack, opts) {
   const aeroIssue = (pack.validation.issues || []).find(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL');
   if (aeroIssue && !(opts && opts.confirmAeroOverride === true)) {
     if (typeof confirm === 'function' && !(opts && opts.noPrompt)) {
-      const accepted = confirm('ALERTA DE VELOCIDADE NO DUTO (SOPRO/CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja confirmar a exportação CAD mesmo com velocidade acima do limite laminar?');
+      const accepted = confirm('ALERTA DE VELOCIDADE NO DUTO (SOPRO/CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja confirmar a exportação CAD mesmo com velocidade acima do limiar de sopro/chuffing?');
       if (!accepted) {
         return { ok: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED', msg: aeroIssue.msg };
       }
@@ -15509,8 +15515,8 @@ function updateElectrical(fromUser) {
       ? 'Estável p/ Classe AB 4 Ω (SOA seguro)'
       : (epdrScaled >= 1.8 ? 'Exige Classe AB estável em 2 Ω (alta dissipação SOA)' : 'Crítico p/ Classe AB (< 1.8 Ω SOA — risco térmico/proteção)');
     const classDText = (zMagAtEpdr >= 1.8 && epdrScaled >= 1.2)
-      ? 'Compatível Classe D ≥ 2 Ω (EPDR complementar)'
-      : (zMagAtEpdr >= 0.9 ? 'Exige Classe D 1 Ω de alta corrente de pico' : 'Crítico Classe D (< 0.9 Ω real — risco OCP)');
+      ? 'Ref. Classe D: verificar I_pico e |Z_min| no datasheet (EPDR complementar)'
+      : (zMagAtEpdr >= 0.9 ? 'Ref. Classe D: demanda alta corrente de pico — exigir estágio estável em 1 Ω no datasheet' : 'Crítico Classe D: |Z| < 0,9 Ω em f_min — risco de proteção OCP');
     const assocNote = nSpk > 1
       ? `${nSpk}× falantes (${coils} bob., fator ${zScaleAssoc.toFixed(2)}× sobre 1 driver)`
       : `1× falante (${coils} bob., fator ${zScaleAssoc.toFixed(2)}×)`;
@@ -15521,6 +15527,10 @@ function updateElectrical(fromUser) {
       phaseDeg: +phaseAtEpdr.toFixed(1),
       iPeakA: +iPeakAtEpdr.toFixed(1),
       zScaleAssoc: +zScaleAssoc.toFixed(3),
+      vRmsRef: +vRmsTarget.toFixed(2),
+      vPeakRef: +vPeakTarget.toFixed(2),
+      pAmpRefW: +effPwrW.toFixed(0),
+      zNomRefOhm: +zTotal.toFixed(2),
       nSpk,
       assocNote,
       classAbText,
@@ -15538,7 +15548,7 @@ function updateElectrical(fromUser) {
       .join('');
     const epdrHtml = epdrCompat ? `
       <div style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border-dark); font-size:11px; line-height:1.45;">
-        <div><b>Compatibilidade Carga–Amplificador (EPDR):</b> EPDR_min = <span style="color:var(--warning);font-weight:700;">${epdrCompat.epdrMinOhm.toFixed(2)} Ω</span> @ <b>${epdrCompat.freqHz.toFixed(0)} Hz</b> · |Z| = ${epdrCompat.zMagOhm.toFixed(2)} Ω · φ = ${epdrCompat.phaseDeg >= 0 ? '+' : ''}${epdrCompat.phaseDeg.toFixed(1)}° · I_pico = <b>${epdrCompat.iPeakA.toFixed(1)} A</b></div>
+        <div><b>Compatibilidade Carga–Amplificador (EPDR):</b> EPDR_min = <span style="color:var(--warning);font-weight:700;">${epdrCompat.epdrMinOhm.toFixed(2)} Ω</span> @ <b>${epdrCompat.freqHz.toFixed(0)} Hz</b> · |Z| = ${epdrCompat.zMagOhm.toFixed(2)} Ω · φ = ${epdrCompat.phaseDeg >= 0 ? '+' : ''}${epdrCompat.phaseDeg.toFixed(1)}° · I_pico = <b>${epdrCompat.iPeakA.toFixed(1)} A</b> <span style="color:var(--text-muted);">(sob tensão constante V_rms=${epdrCompat.vRmsRef.toFixed(1)} V / V_pico=${epdrCompat.vPeakRef.toFixed(1)} V p/ ${epdrCompat.pAmpRefW} W @ ${epdrCompat.zNomRefOhm.toFixed(2)} Ω; estimativa, não previsão do amplificador)</span></div>
         <div><b>Associação (${escapeHtmlStr(epdrCompat.assocNote)}):</b> <b>Classe AB:</b> ${escapeHtmlStr(epdrCompat.classAbText)} | <b>Classe D:</b> ${escapeHtmlStr(epdrCompat.classDText)}</div>
       </div>` : '';
     wiringBox.innerHTML = `
@@ -16618,7 +16628,7 @@ function updateDesktopStatusBar(s) {
     if (s.boxType === 'bass-reflex' && s.airVel > 17) {
       tips.push('<span style="color:var(--danger);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (&gt; 17 m/s): aumente área ou use régua/aeroport.</span>');
     } else if (s.boxType === 'bass-reflex') {
-      tips.push('<span style="color:var(--success);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (escoamento laminar).</span>');
+      tips.push('<span style="color:var(--success);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (abaixo do limiar de sopro/chuffing).</span>');
     }
     insBar.innerHTML = tips.map(t => `<span class="insight-chip">${t}</span>`).join('<span style="color:var(--border-strong);">·</span>');
   }

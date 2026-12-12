@@ -815,7 +815,7 @@ function validateBuildGeometry(opts) {
         requiresConfirm: true,
         airVel: aeroInfo.airVel,
         velLimit: aeroInfo.velLimit,
-        msg: `CAD-06 (Sopro/Chuffing Crítico): Velocidade do ar (${aeroInfo.airVel} m/s) excede o limite laminar (${aeroInfo.velLimit} m/s${portType === 'flared' ? ' flared' : ' reto'}). Exportação CAD exige confirmação explícita ou aumento da área do duto.`
+        msg: `CAD-06 (Sopro/Chuffing Crítico): Velocidade do ar (${aeroInfo.airVel} m/s) excede o limiar empírico de sopro/chuffing (${aeroInfo.velLimit} m/s${portType === 'flared' ? ' flared' : ' reto'}). Exportação CAD exige confirmação explícita ou aumento da área do duto.`
       });
     }
   }
