@@ -1,0 +1,10 @@
+{
+  "files.eol": "\n",
+  "files.readonlyInclude": {
+    "index.html": true,
+    "drivers-db.html": true
+  },
+  "[html]": {
+    "editor.formatOnSave": false
+  }
+}
