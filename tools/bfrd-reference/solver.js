@@ -10,7 +10,12 @@
 
 const consistency = require('./consistency.js');
 const io = require('./io.js');
-const freeAir = require('./physics/free-air.js');
+const freeAir    = require('./physics/free-air.js');
+const sealed     = require('./physics/sealed.js');
+const vented     = require('./physics/vented.js');
+const bp4        = require('./physics/bp4.js');
+const bp6        = require('./physics/bp6.js');
+const planarHorn = require('./physics/planar-horn.js');
 
 const SOLVER_VERSION = '1.0.0';
 
@@ -65,20 +70,18 @@ function sha256Hex(str) {
 // Dispatch por tipo de arquitetura
 // ─────────────────────────────────────────────────────────────────────────────
 function dispatchSimulate(architecture, ctx) {
+  // injeta a geometria no test_case para as topologias (padrão das físicas)
+  const tc = Object.assign({}, ctx.test_case, { _geometry: architecture.geometry });
+  const c2 = Object.assign({}, ctx, { test_case: tc });
+
   switch (architecture.type) {
-    case 'free_air':
-      return freeAir.simulateFreeAir(ctx);
-    case 'sealed':
-    case 'vented':
-    case 'bp4':
-    case 'bp6_parallel':
-    case 'bp6_series':
-    case 'planar_horn':
-      // Fase 4 — Mensagem B
-      throw Object.assign(
-        new Error(`Topologia "${architecture.type}" ainda não implementada (Mensagem B).`),
-        { code: 'NOT_IMPLEMENTED', path: 'architecture.type' },
-      );
+    case 'free_air':      return freeAir.simulateFreeAir(c2);
+    case 'sealed':        return sealed.simulateSealed(c2);
+    case 'vented':        return vented.simulateVented(c2);
+    case 'bp4':           return bp4.simulateBp4(c2);
+    case 'bp6_parallel':  return bp6.simulateBp6Parallel(c2);
+    case 'bp6_series':    return bp6.simulateBp6Series(c2);
+    case 'planar_horn':   return planarHorn.simulatePlanarHorn(c2);
     default:
       throw Object.assign(
         new Error(`Topologia desconhecida: "${architecture.type}"`),

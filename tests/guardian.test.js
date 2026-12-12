@@ -3442,6 +3442,24 @@ runSuite('41. Canal Acústico Planar (acousticChannels) no PGS/DXF — sem peça
   if (!ok) { failed++; console.error(buf); }
 }
 
+// BFRD-01 Fase 4 (sub-suíte externa — NÃO conta nas 41 suítes do Guardian):
+// harness do solver tests/bfrd-reference-solver.test.js via main() com captura;
+// mesmo contrato da Fase 3 (linha própria, contador preservado, falha → failed).
+{
+  const bfrdSolver = require('./bfrd-reference-solver.test.js');
+  const origLog = console.log;
+  let buf = '';
+  console.log = (...a) => { buf += a.join(' ') + '\n'; };
+  let threw = false;
+  try { bfrdSolver.main(); } catch (e) { threw = true; buf += String(e); }
+  finally { console.log = origLog; }
+
+  const ok = !threw && !buf.includes('[FAIL]') && buf.includes('failed=0');
+  if (ok) process.exitCode = 0; // main() do harness só seta exitCode=1 em falha
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] BFRD-01 (sub-suíte externa) Fase 4 solver`);
+  if (!ok) { failed++; console.error(buf); }
+}
+
 console.log('\n---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------\n');
