@@ -3,7 +3,7 @@
 // Smoke tests que exercitam solver.solve() para todas as 7 topologias.
 // Verifica:
 //   - status ok/error conforme esperado
-//   - consistency_checks preenchidos (10 checks)
+//   - consistency_checks preenchidos (T3.1–T3.10 + BFRD-IDENTITY)
 //   - results_hash determinístico
 //   - topologias com MODEL_INCOMPLETE emitem o aviso (não silenciam)
 //   - topologias free_air, sealed, vented (5.0) e bp4 (5.1) fecham
@@ -235,7 +235,7 @@ function runCase(name, arch, expectStatus, expectComplete) {
   const hasIncomplete = msgs.some(m => m.code === 'MODEL_INCOMPLETE');
   const checks = out.diagnostics.consistency_checks || [];
   const ok = out.diagnostics.status === expectStatus
-    && checks.length === 10
+    && checks.length === 11
     && (expectComplete ? !hasIncomplete : hasIncomplete);
   return { name, ok, status: out.diagnostics.status,
            checks: checks.length, incomplete: hasIncomplete };
