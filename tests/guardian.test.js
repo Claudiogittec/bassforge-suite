@@ -3424,6 +3424,56 @@ runSuite('41. Canal Acústico Planar (acousticChannels) no PGS/DXF — sem peça
   assert(!r.reportHtml.includes('MAGNET_DEPTH_CLAMPED'), '41.11: fixture triangular (15″) sem clamp não pode exibir o aviso');
 });
 
+// SUITE 42: Contrato de carga de presets — regressão do bug manualTune
+// Origem: revisão externa DeepSeek (msg 38) sobre a Fase 5.0 — "adicionar um
+// teste no Guardian que verifique que loadPreset produz a geometria completa
+// esperada (type + Vb + Fb + dutos + QL)". O bug: o onchange do dropdown
+// ({autoDesign:true}) desviava por applyDbDriver() e descartava a geometria
+// declarada, carregando sealed/11,8 L no BFRD-01.
+runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', () => {
+  const { ctx: s42Ctx, elements: s42Els } = buildMockDom(indexHtml);
+  const read = () => ({
+    type: s42Els.get('boxType').value,
+    vb: parseFloat(s42Els.get('vbInput').value),
+    fb: parseFloat(s42Els.get('fbInput').value),
+    ducts: parseFloat(s42Els.get('numDucts').value),
+    dia: parseFloat(s42Els.get('ductDia').value),
+    ql: parseFloat(s42Els.get('qlInput').value),
+  });
+
+  // 42.1 BFRD-01: geometria de referência exata mesmo pelo caminho do dropdown
+  s42Els.get('driverPreset').value = 'bfrd01';
+  vm.runInContext('loadPreset({ autoDesign: true })', s42Ctx);
+  const b = read();
+  assert.strictEqual(b.type, 'bass-reflex', `42.1: bfrd01 carregou type="${b.type}" (esperado bass-reflex)`);
+  approx(b.vb, 70, 1e-9, '42.1: bfrd01 Vb (L)');
+  approx(b.fb, 32.606, 1e-9, '42.1: bfrd01 Fb (Hz)');
+  approx(b.ducts, 1, 1e-9, '42.1: bfrd01 nº de dutos');
+  approx(b.dia, 3.937, 1e-9, '42.1: bfrd01 Ø duto (in)');
+  approx(b.ql, 7, 1e-9, '42.1: bfrd01 QL');
+
+  // 42.2 jbl_opt_c: mesmo caminho latente do bug (manualTune)
+  s42Els.get('driverPreset').value = 'jbl_opt_c';
+  vm.runInContext('loadPreset({ autoDesign: true })', s42Ctx);
+  const j = read();
+  assert.strictEqual(j.type, 'bass-reflex', `42.2: jbl_opt_c carregou type="${j.type}"`);
+  approx(j.vb, 85, 1e-9, '42.2: jbl_opt_c Vb (L)');
+  approx(j.fb, 48, 1e-9, '42.2: jbl_opt_c Fb (Hz)');
+  approx(j.ducts, 3, 1e-9, '42.2: jbl_opt_c nº de dutos');
+  approx(j.dia, 3.937, 1e-9, '42.2: jbl_opt_c Ø duto (in)');
+  approx(j.ql, 7, 1e-9, '42.2: jbl_opt_c QL');
+
+  // 42.3 Presets SEM manualTune mantêm o caminho Auto-Design (regressão inversa:
+  // a guarda não pode desviar todos os presets). Devem carregar e gerar pack válido.
+  for (const preset of ['dayton', 'jbl', 'oversound']) {
+    s42Els.get('driverPreset').value = preset;
+    vm.runInContext('loadPreset({ autoDesign: true })', s42Ctx);
+    const pk = vm.runInContext('lastBuildPack', s42Ctx);
+    assert(pk && pk.validation && pk.validation.valid === true,
+      `42.3: preset ${preset} não produziu pack válido (${pk && pk.validation ? JSON.stringify(pk.validation.issues) : 'sem pack'})`);
+  }
+});
+
 // BFRD-01 Fase 3 (sub-suíte externa — NÃO conta nas 41 suítes do Guardian):
 // harness separado tests/bfrd-reference.test.js executado via main() com captura
 // de console; sucesso imprime linha própria [PASS] sem incrementar `passed`

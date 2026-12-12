@@ -182,6 +182,9 @@ function solve(input) {
     },
     resonances: sim.results.resonances_hz,
     reference_points: sim.results.reference_points,
+    // Fase 5.0.1 — convenção de `excursion_m` declarada pela topologia
+    // (conventions.js). Ausente em esboços MODEL_INCOMPLETE.
+    excursion_kind: sim.results.excursion_kind,
   });
 
   const results_hash = sha256Hex(canonicalJson(results));

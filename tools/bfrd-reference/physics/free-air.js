@@ -11,6 +11,8 @@
 
 'use strict';
 
+const { VELOCITY_AMPLITUDE_UNDER_I } = require('../conventions.js');
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Impedância elétrica complexa Ze(f)
 //   Ze(f) = Re + j·ω·Le + Z_mot(f)
@@ -161,6 +163,7 @@ function simulateFreeAir({ driver, environment, test_case, derived, consistency 
     reference_points[String(f)] = {
       spl_rel_db: calcSplRel(f, fRef, p, derived),
       excursion_m: calcExcursion(f, V, p, derived),
+      excursion_kind: VELOCITY_AMPLITUDE_UNDER_I,
       impedance: calcZe(f, p, derived),
     };
   }
@@ -209,6 +212,7 @@ function simulateFreeAir({ driver, environment, test_case, derived, consistency 
       group_delay_ms,
       power_elec_w,
       power_acoustic_w,
+      excursion_kind: VELOCITY_AMPLITUDE_UNDER_I,
       resonances_hz: resonances,
       reference_points,
     },

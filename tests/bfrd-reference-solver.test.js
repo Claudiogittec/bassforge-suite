@@ -8,6 +8,8 @@
 //   - topologias com MODEL_INCOMPLETE emitem o aviso (não silenciam)
 //   - topologias free_air, sealed, vented (5.0) e bp4 (5.1) fecham
 //     (sem MODEL_INCOMPLETE); bp6_*/planar_horn seguem esboços
+//   - Fase 5.0.1: `excursion_kind` declarado por topologia (results +
+//     reference_points); esboços omitem a convenção
 //   - Fase 5.0 (vented completo, msg34 A/B): Fb analítico, notch de excursão
 //     em Fb, duplo pico de |Ze| com vale ~Fb, SPL(Fb) não-nulo, GD finito,
 //     limites Sp→0⇒sealed e Vb→∞⇒free_air, e comparação numérica contra o
@@ -23,6 +25,7 @@ const path = require('path');
 const solver = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'solver.js'));
 const ventedMod = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'physics', 'vented.js'));
 const bp4Mod = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'physics', 'bp4.js'));
+const conv = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'conventions.js'));
 
 const DRIVER = {
   id: 'BFRD-01', spec_version: '1.0.1', spec_hash: 'test-hash',
@@ -231,6 +234,42 @@ function main() {
              && a.metadata.results_hash.length === 64;
   if (!detOk) failed += 1;
   console.log(`[${detOk ? 'PASS' : 'FAIL'}] determinism    hash=${a.metadata.results_hash.slice(0,8)}…`);
+
+  // ── Fase 5.0.1: metadado excursion_kind (revisão DeepSeek, msg 38) ──
+  // Metadado puro: declara a convenção de `excursion_m` por topologia, no
+  // bloco results E em cada reference_point. Esboços (MODEL_INCOMPLETE) não
+  // declaram — omitir é correto; declarar convenção errada não seria.
+  {
+    const kindCases = [
+      ['free_air', archFree(),   conv.VELOCITY_AMPLITUDE_UNDER_I],
+      ['sealed',   archSealed(), conv.VELOCITY_AMPLITUDE_UNDER_I],
+      ['vented',   archVented(), conv.RMS_DISPLACEMENT],
+      ['bp4',      archBp4(),    conv.RMS_DISPLACEMENT],
+    ];
+    const problems = [];
+    for (const [name, arch, expected] of kindCases) {
+      const out = solver.solve({ driver: DRIVER, architecture: arch, test_case: tc('TC-KIND') });
+      const got = out.results && out.results.excursion_kind;
+      const rp = (out.results && out.results.reference_points) || {};
+      const rpKeys = Object.keys(rp);
+      const rpOk = rpKeys.length > 0
+        && rpKeys.every(k => rp[k].excursion_kind === expected);
+      if (got !== expected) problems.push(`${name}:results=${got}`);
+      if (!rpOk) problems.push(`${name}:reference_points`);
+      if (!conv.isKnown(got)) problems.push(`${name}:nao-declarado`);
+    }
+    const sketch = solver.solve({
+      driver: DRIVER, architecture: archBp6('bp6_parallel'),
+      test_case: tc('TC-KIND'),
+    });
+    if (sketch.results && sketch.results.excursion_kind !== undefined) {
+      problems.push('bp6_parallel:esboco-nao-deve-declarar');
+    }
+    const kindOk = problems.length === 0;
+    if (!kindOk) failed += 1;
+    console.log(`[${kindOk ? 'PASS' : 'FAIL'}] excursion_kind  4 fechadas declaram; esboço omite`
+      + (kindOk ? '' : ' → ' + problems.join(' ')));
+  }
 
   // sealed com Vb grande ≈ free_air (verificação de sanidade física)
   const big = solver.solve({ driver: DRIVER,

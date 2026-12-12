@@ -11,6 +11,7 @@
 'use strict';
 
 const C = require('../consistency.js');
+const { VELOCITY_AMPLITUDE_UNDER_I } = require('../conventions.js');
 
 function boxCompliance(Vb_m3, rho0, c0, Sd_m2) {
   // Cab = Vb / (rho0 · c0² · Sd²)   [m/N]
@@ -26,6 +27,19 @@ function effectiveParams(p, derived, geometry, env) {
   const Ql = (geometry.Ql && typeof geometry.Ql.value === 'number')
     ? geometry.Ql.value : 7.0;
   // Rloss = 1/(ω·Cab·Ql) na frequência de referência Fs (convenção)
+  //
+  // ⚠ NÃO UNIFORMIZAR com physics/vented.js e physics/bp4.js.
+  // Aqui o vazamento entra em SÉRIE como Rms adicional (perda mecânica da
+  // caixa somada à do driver), porque a câmara selada age sobre o cone como
+  // rigidez + amortecimento mecânicos. Em vented/bp4 a câmara é ACOSTICA e o
+  // vazamento é uma admitância PARALELA à compliância acústica:
+  //   Rleak = Ql/(ωb·Cab_ac)
+  // Pôr o leak em série lá curto-circuita a compliância, mata o segundo pólo
+  // e faz o duplo pico de |Ze| desaparecer (o bug foi pego pela sonda
+  // numérica na Fase 5.0, antes de virar teste).
+  // Consequência registrada: o limite Sp→0 da bp4 NÃO converge exatamente
+  // para esta sealed.js — a diferença é de convenção de amortecimento, não de
+  // física (diagnóstico AMORTECIMENTO_CONVENTION no README).
   const wFs = 2 * Math.PI * p.Fs;
   const Rloss = 1 / (wFs * Cab * Ql);
   const Rms_eff = derived.Rms + Rloss;
@@ -133,6 +147,7 @@ function simulateSealed({ driver, environment, test_case, derived }) {
     reference_points[String(f)] = {
       spl_rel_db: calcSplRel(f, fRef, p, eff),
       excursion_m: calcExcursion(f, V, p, eff),
+      excursion_kind: VELOCITY_AMPLITUDE_UNDER_I,
       impedance: calcZe(f, p, eff),
     };
   }
@@ -150,6 +165,7 @@ function simulateSealed({ driver, environment, test_case, derived }) {
       group_delay_ms,
       power_elec_w: impedance.map(z => (V * V * p.Re) / (z.re * z.re + z.im * z.im)),
       power_acoustic_w: new Array(grid.length).fill(0),
+      excursion_kind: VELOCITY_AMPLITUDE_UNDER_I,
       resonances_hz: resonances,
       reference_points,
     },

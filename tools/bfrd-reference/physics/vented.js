@@ -44,6 +44,7 @@
 'use strict';
 
 const C = require('../consistency.js');
+const { RMS_DISPLACEMENT } = require('../conventions.js');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Geometria do duto: área total, inertância acústica e raio por duto
@@ -90,6 +91,12 @@ function effectiveParams(p, derived, geometry, env) {
   const Ql = (geometry.Ql && typeof geometry.Ql.value === 'number')
     ? geometry.Ql.value : 7.0; // CONTRACT §5.4 (default)
   const Rleak_ac = Ql / (2 * Math.PI * Fb * Cab_ac); // Pa·s/m³ (paralelo)
+  // ⚠ NÃO UNIFORMIZAR com physics/sealed.js.
+  // Aqui o vazamento é PARALELO à compliância ACOSTICA da câmara
+  // (Q_L = ωb·Cab_ac·Rleak ⇒ Rleak = Ql/(ωb·Cab_ac)). É o que preserva o
+  // segundo pólo e o duplo pico de |Ze|. Em sealed.js a mesma perda entra em
+  // SÉRIE como Rms adicional porque lá a câmara é vista mecanicamente.
+  // Ver o comentário cruzado em physics/sealed.js (Fase 5.0/5.0.1).
   return {
     Cab_ac,
     Cab_mech,
@@ -271,6 +278,7 @@ function simulateVented({ driver, environment, test_case, derived }) {
     reference_points[String(f)] = {
       spl_rel_db: 20 * Math.log10(Math.hypot(s.H.re, s.H.im) / hRef),
       excursion_m: s.x_m,
+      excursion_kind: RMS_DISPLACEMENT,
       impedance: s.Ze,
       air_velocity_m_s: s.air_velocity_m_s,
     };
@@ -292,6 +300,7 @@ function simulateVented({ driver, environment, test_case, derived }) {
       group_delay_ms,
       power_elec_w,
       power_acoustic_w,
+      excursion_kind: RMS_DISPLACEMENT,
       resonances_hz: resonances,
       reference_points,
     },

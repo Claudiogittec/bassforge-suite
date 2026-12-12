@@ -20,12 +20,46 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
   `tests/bfrd-reference-solver.test.js`. Todas as 7 topologias plugadas.
 - **Fase 5.0 (vented completo):** CONCLUÍDA localmente (escopo msg34 A/B) —
   ordem 4 em s=jω, perdas só radiação+Ql (viscosa = 5.1 se exigida),
-  comparação numérica vs `index.html` em `reference_points`. Revisão
-  externa DeepSeek pendente (msg35/reporte).
+  comparação numérica vs `index.html` em `reference_points`.
+  **Revisão externa DeepSeek APROVADA (msg 38).**
 - **Fase 5.1 (bp4 completo):** CONCLUÍDA localmente (escopo espelhado na
   5.0-B, aviso msg36) — ordem 4 acoplada em s=jω, traseira selada + frontal
   dutada, perdas só radiação+Ql, comparação vs `index.html` em
-  `reference_points`. Revisão externa DeepSeek pendente.
+  `reference_points`. **Revisão externa DeepSeek APROVADA (msg 38).**
+- **Fase 5.0.1 (`excursion_kind`):** CONCLUÍDA — metadado de convenção em
+  `conventions.js`, declarado em `results.excursion_kind` e em cada
+  `reference_points[*].excursion_kind`. Não altera física nem valores.
+
+### Convenções de `excursion_m` (Fase 5.0.1)
+
+| Valor de `excursion_kind` | Topologias | Significado |
+|---|---|---|
+| `rms_displacement` | `vented`, `bp4` (e `bp6_*`) | deslocamento físico RMS, \|v\|/ω |
+| `velocity_amplitude_under_I` | `free_air`, `sealed` | amplitude de VELOCIDADE sob I ≈ V/Re |
+
+Os dois campos **não são diretamente comparáveis**. A unificação real
+(converter as três para RMS displacement) fica para a fase de harmonização
+de convenções antes da auditoria final — decisão da revisão externa (msg 38).
+Esboços `MODEL_INCOMPLETE` **não** declaram `excursion_kind` de propósito:
+omitir é correto, declarar convenção errada não seria.
+
+### Vazamento Ql: série (sealed) vs paralelo (vented/bp4)
+
+Comentário cruzado obrigatório em `physics/sealed.js` e `physics/vented.js`:
+a mesma perda entra em **série** como `Rms` adicional no sealed (a câmara é
+vista mecanicamente) e em **paralelo** com a compliância acústica no
+vented/bp4 (`Rleak = Ql/(ωb·Cab_ac)`). Pôr o leak em série no vented
+curto-circuita a compliância e elimina o duplo pico de \|Ze\|.
+
+**Diagnóstico `AMORTECIMENTO_CONVENTION`:** o limite `Sp→0` da bp4 **não**
+converge exatamente para a `sealed.js` (pico 53,58 vs 53,44 Hz; \|Ze\| fora
+do pico Δ≤3,5%). A divergência é de convenção de amortecimento, **não de
+física** — não "corrigir" sem a fase de harmonização.
+
+**Margem mais estreita do projeto:** a bp4 tem a menor folga contra o
+`index.html` em \|Ze\| (7,3% medido contra tolerância de 10%, folga 1,4×).
+Se uma geometria futura (V_rear muito pequeno, dutos múltiplos) aproximar a
+divergência de 10%, a Fase 5.2 com `Qp` calibrável deixa de ser opcional.
 
 ### Física por topologia (estado real)
 

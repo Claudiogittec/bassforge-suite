@@ -182,8 +182,11 @@ const OUTPUT_MAP = Object.freeze({
   power_acoustic: 'power_acoustic_w',
 });
 
-function buildResults({ freq_hz, arrays, resonances, reference_points }) {
+function buildResults({ freq_hz, arrays, resonances, reference_points, excursion_kind }) {
   const out = { freq_hz: Array.from(freq_hz) };
+  // Fase 5.0.1: metadado de convenção (ver conventions.js). Omitido quando a
+  // topologia não declara — esboços MODEL_INCOMPLETE não têm convenção.
+  if (typeof excursion_kind === 'string') out.excursion_kind = excursion_kind;
   for (const [k, v] of Object.entries(arrays || {})) {
     if (Array.isArray(v)) out[k] = Array.from(v);
   }

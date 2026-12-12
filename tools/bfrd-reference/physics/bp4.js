@@ -44,6 +44,7 @@
 'use strict';
 
 const C = require('../consistency.js');
+const { RMS_DISPLACEMENT } = require('../conventions.js');
 const vented = require('./vented.js');
 
 const portMap = vented.portMap;
@@ -240,6 +241,7 @@ function simulateBp4({ driver, environment, test_case, derived }) {
     reference_points[String(f)] = {
       spl_rel_db: 20 * Math.log10(Math.hypot(s.H.re, s.H.im) / hRef),
       excursion_m: s.x_m,
+      excursion_kind: RMS_DISPLACEMENT,
       impedance: s.Ze,
       air_velocity_m_s: s.air_velocity_m_s,
     };
@@ -261,6 +263,7 @@ function simulateBp4({ driver, environment, test_case, derived }) {
       group_delay_ms,
       power_elec_w,
       power_acoustic_w,
+      excursion_kind: RMS_DISPLACEMENT,
       resonances_hz: resonances,
       reference_points,
     },
