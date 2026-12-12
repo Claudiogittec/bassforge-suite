@@ -86,3 +86,10 @@ Origem: usuário pediu "recapitular e continuar"; leitura ao vivo da conversa `f
 
 Origem: revisão msg38 — "Pode seguir com a 5.2 bp6_parallel". Escopo sugerido pela revisão: `Yr`/`Yf` ambos vented (paralelo com Cab + Zap), `Fb_rear`/`Fb_front` calculados prevalecem, radiação pelos **dois** ports (soma complexa com o traseiro em oposição), testes analíticos análogos + limites `Vr→∞⇒vented(Vf)`, `Vf→∞⇒vented(Vr)`, `Sp_r→0⇒bp4`, `Sp_f→0⇒bp4`, `reference_points [10,20,Fb_r,Fb_f,60,80,100,150,200,300,1000]`.
 
+- [x] `physics/bp6.js` reescrito: `simulateBp6Parallel` completo (ordem 6 em s=jω, duas câmaras `Yx = 1/Rleak_x + jωCab_x + 1/Zap_x`, `Rleak_x = Ql/(ωb_x·Cab_x)`, `Zm = Rms + j(ωMms−1/ωCms) + Sd²(Zr+Zf)`, `U_out = U_pf + U_pr` com o traseiro em oposição, `x = |v|/ω` RMS, `air_velocity_rear_m_s` exposto, `resonances` com `port_fb_rear`/`port_fb_front`). `simulateBp6Series` continua esboço `MODEL_INCOMPLETE`.
+- [x] Caso degenerado descoberto por sonda: câmaras+dutos idênticos ⇒ `U_pr = −U_pf` exatos ⇒ saída nula. Tratado com aviso `BP6_DEGENERATE_CANCELLATION` + piso de SPL (−600 dB) em vez de `-Inf`, preservando o contrato de curvas finitas. Testado.
+- [x] Harness `tests/bfrd-reference-solver.test.js`: geometria bp6 assimétrica (Fb_r≈44,94 / Fb_f≈89,87 Hz), smoke `bp6_parallel` fechada, `excursion_kind` nas 5 topologias fechadas, Fb analítico independente, finitude, notch de excursão @Fb_r, multi-pico de |Ze|, passa-faixa, GD, picos de velocidade por duto, degenerado e limites.
+- [x] Limites medidos: `Vr→∞` Δ|Ze|=0,16% Δx=0,06%; `Vf→∞` Δ|Ze|=0,22% Δx=0,06%; `Sp_r→0⇒bp4` **exato** (0,000%) com Ql=1e12; com Ql=7 só SPL (0,59 dB) e excursão (7,0%) são comparáveis — |Ze| diverge por `AMORTECIMENTO_CONVENTION` (âncora `ωb_r→0` vs `ωcR`), documentado no README.
+- [x] README: seção 5.2 (modelo, radiação dupla, degenerado, limites, divergência de Qp a reavaliar na 5.2.1) e correção da nota do limite bp4 (SPL não converge ao vented porque o vented soma `U_cone`).
+- [ ] Fase 5.2.1 (pendente, só se revisão/exigência): comparação numérica bp6 vs `index.html` + eventual `Qp` calibrável se o Δ exceder a tolerância.
+

@@ -25,6 +25,7 @@ const path = require('path');
 const solver = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'solver.js'));
 const ventedMod = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'physics', 'vented.js'));
 const bp4Mod = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'physics', 'bp4.js'));
+const bp6Mod = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'physics', 'bp6.js'));
 const conv = require(path.join(__dirname, '..', 'tools', 'bfrd-reference', 'conventions.js'));
 
 const DRIVER = {
@@ -88,14 +89,22 @@ function archBp4() {
 }
 
 function archBp6(mode) {
-  const port = { shape: 'cylindrical', count: 1,
-                 diameter: { value: 0.08, unit: 'm' },
-                 length: { value: 0.15, unit: 'm' },
-                 k_factor: 0.732, routing: 'straight', wall_proximity: 'free' };
+  // GEOMETRIA ASSIMÉTRICA de propósito: com câmaras/dutos idênticos a bp6
+  // paralela cancela exatamente (U_pr = −U_pf) e a saída é nula — o caso
+  // degenerado tem teste próprio na Fase 5.2. Aqui buscamos Fb_r≈45 /
+  // Fb_f≈90 Hz via Map·Cab (os Fb nominais do contrato são ignorados).
+  const pRear = { shape: 'cylindrical', count: 1,
+                  diameter: { value: 0.08, unit: 'm' },
+                  length: { value: 0.1956, unit: 'm' },
+                  k_factor: 0.732, routing: 'straight', wall_proximity: 'free' };
+  const pFront = { shape: 'cylindrical', count: 1,
+                   diameter: { value: 0.08, unit: 'm' },
+                   length: { value: 0.010, unit: 'm' },
+                   k_factor: 0.732, routing: 'straight', wall_proximity: 'free' };
   return { type: mode, schema_version: '1.0', geometry: {
     V_rear: { value: 0.03, unit: 'm3' }, V_front: { value: 0.03, unit: 'm3' },
     Fb_rear: { value: 45, unit: 'Hz' }, Fb_front: { value: 90, unit: 'Hz' },
-    port_rear: port, port_front: port,
+    port_rear: pRear, port_front: pFront,
   }};
 }
 
@@ -126,6 +135,31 @@ function tcBp4(id) {
   t.frequency_grid = { type: 'log', start: { value: 5, unit: 'Hz' },
                        stop: { value: 500, unit: 'Hz' }, points: 300 };
   t.reference_frequencies = [10, 20, 30, 40, 50, 60, 70, 80, 100, 150, 200, 1000]
+    .map(f => ({ value: f, unit: 'Hz' }));
+  return t;
+}
+
+// TC da Fase 5.2 bp6 paralela: refs incluem os DOIS Fb calculados (Map·Cab).
+// A fórmula é reimplementada aqui de propósito (independência do módulo).
+function fbFromPort(port, V_m3) {
+  // Ambiente de referência do contrato (consistency.REF_ENV): 20 °C.
+  const rho = 1.2041, c = 343.2;
+  const SpEach = Math.PI * Math.pow(port.diameter.value / 2, 2);
+  const Sp = SpEach * port.count;
+  const LpEff = port.length.value + port.k_factor * Math.sqrt(SpEach);
+  const Map = (rho * LpEff) / Sp;
+  const Cab = V_m3 / (rho * c * c);
+  return 1 / (2 * Math.PI * Math.sqrt(Map * Cab));
+}
+
+function tcBp6(id) {
+  const g = archBp6('bp6_parallel').geometry;
+  const fbr = +fbFromPort(g.port_rear, g.V_rear.value).toFixed(6);
+  const fbf = +fbFromPort(g.port_front, g.V_front.value).toFixed(6);
+  const t = tc(id);
+  t.frequency_grid = { type: 'log', start: { value: 5, unit: 'Hz' },
+                       stop: { value: 500, unit: 'Hz' }, points: 300 };
+  t.reference_frequencies = [10, 20, fbr, fbf, 60, 80, 100, 150, 200, 300, 1000]
     .map(f => ({ value: f, unit: 'Hz' }));
   return t;
 }
@@ -216,8 +250,8 @@ function main() {
     ['sealed',        archSealed(),     'ok', true],
     ['vented',        archVented(),     'ok', true], // Fase 5.0: fechada
     ['bp4',           archBp4(),        'ok', true], // Fase 5.1: fechada
-    ['bp6_parallel',  archBp6('bp6_parallel'), 'ok', false],
-    ['bp6_series',    archBp6('bp6_series'),   'ok', false],
+    ['bp6_parallel',  archBp6('bp6_parallel'), 'ok', true],  // Fase 5.2: fechada
+    ['bp6_series',    archBp6('bp6_series'),   'ok', false], // esboço (5.3)
     ['planar_horn',   archPlanar(),     'ok', false],
   ];
   for (const [name, arch, st, complete] of cases) {
@@ -245,6 +279,7 @@ function main() {
       ['sealed',   archSealed(), conv.VELOCITY_AMPLITUDE_UNDER_I],
       ['vented',   archVented(), conv.RMS_DISPLACEMENT],
       ['bp4',      archBp4(),    conv.RMS_DISPLACEMENT],
+      ['bp6_parallel', archBp6('bp6_parallel'), conv.RMS_DISPLACEMENT],
     ];
     const problems = [];
     for (const [name, arch, expected] of kindCases) {
@@ -259,15 +294,15 @@ function main() {
       if (!conv.isKnown(got)) problems.push(`${name}:nao-declarado`);
     }
     const sketch = solver.solve({
-      driver: DRIVER, architecture: archBp6('bp6_parallel'),
+      driver: DRIVER, architecture: archBp6('bp6_series'),
       test_case: tc('TC-KIND'),
     });
     if (sketch.results && sketch.results.excursion_kind !== undefined) {
-      problems.push('bp6_parallel:esboco-nao-deve-declarar');
+      problems.push('bp6_series:esboco-nao-deve-declarar');
     }
     const kindOk = problems.length === 0;
     if (!kindOk) failed += 1;
-    console.log(`[${kindOk ? 'PASS' : 'FAIL'}] excursion_kind  4 fechadas declaram; esboço omite`
+    console.log(`[${kindOk ? 'PASS' : 'FAIL'}] excursion_kind  5 fechadas declaram; esboço omite`
       + (kindOk ? '' : ' → ' + problems.join(' ')));
   }
 
@@ -473,6 +508,149 @@ function main() {
   tag5('bp4 index.html GD(Fb)', Math.abs(gdB60 - INDEX_BP4_GD60_MS) / INDEX_BP4_GD60_MS <= 0.15,
     `ours=${gdB60.toFixed(2)} vs index=${INDEX_BP4_GD60_MS} ms (tol 15%)`);
 
+  // ── Fase 5.2: bp6_parallel completo (analíticos + degenerado + limites) ──
+  const arch6 = archBp6('bp6_parallel');
+  const g6 = arch6.geometry;
+  const FBR = fbFromPort(g6.port_rear, g6.V_rear.value);
+  const FBF = fbFromPort(g6.port_front, g6.V_front.value);
+  const out6 = solver.solve({ driver: DRIVER, architecture: arch6, test_case: tcBp6('TC-BP6') });
+  const r6 = out6.results.reference_points;
+  const kr = String(+FBR.toFixed(6)), kf = String(+FBF.toFixed(6));
+  const refs6 = [10, 20, +FBR.toFixed(6), +FBF.toFixed(6), 60, 80, 100, 150, 200, 300, 1000];
+
+  const res6 = out6.results.resonances_hz;
+  const fbR = res6.find(x => x.type === 'port_fb_rear').freq;
+  const fbF = res6.find(x => x.type === 'port_fb_front').freq;
+  tag5('bp6 Fb analítico (Map·Cab)', Math.abs(fbR - FBR) < 0.01 && Math.abs(fbF - FBF) < 0.01,
+    `Fb_r=${fbR.toFixed(3)} / Fb_f=${fbF.toFixed(3)} Hz`);
+
+  const finite6 = ['spl_rel_db', 'excursion_m', 'air_velocity_m_s',
+    'air_velocity_rear_m_s', 'group_delay_ms']
+    .every(k => out6.results[k].every(Number.isFinite))
+    && out6.results.impedance.every(z => Number.isFinite(z.re) && Number.isFinite(z.im));
+  tag5('bp6 arrays finitos (sem NaN/Inf)', finite6, '');
+
+  const notch6 = r6[kr].excursion_m < r6['20'].excursion_m
+              && r6[kr].excursion_m < r6['60'].excursion_m;
+  tag5('bp6 excursão mínimo local @Fb_r', notch6,
+    `x20=${(r6['20'].excursion_m*1000).toFixed(3)} xFb=${(r6[kr].excursion_m*1000).toFixed(3)} x60=${(r6['60'].excursion_m*1000).toFixed(3)} mm`);
+
+  const peaks6 = res6.filter(x => x.type === 'impedance_peak');
+  const valleyOk = peaks6.length >= 2
+    && zMag(r6[kr]) < 0.9 * zMag(r6['20'])
+    && zMag(r6[kr]) < 0.9 * zMag(r6['60']);
+  tag5('bp6 multi-pico |Ze| + vale ~Fb_r', valleyOk,
+    `picos=${peaks6.map(p => p.freq.toFixed(1)).join('/')} Hz vale=${zMag(r6[kr]).toFixed(2)}Ω`);
+
+  const bandOk = (r6[kf].spl_rel_db - r6['10'].spl_rel_db) > 30
+              && (r6[kf].spl_rel_db - r6['300'].spl_rel_db) > 20;
+  tag5('bp6 SPL passa-faixa (pico ~Fb_f)', bandOk,
+    `Δ(90−10)=${(r6[kf].spl_rel_db - r6['10'].spl_rel_db).toFixed(1)} Δ(90−300)=${(r6[kf].spl_rel_db - r6['300'].spl_rel_db).toFixed(1)} dB`);
+
+  let bi6 = 0, bd6 = 1e9;
+  out6.results.freq_hz.forEach((f, i) => { const d = Math.abs(f - FBR); if (d < bd6) { bd6 = d; bi6 = i; } });
+  const gd6 = out6.results.group_delay_ms[bi6];
+  tag5('bp6 group_delay(Fb_r) finito', Number.isFinite(gd6) && gd6 > 0 && gd6 < 100,
+    `gd=${gd6.toFixed(2)} ms @${out6.results.freq_hz[bi6].toFixed(2)} Hz`);
+
+  const velOk = r6[kf].air_velocity_m_s > r6['80'].air_velocity_m_s
+             && r6[kf].air_velocity_m_s > r6['100'].air_velocity_m_s
+             && r6[kr].air_velocity_rear_m_s > r6['20'].air_velocity_rear_m_s
+             && r6[kr].air_velocity_rear_m_s > r6['60'].air_velocity_rear_m_s;
+  tag5('bp6 dutos: frente pico @Fb_f, trás @Fb_r', velOk,
+    `vF=${r6[kf].air_velocity_m_s.toFixed(2)} vR=${r6[kr].air_velocity_rear_m_s.toFixed(2)} m/s`);
+
+  // Degenerado: câmaras + dutos idênticos ⇒ U_pr = −U_pf exatos ⇒ saída nula.
+  // Não pode gerar NaN/Inf: piso de SPL + aviso explícito.
+  const symPort = { shape: 'cylindrical', count: 1,
+                    diameter: { value: 0.08, unit: 'm' },
+                    length: { value: 0.15, unit: 'm' },
+                    k_factor: 0.732, routing: 'straight', wall_proximity: 'free' };
+  const archSym = { type: 'bp6_parallel', schema_version: '1.0', geometry: {
+    V_rear: { value: 0.03, unit: 'm3' }, V_front: { value: 0.03, unit: 'm3' },
+    Fb_rear: { value: 45, unit: 'Hz' }, Fb_front: { value: 45, unit: 'Hz' },
+    port_rear: symPort, port_front: symPort,
+  }};
+  const outSym = solver.solve({ driver: DRIVER, architecture: archSym, test_case: tcBp6('TC-SYM6') });
+  const symMsg = (outSym.diagnostics.messages || []).some(m => m.code === 'BP6_DEGENERATE_CANCELLATION');
+  const symFinite = outSym.results.spl_rel_db.every(Number.isFinite)
+    && outSym.results.excursion_m.every(Number.isFinite);
+  const symFloor = outSym.results.spl_rel_db.every(v => v < -500);
+  tag5('bp6 câmaras idênticas ⇒ aviso + piso finito', symMsg && symFinite && symFloor,
+    `msg=${symMsg} splMax=${Math.max(...outSym.results.spl_rel_db).toFixed(0)} dB`);
+
+  // Limites ⇒ vented: |Ze| e excursão convergem; SPL NÃO (o vented soma a
+  // radiação direta do cone, que a bp6 paralela não tem — o cone fica entre
+  // as câmaras). Registrado aqui para não virar "regressão" futura.
+  const ventedRef6 = (port) => ({ type: 'vented', schema_version: '1.0', geometry: {
+    Vb: { value: 0.03, unit: 'm3' }, Fb: { value: 90, unit: 'Hz' },
+    port, Ql: { value: 7, unit: '1' } } });
+  const limCases = [
+    ['Vr→∞ ⇒ vented(Vf)', { V_rear: { value: 30, unit: 'm3' } }, g6.port_front],
+    ['Vf→∞ ⇒ vented(Vr)', { V_front: { value: 30, unit: 'm3' } }, g6.port_rear],
+  ];
+  for (const [label, over, portRef] of limCases) {
+    const gL = Object.assign({}, g6, over);
+    const oL = solver.solve({ driver: DRIVER,
+      architecture: { type: 'bp6_parallel', schema_version: '1.0', geometry: gL },
+      test_case: tcBp6('TC-LIM6') });
+    const oV = solver.solve({ driver: DRIVER,
+      architecture: ventedRef6(portRef), test_case: tcBp6('TC-LIM6') });
+    let dz = 0, dx = 0;
+    for (const f of refs6) {
+      const a = oL.results.reference_points[String(f)];
+      const b = oV.results.reference_points[String(f)];
+      dz = Math.max(dz, Math.abs(zMag(a) - zMag(b)) / zMag(b));
+      dx = Math.max(dx, Math.abs(a.excursion_m - b.excursion_m) / b.excursion_m);
+    }
+    tag5(`bp6 limite ${label}`, dz <= 0.01 && dx <= 0.01,
+      `Δ|Ze|=${(dz*100).toFixed(2)}% Δx=${(dx*100).toFixed(2)}% (tol 1%)`);
+  }
+
+  // Sp_rear→0 ⇒ bp4 (traseira selada). Com Ql→igual e alto (1e12) o limite é
+  // EXATO (0,00%). Com Ql=7 a convenção de vazamento difere: a bp6 ancora
+  // Rleak_r em ωb_r → 0 quando o duto estrangula (câmara sem perdas), a bp4
+  // ancora em ωcR (AMORTECIMENTO_CONVENTION). Por isso comparamos SPL +
+  // excursão em Ql=7 e |Ze| só no limite sem perdas.
+  const bp4Ref6 = (ql, port) => ({ type: 'bp4', schema_version: '1.0', geometry: {
+    V_rear: { value: 0.03, unit: 'm3' }, V_front: { value: 0.03, unit: 'm3' },
+    Fb: { value: 90, unit: 'Hz' }, Ql: { value: ql, unit: '1' }, port,
+  } });
+  const tinyRear = Object.assign({}, g6.port_rear, { diameter: { value: 1e-5, unit: 'm' } });
+  const gLossless = Object.assign({}, g6, { port_rear: tinyRear, Ql: { value: 1e12, unit: '1' } });
+  const oLossless = solver.solve({ driver: DRIVER,
+    architecture: { type: 'bp6_parallel', schema_version: '1.0', geometry: gLossless },
+    test_case: tcBp6('TC-LIM6') });
+  const oBp4Lossless = solver.solve({ driver: DRIVER,
+    architecture: bp4Ref6(1e12, g6.port_front), test_case: tcBp6('TC-LIM6') });
+  let dzLossless = 0, dxLossless = 0, dsLossless = 0;
+  for (const f of refs6) {
+    const a = oLossless.results.reference_points[String(f)];
+    const b = oBp4Lossless.results.reference_points[String(f)];
+    dzLossless = Math.max(dzLossless, Math.abs(zMag(a) - zMag(b)) / zMag(b));
+    dxLossless = Math.max(dxLossless, Math.abs(a.excursion_m - b.excursion_m) / b.excursion_m);
+    dsLossless = Math.max(dsLossless, Math.abs(a.spl_rel_db - b.spl_rel_db));
+  }
+  tag5('bp6 limite Sp_r→0 ⇒ bp4 (sem perdas)',
+    dzLossless <= 0.005 && dxLossless <= 0.005 && dsLossless <= 0.1,
+    `Δ|Ze|=${(dzLossless*100).toFixed(3)}% Δx=${(dxLossless*100).toFixed(3)}% ΔSPL=${dsLossless.toFixed(3)} dB`);
+
+  const gQ7 = Object.assign({}, g6, { port_rear: tinyRear });
+  const oQ7 = solver.solve({ driver: DRIVER,
+    architecture: { type: 'bp6_parallel', schema_version: '1.0', geometry: gQ7 },
+    test_case: tcBp6('TC-LIM6') });
+  const oBp4Q7 = solver.solve({ driver: DRIVER,
+    architecture: bp4Ref6(7, g6.port_front), test_case: tcBp6('TC-LIM6') });
+  let dxQ7 = 0, dsQ7 = 0;
+  for (const f of refs6) {
+    const a = oQ7.results.reference_points[String(f)];
+    const b = oBp4Q7.results.reference_points[String(f)];
+    dxQ7 = Math.max(dxQ7, Math.abs(a.excursion_m - b.excursion_m) / b.excursion_m);
+    dsQ7 = Math.max(dsQ7, Math.abs(a.spl_rel_db - b.spl_rel_db));
+  }
+  tag5('bp6 Sp_r→0 Ql=7 (só SPL+excursão)', dxQ7 <= 0.10 && dsQ7 <= 1.5,
+    `Δx=${(dxQ7*100).toFixed(1)}% ΔSPL=${dsQ7.toFixed(2)} dB (tol 10% / 1,5 dB)`);
+
   console.log('─'.repeat(64));
   console.log(`failed=${failed}`);
   if (failed > 0) process.exitCode = 1;
@@ -480,3 +658,5 @@ function main() {
 
 if (require.main === module) main();
 module.exports = { main };
+
+

@@ -176,6 +176,7 @@ function solve(input) {
       excursion_m:       sim.results.excursion_m,
       impedance:         sim.results.impedance,
       air_velocity_m_s:  sim.results.air_velocity_m_s,
+      air_velocity_rear_m_s: sim.results.air_velocity_rear_m_s,
       group_delay_ms:    sim.results.group_delay_ms,
       power_elec_w:      sim.results.power_elec_w,
       power_acoustic_w:  sim.results.power_acoustic_w,

@@ -29,12 +29,16 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
 - **Fase 5.0.1 (`excursion_kind`):** CONCLUÍDA — metadado de convenção em
   `conventions.js`, declarado em `results.excursion_kind` e em cada
   `reference_points[*].excursion_kind`. Não altera física nem valores.
+- **Fase 5.2 (bp6_parallel completo):** CONCLUÍDA — ordem 6 em s=jω com as
+  duas câmaras dutadas e radiação pelos **dois** dutos (traseiro em
+  oposição). Validação analítica, caso degenerado e limites; bp6_series e
+  planar_horn seguem esboços.
 
 ### Convenções de `excursion_m` (Fase 5.0.1)
 
 | Valor de `excursion_kind` | Topologias | Significado |
 |---|---|---|
-| `rms_displacement` | `vented`, `bp4` (e `bp6_*`) | deslocamento físico RMS, \|v\|/ω |
+| `rms_displacement` | `vented`, `bp4`, `bp6_parallel` | deslocamento físico RMS, \|v\|/ω |
 | `velocity_amplitude_under_I` | `free_air`, `sealed` | amplitude de VELOCIDADE sob I ≈ V/Re |
 
 Os dois campos **não são diretamente comparáveis**. A unificação real
@@ -69,11 +73,13 @@ divergência de 10%, a Fase 5.2 com `Qp` calibrável deixa de ser opcional.
 | `sealed`   | fechada (linear) | não |
 | `vented`   | **fechada (Fase 5.0)** — circuito cone–caixa–duto, `Fb=32,606 Hz` na geometria de referência | não |
 | `bp4`      | **fechada (Fase 5.1)** — circuito cone–traseira selada–frontal dutada, `Fb=60,94 Hz` na geometria CONTRACT §5.5 | não |
-| `bp6_*`    | esboço | sim |
+| `bp6_parallel` | **fechada (Fase 5.2)** — cone entre duas câmaras dutadas; **os dois dutos irradiam** (`U_out = U_pf + U_pr`, traseiro em oposição) | não |
+| `bp6_series` | esboço | sim |
 | `planar_horn` | esboço | sim |
 
-`MODEL_INCOMPLETE` (bp6/planar) é **intencional**: a Fase 5 fecha uma
-topologia por vez com validação numérica contra o `index.html`.
+`MODEL_INCOMPLETE` (bp6_series/planar) é **intencional**: a Fase 5 fecha uma
+topologia por vez com validação numérica. Ordem da revisão externa (msg 38):
+paralela antes de série; planar por último.
 
 ### Vented Fase 5.0 — convenções e validação
 
@@ -98,9 +104,11 @@ topologia por vez com validação numérica contra o `index.html`.
   jωCab_f + 1/Zap_f` (`Rleak_f = Ql/(ωb·Cab_f)`); só o duto frontal irradia;
   `excursion_m` RMS físico (mesma convenção do vented).
 - Limites: `Vr→∞ ⇒ vented(Vf)` (|Ze| Δ≤0,06%, excursão Δ≤0,01% — mesmo
-  `Zm`; SPL difere só na referência de normalização), `Sp→0 ⇒ sealed(Veq =
-  Vr·Vf/(Vr+Vf))` (pico 53,58 vs 53,44 Hz analítico; |Ze| fora do pico
-  Δ≤3,5% — altura do pico difere pela convenção de amortecimento).
+  `Zm`), `Sp→0 ⇒ sealed(Veq = Vr·Vf/(Vr+Vf))` (pico 53,58 vs 53,44 Hz
+  analítico; |Ze| fora do pico Δ≤3,5% — altura do pico difere pela convenção
+  de amortecimento). O SPL **não** é comparado no limite com o vented: o `H`
+  do vented soma a radiação direta do cone (`U_cone`, equação em
+  `physics/vented.js`), que a bp4 não tem porque o cone fica entre as câmaras.
 - Vs `index.html` (branch bp4, Vr40/Vf20/Fb60/QL7/HPF=0, 1×Ø80 mm,
   extração Playwright 2026-12-12): SPL alinhado@60 Δmáx **0,50 dB**
   (tol 1,0), |Ze| Δmáx 7,3% (tol 10%), excursão pico Δmáx 7,5% (tol 12%),
@@ -108,6 +116,39 @@ topologia por vez com validação numérica contra o `index.html`.
   (tol 15%). Divergência registrada: o app usa `Rapf=ωb·Map/Qp` (Qp=60
   fixo, ≈314 Pa·s/m³ @Fb) vs radiação pura aqui (≈82) — efeito pequeno
   porque `Rap` é série menor que a reatância `jωMap`.
+
+### Bp6 paralela Fase 5.2 — convenções e validação
+
+- Modelo: `Zm = Rms + j(ωMms−1/ωCms) + Sd²(Zr+Zf)` com **duas** câmaras
+  dutadas, `Yx = 1/Rleak_x + jωCab_x + 1/Zap_x` e `Rleak_x =
+  Ql/(ωb_x·Cab_x)` (`ωb_x = 2π·Fb_x` calculado por `Map·Cab`, prevalece
+  sobre o nominal). `Fb_rear`/`Fb_front` calculados aparecem em
+  `resonances_hz` (`port_fb_rear`/`port_fb_front`).
+- **Radiação: os dois dutos irradiam** — `U_out = U_pf + U_pr`, com o duto
+  traseiro em oposição de fase (`U_pr = −Zr·Ypr·Uc`). O cone não irradia
+  para fora (fica entre as câmaras). Auditoria do motor do app
+  (`src/sim/03b-physics-bp-planar.js`) confirmou a mesma convenção; a
+  bp6 *série* irradia só pelo duto frontal.
+- **Caso degenerado:** câmaras + dutos idênticos ⇒ `U_pr = −U_pf` exatos ⇒
+  saída nula. Não é bug: o solver emite o aviso
+  `BP6_DEGENERATE_CANCELLATION` e aplica piso numérico de SPL (−600 dB) em
+  vez de `-Inf`, mantendo o contrato de curvas finitas.
+- Limites: `Vr→∞ ⇒ vented(Vf)` e `Vf→∞ ⇒ vented(Vr)`: |Ze| Δ≤0,22%,
+  excursão Δ≤0,06% (SPL fora da comparação pelo motivo da bp4);
+  `Sp_r→0 ⇒ bp4` é **exato** quando as perdas são desprezíveis
+  (Δ|Ze|=Δx=ΔSPL=0,000% com Ql=1e12). Com Ql=7 o |Ze| diverge (~35% no
+  pico traseiro) porque a bp6 ancora `Rleak_r` em `ωb_r → 0` quando o duto
+  estrangula, enquanto a bp4 ancora em `ωcR` — segunda instância de
+  `AMORTECIMENTO_CONVENTION`; por isso, em Ql=7, o teste compara apenas SPL
+  (Δ≤0,6 dB) e excursão (Δ≤7,0%).
+- Análise de rede: |Ze| apresenta ≥2 picos (22,9/55,7/96,7 Hz na geometria
+  de teste) com vale em `Fb_rear`; excursão mínima em `Fb_rear`; pico de
+  velocidade no duto frontal em `Fb_front` e no traseiro em `Fb_rear`;
+  SPL passa-faixa (Δ≈59 dB de `Fb_front` a 10 Hz).
+- Vs `index.html`: comparação numérica fica para a Fase 5.2.1 — o app usa
+  `Rapf = ωb·Map/Qp` (Qp=60) e a bp6 tem **dois** ports, então a divergência
+  de `Qp` pode ser cumulativa. A revisão msg 38 autoriza reavaliar `Qp`
+  calibrável se o Δ medido exceder a tolerância; não relaxar a tolerância.
 
 ## Independência
 
