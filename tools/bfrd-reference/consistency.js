@@ -133,7 +133,7 @@ function runConsistency(primary = REF_PRIMARY, env = REF_ENV) {
   {
     const expected = deriveBL(p);
     const actual = p.BL;
-    const matchesReference = within(expected, REF_DERIVED.BL, TOL.BL);
+    const matchesReference = within(expected, REF_PRIMARY.BL, TOL.BL);
     const matchesInput = within(actual, expected, TOL.BL);
     checks.push(check('T3.5', matchesReference && matchesInput,
       expected, actual, TOL.BL, 'T.m'));
