@@ -1,0 +1,209 @@
+// BFRD-01 — Solver de referência (orquestrador)
+//
+// Consome consistency.js (Fase 3) e as topologias em physics/.
+// Produz { metadata, results, diagnostics } conforme CONTRACT v1.0.
+//
+// Independência: NÃO importa nada de src/.
+// Determinismo: mesmas entradas → mesmas saídas (verificado por hash).
+
+'use strict';
+
+const consistency = require('./consistency.js');
+const io = require('./io.js');
+const freeAir = require('./physics/free-air.js');
+
+const SOLVER_VERSION = '1.0.0';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Derivações locais (não duplicam consistency.js — apenas reexportam para uso)
+// ─────────────────────────────────────────────────────────────────────────────
+function deriveAll(driver) {
+  const p = driver.params;
+  const env = consistency.REF_ENV;
+  return {
+    Qts: consistency.deriveQts({
+      Qes: p.Qes.value, Qms: p.Qms.value,
+    }),
+    Cms: consistency.deriveCms({
+      Fs: p.Fs.value, Mms: p.Mms.value,
+    }),
+    Rms: consistency.deriveRms({
+      Fs: p.Fs.value, Mms: p.Mms.value, Qms: p.Qms.value,
+    }),
+    // Correção OpenCode sobre a Mensagem A (msg 30): deriveVas(p, env)
+    // recalcula Cms a partir de Fs/Mms — passar só {Sd} produziria NaN.
+    Vas: consistency.deriveVas(
+      { Fs: p.Fs.value, Mms: p.Mms.value, Sd: p.Sd.value },
+      env,
+    ),
+    Vd:  consistency.deriveVd({ Sd: p.Sd.value, Xmax: p.Xmax.value }),
+    BL:  consistency.deriveBL({
+      Fs: p.Fs.value, Mms: p.Mms.value, Re: p.Re.value, Qes: p.Qes.value,
+    }),
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Hash canônico (sha256 de JSON canônico) — para metadata.results_hash
+// ─────────────────────────────────────────────────────────────────────────────
+function canonicalJson(obj) {
+  if (obj === null || typeof obj !== 'object') return JSON.stringify(obj);
+  if (Array.isArray(obj)) return '[' + obj.map(canonicalJson).join(',') + ']';
+  const keys = Object.keys(obj).sort();
+  return '{' + keys.map(k => JSON.stringify(k) + ':' + canonicalJson(obj[k])).join(',') + '}';
+}
+
+// Correção OpenCode sobre a Mensagem A (msg 30): o fallback entregue era
+// FNV-1a de 64 bits rotulado sha256Hex. O CONTRACT v1.0 §9/§10 exige sha256
+// do JSON canônico; a independência é em relação a src/, não ao Node core —
+// portanto usamos crypto.createHash('sha256') real, síncrono.
+function sha256Hex(str) {
+  return require('crypto').createHash('sha256').update(str, 'utf8').digest('hex');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Dispatch por tipo de arquitetura
+// ─────────────────────────────────────────────────────────────────────────────
+function dispatchSimulate(architecture, ctx) {
+  switch (architecture.type) {
+    case 'free_air':
+      return freeAir.simulateFreeAir(ctx);
+    case 'sealed':
+    case 'vented':
+    case 'bp4':
+    case 'bp6_parallel':
+    case 'bp6_series':
+    case 'planar_horn':
+      // Fase 4 — Mensagem B
+      throw Object.assign(
+        new Error(`Topologia "${architecture.type}" ainda não implementada (Mensagem B).`),
+        { code: 'NOT_IMPLEMENTED', path: 'architecture.type' },
+      );
+    default:
+      throw Object.assign(
+        new Error(`Topologia desconhecida: "${architecture.type}"`),
+        { code: 'UNKNOWN_ARCH', path: 'architecture.type' },
+      );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Entrypoint público
+// ─────────────────────────────────────────────────────────────────────────────
+function solve(input) {
+  // 1. Validação de entrada (CONTRACT §3–§6)
+  try {
+    io.validateInput(input);
+  } catch (e) {
+    return {
+      metadata: io.buildMetadata({
+        spec_hash: input && input.driver ? input.driver.spec_hash : null,
+        contract_hash: null,
+        solver_version: SOLVER_VERSION,
+        solver_commit: null,
+        results_hash: null,
+      }),
+      results: null,
+      diagnostics: io.buildDiagnostics({
+        status: 'error',
+        messages: [{ level: 'error', code: e.code || 'IO_INVALID', text: e.message }],
+        consistency: null,
+      }),
+    };
+  }
+
+  // 2. Consistência interna (CONTRACT §8; consome Fase 3)
+  const cons = consistency.runConsistency();
+  if (cons.status !== 'ok') {
+    return {
+      metadata: io.buildMetadata({
+        spec_hash: input.driver.spec_hash,
+        contract_hash: null,
+        solver_version: SOLVER_VERSION,
+        solver_commit: null,
+        results_hash: null,
+      }),
+      results: null,
+      diagnostics: io.buildDiagnostics({
+        status: 'error',
+        messages: [{ level: 'error', code: 'CONSISTENCY_FAILED',
+                     text: 'T3.1–T3.10 falharam; solver não executado.' }],
+        consistency: cons,
+      }),
+    };
+  }
+
+  // 3. Derivações
+  const derived = deriveAll(input.driver);
+
+  // 4. Simulação
+  let sim;
+  try {
+    sim = dispatchSimulate(input.architecture, {
+      driver: input.driver,
+      environment: input.environment || consistency.REF_ENV,
+      test_case: input.test_case,
+      derived,
+      consistency: cons,
+    });
+  } catch (e) {
+    return {
+      metadata: io.buildMetadata({
+        spec_hash: input.driver.spec_hash,
+        contract_hash: null,
+        solver_version: SOLVER_VERSION,
+        solver_commit: null,
+        results_hash: null,
+      }),
+      results: null,
+      diagnostics: io.buildDiagnostics({
+        status: 'error',
+        messages: [{ level: 'error', code: e.code || 'SIM_ERROR', text: e.message }],
+        consistency: cons,
+      }),
+    };
+  }
+
+  // 5. Empacotamento
+  const results = io.buildResults({
+    freq_hz: sim.results.freq_hz,
+    arrays: {
+      spl_rel_db:        sim.results.spl_rel_db,
+      spl_abs_db:        sim.results.spl_abs_db,
+      excursion_m:       sim.results.excursion_m,
+      impedance:         sim.results.impedance,
+      air_velocity_m_s:  sim.results.air_velocity_m_s,
+      group_delay_ms:    sim.results.group_delay_ms,
+      power_elec_w:      sim.results.power_elec_w,
+      power_acoustic_w:  sim.results.power_acoustic_w,
+    },
+    resonances: sim.results.resonances_hz,
+    reference_points: sim.results.reference_points,
+  });
+
+  const results_hash = sha256Hex(canonicalJson(results));
+
+  return {
+    metadata: io.buildMetadata({
+      spec_hash: input.driver.spec_hash,
+      contract_hash: null,
+      solver_version: SOLVER_VERSION,
+      solver_commit: null,
+      results_hash,
+    }),
+    results,
+    diagnostics: io.buildDiagnostics({
+      status: 'ok',
+      messages: sim.messages,
+      consistency: cons,
+    }),
+  };
+}
+
+module.exports = Object.freeze({
+  SOLVER_VERSION,
+  solve,
+  deriveAll,
+  // exportados para testes:
+  _internal: Object.freeze({ canonicalJson, sha256Hex, dispatchSimulate }),
+});
