@@ -1,5 +1,23 @@
 # BFRD-01 — Changelog
 
+## CONS-01 — 2026-12-13 — validação dos primários recebidos (implementação)
+
+- `solver.solve()` agora extrai os nove valores SI de `input.driver.params`
+  e os passa explicitamente a `consistency.runConsistency()`; a validação
+  ocorre antes de `deriveAll()` e da simulação.
+- Adicionado o gate diagnóstico `BFRD-IDENTITY`, fora da sequência congelada
+  T3.1–T3.10, que exige igualdade exata dos nove primários com o BFRD-01
+  canônico v1.0.1. Isso também protege `Le`, que não participa dos derivados
+  T3 existentes.
+- T3.5 agora compara o `BL` recebido com o `BL` recalculado e mantém a
+  verificação do valor derivado contra a referência canônica.
+- Nenhuma fórmula acústica, topologia, SPEC v1.0.1, CONTRACT v1.0 ou
+  Physics Core v3.0 foi alterado. O gate identifica BFRD-01 como referência
+  fixa; não habilita drivers arbitrários nesta versão.
+- Testes negativos adicionados para cada um dos nove primários e para a
+  rejeição pelo solver antes da simulação.
+
+
 ## v1.0.1 — 2026-12-12 — ERRATA (SPEC)
 
 - `BFRD-01-SPEC.md` §3.2: `Vas` 28,985 L → 28,980 L (erro de arredondamento
