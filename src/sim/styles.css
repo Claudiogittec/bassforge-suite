@@ -48,6 +48,8 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -58,6 +60,7 @@
     color: var(--text-main);
     display: flex;
     flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
   /* HEADER UNIFICADO (44px — paridade total com drivers-db.html) */

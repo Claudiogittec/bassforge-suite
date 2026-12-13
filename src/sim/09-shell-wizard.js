@@ -518,6 +518,47 @@ function scheduleViewportRedraw() {
   }, 60);
 }
 
-window.onload = () => { initUI(); };
+window.onload = () => { initUI(); initBassForgePwaShell(); };
 window.addEventListener('resize', scheduleViewportRedraw);
-document.addEventListener('fullscreenchange', scheduleViewportRedraw);
+document.addEventListener('fullscreenchange', () => {
+  const btnFs = document.getElementById('btnFullscreen');
+  if (btnFs) btnFs.textContent = document.fullscreenElement ? 'Sair Tela Cheia' : 'Tela Cheia';
+  scheduleViewportRedraw();
+});
+
+let _bfDeferredInstallPrompt = null;
+function initBassForgePwaShell() {
+  const isSecureApp = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (isSecureApp && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('[BassForge PWA] Falha ao registrar Service Worker:', err);
+    });
+  }
+  const btnInstall = document.getElementById('btnPwaInstall');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    _bfDeferredInstallPrompt = e;
+    if (btnInstall) btnInstall.style.display = '';
+  });
+  if (btnInstall && typeof btnInstall.addEventListener === 'function') {
+    btnInstall.addEventListener('click', async () => {
+      if (!_bfDeferredInstallPrompt) return;
+      _bfDeferredInstallPrompt.prompt();
+      try { await _bfDeferredInstallPrompt.userChoice; } catch (err) { console.warn('[BassForge PWA] Prompt de instalação cancelado:', err); }
+      _bfDeferredInstallPrompt = null;
+      btnInstall.style.display = 'none';
+    });
+  }
+}
+
+async function toggleAppFullscreen() {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      await document.exitFullscreen();
+    }
+  } catch (err) {
+    console.warn('[BassForge PWA] Tela cheia indisponível:', err);
+  }
+}

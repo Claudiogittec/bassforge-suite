@@ -1,0 +1,58 @@
+{
+  "id": "./",
+  "name": "BassForge SUITE — Engenharia Eletroacústica",
+  "short_name": "BassForge",
+  "description": "Simulador eletroacústico, WoodLock CAD 3D (PGS) e Banco Oficial com 1.063 transdutores Thiele-Small.",
+  "lang": "pt-BR",
+  "start_url": "./landing.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "theme_color": "#0b0e13",
+  "background_color": "#0b0e13",
+  "categories": ["utilities", "productivity", "education"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Simulador Eletroacústico",
+      "short_name": "Simulador",
+      "description": "Abrir diretamente o Simulador & CAD 3D",
+      "url": "./index.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Banco de Drivers PRO",
+      "short_name": "Banco DB",
+      "description": "Consultar catálogo de 1.063 drivers e auditoria T/S",
+      "url": "./drivers-db.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Tela Inicial BassForge",
+      "short_name": "Início",
+      "description": "Visão geral da suíte BassForge",
+      "url": "./landing.html",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

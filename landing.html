@@ -2,10 +2,17 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>BassForge SUITE — Engenharia Eletroacústica Offline</title>
-<meta name="description" content="BassForge SUITE: simulador eletroacústico, WoodLock CAD 3D e Banco Oficial com 1.064 drivers Thiele-Small. 100% offline, zero dependências.">
+<meta name="description" content="BassForge SUITE: simulador eletroacústico, WoodLock CAD 3D e Banco Oficial com 1.063 drivers Thiele-Small. 100% offline, zero dependências.">
 <meta name="theme-color" content="#0b0e13">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BassForge">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <style>
 :root {
   color-scheme: dark;
@@ -32,8 +39,8 @@
   --ease: cubic-bezier(.2,.7,.2,1);
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; overscroll-behavior: none; }
+body { margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 a { color: var(--accent); text-decoration: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(56,163,209,.2); }
 .wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
@@ -285,6 +292,8 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
       <a href="#offline" data-testid="nav-link-architecture">Arquitetura</a>
     </nav>
     <div class="nav-cta">
+      <button type="button" class="btn btn-ghost" id="btnPwaInstall" style="display:none;" title="Instalar BassForge como aplicativo">Instalar App</button>
+      <button type="button" class="btn btn-ghost" id="btnFullscreen" title="Alternar Tela Cheia">Tela Cheia</button>
       <a class="btn btn-ghost" href="drivers-db.html" data-testid="nav-link-drivers-db" aria-label="Banco de Drivers"><span><span class="hide-sm">Banco de&nbsp;</span>Drivers</span></a>
       <a class="btn btn-ghost" href="index.html" data-testid="nav-link-simulator">Simulador</a>
     </div>
@@ -786,6 +795,51 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { updateSandbox(); if (reduceMotion) requestAnimationFrame(heroFrame); }, 80); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateSandbox);
   updateSandbox();
+})();
+
+(function initPwaShell() {
+  const isSecureApp = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (isSecureApp && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.warn('[BassForge PWA] Falha ao registrar Service Worker:', err);
+    });
+  }
+  let deferredPrompt = null;
+  const btnInstall = document.getElementById('btnPwaInstall');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (btnInstall) btnInstall.style.display = '';
+  });
+  if (btnInstall) {
+    btnInstall.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      try { await deferredPrompt.userChoice; } catch (err) { console.warn('[BassForge PWA] Prompt de instalação cancelado:', err); }
+      deferredPrompt = null;
+      btnInstall.style.display = 'none';
+    });
+  }
+  const btnFs = document.getElementById('btnFullscreen');
+  const syncFsLabel = () => {
+    if (!btnFs) return;
+    btnFs.textContent = document.fullscreenElement ? 'Sair Tela Cheia' : 'Tela Cheia';
+  };
+  if (btnFs) {
+    btnFs.addEventListener('click', async () => {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (err) {
+        console.warn('[BassForge PWA] Tela cheia indisponível:', err);
+      }
+      syncFsLabel();
+    });
+  }
+  document.addEventListener('fullscreenchange', syncFsLabel);
 })();
 </script>
 </body>

@@ -1021,3 +1021,48 @@
       }
       return true;
     }
+
+    let _bfDbInstallPrompt = null;
+    (function initBassForgeDbPwaShell() {
+      const isSecureApp = (typeof location !== 'undefined') && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+      if (isSecureApp && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('[BassForge DB PWA] Falha ao registrar Service Worker:', err);
+        });
+      }
+      const btnInstall = (typeof document !== 'undefined') ? document.getElementById('btnPwaInstall') : null;
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          _bfDbInstallPrompt = e;
+          if (btnInstall) btnInstall.style.display = '';
+        });
+      }
+      if (btnInstall && typeof btnInstall.addEventListener === 'function') {
+        btnInstall.addEventListener('click', async () => {
+          if (!_bfDbInstallPrompt) return;
+          _bfDbInstallPrompt.prompt();
+          try { await _bfDbInstallPrompt.userChoice; } catch (err) { console.warn('[BassForge DB PWA] Prompt de instalação cancelado:', err); }
+          _bfDbInstallPrompt = null;
+          btnInstall.style.display = 'none';
+        });
+      }
+      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('fullscreenchange', () => {
+          const btnFs = document.getElementById('btnFullscreen');
+          if (btnFs) btnFs.textContent = document.fullscreenElement ? 'Sair Tela Cheia' : 'Tela Cheia';
+        });
+      }
+    })();
+
+    async function toggleAppFullscreen() {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (err) {
+        console.warn('[BassForge DB PWA] Tela cheia indisponível:', err);
+      }
+    }

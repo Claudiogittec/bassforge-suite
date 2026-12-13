@@ -2,7 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BassForge">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
 <title>BassForge — Simulador Eletroacústico</title>
 <style>
@@ -24,11 +31,14 @@
     </div>
     <span class="brand-sep"></span>
     <nav class="suite-nav" aria-label="Alternar módulo BassForge">
+      <a href="./landing.html" class="suite-pill">Início</a>
       <a href="./drivers-db.html" class="suite-pill">Banco de Drivers</a>
       <a href="./index.html" class="suite-pill active">Simulador 4ª Ordem</a>
     </nav>
   </div>
   <div style="display:flex; align-items:center; gap:6px;">
+    <button type="button" class="tb-btn" id="btnPwaInstall" style="display:none;" title="Instalar BassForge como aplicativo">Instalar</button>
+    <button type="button" class="tb-btn" id="btnFullscreen" onclick="toggleAppFullscreen()" title="Alternar Tela Cheia">Tela Cheia</button>
     <button type="button" class="tb-btn accent-wiz" onclick="openWizardModal()" title="Assistente Guiado de Projeto (F6)">Assistente (F6)</button>
     <button type="button" class="tb-btn" id="tbFreezeA" onclick="captureSnapshotA()" title="Congelar Curva A para comparação A/B (F8)">Curva A</button>
     <button type="button" class="tb-btn active" id="tbToggleSidebar" onclick="toggleQuickSidebar()" title="Mostrar / Ocultar Painel Lateral (F9)">Painel</button>
