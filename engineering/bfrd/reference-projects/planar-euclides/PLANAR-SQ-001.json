@@ -1,0 +1,25 @@
+{
+  "id": "PLANAR-SQ-001",
+  "name": "Planar Horn Square Vented 40L @ 45 Hz",
+  "category": "planar-euclides",
+  "architecture": {
+    "type": "planar_horn",
+    "schema_version": "1.0",
+    "geometry": {
+      "V_rear": { "value": 0.04, "unit": "m3" },
+      "throat_area": { "value": 0.12, "unit": "m2" },
+      "mouth_area": { "value": 0.12, "unit": "m2" },
+      "length": { "value": 0.25, "unit": "m" },
+      "flare_type": "conical",
+      "planar_style": "square",
+      "rear_mode": "vented",
+      "Ql": { "value": 7, "unit": "1" },
+      "rear_vent": {
+        "area": { "value": 0.008, "unit": "m2" },
+        "length": { "value": 0.229201, "unit": "m" },
+        "k_factor": 0.732
+      }
+    }
+  },
+  "notes": "Corneta planar quadrada com câmara traseira ventilada (40 L, Fb ≈ 45 Hz em REF_ENV) da Fase 5.5."
+}

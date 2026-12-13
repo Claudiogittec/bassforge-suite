@@ -1,0 +1,13 @@
+{
+  "id": "SEALED-001",
+  "name": "Sealed Butterworth (Qtc = 0.707)",
+  "category": "sealed",
+  "architecture": {
+    "type": "sealed",
+    "schema_version": "1.0",
+    "geometry": {
+      "Vb": { "value": 0.0117807, "unit": "m3" }
+    }
+  },
+  "notes": "Alinhamento Butterworth B2 (Qtc = 0.707, Fc ≈ 55.80 Hz) para o driver canônico BFRD-01 (Vas = 0.02898 m3, Fs = 30 Hz, Qts = 0.380)."
+}

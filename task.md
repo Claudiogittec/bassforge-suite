@@ -105,6 +105,8 @@ Origem: revisão msg 39 (critérios definidos pelo DeepSeek). Medir TRÊS eixos 
 - [x] `tests/bfrd-reference-solver.test.js` atualizado com constantes extraídas ao vivo do `index.html` + 9 checks da Fase 5.2.1.
 - [x] **Decisão de produto (2026-12-13)**: `bp6_series` (`BP6-S-001`) removida completamente do BassForge (UI, motor físico, CAD/PGS, Guardian e solver BFRD-01).
 - [x] **Fase 5.5 (`planar_horn`) CONCLUÍDA**: TMM/ABCD 1D completo em `tools/bfrd-reference/physics/planar-horn.js` (`square` vs `triangle`/Euclides, câmara traseira selada e ventilada, passividade, `Lt→0`, e comparação vs `index.html`: ΔSPL ≤ 0,43 dB, Δ|Ze| ≤ 2,83%, Δexc ≤ 4,49%, Δvel ≤ 4,29%). Todas as 6 topologias fechadas (zero `MODEL_INCOMPLETE`).
+- [x] **Auditoria de Simulador (Lotes 0–3) CONCLUÍDA**: Preservação de `Pe` e cadeia `jωLe` em `Uc`, `Gab` em Planar Sealed, `passivityOk` (`Re(Z) >= 0`), preservação de GD negativo (`G13`) e folga de profundidade de dutos em Bandpass (`guardian.test.js` 42/42 + BFRD-01 PASS).
+- [x] **Pré-Fase 9 (Consolidação BFRD-01) CONCLUÍDA**: 7 projetos canônicos em `engineering/bfrd/reference-projects/` (`SEALED-001`, `SEALED-002`, `BR-001`, `BP4-001`, `BP6-P-001`, `PLANAR-SQ-001`, `PLANAR-TRI-001`), gerador `tools/bfrd-reference/generate-report.js` e `comparison-report.json` validados no harness `bfrd-reference-solver.test.js`.
 - Nota de longo prazo (msg 39): fase de harmonização de convenções antes da Fase 9 (sealed/bp4/bp6 com uma única convenção de amortecimento justificada); não corrigir retroativamente a bp4 validada.
 
 

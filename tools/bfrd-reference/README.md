@@ -47,6 +47,11 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
   `band_edges_3db`, velocidade `port_rear` e `port_front`). Todos os eixos
   ficaram abaixo da tolerância declarada (`±10% |Ze|`, `±1,0 dB SPL`, `±15%` vel);
   **Fase 5.3 (`Qp` calibrável) dispensada** sem relaxar tolerâncias.
+- **Pré-Fase 9 (Consolidação Canônica & Relatório):** CONCLUÍDA — 7 projetos de
+  referência em `engineering/bfrd/reference-projects/` (`SEALED-001`, `SEALED-002`,
+  `BR-001`, `BP4-001`, `BP6-P-001`, `PLANAR-SQ-001`, `PLANAR-TRI-001`), gerador
+  Node puro `generate-report.js` e relatório consolidado
+  `engineering/bfrd/reference-projects/validation/comparison-report.json`.
 
 ### Convenções de `excursion_m` (Fase 5.0.1)
 

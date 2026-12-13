@@ -913,6 +913,46 @@ function main() {
       `ΔSPL=${dSpl.toFixed(2)}dB ΔZ=${(dZ*100).toFixed(1)}% Δx=${(dExc*100).toFixed(1)}%` + (checkVel ? ` Δv=${(dVel*100).toFixed(1)}%` : ''));
   }
 
+  // ── Pré-Fase 9: SEALED-001 / SEALED-002 analíticos + comparison-report.json ──
+  const fs = require('fs');
+  const refProjDir = path.join(__dirname, '..', 'engineering', 'bfrd', 'reference-projects');
+  const findPeakZHz = (out) => {
+    let bestI = 0, bestZ = -Infinity;
+    for (let i = 0; i < out.results.impedance.length; i++) {
+      const z = out.results.impedance[i];
+      const zm = Math.hypot(z.re, z.im);
+      if (zm > bestZ) { bestZ = zm; bestI = i; }
+    }
+    return out.results.freq_hz[bestI];
+  };
+  const s1Json = JSON.parse(fs.readFileSync(path.join(refProjDir, 'sealed', 'SEALED-001.json'), 'utf8'));
+  const s2Json = JSON.parse(fs.readFileSync(path.join(refProjDir, 'sealed', 'SEALED-002.json'), 'utf8'));
+  const tcSealed = (id) => {
+    const t = tc(id);
+    t.frequency_grid = { type: 'log', start: { value: 10, unit: 'Hz' }, stop: { value: 500, unit: 'Hz' }, points: 400 };
+    return t;
+  };
+  const outS1 = solver.solve({ driver: DRIVER, architecture: s1Json.architecture, test_case: tcSealed('TC-SEALED-001') });
+  const outS2 = solver.solve({ driver: DRIVER, architecture: s2Json.architecture, test_case: tcSealed('TC-SEALED-002') });
+  const fcS1 = findPeakZHz(outS1);
+  const fcS2 = findPeakZHz(outS2);
+  const s1Passive = outS1.results.impedance.every(z => z.re >= DRIVER.params.Re.value - 1e-9);
+  const s2Passive = outS2.results.impedance.every(z => z.re >= DRIVER.params.Re.value - 1e-9);
+  tag5('SEALED-001 (Qtc=0.707) Fc≈55.80 Hz', s1Passive && Math.abs(fcS1 - 55.80) <= 1.5,
+    `Fc=${fcS1.toFixed(2)} Hz, passive=${s1Passive}`);
+  tag5('SEALED-002 (Qtc=0.577) Fc≈45.54 Hz', s2Passive && Math.abs(fcS2 - 45.54) <= 1.5,
+    `Fc=${fcS2.toFixed(2)} Hz, passive=${s2Passive}`);
+
+  const reportPath = path.join(refProjDir, 'validation', 'comparison-report.json');
+  const reportExists = fs.existsSync(reportPath);
+  const reportData = reportExists ? JSON.parse(fs.readFileSync(reportPath, 'utf8')) : null;
+  const reportOk = !!(reportData && Array.isArray(reportData.projects)
+    && reportData.projects.length === 7
+    && reportData.summary && reportData.summary.all_passivity_ok === true
+    && reportData.projects.every(p => p.performance && p.performance.passivity_ok === true));
+  tag5('comparison-report.json (7 projetos, passivity_ok)', reportOk,
+    reportData ? `projects=${reportData.projects.length}, all_passivity_ok=${reportData.summary.all_passivity_ok}` : 'missing');
+
   // ══ CONTRACT §4: bloco `environment` (regressão 5.2.1, 2026-12-12) ══
   // io.validateEnvironment exige {value,unit}, mas a física consome números.
   // Antes da correção o bloco cru entrava como objeto na aritmética: qualquer

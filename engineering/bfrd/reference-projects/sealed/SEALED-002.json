@@ -1,0 +1,13 @@
+{
+  "id": "SEALED-002",
+  "name": "Sealed Bessel (Qtc = 0.577)",
+  "category": "sealed",
+  "architecture": {
+    "type": "sealed",
+    "schema_version": "1.0",
+    "geometry": {
+      "Vb": { "value": 0.0222148, "unit": "m3" }
+    }
+  },
+  "notes": "Alinhamento Bessel (Qtc = 0.577, Fc ≈ 45.54 Hz) com resposta transitória maximamente plana para o driver canônico BFRD-01."
+}

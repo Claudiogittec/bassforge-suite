@@ -1,0 +1,25 @@
+{
+  "id": "BP4-001",
+  "name": "Bandpass 4th Order Reference 40L/20L",
+  "category": "bp4",
+  "architecture": {
+    "type": "bp4",
+    "schema_version": "1.0",
+    "geometry": {
+      "V_rear": { "value": 0.04, "unit": "m3" },
+      "V_front": { "value": 0.02, "unit": "m3" },
+      "Fb": { "value": 60, "unit": "Hz" },
+      "Ql": { "value": 7, "unit": "1" },
+      "port": {
+        "shape": "cylindrical",
+        "count": 1,
+        "diameter": { "value": 0.08, "unit": "m" },
+        "length": { "value": 0.15, "unit": "m" },
+        "k_factor": 0.732,
+        "routing": "straight",
+        "wall_proximity": "free"
+      }
+    }
+  },
+  "notes": "Gabinete passa-banda de 4a ordem canônico da Fase 5.1 (câmara traseira selada 40 L, câmara frontal dutada 20 L)."
+}

@@ -1,0 +1,23 @@
+{
+  "id": "BR-001",
+  "name": "Bass-Reflex Reference 70L @ 30 Hz",
+  "category": "bass-reflex",
+  "architecture": {
+    "type": "vented",
+    "schema_version": "1.0",
+    "geometry": {
+      "Vb": { "value": 0.07, "unit": "m3" },
+      "Fb": { "value": 30, "unit": "Hz" },
+      "port": {
+        "shape": "cylindrical",
+        "count": 1,
+        "diameter": { "value": 0.10, "unit": "m" },
+        "length": { "value": 0.25, "unit": "m" },
+        "k_factor": 0.732,
+        "routing": "straight",
+        "wall_proximity": "free"
+      }
+    }
+  },
+  "notes": "Gabinete dutado canônico da Fase 5.0 (70 L, duto cilíndrico 100 mm x 250 mm, sintonia física Map*Cab ≈ 32.6 Hz)."
+}

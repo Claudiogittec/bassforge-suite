@@ -1,0 +1,34 @@
+{
+  "id": "BP6-P-001",
+  "name": "Bandpass 6th Order Parallel Reference 30L/30L",
+  "category": "bp6",
+  "architecture": {
+    "type": "bp6_parallel",
+    "schema_version": "1.0",
+    "geometry": {
+      "V_rear": { "value": 0.03, "unit": "m3" },
+      "V_front": { "value": 0.03, "unit": "m3" },
+      "Fb_rear": { "value": 45, "unit": "Hz" },
+      "Fb_front": { "value": 90, "unit": "Hz" },
+      "port_rear": {
+        "shape": "cylindrical",
+        "count": 1,
+        "diameter": { "value": 0.08, "unit": "m" },
+        "length": { "value": 0.1956, "unit": "m" },
+        "k_factor": 0.732,
+        "routing": "straight",
+        "wall_proximity": "free"
+      },
+      "port_front": {
+        "shape": "cylindrical",
+        "count": 1,
+        "diameter": { "value": 0.08, "unit": "m" },
+        "length": { "value": 0.010, "unit": "m" },
+        "k_factor": 0.732,
+        "routing": "straight",
+        "wall_proximity": "free"
+      }
+    }
+  },
+  "notes": "Gabinete passa-banda de 6a ordem paralelo canônico da Fase 5.2 (câmaras 30 L / 30 L, sintonia assimétrica ~45 Hz / ~90 Hz)."
+}
