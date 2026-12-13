@@ -112,7 +112,7 @@
     },
     "portType": "slot_wall",
     "slotW": {
-      "value": 28,
+      "value": 28.4,
       "unit": "cm"
     },
     "slotH": {

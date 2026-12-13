@@ -3471,7 +3471,7 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
     ql: parseFloat(s42Els.get('qlInput').value),
   });
 
-  // 42.1 BFRD-01: geometria oficial pronta para fabricação (30 L @ 30.5 Hz, Slot Vertical 28×2.5 cm em L, HPF 26 Hz BW24, 460×280 mm)
+  // 42.1 BFRD-01: geometria oficial pronta para fabricação (30 L @ 30.5 Hz, Slot Vertical 28.4×2.5 cm em L, HPF 26 Hz BW24, 460×284 mm)
   s42Els.get('driverPreset').value = 'bfrd01';
   vm.runInContext('loadPreset({ autoDesign: true })', s42Ctx);
   const b = read();
@@ -3481,7 +3481,7 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   approx(b.ducts, 1, 1e-9, '42.1: bfrd01 nº de dutos');
   approx(b.ql, 7, 1e-9, '42.1: bfrd01 QL');
   assert.strictEqual(s42Els.get('portType').value, 'slot_wall', '42.1: bfrd01 portType deve ser slot_wall');
-  approx(parseFloat(s42Els.get('slotW').value), 28, 1e-9, '42.1: bfrd01 slotW (cm)');
+  approx(parseFloat(s42Els.get('slotW').value), 28.4, 1e-9, '42.1: bfrd01 slotW (cm)');
   approx(parseFloat(s42Els.get('slotH').value), 2.5, 1e-9, '42.1: bfrd01 slotH (cm)');
   assert.strictEqual(s42Els.get('wlSlotOrient').value, 'vertical', '42.1: bfrd01 slotOrient deve ser vertical');
   assert.strictEqual(s42Els.get('wlPortRouting').value, 'l_bend', '42.1: bfrd01 portRouting deve ser l_bend');
@@ -3701,6 +3701,29 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   })()`, s42Ctx);
   assert(cutSealedCheck.locDrv.inPiece === true && Math.abs(cutSealedCheck.locDrv.x - cutSealedCheck.fp.w / 2) < 0.1 && Math.abs(cutSealedCheck.locDrv.y - cutSealedCheck.fp.h / 2) < 0.1,
     '42.7d: Caixa Selada (baffle F×B) deve centralizar locDrv em w/2 × h/2 da peça cortada');
+
+  // 42.8: Duto em L com área constante (canal traseiro === slotH), nota esquerda coerente e zero críticos elétricos no boot BFRD-01
+  s42Els.get('driverPreset').value = 'bfrd01';
+  s42Els.get('elPwrGauge').value = '21';
+  vm.runInContext('loadPreset({ autoDesign: true })', s42Ctx);
+  const v104Check = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const rp = p.acoustics.portRoutePlan;
+    const p1 = (p.geometry.parts || []).find(x => x.id === 'P_PORT_1');
+    const p2 = (p.geometry.parts || []).find(x => x.id === 'P_PORT_2');
+    const fp = (p.pieces || []).find(x => x.orient === 'FRENTE');
+    const prt = (p.baffleHoles || []).find(h => h.kind === 'port');
+    const htmlOut = buildPackHtmlString(p, [], '', '', '');
+    return { rp, p1, p2, fpNote: fp ? fp.note : '', prtX: prt ? prt.xExt : 0, F: p.dimensions.F_ext, t: p.dimensions.t, htmlOut };
+  })()`, s42Ctx);
+  approx(v104Check.rp.clearBackMm, 25, 0.1, '42.8: canal traseiro do Duto em L deve igualar exatamente slotH = 25 mm');
+  approx(v104Check.p2.origin[2] - v104Check.t, 25, 0.2, '42.8: P_PORT_2 em Z deve deixar exatamente 25 mm até a parede traseira');
+  assert(Math.abs(v104Check.p1.origin[2] - v104Check.p2.origin[2]) < 0.5 && v104Check.p2.origin[0] >= v104Check.p1.origin[0] + v104Check.p1.size[0] - 0.1,
+    `42.8: P_PORT_1 (Z=${v104Check.p1.origin[2]}) e P_PORT_2 (Z=${v104Check.p2.origin[2]}, X=${v104Check.p2.origin[0]}) devem alinhar na quina traseira sem sobreposição`);
+  assert(v104Check.prtX < v104Check.F / 2 && v104Check.fpNote.includes('à esquerda') && !v104Check.fpNote.includes('à direita'),
+    `42.8: Baffle reduzido vertical deve indicar boca à esquerda (nota: ${v104Check.fpNote})`);
+  assert(!v104Check.htmlOut.includes('[ATENÇÃO — ERROS CRÍTICOS ATIVOS NO PROJETO]'),
+    '42.8: Boot oficial BFRD-01 não deve gerar banner de erros críticos elétricos');
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

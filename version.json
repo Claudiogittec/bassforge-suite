@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Release v1.0.3: preset oficial BFRD-01 pronto para fabricação no boot (30 L @ 30,5 Hz, duto régua vertical 28×2,5 cm em L, HPF 26 Hz BW24, 460×284 mm, 0 alertas CAD/PGS/físicos)"
+  "notes": "Hotfix v1.0.4: duto régua em L com seção constante (canal traseiro = slotH), nota esquerda coerente, amp elétrico sincronizado no preset (0 críticos no boot BFRD-01), slotW 28.4 cm = B e filenames sem truncamento"
 }

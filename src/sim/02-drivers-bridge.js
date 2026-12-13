@@ -421,6 +421,8 @@ function loadPreset(opts = {}) {
   setVal('tsBlCat', p.bl_cat || '');
   syncSimLeToElec();
   syncSimZnomToElec();
+  const ampPowPreset = document.getElementById('elAmpPower');
+  if (ampPowPreset) ampPowPreset.value = Math.round((p.Pe || 300) * 1.25);
 
   // Calibra dinamicamente as escalas dos ranges baseados no driver
   const vbR = document.getElementById('vbRange');
@@ -444,6 +446,7 @@ function loadPreset(opts = {}) {
   isAutoTune = useAuto;
   setTuningMode(useAuto);
   autofixWoodlockGeometry(`preset ${p.name}`, { resetToMin: !(p.wlWidthA != null && p.wlHeightB != null) });
+  if (typeof updateElectrical === 'function') updateElectrical();
 }
 
 function switchTab(tabId) {

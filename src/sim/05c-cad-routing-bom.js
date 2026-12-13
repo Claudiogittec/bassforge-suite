@@ -56,8 +56,8 @@ function computePortRoutingPlan(opts) {
   }
   if (routing === 'l_bend') {
     if (isSlot) {
-      const clearBackMm = Math.max(minClearanceMm, slotHmm);
-      const l1Max = C_min - clearBackMm;
+      const clearBackMm = slotHmm;
+      const l1Max = Math.max(40, (C_min + t) - clearBackMm);
       const l1Mm = Math.max(40, Math.min(lvMm, l1Max));
       // Comprimento efetivo de linha de centro no trecho 1 + curva 90° (Small / Dickason)
       const bendArcMm = slotWallThick + slotHmm * 0.5;
@@ -65,7 +65,7 @@ function computePortRoutingPlan(opts) {
       const transSpan = (slotOrient === 'horizontal') ? B : availA;
       const maxL2Mm = Math.max(0, transSpan - slotHmm - slotWallThick - Math.max(50, minClearanceMm));
       const fits = (l1Max >= 40) && (l2Mm <= maxL2Mm);
-      const clearanceMm = Math.min(clearBackMm, maxL2Mm - l2Mm + Math.max(50, minClearanceMm));
+      const clearanceMm = maxL2Mm - l2Mm + Math.max(50, minClearanceMm);
       return { routing, fits, clearanceMm, l1Mm, l2Mm, bendArcMm, clearBackMm, maxL2Mm };
     } else {
       // Duto cilíndrico / aeroport com joelho 90° (raio médio ~0.85 * OD, arco = pi/2 * R)
@@ -578,7 +578,7 @@ function updateWoodlock() {
     : (isSlotFrontReduced
         ? (slotOrient === 'horizontal'
             ? `Baffle reduzido embutido (A=${A.toFixed(0)} × C4=${slotC4.toFixed(0)} mm) — abre boca do duto régua horizontal na base`
-            : `Baffle reduzido embutido (${slotAbaffle.toFixed(0)} × B=${B.toFixed(0)} mm) — abre boca do duto régua vertical à direita`)
+            : `Baffle reduzido embutido (${slotAbaffle.toFixed(0)} × B=${B.toFixed(0)} mm) — abre boca do duto régua vertical à esquerda`)
         : (isPlanar
             ? (planarGeom.style === 'square'
                 ? `Baffle Planar recuado G=${planarGeom.recuoG} mm (A=${A.toFixed(0)} × C4=${planarGeom.C4} mm) — forma garganta da boca quadrada`
@@ -810,7 +810,7 @@ function updateWoodlock() {
           const pLine1 = {
             kind: 'port', orient: 'DUTO', name: `Divisória Duto Régua em L — Trecho 1 [A4×L1] (${slotOrient === 'horizontal' ? 'Horiz.' : 'Vert.'})`,
             qty: 1, w: a4Mm, h: l1Cut, t: slotWallThick, bev: 0.0, area: (a4Mm * l1Cut) / 1e6,
-            note: `MDF ${slotWallThick}mm — parte do baffle p/ trás: L1 = ${l1Cut} mm (folga fundo ${Math.round(rpSlot.clearBackMm)} mm)`
+            note: `MDF ${slotWallThick}mm — parte do baffle p/ trás: L1 = ${l1Cut} mm (canal traseiro constante = ${Math.round(rpSlot.clearBackMm)} mm)`
           };
           const pLine2 = {
             kind: 'port', orient: 'DUTO_L2', name: `Divisória Duto Régua em L — Trecho 2 (90° Fundo) [A4×L2]`,

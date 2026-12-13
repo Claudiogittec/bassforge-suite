@@ -750,7 +750,7 @@ function validateBuildGeometry(opts) {
         issues.push({
           level: 'ok',
           code: 'PORT_L_BEND_ACTIVE',
-          msg: `Duto em L (90° interno) ativo: Trecho 1 = ${routePlan.l1Mm.toFixed(0)} mm + Curva 90° (${routePlan.bendArcMm.toFixed(0)} mm) + Trecho 2 = ${routePlan.l2Mm.toFixed(0)} mm (folga útil ${clearanceMm.toFixed(0)} mm).`
+          msg: `Duto em L (90° interno) ativo: Trecho 1 = ${routePlan.l1Mm.toFixed(0)} mm + Curva 90° (${routePlan.bendArcMm.toFixed(0)} mm) + Trecho 2 = ${routePlan.l2Mm.toFixed(0)} mm (canal constante ${Math.round(routePlan.clearBackMm)} mm · folga boca ${clearanceMm.toFixed(0)} mm).`
         });
       }
     } else if (!isBp && portRouting === 'side_firing') {

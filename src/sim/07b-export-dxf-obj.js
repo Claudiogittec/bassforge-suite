@@ -308,7 +308,7 @@ function exportBuildPackDxf(opts) {
     return false;
   }
   const dxf = buildPgsDxfString(lastBuildPack);
-  const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 36);
+  const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 64);
   const blob = new Blob([dxf], { type: 'application/dxf' });
   const a = document.createElement('a');
   a.download = `BassForge_CAD_2D_${safe}.dxf`;
@@ -717,7 +717,7 @@ function exportBuildPackDxf3d(opts) {
     return false;
   }
   const dxf = buildPgs3dDxfString(lastBuildPack, wlViewMode === 'exploded' ? wlExplodeRatio : 0.0);
-  const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 36);
+  const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 64);
   const blob = new Blob([dxf], { type: 'application/dxf' });
   const a = document.createElement('a');
   a.download = `BassForge_CAD_3D_${safe}.dxf`;
@@ -1082,7 +1082,7 @@ function exportBuildPackObj(opts) {
     return false;
   }
   const obj = buildPgsObjString(lastBuildPack, wlViewMode === 'exploded' ? wlExplodeRatio : 0.0);
-  const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 36);
+  const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 64);
   const blob = new Blob([obj], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
   a.download = `BassForge_3D_${safe}.obj`;

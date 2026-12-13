@@ -624,7 +624,7 @@ function exportBuildPackFreeCadMacro(opts) {
     return false;
   }
   const macro = buildFreeCadMacroString(lastBuildPack, wlViewMode === 'exploded' ? wlExplodeRatio : 0.0);
-  const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 36);
+  const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 64);
   const blob = new Blob([macro], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
   a.download = `BassForge_${safe}.FCMacro`;

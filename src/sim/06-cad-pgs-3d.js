@@ -408,11 +408,9 @@ function validatePgsGeometry(model, p0Validation) {
 
   // G08: Interferências e colisões (2D P0 + 3D profundidade duto + CAD-03 duto×driver/travamentos)
   const p0Crit = (p0Validation && p0Validation.issues) ? p0Validation.issues.filter(i => i.level === 'critical') : [];
-  const ductColl3d = (model.ducts || []).some(du => {
-    if (du.axis === '-Y') return du.origin[1] < t + 39.5;
-    if (du.axis === '-X') return du.origin[0] < t + 39.5;
-    return du.origin[2] < t + 39.5;
-  });
+  const sc41 = parts.some(pt => pt.orient === 'DUTO_L2') ? (model.cutouts || []).find(c => c.kind === 'port' && c.shape === 'slot') : null;
+  const minZ = sc41 ? Math.min(sc41.w || 40, sc41.h || 40) - 0.5 : 39.5;
+  const ductColl3d = (model.ducts || []).some(du => du.axis === '-Y' ? du.origin[1] < t + 39.5 : (du.axis === '-X' ? du.origin[0] < t + 39.5 : du.origin[2] < t + minZ));
   const col3d = Array.isArray(model.collisions3d) ? model.collisions3d : [];
   // SUÍTE 41 (41.7): obstrução do canal Planar — geometria real em 06b (seção×travamento/círculo do driver)
   const channels41 = Array.isArray(model.acousticChannels) ? model.acousticChannels : [];
@@ -734,8 +732,9 @@ function buildPgsGeometryModel(pack) {
         const isH = (ac.slotOrient !== 'vertical');
         const rp = ac.portRoutePlan || {};
         const l1Eff = Math.max(t, Number(rp.l1Mm) || p.h);
-        const zL2 = +Math.max(t + 40, Math.min(D_ext - t - p.t, D_ext + portOff - l1Eff)).toFixed(1);
         const slotHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
+        const slotClear = isH ? (slotHole && slotHole.h ? slotHole.h : 55) : (slotHole && slotHole.w ? slotHole.w : 60);
+        const zL2 = +Math.max(t + slotClear, Math.min(D_ext - t - p.t, D_ext + portOff - l1Eff)).toFixed(1);
         if (isH) {
           const sh = slotHole && slotHole.h ? slotHole.h : 55;
           const sx = slotHole && Number.isFinite(slotHole.xInt)
