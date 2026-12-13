@@ -431,6 +431,8 @@ function recalculate() {
   const Qms = parseFloat(document.getElementById('tsQms').value);
   const Re_nom = parseFloat(document.getElementById('tsRe').value);
   const Le_mH = Math.max(0, parseFloat(document.getElementById('tsLe')?.value) || 0);
+  const rawLeExp = parseFloat(document.getElementById('tsLeExp')?.value);
+  const leExpVal = Number.isFinite(rawLeExp) ? Math.max(0.40, Math.min(1.0, rawLeExp)) : 1.0;
   const Vas_single = parseFloat(document.getElementById('tsVas').value);
   const Pe_single = parseFloat(document.getElementById('tsPe').value);
   const Sd_single_m2 = parseFloat(document.getElementById('tsSd').value) / 10000.0;
@@ -611,7 +613,7 @@ function recalculate() {
       }
       const h_ratio = Fb / Fs;
       const brEval = analyzeTransferAlignment({
-        boxType, Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vb, alpha, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType,
+        boxType, Fs, Qes, Qms, Qts, Re, Le_mH, leExp: leExpVal, Vas, Sd_m2, Pe, Vb, alpha, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType,
         planarStyle, planarRearMode, planarTunnelMm,
         planarSt_m2: planarTunnelGeom.St_m2,
         planarRh_m: planarTunnelGeom.rh_m,
@@ -673,7 +675,7 @@ function recalculate() {
       }
       if (isBP) syncSliderRange('vrRange', Vr, 5);
       bpEval = analyzeTransferAlignment({
-        boxType, Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vr, Vb, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType
+        boxType, Fs, Qes, Qms, Qts, Re, Le_mH, leExp: leExpVal, Vas, Sd_m2, Pe, Vr, Vb, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType
       });
       F3 = bpEval.fL;
       FH = bpEval.fH;
@@ -720,7 +722,7 @@ function recalculate() {
       }
       if (isBP) syncSliderRange('vrRange', Vr, 5);
       bpEval = analyzeTransferAlignment({
-        boxType, Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vr, Vb, FbVr, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType
+        boxType, Fs, Qes, Qms, Qts, Re, Le_mH, leExp: leExpVal, Vas, Sd_m2, Pe, Vr, Vb, FbVr, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType
       });
       F3 = bpEval.fL;
       FH = bpEval.fH;
@@ -890,7 +892,7 @@ function recalculate() {
     } else if (boxType === 'planar') {
       Fb = Fs;
       const plEval = analyzeTransferAlignment({
-        boxType, Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vb, alpha, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType,
+        boxType, Fs, Qes, Qms, Qts, Re, Le_mH, leExp: leExpVal, Vas, Sd_m2, Pe, Vb, alpha, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType,
         planarStyle, planarRearMode: 'sealed', planarTunnelMm,
         planarSt_m2: planarTunnelGeom.St_m2,
         planarRh_m: planarTunnelGeom.rh_m,
@@ -1046,8 +1048,6 @@ function recalculate() {
     ? importedRoomGainProfile
     : null;
 
-  const rawLeExp = parseFloat(document.getElementById('tsLeExp')?.value);
-  const leExpVal = Number.isFinite(rawLeExp) ? Math.max(0.40, Math.min(1.0, rawLeExp)) : 1.0;
   const applyZobelNow = !!document.getElementById('simApplyZobel')?.checked;
   const zobRow = document.getElementById('zobelSimRow');
   if (zobRow) zobRow.style.display = applyZobelNow ? 'flex' : 'none';
@@ -1309,8 +1309,14 @@ function generateSimulationData(p) {
   let minEpdrZMag = 0.0;
   let minEpdrPhaseDeg = 0.0;
 
+  let minZRawRe = Infinity;
   const recordBoxImpedance = (zRawRe, zRawIm, f) => {
     const zRawMag = Math.hypot(zRawRe, zRawIm);
+    if (Number.isFinite(zRawRe)) {
+      if (zRawRe < minZRawRe) minZRawRe = zRawRe;
+    } else {
+      minZRawRe = NaN;
+    }
     G11_noZobel.push(zRawMag);
     const zTot = applyZobelFlag ? applyZobelParallel(zRawRe, zRawIm, f, zobRVal, zobCUfVal) : { re: zRawRe, im: zRawIm };
     const zBoxVal = Math.hypot(zTot.re, zTot.im);
@@ -1630,13 +1636,13 @@ function generateSimulationData(p) {
     const i1 = Math.min(N - 1, i + 1);
     const dPhi = unwrapped[i1] - unwrapped[i0];
     const dW = 2.0 * Math.PI * (freqs[i1] - freqs[i0]);
-    const gdMs = dW > 0 ? Math.max(0, (-dPhi / dW) * 1000.0) : 0;
+    const gdMs = dW > 0 ? ((-dPhi / dW) * 1000.0) : 0;
     G13.push(gdMs);
   }
 
-  // FIS-07: Asserção pós-varredura de passividade elétrica (|Z_drv(f)| >= Re(T))
+  // FIS-07: Passividade elétrica real: Re(Z_drv(jω)) >= 0 e |Z_drv(f)| >= Re(T)
   let minZMag = Infinity;
-  let passivityOk = true;
+  let passivityOk = Number.isFinite(minZRawRe) && minZRawRe >= -1e-9;
   const reMinPass = (Number.isFinite(p.Re) && p.Re > 0) ? p.Re * 0.999 : 0;
   for (let i = 0; i < G11_noZobel.length; i++) {
     const zv = G11_noZobel[i];
@@ -1817,6 +1823,7 @@ function generateSimulationData(p) {
       minEpdrZMag: epdrValid ? minEpdrZMag : safeMinEpdr,
       minEpdrPhaseDeg: epdrValid ? minEpdrPhaseDeg : 0,
       passivityOk: passivityOk,
+      minZRe: Number.isFinite(minZRawRe) ? minZRawRe : 0,
       minZMag: Number.isFinite(minZMag) ? minZMag : 0,
       dspIssues: Array.isArray(p.dspIssues) ? p.dspIssues : [],
       zNom: Number.isFinite(p.zNom) ? p.zNom : null,

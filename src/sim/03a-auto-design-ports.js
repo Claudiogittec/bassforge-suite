@@ -592,9 +592,10 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
 
   if (pType === 'round' || pType === 'flared') {
     const pickRound = (modeType, chamberVb, chamberFb, chamberThick, maxUp, curN, curD) => {
+      const candMaxLv = (tryD) => Math.min(maxSafeLv, Math.max(12.0, (refBmm - (tryD * 25.4 + 2.0 * chamberThick + 12.0)) / 10.0));
       const curPg = computePortGeometry({ portType: modeType, numDucts: curN, ductDia: curD, ductThick: chamberThick, Fb: chamberFb, Vb: chamberVb, c: cVal });
       const curVel = maxUp / Math.max(1e-6, curPg.Sp);
-      if (!resetCount && curPg.LvCm >= 4.0 && curPg.LvCm <= maxSafeLv && curVel <= curPg.velLimit * 1.15) {
+      if (!resetCount && curPg.LvCm >= 4.0 && curPg.LvCm <= candMaxLv(curD) && curVel <= curPg.velLimit * 1.15) {
         return [curN, curD, curVel, true];
       }
       const diaBpP = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
@@ -606,15 +607,16 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
       for (const [tryN, tryD] of candidates) {
         const pg = computePortGeometry({ portType: modeType, numDucts: tryN, ductDia: tryD, ductThick: chamberThick, Fb: chamberFb, Vb: chamberVb, c: cVal });
         const vel = maxUp / Math.max(1e-6, pg.Sp);
-        if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= pg.velLimit * 1.15) {
+        const lvCap = candMaxLv(tryD);
+        if (pg.LvCm >= 4.5 && pg.LvCm <= lvCap && vel <= pg.velLimit * 1.15) {
           tier1 = [tryN, tryD, vel, true];
           break;
         }
-        if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv) {
+        if (pg.LvCm >= 4.5 && pg.LvCm <= lvCap) {
           if (!tier2 || (tryN === 1 && tier2[0] > 1 && vel <= tier2[2] * 1.25) || (tryN === tier2[0] && vel < tier2[2]) || (tier2[0] === 1 && tryN > 1 && vel < tier2[2] * 0.72)) {
             tier2 = [tryN, tryD, vel, false];
           }
-        } else if (pg.LvCm >= minLvCm && pg.LvCm <= maxSafeLv) {
+        } else if (pg.LvCm >= minLvCm && pg.LvCm <= lvCap) {
           if (!tier3 || vel < tier3[2]) tier3 = [tryN, tryD, vel, false];
         }
       }

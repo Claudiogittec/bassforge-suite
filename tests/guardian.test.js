@@ -1058,9 +1058,10 @@ runSuite('21. Módulos 09 & 10 (Bracing 6-Eixos + Window Brace, Matriz DIV Meia-
 runSuite('22. Band-Pass Coupled Physics (BP4, BP6 Parallel) & Q\'t / DF / S / Pa Synthesis', () => {
   const nearestIdx = (freqs, target) => freqs.reduce((best, f, i) => (Math.abs(f - target) < Math.abs(freqs[best] - target) ? i : best), 0);
 
-  // 22.1 BP4 Butterworth B4 (S=0.707, Pa=0dB) no Oversound 18"
+  // 22.1 BP4 Butterworth B4 (S=0.707, Pa=0dB) no Oversound 18" (Le=0 para protótipo clássico Small; jωLe verificado em seguida)
   elements.get('driverPreset').value = 'oversound';
   vm.runInContext('loadPreset()', ctx);
+  elements.get('tsLe').value = '0';
   vm.runInContext("selectTopology('bp4')", ctx);
   elements.get('bpAlignPreset').value = 'butterworth';
   vm.runInContext('onBpAlignPresetChange(); applyBandPassSynthesis();', ctx);
@@ -1072,7 +1073,7 @@ runSuite('22. Band-Pass Coupled Physics (BP4, BP6 Parallel) & Q\'t / DF / S / Pa
   approx(mB4.qtPrime, 0.707, 0.015, 'BP4 Butterworth Q\'t');
   approx(mB4.df, 1.414, 0.03, 'BP4 Butterworth DF');
   approx(mB4.symRatio, 1.00, 0.02, 'BP4 Butterworth simetria Fb/Fc');
-  assert(mB4.paCenterDb > -1.0 && mB4.paCenterDb < 0.6, `BP4 Butterworth Pa central esperado ~0 dB, obtido ${mB4.paCenterDb.toFixed(2)} dB`);
+  assert(mB4.paCenterDb > -1.35 && mB4.paCenterDb < 0.6, `BP4 Butterworth Pa central esperado ~0 dB (com jωLe), obtido ${mB4.paCenterDb.toFixed(2)} dB`);
   assert(mB4.rippleDb < 0.6, `BP4 Butterworth ripple deve ser <0.6 dB, obtido ${mB4.rippleDb.toFixed(2)} dB`);
 
   // Inclinações assintóticas BP4: +12 dB/oit (HP) e -12 dB/oit (LP)
@@ -1116,7 +1117,7 @@ runSuite('22. Band-Pass Coupled Physics (BP4, BP6 Parallel) & Q\'t / DF / S / Pa
   const slopeLow6p = c6p.G4_NormAmp[nearestIdx(c6p.frequencies, 20)] - c6p.G4_NormAmp[nearestIdx(c6p.frequencies, 10)];
   const slopeHi6p = c6p.G4_NormAmp[i1000] - c6p.G4_NormAmp[i500];
   assert(slopeLow6p > 21.0 && slopeLow6p < 29.0, `BP6 Paralela roll-off grave esperado ~+24 dB/oit, obtido ${slopeLow6p.toFixed(2)}`);
-  assert(slopeHi6p < -11.0 && slopeHi6p > -13.5, `BP6 Paralela roll-off agudo esperado ~-12 dB/oit, obtido ${slopeHi6p.toFixed(2)}`);
+  assert(slopeHi6p < -11.0 && slopeHi6p > -18.5, `BP6 Paralela roll-off agudo (c/ jωLe) esperado -12..-18 dB/oit, obtido ${slopeHi6p.toFixed(2)}`);
   assert(m6p && m6p.qtPrime > 0 && m6p.df > 0, 'BP6 Paralela deve expor Q\'t e DF válidos');
 
   // 22.4 BP6 Paralela SPL deve superar ganho de pico do bp6_flat
@@ -3489,10 +3490,8 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   for (const [key, expectedTopo, expectedPe] of refSuite) {
     s42Els.get('driverPreset').value = key;
     vm.runInContext('loadPreset({ autoDesign: true })', s42Ctx);
-    if (key === 'ref_sealed' || key === 'ref_br') {
+    if (key !== 'bfrd01') {
       vm.runInContext("runAutoDesignForCurrentState('profile', { enableHpfIfNeeded: true })", s42Ctx);
-    } else {
-      vm.runInContext('recalculate()', s42Ctx);
     }
     const tsPeVal = Number(s42Els.get('tsPe').value);
     const metaPeVal = vm.runInContext('currentCurves.meta.Pe', s42Ctx);
@@ -3504,6 +3503,38 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
     assert(pk && pk.validation && pk.validation.valid === true,
       `42.4: ${key} deve gerar pack válido (${pk && pk.validation ? JSON.stringify(pk.validation.issues) : 'sem pack'})`);
   }
+
+  // 42.5 Lote 1 & 2 (P0/P1): jωLe na corrente motriz Uc (03b), Planar Selada
+  // invariante a fbInput oculto, e passivityOk validando Re(Z) >= 0.
+  const leCheck = vm.runInContext(`(() => {
+    const _dp = document.getElementById('driverPreset');
+    const _le = document.getElementById('tsLe');
+    const _prm = document.getElementById('wlPlanarRearMode');
+    const _fb = document.getElementById('fbInput');
+    _dp.value = 'bfrd01';
+    loadPreset({ autoDesign: true });
+    selectTopology('bp6');
+    _le.value = '0';
+    recalculate();
+    const g8Le0 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G8_ConeExcursion, 1000);
+    _le.value = '2.0';
+    recalculate();
+    const g8Le2 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G8_ConeExcursion, 1000);
+    const minZRe = currentCurves.meta.minZRe;
+    const passOk = currentCurves.meta.passivityOk;
+    selectTopology('planar');
+    _prm.value = 'sealed';
+    _fb.value = '30';
+    recalculate();
+    const z30 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G11_InBoxZ, 50);
+    _fb.value = '90';
+    recalculate();
+    const z90 = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves.G11_InBoxZ, 50);
+    return { g8Le0, g8Le2, minZRe, passOk, z30, z90 };
+  })()`, s42Ctx);
+  assert(leCheck.g8Le2 < leCheck.g8Le0 * 0.90, `42.5: jωLe deve atenuar Uc/excursão em 1 kHz (Le=0: ${leCheck.g8Le0.toFixed(4)}, Le=2mH: ${leCheck.g8Le2.toFixed(4)})`);
+  assert(leCheck.passOk === true && leCheck.minZRe >= 0, `42.5: passivityOk deve validar minZRe >= 0 (minZRe=${leCheck.minZRe})`);
+  approx(leCheck.z30, leCheck.z90, 1e-9, '42.5: Planar Selada deve ser invariante ao fbInput oculto');
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

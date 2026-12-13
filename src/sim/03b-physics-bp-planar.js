@@ -3,6 +3,18 @@
 // Malha eletromecânico-acústica exata (impedância acústica / velocidade de volume)
 // + Parâmetros clássicos de projeto e síntese: Q't (Qbp), S, DF, Pa
 // ============================================================================
+function _evalZLe(f, leMh, leExp) {
+  if (typeof evalVoiceCoilInductanceZ === 'function') return evalVoiceCoilInductanceZ(f, leMh, leExp);
+  const leH = Math.max(0, Number(leMh) || 0) / 1000.0;
+  if (!(leH > 0) || !Number.isFinite(f) || f <= 0) return { re: 0.0, im: 0.0 };
+  const n = (Number.isFinite(Number(leExp)) && Number(leExp) > 0) ? Math.min(1.0, Math.max(0.3, Number(leExp))) : 1.0;
+  const wRef = 2.0 * Math.PI * 1000.0;
+  const w = 2.0 * Math.PI * f;
+  const zMag = wRef * leH * Math.pow(w / wRef, n);
+  const phi = 0.5 * Math.PI * n;
+  return { re: zMag * Math.cos(phi), im: zMag * Math.sin(phi) };
+}
+
 function buildBandPassAcousticModel(p) {
   const Fs = Math.max(1.0, p.Fs || 40.0);
   const Qms = Math.max(0.2, p.Qms || 7.0);
@@ -21,6 +33,8 @@ function buildBandPassAcousticModel(p) {
   const Qp = Math.max(10.0, p.Qp || 60.0);
   const rho = Math.max(0.5, p.rho || 1.205585);
   const c = Math.max(200.0, p.c || 343.37);
+  const Le_mH = Math.max(0, Number(p.Le_mH) || 0);
+  const leExp = (Number.isFinite(Number(p.leExp)) && Number(p.leExp) > 0) ? Number(p.leExp) : 1.0;
   const boxType = p.boxType || 'bp4';
 
   const ws = 2.0 * Math.PI * Fs;
@@ -53,7 +67,7 @@ function buildBandPassAcousticModel(p) {
   const Gar = (wRefR * Car) / QL;
 
   return {
-    boxType, Fs, Qms, Qes, Qts, Re, Vas, Sd_m2, Pe,
+    boxType, Fs, Qms, Qes, Qts, Re, Le_mH, leExp, Vas, Sd_m2, Pe,
     Vr, Vf, Fb, FbVr, QL, Qp, rho, c,
     Cas, Mas, Ram, Rae, Rat, bl2OverSd2, Pg_pk,
     Car, Caf, alphaR, alphaF, fcR, qtcR,
@@ -66,11 +80,17 @@ function buildBandPassAcousticModel(p) {
 function evalBandPassFrequency(m, f) {
   const w = 2.0 * Math.PI * Math.max(1e-3, f);
 
-  // Impedância acústica do transdutor (mecânica pura e total com amortecimento elétrico)
+  // Impedância acústica do transdutor (mecânica pura e total com Re + Z_Le(jw) na malha elétrica)
+  const zLe = _evalZLe(f, m.Le_mH, m.leExp);
+  const zEbRe = m.Re + zLe.re;
+  const zEbIm = zLe.im;
+  const zEbMag2 = Math.max(1e-30, zEbRe * zEbRe + zEbIm * zEbIm);
+  const zAeRe = (m.bl2OverSd2 * zEbRe) / zEbMag2;
+  const zAeIm = -(m.bl2OverSd2 * zEbIm) / zEbMag2;
   const zAdmRe = m.Ram;
   const zAdmIm = (w * m.Mas) - (1.0 / (w * m.Cas));
-  const zAdRe = m.Rat;
-  const zAdIm = zAdmIm;
+  const zAdRe = m.Ram + zAeRe;
+  const zAdIm = zAdmIm + zAeIm;
 
   // Duto frontal Zpf = Rapf + j*w*Mapf e sua admitância Ypf = 1/Zpf
   const zPfRe = m.Rapf;
@@ -146,12 +166,14 @@ function evalBandPassFrequency(m, f) {
     rOutIm = rPfIm + rPrIm;
   }
 
-  // Uc / Pg = 1 / (Zad + Zload)
+  // Uc / Pg = (Re / (Re + Z_Le)) / (Zad + Zload) — inclui jωLe na corrente motriz I = V / Ze
   const zTotRe = zAdRe + zLoadRe;
   const zTotIm = zAdIm + zLoadIm;
   const zTotMag2 = Math.max(1e-30, zTotRe * zTotRe + zTotIm * zTotIm);
-  const ucRe = zTotRe / zTotMag2;
-  const ucIm = -zTotIm / zTotMag2;
+  const scRe = (m.Re * zEbRe) / zEbMag2;
+  const scIm = -(m.Re * zEbIm) / zEbMag2;
+  const ucRe = (scRe * zTotRe + scIm * zTotIm) / zTotMag2;
+  const ucIm = (scIm * zTotRe - scRe * zTotIm) / zTotMag2;
 
   // Uout / Pg = (Uc / Pg) * (Uout / Uc)
   const uOutRe = ucRe * rOutRe - ucIm * rOutIm;
@@ -280,6 +302,8 @@ function buildPlanarAcousticModel(p) {
   const Qp = Math.max(10.0, p.Qp || 60.0);
   const rho = Math.max(0.5, p.rho || 1.205585);
   const c = Math.max(200.0, p.c || 343.37);
+  const Le_mH = Math.max(0, Number(p.Le_mH) || 0);
+  const leExp = (Number.isFinite(Number(p.leExp)) && Number(p.leExp) > 0) ? Number(p.leExp) : 1.0;
   const Sp = Math.max(1e-5, p.SpFront || p.Sp || 0.01);
 
   const ws = 2.0 * Math.PI * Fs;
@@ -292,14 +316,15 @@ function buildPlanarAcousticModel(p) {
   const bl2OverSd2 = Rae * Re;
   const Pg_pk = Math.sqrt(2.0 * Pe * Rae);
 
+  const planarStyle = (p.planarStyle === 'triangle') ? 'triangle' : 'square';
+  const planarRearMode = (p.planarRearMode === 'sealed') ? 'sealed' : 'vented';
   const Cab = (Vb / 1000.0) / rhoC2;
   const wb = 2.0 * Math.PI * Fb;
   const Map = 1.0 / (wb * wb * Cab);
   const Rap = (wb * Map) / Qp;
-  const Gab = (wb * Cab) / QL;
-
-  const planarStyle = (p.planarStyle === 'triangle') ? 'triangle' : 'square';
-  const planarRearMode = (p.planarRearMode === 'sealed') ? 'sealed' : 'vented';
+  const fcR = Fs * Math.sqrt(1.0 + (Vas / Vb));
+  const wRefGab = (planarRearMode === 'sealed') ? (2.0 * Math.PI * fcR) : wb;
+  const Gab = (wRefGab * Cab) / QL;
   const Lt_m = Math.max(0.05, (p.planarTunnelMm || 200) / 1000.0);
   const St_m2 = Math.max(0.01, p.planarSt_m2 || Math.max(Sd_m2 * 1.45, 0.16));
   const rh_m = Math.max(0.02, p.planarRh_m || Math.sqrt(St_m2 / Math.PI));
@@ -320,7 +345,7 @@ function buildPlanarAcousticModel(p) {
 
   return {
     boxType: 'planar', planarStyle, planarRearMode,
-    Fs, Qms, Qes, Qts, Re, Vas, Sd_m2, Pe, Vb, Fb, QL, Qp, rho, c, Sp,
+    Fs, Qms, Qes, Qts, Re, Le_mH, leExp, Vas, Sd_m2, Pe, Vb, Fb, QL, Qp, rho, c, Sp,
     Cas, Mas, Ram, Rae, Rat, bl2OverSd2, Pg_pk,
     Cab, Map, Rap, Gab,
     Lt_m, St_m2, rh_m, aMouth_m, Z0, dEnd_m, Leff_m,
@@ -333,11 +358,17 @@ function evalPlanarFrequency(m, f) {
   const k = w / m.c;
   const isSealedRear = (m.planarRearMode === 'sealed');
 
-  // 1. Impedância acústica do transdutor
+  // 1. Impedância acústica do transdutor (inclui Re + Z_Le(jw) na malha elétrica)
+  const zLe = _evalZLe(f, m.Le_mH, m.leExp);
+  const zEbRe = m.Re + zLe.re;
+  const zEbIm = zLe.im;
+  const zEbMag2 = Math.max(1e-30, zEbRe * zEbRe + zEbIm * zEbIm);
+  const zAeRe = (m.bl2OverSd2 * zEbRe) / zEbMag2;
+  const zAeIm = -(m.bl2OverSd2 * zEbIm) / zEbMag2;
   const zAdmRe = m.Ram;
   const zAdmIm = (w * m.Mas) - (1.0 / (w * m.Cas));
-  const zAdRe = m.Rat;
-  const zAdIm = zAdmIm;
+  const zAdRe = m.Ram + zAeRe;
+  const zAdIm = zAdmIm + zAeIm;
 
   // 2. Câmara traseira (Vb, QL) — dutada (Fb) ou selada (yP = 0)
   const yCbRe = m.Gab;
@@ -454,12 +485,14 @@ function evalPlanarFrequency(m, f) {
   const rOutRe = rMouthConeRe + rMouthPortRe;
   const rOutIm = rMouthConeIm + rMouthPortIm;
 
-  // 6. Velocidade de volume do cone Uc / Pg = 1 / (Zad + Zload)
+  // 6. Velocidade de volume do cone Uc / Pg = (Re / (Re + Z_Le)) / (Zad + Zload)
   const zTotRe = zAdRe + zLoadRe;
   const zTotIm = zAdIm + zLoadIm;
   const zTotMag2 = Math.max(1e-30, zTotRe * zTotRe + zTotIm * zTotIm);
-  const ucRe = zTotRe / zTotMag2;
-  const ucIm = -zTotIm / zTotMag2;
+  const scRe = (m.Re * zEbRe) / zEbMag2;
+  const scIm = -(m.Re * zEbIm) / zEbMag2;
+  const ucRe = (scRe * zTotRe + scIm * zTotIm) / zTotMag2;
+  const ucIm = (scIm * zTotRe - scRe * zTotIm) / zTotMag2;
 
   const uOutRe = ucRe * rOutRe - ucIm * rOutIm;
   const uOutIm = ucRe * rOutIm + ucIm * rOutRe;

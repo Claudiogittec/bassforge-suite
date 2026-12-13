@@ -107,7 +107,7 @@ const CHARTS_INFO = [
   { id: 'G10', key: 'G10_ConeSPL',      title: '#10 Cone SPL (dB-SPL)',        unit: 'dB',  kind: 'db',     nonNeg: false, decimals: 0, min: 80,   max: 150,  color: '#dc2626' },
   { id: 'G11', key: 'G11_InBoxZ',       title: '#11 In Box Impedance (Ohms)',  unit: 'Ω',   kind: 'linear', nonNeg: true,  decimals: 1, min: 0,    max: 60,   color: '#dc2626' },
   { id: 'G12', key: 'G12_Phase',        title: '#12 Fase Acústica (Graus)',    unit: '°',   kind: 'phase',  nonNeg: false, decimals: 0, min: -180, max: 180,  color: '#ea580c' },
-  { id: 'G13', key: 'G13_GroupDelay',   title: '#13 Group Delay (ms)',         unit: 'ms',  kind: 'linear', nonNeg: true,  decimals: 1, min: 0,    max: 40,   color: '#14b8a6' }
+  { id: 'G13', key: 'G13_GroupDelay',   title: '#13 Group Delay (ms)',         unit: 'ms',  kind: 'linear', nonNeg: false, decimals: 1, min: 0,    max: 40,   color: '#14b8a6' }
 ];
 
 // ============================================================================
