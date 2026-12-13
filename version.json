@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.0-rc3",
-  "channel": "rc",
+  "version": "1.0.0",
+  "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Lote 3 CAD (planar auto-C4, duto régua analítico, paridade F2 BP4) e auditoria B-Rep FreeCAD 1.1.4 7/7 com 0 colisões"
+  "notes": "BassForge SUITE v1.0.0 estável: 6 topologias acústicas validadas (BFRD-01), CAD 2D/3D + FreeCAD 1.1.4 B-Rep 7/7 (0 colisões), Web App PWA e 42 suítes Guardian"
 }
