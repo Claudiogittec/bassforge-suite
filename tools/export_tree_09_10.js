@@ -2,8 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const htmlPath = path.join('c:/Users/Dinalli/Desktop/Projetos acusticos/BassForge_Kit_Oficial/index.html');
-const outDir = path.join('C:/Users/Dinalli/Desktop/Projetos acusticos/BassForge_CAD_Biblioteca/08_Bracing_e_Alojamento_09_10/json');
+const htmlPath = path.join('c:/Users/Dinalli/Desktop/BassForge/BassForge_Kit_Oficial/index.html');
+const outDir = path.join('C:/Users/Dinalli/Desktop/BassForge/BassForge_CAD_Biblioteca/08_Bracing_e_Alojamento_09_10/json');
 fs.mkdirSync(outDir, { recursive: true });
 
 const html = fs.readFileSync(htmlPath, 'utf8');

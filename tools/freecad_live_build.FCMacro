@@ -29,7 +29,7 @@ if HAS_GUI:
 else:
     QtCore = None
 
-LOG_PATH = r"C:\Users\Dinalli\Desktop\Projetos acusticos\BassForge_CAD_Biblioteca\06_BuildPacks_JSON\live_build.log"
+LOG_PATH = r"C:\Users\Dinalli\Desktop\BassForge\BassForge_CAD_Biblioteca\06_BuildPacks_JSON\live_build.log"
 
 
 def log(msg):
@@ -204,7 +204,7 @@ def run_live_build():
     try:
         json_path = os.environ.get(
             "BF_LIVE_JSON",
-            r"C:\Users\Dinalli\Desktop\Projetos acusticos\BassForge_CAD_Biblioteca\06_BuildPacks_JSON\02_dutada_redonda.json",
+            r"C:\Users\Dinalli\Desktop\BassForge\BassForge_CAD_Biblioteca\06_BuildPacks_JSON\02_dutada_redonda.json",
         )
         explode_target = float(os.environ.get("BF_LIVE_EXPLODE", "0.0") or "0.0")
         base_name = os.path.splitext(os.path.basename(json_path))[0]
@@ -212,7 +212,7 @@ def run_live_build():
         out_fcstd = os.environ.get(
             "BF_LIVE_OUT",
             os.path.join(
-                r"C:\Users\Dinalli\Desktop\Projetos acusticos\BassForge_CAD_Biblioteca\01_FreeCAD_FCStd",
+                r"C:\Users\Dinalli\Desktop\BassForge\BassForge_CAD_Biblioteca\01_FreeCAD_FCStd",
                 f"{base_name}{suffix}.FCStd",
             ),
         )

@@ -22,8 +22,8 @@ if HAS_GUI:
     except ImportError:
         from PySide2 import QtCore, QtWidgets
 
-DEFAULT_JSON_DIR = r"C:\Users\Dinalli\Desktop\Projetos acusticos\BassForge_CAD_Biblioteca\06_BuildPacks_JSON"
-DEFAULT_OUT_DIR = r"C:\Users\Dinalli\Desktop\Projetos acusticos\BassForge_CAD_Biblioteca\01_FreeCAD_FCStd"
+DEFAULT_JSON_DIR = r"C:\Users\Dinalli\Desktop\BassForge\BassForge_CAD_Biblioteca\06_BuildPacks_JSON"
+DEFAULT_OUT_DIR = r"C:\Users\Dinalli\Desktop\BassForge\BassForge_CAD_Biblioteca\01_FreeCAD_FCStd"
 DOCK_OBJ_NAME = "BassForgeStudioDockWidget"
 
 

@@ -9,8 +9,8 @@ try:
 except ImportError:
     from PySide2 import QtWidgets
 
-DEFAULT_DIR = r"C:\Users\Dinalli\Desktop\Projetos acusticos\BassForge_CAD_Biblioteca\06_BuildPacks_JSON"
-OUT_DIR = r"C:\Users\Dinalli\Desktop\Projetos acusticos\BassForge_CAD_Biblioteca\01_FreeCAD_FCStd"
+DEFAULT_DIR = r"C:\Users\Dinalli\Desktop\BassForge\BassForge_CAD_Biblioteca\06_BuildPacks_JSON"
+OUT_DIR = r"C:\Users\Dinalli\Desktop\BassForge\BassForge_CAD_Biblioteca\01_FreeCAD_FCStd"
 
 path, _ = QtWidgets.QFileDialog.getOpenFileName(
     None,
