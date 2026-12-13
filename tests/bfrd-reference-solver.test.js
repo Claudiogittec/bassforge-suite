@@ -696,6 +696,45 @@ function main() {
   tag5('bp6 Sp_r→0 Ql=7 (só SPL+excursão)', dxQ7 <= 0.10 && dsQ7 <= 1.5,
     `Δx=${(dxQ7*100).toFixed(1)}% ΔSPL=${dsQ7.toFixed(2)} dB (tol 10% / 1,5 dB)`);
 
+  // ══ CONTRACT §4: bloco `environment` (regressão 5.2.1, 2026-12-12) ══
+  // io.validateEnvironment exige {value,unit}, mas a física consome números.
+  // Antes da correção o bloco cru entrava como objeto na aritmética: qualquer
+  // `environment` explícito devolvia results=null (NaN silencioso).
+  const envBlock = (rho0, c0) => ({
+    P0: { value: 101325, unit: 'Pa' },
+    rho0: { value: rho0, unit: 'kg/m3' },
+    c0: { value: c0, unit: 'm/s' },
+    T: { value: 20, unit: 'degC' },
+  });
+  const oEnvDefault = solver.solve({ driver: DRIVER, architecture: archVented(),
+    test_case: tc('TC-ENV') });
+  const oEnvSame = solver.solve({ driver: DRIVER, architecture: archVented(),
+    test_case: tc('TC-ENV'), environment: envBlock(1.2041, 343.2) });
+  const oEnvApp = solver.solve({ driver: DRIVER, architecture: archVented(),
+    test_case: tc('TC-ENV'), environment: envBlock(1.205585, 343.37) });
+  let envFinite = !!(oEnvSame.results && oEnvApp.results);
+  let dEnvSame = 0, dEnvAppZ = 0, dEnvAppS = 0;
+  for (const f of [20, 30, 40]) {
+    const a = oEnvDefault.results.reference_points[String(f)];
+    const b = oEnvSame.results && oEnvSame.results.reference_points[String(f)];
+    const c = oEnvApp.results && oEnvApp.results.reference_points[String(f)];
+    if (!b || !c) { envFinite = false; continue; }
+    dEnvSame = Math.max(dEnvSame, Math.abs(zMag(a) - zMag(b)) / zMag(a),
+      Math.abs(a.spl_rel_db - b.spl_rel_db));
+    dEnvAppZ = Math.max(dEnvAppZ, Math.abs(zMag(a) - zMag(c)) / zMag(a));
+    dEnvAppS = Math.max(dEnvAppS, Math.abs(a.spl_rel_db - c.spl_rel_db));
+  }
+  tag5('environment explícito == REF_ENV', envFinite && dEnvSame <= 1e-12,
+    `Δ=${dEnvSame.toExponential(1)} (tol 1e-12)`);
+  tag5('environment (ρ,c do app) finito', envFinite && dEnvAppZ <= 0.01 && dEnvAppS <= 0.1,
+    `Δ|Ze|=${(dEnvAppZ * 100).toFixed(3)}% ΔSPL=${dEnvAppS.toFixed(3)} dB`);
+  const oEnvBad = solver.solve({ driver: DRIVER, architecture: archVented(),
+    test_case: tc('TC-ENV'), environment: { P0: 101325, rho0: 1.2, c0: 343, T: 20 } });
+  tag5('environment fora do contrato ⇒ erro', oEnvBad.results === null
+    && oEnvBad.diagnostics.status === 'error'
+    && oEnvBad.diagnostics.messages.some(m => m.code === 'IO_INVALID_NUMBER'),
+    `code=${oEnvBad.diagnostics.messages[0].code}`);
+
   console.log('─'.repeat(64));
   console.log(`failed=${failed}`);
   if (failed > 0) process.exitCode = 1;

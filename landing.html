@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BassForge SUITE — Engenharia Eletroacústica Offline</title>
-<meta name="description" content="BassForge SUITE: simulador eletroacústico, WoodLock CAD 3D e Banco Oficial com 1.063 drivers Thiele-Small. 100% offline, zero dependências.">
+<meta name="description" content="BassForge SUITE: simulador eletroacústico, WoodLock CAD 3D e Banco Oficial com 1.064 drivers Thiele-Small. 100% offline, zero dependências.">
 <meta name="theme-color" content="#0b0e13">
 <style>
 :root {
@@ -298,7 +298,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
     <div>
       <div class="reveal d1" style="display:flex;gap:8px;flex-wrap:wrap;">
         <span class="badge badge-green" data-testid="hero-badge-offline"><span class="dot"></span>100% Offline · Zero Dependências</span>
-        <span class="badge badge-cyan">Guardian 39/39</span>
+        <span class="badge badge-cyan">Guardian 42/42</span>
       </div>
       <h1 id="hero-title" class="reveal d2" data-testid="hero-main-title">Do parâmetro <span style="white-space:nowrap">Thiele-Small</span><br>ao <em>gabinete pronto</em><br>para cortar.</h1>
       <p class="hero-sub reveal d3" data-testid="hero-subtitle">Simulação eletroacústica, aerodinâmica de dutos, WoodLock CAD 3D, engenharia elétrica e metrologia ZMA em uma suíte que abre direto no navegador, sem instalação, sem servidor e sem nuvem.</p>
@@ -307,7 +307,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         <a class="btn btn-secondary" href="index.html" data-testid="hero-cta-simulator"><svg aria-hidden="true"><use href="#i-wave"/></svg>Abrir Simulador Workstation<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <div class="hero-foot reveal d5">
-        <span><svg aria-hidden="true"><use href="#i-check"/></svg>1.063 transdutores auditados</span>
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>1.064 transdutores auditados</span>
         <span><svg aria-hidden="true"><use href="#i-check"/></svg>Small (1973) · ISO 9613-1</span>
         <span><svg aria-hidden="true"><use href="#i-check"/></svg>DXF · OBJ · FCMacro</span>
       </div>
@@ -333,11 +333,11 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 <!-- ================= SPEC STRIP ================= -->
 <section class="spec" aria-label="Números da suíte">
   <div class="wrap spec-grid">
-    <div class="spec-cell" data-testid="metric-drivers-count"><div class="spec-num">1.063</div><div class="spec-label">transdutores reais no catálogo oficial embutido</div></div>
+    <div class="spec-cell" data-testid="metric-drivers-count"><div class="spec-num">1.064</div><div class="spec-label">transdutores no catálogo oficial (1.063 reais + BFRD-01)</div></div>
     <div class="spec-cell" data-testid="metric-topologies-count"><div class="spec-num">5<sup>+FA</sup></div><div class="spec-label">topologias de gabinete + modo Free-Air</div></div>
     <div class="spec-cell" data-testid="metric-curves-count"><div class="spec-num">15</div><div class="spec-label">séries log de 5 Hz a 20 kHz em 900 pontos</div></div>
     <div class="spec-cell" data-testid="metric-exporters-count"><div class="spec-num">7</div><div class="spec-label">exportadores: HTML, PDF, JSON, DXF 2D/3D, OBJ, FCMacro</div></div>
-    <div class="spec-cell" data-testid="metric-guardian-suites"><div class="spec-num">39</div><div class="spec-label">suítes do Engineering Guardian passando</div></div>
+    <div class="spec-cell" data-testid="metric-guardian-suites"><div class="spec-num">42</div><div class="spec-label">suítes do Engineering Guardian passando</div></div>
     <div class="spec-cell" data-testid="metric-iso-standard"><div class="spec-num">20<sup>°C</sup></div><div class="spec-label">auditoria cruzada ISO 9613-1 do ar</div></div>
   </div>
 </section>
@@ -357,7 +357,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         <span class="file">drivers-db.html</span>
         <p>Catálogo paramétrico com auditoria Thiele-Small cruzada. Encontre o transdutor certo e envie para o simulador com um clique.</p>
         <ul class="feat">
-          <li><b>Catálogo</b><span>1.063 transdutores com Fs, Qts, Vas, Sd, Xmax, Re, Le e Pe</span></li>
+          <li><b>Catálogo</b><span>1.064 transdutores com Fs, Qts, Vas, Sd, Xmax, Re, Le e Pe</span></li>
           <li><b>Auditoria T/S</b><span>Verificação de coerência física ISO 9613-1 @ 20 °C</span></li>
           <li><b>Filtros</b><span>Busca e filtros combinados por potência, Fs e Qts</span></li>
           <li><b>Intercâmbio</b><span>Importação e exportação TSV, CSV e JSON + relatório PDF A4</span></li>
@@ -455,8 +455,8 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
     <div class="guard-copy">
       <p class="overline">Engineering Guardian</p>
       <h2 id="g-title">A física tem contrato. E é testada a cada commit.</h2>
-      <p>39 suítes automatizadas cobrem conservação de energia, imunidade a NaN nas 5 topologias, integridade do build modular, colisões CAD, higiene de exportação, segurança anti-XSS e acessibilidade.</p>
-      <span class="badge badge-green" style="margin-top:22px;" data-testid="guardian-status-badge"><span class="dot"></span>39 passed · 0 failed</span>
+      <p>42 suítes automatizadas cobrem conservação de energia, imunidade a NaN nas 5 topologias, integridade do build modular, colisões CAD, higiene de exportação, segurança anti-XSS e acessibilidade.</p>
+      <span class="badge badge-green" style="margin-top:22px;" data-testid="guardian-status-badge"><span class="dot"></span>42 passed · 0 failed</span>
       <div class="gm-card" data-testid="guardian-golden-master-card">
         <h4>Golden Master · Oversound 18 SUB 800 XT</h4>
         <div class="gm-rows">
@@ -485,7 +485,11 @@ build --check: index.html=<span class="g">MATCH</span> | drivers-db.html=<span c
 <span class="g">[PASS]</span> 37. Exportadores R12/3D/OBJ, Z_total &amp; Nesting 10mm
 <span class="g">[PASS]</span> 38. Planar Horn 2 Submodos, Busca 200Hz &amp; EPDR Compat.
 <span class="g">[PASS]</span> 39. Planar v1: Volumes, Convergência, Passividade &amp; EPDR
-RESULTADO: <span class="g">39 passed</span>, 0 failed</pre>
+<span class="g">[PASS]</span> 40. Isolamento Planar Rear Vent vs Duto Convencional
+<span class="g">[PASS]</span> 41. Canal Acústico Planar (PGS/DXF) &amp; 3 Níveis de Validação
+<span class="g">[PASS]</span> 42. Preset load contract (manualTune preserva geometria)
+<span class="g">[PASS]</span> BFRD-01: Catálogo canônico + Fase 3 + Fase 4 solver
+RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
     </div>
   </div>
 </section>
@@ -539,7 +543,7 @@ RESULTADO: <span class="g">39 passed</span>, 0 failed</pre>
         </ul>
       </div>
     </div>
-    <div class="foot-base"><span data-testid="footer-version-info">BassForge SUITE · build modular src/ → HTML standalone · Guardian 39/39</span><span>HTML5 · ES6 · Canvas 2D</span></div>
+    <div class="foot-base"><span data-testid="footer-version-info">BassForge SUITE · build modular src/ → HTML standalone · Guardian 42/42</span><span>HTML5 · ES6 · Canvas 2D</span></div>
   </div>
 </footer>
 

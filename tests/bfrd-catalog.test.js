@@ -45,7 +45,7 @@ function main() {
   assert.strictEqual(preset.ql, record.simulator_box.Ql.value);
   const simHtml = build.buildSimHtml();
   assert(simHtml.includes('const BFRD01_PRESET = Object.freeze(' + JSON.stringify(preset) + ');'));
-  assert(presetSource.includes('bfrd01: BFRD01_PRESET\n};'));
+  assert(/bfrd01:\s*BFRD01_PRESET\r?\n\};/.test(presetSource));
   assert(presetSource.includes('const ENV_PROFILES = {'), 'environment profiles must remain in the simulator source');
   assert(simHtml.includes('const ENV_PROFILES = {'), 'environment profiles must remain in the compiled simulator');
   assert(bridgeSource.includes("setVal('tsMmsCat', p.mms_cat || '');"));

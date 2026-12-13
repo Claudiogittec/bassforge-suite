@@ -22,9 +22,27 @@ const SOLVER_VERSION = '1.0.0';
 // ─────────────────────────────────────────────────────────────────────────────
 // Derivações locais (não duplicam consistency.js — apenas reexportam para uso)
 // ─────────────────────────────────────────────────────────────────────────────
-function deriveAll(driver) {
+// CONTRACT §4: o bloco `environment` chega com {value, unit} (validado em
+// io.validateEnvironment), mas a física consome números. Sem esta normalização
+// o bloco cru viraria aritmética de objetos → NaN silencioso em todas as curvas.
+// Números planos também são aceitos (retrocompatível com REF_ENV interno).
+function normalizeEnv(raw) {
+  if (raw === undefined || raw === null) return consistency.REF_ENV;
+  const pick = (k) => (raw[k] && typeof raw[k] === 'object') ? raw[k].value : raw[k];
+  const env = { P0: pick('P0'), rho0: pick('rho0'), c0: pick('c0'), T: pick('T') };
+  const bad = Object.keys(env).filter(k =>
+    typeof env[k] !== 'number' || !Number.isFinite(env[k]) || env[k] <= 0);
+  if (bad.length) {
+    throw Object.assign(
+      new Error(`environment inválido: ${bad.join(', ')}`),
+      { code: 'IO_ENV_INVALID', path: 'environment' },
+    );
+  }
+  return Object.freeze(env);
+}
+
+function deriveAll(driver, env) {
   const p = driver.params;
-  const env = consistency.REF_ENV;
   return {
     Qts: consistency.deriveQts({
       Qes: p.Qes.value, Qms: p.Qms.value,
@@ -105,8 +123,10 @@ function dispatchSimulate(architecture, ctx) {
 // ─────────────────────────────────────────────────────────────────────────────
 function solve(input) {
   // 1. Validação de entrada (CONTRACT §3–§6)
+  let env;
   try {
     io.validateInput(input);
+    env = normalizeEnv(input.environment);
   } catch (e) {
     return {
       metadata: io.buildMetadata({
@@ -159,14 +179,14 @@ function solve(input) {
   }
 
   // 3. Derivações
-  const derived = deriveAll(input.driver);
+  const derived = deriveAll(input.driver, env);
 
   // 4. Simulação
   let sim;
   try {
     sim = dispatchSimulate(input.architecture, {
       driver: input.driver,
-      environment: input.environment || consistency.REF_ENV,
+      environment: env,
       test_case: input.test_case,
       derived,
       consistency: cons,
