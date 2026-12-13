@@ -103,12 +103,35 @@
   "simulator_box": {
     "type": "bass-reflex",
     "Vb": {
-      "value": 70,
+      "value": 30,
       "unit": "L"
     },
     "Fb": {
-      "value": 32.606,
+      "value": 30.5,
       "unit": "Hz"
+    },
+    "portType": "slot_wall",
+    "slotW": {
+      "value": 28,
+      "unit": "cm"
+    },
+    "slotH": {
+      "value": 2.5,
+      "unit": "cm"
+    },
+    "slotOrient": "vertical",
+    "portRouting": "l_bend",
+    "wlWidthA": {
+      "value": 460,
+      "unit": "mm"
+    },
+    "wlHeightB": {
+      "value": 284,
+      "unit": "mm"
+    },
+    "wlThickness": {
+      "value": 18,
+      "unit": "mm"
     },
     "numDucts": 1,
     "ductDiameter": {
@@ -120,9 +143,11 @@
       "unit": "in"
     },
     "hpf": {
-      "value": 25,
+      "value": 26,
       "unit": "Hz"
     },
+    "hpfType": "BW24",
+    "hpfEnabled": true,
     "Vsub": {
       "value": 2.5,
       "unit": "L"

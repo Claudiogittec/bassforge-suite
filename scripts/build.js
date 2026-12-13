@@ -115,7 +115,7 @@ function buildFactoryCatalog(root = DEFAULT_ROOT) {
 }
 function buildBfrdPreset(record) {
   const p = record.params, b = record.simulator_box, n = record.metadata;
-  return {
+  const preset = {
     name: record.name + ' (BFRD-01)', dia: n.nominal_diameter.value,
     Fs: p.Fs.value, Qms: p.Qms.value, Qes: p.Qes.value, Re: p.Re.value,
     Sd: p.Sd.value * 10000, Vas: deriveBfrdVasL(record), Xmax: p.Xmax.value * 1000,
@@ -125,6 +125,17 @@ function buildBfrdPreset(record) {
     Le: p.Le.value * 1000, Znom: n.nominal_impedance.value, ql: b.Ql.value,
     mms_cat: p.Mms.value * 1000, bl_cat: p.BL.value, manualTune: b.manualTune
   };
+  if (b.portType) preset.portType = b.portType;
+  if (b.slotW && b.slotW.value != null) preset.slotW = b.slotW.value;
+  if (b.slotH && b.slotH.value != null) preset.slotH = b.slotH.value;
+  if (b.slotOrient) preset.slotOrient = b.slotOrient;
+  if (b.portRouting) preset.portRouting = b.portRouting;
+  if (b.wlWidthA && b.wlWidthA.value != null) preset.wlWidthA = b.wlWidthA.value;
+  if (b.wlHeightB && b.wlHeightB.value != null) preset.wlHeightB = b.wlHeightB.value;
+  if (b.wlThickness && b.wlThickness.value != null) preset.wlThickness = b.wlThickness.value;
+  if (b.hpfType) preset.hpfType = b.hpfType;
+  if (typeof b.hpfEnabled === 'boolean') preset.hpfEnabled = b.hpfEnabled;
+  return preset;
 }
 
 function buildSimHtml(root = DEFAULT_ROOT) {

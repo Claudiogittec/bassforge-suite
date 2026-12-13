@@ -3471,16 +3471,34 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
     ql: parseFloat(s42Els.get('qlInput').value),
   });
 
-  // 42.1 BFRD-01: geometria de referência exata mesmo pelo caminho do dropdown
+  // 42.1 BFRD-01: geometria oficial pronta para fabricação (30 L @ 30.5 Hz, Slot Vertical 28×2.5 cm em L, HPF 26 Hz BW24, 460×280 mm)
   s42Els.get('driverPreset').value = 'bfrd01';
   vm.runInContext('loadPreset({ autoDesign: true })', s42Ctx);
   const b = read();
   assert.strictEqual(b.type, 'bass-reflex', `42.1: bfrd01 carregou type="${b.type}" (esperado bass-reflex)`);
-  approx(b.vb, 70, 1e-9, '42.1: bfrd01 Vb (L)');
-  approx(b.fb, 32.606, 1e-9, '42.1: bfrd01 Fb (Hz)');
+  approx(b.vb, 30, 1e-9, '42.1: bfrd01 Vb (L)');
+  approx(b.fb, 30.5, 1e-9, '42.1: bfrd01 Fb (Hz)');
   approx(b.ducts, 1, 1e-9, '42.1: bfrd01 nº de dutos');
-  approx(b.dia, 3.937, 1e-9, '42.1: bfrd01 Ø duto (in)');
   approx(b.ql, 7, 1e-9, '42.1: bfrd01 QL');
+  assert.strictEqual(s42Els.get('portType').value, 'slot_wall', '42.1: bfrd01 portType deve ser slot_wall');
+  approx(parseFloat(s42Els.get('slotW').value), 28, 1e-9, '42.1: bfrd01 slotW (cm)');
+  approx(parseFloat(s42Els.get('slotH').value), 2.5, 1e-9, '42.1: bfrd01 slotH (cm)');
+  assert.strictEqual(s42Els.get('wlSlotOrient').value, 'vertical', '42.1: bfrd01 slotOrient deve ser vertical');
+  assert.strictEqual(s42Els.get('wlPortRouting').value, 'l_bend', '42.1: bfrd01 portRouting deve ser l_bend');
+  approx(parseFloat(s42Els.get('hpfCutoff').value), 26, 1e-9, '42.1: bfrd01 HPF (Hz)');
+  assert.strictEqual(vm.runInContext('lastBuildPack.acoustics.hpfEnabled', s42Ctx), true, '42.1: bfrd01 HPF deve iniciar ativo');
+  approx(parseFloat(s42Els.get('wlWidthA').value), 460, 1e-9, '42.1: bfrd01 largura interna A (mm)');
+  approx(parseFloat(s42Els.get('wlHeightB').value), 284, 1e-9, '42.1: bfrd01 altura interna B (mm)');
+  const bfrdBootGate = vm.runInContext(`(() => ({
+    valid: !!(lastBuildPack && lastBuildPack.validation && lastBuildPack.validation.valid),
+    issues: ((lastBuildPack && lastBuildPack.validation && lastBuildPack.validation.issues) || []).filter(i => i.level !== 'ok'),
+    pgsFails: ((lastBuildPack && lastBuildPack.geometry && lastBuildPack.geometry.validation) || []).filter(x => !x.pass),
+    physCrits: evaluatePhysicalConstraints(currentCurves, 10, 1000).filter(x => x.severity === 'critical')
+  }))()`, s42Ctx);
+  assert.strictEqual(bfrdBootGate.valid, true, '42.1: bfrd01 no boot deve passar no portão CAD (valid=true)');
+  assert.strictEqual(bfrdBootGate.issues.length, 0, `42.1: bfrd01 no boot deve ter 0 issues CAD (obtido ${JSON.stringify(bfrdBootGate.issues)})`);
+  assert.strictEqual(bfrdBootGate.pgsFails.length, 0, `42.1: bfrd01 no boot deve ter 0 falhas PGS (obtido ${JSON.stringify(bfrdBootGate.pgsFails)})`);
+  assert.strictEqual(bfrdBootGate.physCrits.length, 0, `42.1: bfrd01 no boot deve ter 0 críticos físicos (obtido ${JSON.stringify(bfrdBootGate.physCrits)})`);
 
   // 42.2 jbl_opt_c: mesmo caminho latente do bug (manualTune)
   s42Els.get('driverPreset').value = 'jbl_opt_c';

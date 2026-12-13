@@ -402,6 +402,17 @@ function loadPreset(opts = {}) {
   document.getElementById('tsXmax').value = p.Xmax;
   document.getElementById('tsVsub').value = p.Vsub;
   const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  if (p.slotW != null) setVal('slotW', p.slotW);
+  if (p.slotH != null) setVal('slotH', p.slotH);
+  if (p.slotOrient) setVal('wlSlotOrient', p.slotOrient);
+  if (p.portRouting) setVal('wlPortRouting', p.portRouting);
+  if (p.wlThickness != null) setVal('wlThickness', p.wlThickness);
+  if (p.wlWidthA != null) setVal('wlWidthA', p.wlWidthA);
+  if (p.wlHeightB != null) setVal('wlHeightB', p.wlHeightB);
+  if (p.hpfType) setVal('hpfType', p.hpfType);
+  if (typeof p.hpfEnabled === 'boolean' && typeof setHpfEnabled === 'function') {
+    setHpfEnabled(p.hpfEnabled, false);
+  }
   setVal('tsLe', p.Le || 1.5);
   setVal('tsZnom', p.Znom || 4);
   setVal('tsDia', p.dia || 15);
@@ -432,7 +443,7 @@ function loadPreset(opts = {}) {
   if (adSt) adSt.style.display = 'none';
   isAutoTune = useAuto;
   setTuningMode(useAuto);
-  autofixWoodlockGeometry(`preset ${p.name}`, { resetToMin: true });
+  autofixWoodlockGeometry(`preset ${p.name}`, { resetToMin: !(p.wlWidthA != null && p.wlHeightB != null) });
 }
 
 function switchTab(tabId) {
