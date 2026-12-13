@@ -58,4 +58,4 @@ node scripts/build.js --check
 node tests/guardian.test.js
 ```
 
-Nenhuma alteração pode ser considerada concluída se `--check` falhar ou se qualquer uma das suítes do Guardian falhar. Consulte [engineering/ARCHITECTURE.md](engineering/ARCHITECTURE.md) para o mapa completo de módulos, contratos e módulos congelados.
+Nenhuma alteração pode ser considerada concluída se `--check` falhar ou se qualquer uma das suítes do Guardian falhar. Consulte [engineering/ARCHITECTURE.md](engineering/ARCHITECTURE.md) para o mapa completo de módulos e [engineering/KNOWN_INVARIANTS.md](engineering/KNOWN_INVARIANTS.md) para o catálogo canônico de invariantes físicas e CAD.

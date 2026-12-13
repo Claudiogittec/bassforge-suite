@@ -300,7 +300,14 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const bEl = document.getElementById('triB');
     if (!aEl || !bEl) return;
     const nTri = Math.max(1, Math.min(4, parseInt(cEl?.value) || 4));
-    const leg = Math.max(6, Math.min(26, Math.ceil(Math.sqrt((2.0 * spMinLaminarM2 * 10000.0) / nTri) * 2) / 2));
+    const nTriTotal = nTri * (nDrivers === 2 ? 2 : 1);
+    const wTri = 2.0 * Math.PI * Fb;
+    const aCT = (cVal * cVal) / (wTri * wTri * (Vb / 1000.0));
+    const bCT = 1.343 * 2.0 / Math.sqrt(Math.PI);
+    const uMaxT = (bCT + Math.sqrt(bCT * bCT + 4.0 * aCT * (maxSafeLv / 100.0))) / (2.0 * aCT);
+    const spMaxTriCm2 = Math.max(20.0, uMaxT * uMaxT * 10000.0);
+    const spTriTarget = Math.min(spMaxTriCm2, Math.max(20.0, spMinLaminarM2 * 10000.0));
+    const leg = Math.max(3.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
     aEl.value = leg.toFixed(1);
     bEl.value = leg.toFixed(1);
   }
@@ -787,11 +794,13 @@ function onSlotOrientChange() {
 function onPortTypeChange() {
   const topo = document.getElementById('boxType')?.value || 'bass-reflex';
   const pType = document.getElementById('portType')?.value || 'round';
-  if (topo === 'bass-reflex' && pType === 'slot_wall') {
-    syncSlotWidthToBoxSpan();
-  } else if (pType === 'triangle') {
+  if (pType === 'triangle') {
     const tcEl = document.getElementById('triCount');
     if (tcEl && !tcEl.value) tcEl.value = '4';
+  }
+  if (topo === 'bass-reflex') {
+    autoSizeBassReflexPort(17.0, false);
+    if (pType === 'slot_wall') syncSlotWidthToBoxSpan();
   }
   recalculate();
   if (topo === 'bp4' || topo === 'bp6') {

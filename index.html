@@ -1064,7 +1064,7 @@
       <circle cx="14" cy="14" r="3" fill="#38a3d1" fill-opacity="0.25" stroke="#38a3d1" stroke-width="1.3"/>
     </svg>
     <div style="display:flex; flex-direction:column; line-height:1.15;">
-      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.0.7</span></span>
+      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.0.8</span></span>
       <span class="brand-sub">ENGENHARIA ELETROACÚSTICA</span>
     </div>
     <span class="brand-sep"></span>
@@ -4396,7 +4396,14 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const bEl = document.getElementById('triB');
     if (!aEl || !bEl) return;
     const nTri = Math.max(1, Math.min(4, parseInt(cEl?.value) || 4));
-    const leg = Math.max(6, Math.min(26, Math.ceil(Math.sqrt((2.0 * spMinLaminarM2 * 10000.0) / nTri) * 2) / 2));
+    const nTriTotal = nTri * (nDrivers === 2 ? 2 : 1);
+    const wTri = 2.0 * Math.PI * Fb;
+    const aCT = (cVal * cVal) / (wTri * wTri * (Vb / 1000.0));
+    const bCT = 1.343 * 2.0 / Math.sqrt(Math.PI);
+    const uMaxT = (bCT + Math.sqrt(bCT * bCT + 4.0 * aCT * (maxSafeLv / 100.0))) / (2.0 * aCT);
+    const spMaxTriCm2 = Math.max(20.0, uMaxT * uMaxT * 10000.0);
+    const spTriTarget = Math.min(spMaxTriCm2, Math.max(20.0, spMinLaminarM2 * 10000.0));
+    const leg = Math.max(3.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
     aEl.value = leg.toFixed(1);
     bEl.value = leg.toFixed(1);
   }
@@ -4883,11 +4890,13 @@ function onSlotOrientChange() {
 function onPortTypeChange() {
   const topo = document.getElementById('boxType')?.value || 'bass-reflex';
   const pType = document.getElementById('portType')?.value || 'round';
-  if (topo === 'bass-reflex' && pType === 'slot_wall') {
-    syncSlotWidthToBoxSpan();
-  } else if (pType === 'triangle') {
+  if (pType === 'triangle') {
     const tcEl = document.getElementById('triCount');
     if (tcEl && !tcEl.value) tcEl.value = '4';
+  }
+  if (topo === 'bass-reflex') {
+    autoSizeBassReflexPort(17.0, false);
+    if (pType === 'slot_wall') syncSlotWidthToBoxSpan();
   }
   recalculate();
   if (topo === 'bp4' || topo === 'bp6') {
@@ -11213,13 +11222,27 @@ function updateWoodlock() {
         pieces.push(pLine);
         portBom.push(pLine);
       } else if (isDualVertSlot) {
-        const pLine = {
-          kind: 'port', orient: 'DUTO_DUAL_V', name: `Parede Duto Régua Vertical Simétrico [2× B×R]`,
-          qty: 2, w: B, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * B * lvMm) / 1e6,
-          note: `2× MDF ${slotWallThick}mm simétricas (esq. + dir.) — altura BD=${B.toFixed(0)} mm × Lv=${lvMm} mm`
-        };
-        pieces.push(pLine);
-        portBom.push(pLine);
+        const portRoutingEff2V = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+        const rp2V = computePortRoutingPlan({
+          portRouting: portRoutingEff2V, portType, slotOrient: 'vertical', A, B,
+          C_min: Math.min(C_top, D_bot), t,
+          lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 2, hasCenterDiv: true
+        });
+        if (portRoutingEff2V === 'l_bend' && rp2V.l2Mm >= 10) {
+          const l1Cut = Math.round(rp2V.l1Mm), l2Cut = Math.round(rp2V.l2Mm);
+          const pL1 = { kind: 'port', orient: 'DUTO_DUAL_V', name: `Parede Duto Régua Vertical em L — Trecho 1 [2× B×L1]`, qty: 2, w: B, h: l1Cut, t: slotWallThick, bev: 0.0, area: (2.0 * B * l1Cut) / 1e6, note: `2× MDF ${slotWallThick}mm simétricas — Trecho 1: L1 = ${l1Cut} mm (canal constante = ${Math.round(rp2V.clearBackMm)} mm)` };
+          const pL2 = { kind: 'port', orient: 'DUTO_L2', name: `Parede Duto Régua Vertical em L — Trecho 2 [2× B×L2]`, qty: 2, w: B, h: l2Cut, t: slotWallThick, bev: 0.0, area: (2.0 * B * l2Cut) / 1e6, note: `2× MDF ${slotWallThick}mm simétricas — dobra 90° fundo: L2 = ${l2Cut} mm (Lv = ${lvMm} mm)` };
+          pieces.push(pL1, pL2);
+          portBom.push(pL1, pL2);
+        } else {
+          const pLine = {
+            kind: 'port', orient: 'DUTO_DUAL_V', name: `Parede Duto Régua Vertical Simétrico [2× B×R]`,
+            qty: 2, w: B, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * B * lvMm) / 1e6,
+            note: `2× MDF ${slotWallThick}mm simétricas (esq. + dir.) — altura BD=${B.toFixed(0)} mm × Lv=${lvMm} mm`
+          };
+          pieces.push(pLine);
+          portBom.push(pLine);
+        }
       } else if (hasCenterDiv && slotOrient === 'horizontal') {
         const a4Mm = Math.max(50.0, (A - t) / 2.0);
         const portRoutingEff2H = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
@@ -17989,7 +18012,7 @@ function initBassForgePwaShell() {
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.0.7';
+  const BF_APP_VERSION = '1.0.8';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

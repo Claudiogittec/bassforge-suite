@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Release v1.0.7: Full Trap inicia com 4 triângulos por câmara (4 em 1SUB, 8 em 2SUB com divisória central) na física, BOM, 2D/3D, DXF, OBJ e FreeCAD"
+  "notes": "Release v1.0.8: Fase 1 de arquitetura (KNOWN_INVARIANTS.md + Matriz Combinatória CAD de 164 cenários), DUTO_L2 para 2SUB vertical em L e auto-dimensionamento de dutos na troca de tipo"
 }

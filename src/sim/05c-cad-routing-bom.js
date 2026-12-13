@@ -790,13 +790,27 @@ function updateWoodlock() {
         pieces.push(pLine);
         portBom.push(pLine);
       } else if (isDualVertSlot) {
-        const pLine = {
-          kind: 'port', orient: 'DUTO_DUAL_V', name: `Parede Duto Régua Vertical Simétrico [2× B×R]`,
-          qty: 2, w: B, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * B * lvMm) / 1e6,
-          note: `2× MDF ${slotWallThick}mm simétricas (esq. + dir.) — altura BD=${B.toFixed(0)} mm × Lv=${lvMm} mm`
-        };
-        pieces.push(pLine);
-        portBom.push(pLine);
+        const portRoutingEff2V = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+        const rp2V = computePortRoutingPlan({
+          portRouting: portRoutingEff2V, portType, slotOrient: 'vertical', A, B,
+          C_min: Math.min(C_top, D_bot), t,
+          lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 2, hasCenterDiv: true
+        });
+        if (portRoutingEff2V === 'l_bend' && rp2V.l2Mm >= 10) {
+          const l1Cut = Math.round(rp2V.l1Mm), l2Cut = Math.round(rp2V.l2Mm);
+          const pL1 = { kind: 'port', orient: 'DUTO_DUAL_V', name: `Parede Duto Régua Vertical em L — Trecho 1 [2× B×L1]`, qty: 2, w: B, h: l1Cut, t: slotWallThick, bev: 0.0, area: (2.0 * B * l1Cut) / 1e6, note: `2× MDF ${slotWallThick}mm simétricas — Trecho 1: L1 = ${l1Cut} mm (canal constante = ${Math.round(rp2V.clearBackMm)} mm)` };
+          const pL2 = { kind: 'port', orient: 'DUTO_L2', name: `Parede Duto Régua Vertical em L — Trecho 2 [2× B×L2]`, qty: 2, w: B, h: l2Cut, t: slotWallThick, bev: 0.0, area: (2.0 * B * l2Cut) / 1e6, note: `2× MDF ${slotWallThick}mm simétricas — dobra 90° fundo: L2 = ${l2Cut} mm (Lv = ${lvMm} mm)` };
+          pieces.push(pL1, pL2);
+          portBom.push(pL1, pL2);
+        } else {
+          const pLine = {
+            kind: 'port', orient: 'DUTO_DUAL_V', name: `Parede Duto Régua Vertical Simétrico [2× B×R]`,
+            qty: 2, w: B, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * B * lvMm) / 1e6,
+            note: `2× MDF ${slotWallThick}mm simétricas (esq. + dir.) — altura BD=${B.toFixed(0)} mm × Lv=${lvMm} mm`
+          };
+          pieces.push(pLine);
+          portBom.push(pLine);
+        }
       } else if (hasCenterDiv && slotOrient === 'horizontal') {
         const a4Mm = Math.max(50.0, (A - t) / 2.0);
         const portRoutingEff2H = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
