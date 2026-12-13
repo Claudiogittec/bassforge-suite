@@ -773,11 +773,11 @@ function validateBuildGeometry(opts) {
       code: 'PLANAR_C4_TOO_SMALL',
       msg: `Altura manual C4 (${planarGeomOpt.C4} mm) do baffle recuado é menor que o recorte do driver (${cutoutDia} mm). Aumente C4 ou B.`
     });
-  } else if (boxType === 'planar' && planarGeomOpt && planarGeomOpt.style === 'square' && planarGeomOpt.C4 < flangeOD) {
+  } else if (boxType === 'planar' && planarGeomOpt && planarGeomOpt.style === 'square' && planarGeomOpt.C4 < flangeOD + 2 * edgeMargin) {
     issues.push({
       level: 'warn',
       code: 'PLANAR_C4_FLANGE_TIGHT',
-      msg: `Altura útil C4 (${planarGeomOpt.C4} mm) do baffle Planar está abaixo do flange estimado (${flangeOD} mm). Considere ampliar B ou acionar Autofix CAD.`
+      msg: `Altura útil C4 (${planarGeomOpt.C4} mm) do baffle Planar está abaixo de flange + 2×margem de borda (${flangeOD + 2 * edgeMargin} mm = ${flangeOD} + 2×${edgeMargin}). Considere ampliar B ou acionar Autofix CAD.`
     });
   }
   if (boxType === 'planar' && planarGeomOpt && planarGeomOpt.rearMode === 'vented' && planarGeomOpt.Lv_vent_mm > Math.max(40, (planarGeomOpt.C_chamber || C_min) - 40)) {

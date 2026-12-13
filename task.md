@@ -145,3 +145,13 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
 - [ ] Revisão independente do módulo de integração pendente.
 
 - [x] PR duplicado #3 (base main) encerrado; PR #4 mantém dependência explícita do CONS-01.
+
+
+## Lote 3 — CAD Planar / Bass-Reflex / Tampo Superior F2 (2026-12-13)
+
+- [x] **Planar Quadrada (`planar_sq`)**: `computeWoodlockFloors` garante `C4 >= flangeOD + 2*edgeMargin` (elimina `BAFFLE_BORDER_OVERFLOW` + `PLANAR_C4_FLANGE_TIGHT`) e `bfResolvePlanarAutoC4` resolve o C4 automático pela inversa de Helmholtz, mantendo `Lv_vent <= min(0,35*C_câmara, 300 mm)`. C4 manual nunca é tocado; física de `03b`/`03c` congelada.
+- [x] **Bass-Reflex com duto régua**: substituído o loop de redução/reversão de `slotH` por resolução analítica em uma passada (`bfSlotHelmholtzCoefs` / `bfSlotAreaForLv` / `bfSlotLvCm`), com `Lv > 0` garantido ou aviso limpo quando inviável.
+- [x] **Fallback Planar Selada endurecido**: agora só troca `vented → sealed` com fenda fisicamente impossível (`Lv_vent > C_chamber` **e** `V_disp > Vb`). A condição anterior (`Lv > C-40` **ou** `Lv > 2C`) alcançava geometria legal e zerava `G9` da Planar dutada (Guardian 25.4).
+- [x] **Item 3 — paridade do Tampo Superior Reduzido [F2] (BP4)**: fonte única `acoustics.bpChambers.topPanel` (`qty`, `w`, `h`, `panels[{x,w}]`, `reduced`, `label`) calculada em `05c` e consumida por `06` (origem/largura do `P_TOP` + `topSplit`) e `07b` (gabarito DXF com largura/offset reais de cada painel e rótulo `TAMPO SUPERIOR REDUZIDO [F2=…]`). Antes o gabarito desenhava um retângulo de largura `F_ext` inteira.
+- [x] **Guardian 20.3b** novo: trava BOM × PGS/3D × gabarito DXF no mesmo `F2`, com `F2 = F - slotW - t` e offset X idêntico.
+- [x] Gate: `build --check` MATCH (mirror parity), Guardian **42/42**, `bfrd-reference` **11/11**, `bfrd-reference-solver` `failed=0`.

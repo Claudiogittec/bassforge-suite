@@ -1,3 +1,20 @@
+// Lote 3 (item 3): painéis REAIS do Tampo Superior Reduzido [F2] usados pelo gabarito DXF.
+// Fonte única: `pack.acoustics.bpChambers.topPanel` (calculado em 05c). Sem descritor (não-BP),
+// comporta-se como antes: um único painel de largura F_ext.
+function getBpTopGaugePanels(pack) {
+  const ac = pack && pack.acoustics;
+  const meta = ac && ac.bpChambers && ac.bpChambers.topPanel;
+  if (meta && Array.isArray(meta.panels) && meta.panels.length > 0) {
+    return {
+      panels: meta.panels.map(pl => ({ x: Number(pl.x) || 0, w: Number(pl.w) || 0 })),
+      reduced: !!meta.reduced,
+      w: Number(meta.w) || 0
+    };
+  }
+  const F = (pack && pack.dimensions && Number(pack.dimensions.F_ext)) || 0;
+  return { panels: [{ x: 0, w: F }], reduced: false, w: F };
+}
+
 function buildPgsDxfString(pack) {
   if (!pack) return '';
   const geom = pack.geometry || buildPgsGeometryModel(pack);
@@ -264,12 +281,18 @@ function buildPgsDxfString(pack) {
     }
     if (bpTopHoles.length > 0) {
       const tx0 = sx0 + Math.max(D_ext, C_ext) + 280 + (bpDivHoles.length > 0 ? C_ext + 240 : 0);
-      addRect('PECAS_CORTE', tx0, sy0, F, C_ext);
+      // Lote 3 (item 3): desenha o tampo REAL (F2 reduzido, com o offset X de cada painel),
+      // não mais um retângulo de largura F_ext fixa. Furos permanecem em coordenadas 1:1 do gabinete.
+      const topGauge = getBpTopGaugePanels(pack);
+      topGauge.panels.forEach(pl => addRect('PECAS_CORTE', tx0 + pl.x, sy0, pl.w, C_ext));
       bpTopHoles.forEach(hl => {
         if (hl.shape === 'round') addCircle('BAFFLE_FURACAO', tx0 + hl.xExt, sy0 + hl.yExt, hl.dia / 2);
         else if (hl.shape === 'slot') addRect('BAFFLE_FURACAO', tx0 + hl.xExt - hl.w / 2, sy0 + hl.yExt - hl.h / 2, hl.w, hl.h);
       });
-      addText('TEXTO_COTAS', tx0, sy0 + C_ext + 22, 18, `TAMPO SUPERIOR BP (${bpTopHoles.length}x duto)`);
+      const topGaugeLabel = topGauge.reduced
+        ? `TAMPO SUPERIOR REDUZIDO [F2=${Math.round(topGauge.w)}] (${bpTopHoles.length}x duto)`
+        : `TAMPO SUPERIOR BP (${bpTopHoles.length}x duto)`;
+      addText('TEXTO_COTAS', tx0, sy0 + C_ext + 22, 18, topGaugeLabel);
     }
   }
 

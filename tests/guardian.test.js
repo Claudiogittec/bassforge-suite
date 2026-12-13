@@ -988,6 +988,33 @@ runSuite('20. Árvore Completa 01..08 (2 Subs, Duto Único, BP Duto Quadrado, Tr
   assert(bp6qSides && bp6qSides.leftTopExtend && bp6qSides.rightTopExtend, 'BP6 Paralelo Duto Quadrado deve estender ambas as laterais (BM = B + t)');
   assert(bp6qTop && bp6qTop.size[0] < bp6qPack.geometry.envelope.F - 100, 'BP6 Paralelo Duto Quadrado deve reduzir tampo superior F2');
 
+  // 20.3b BP4 Duto Quadrado de Topo - paridade do Tampo Superior Reduzido [F2] entre BOM (05c), PGS/3D (06) e DXF (07b)
+  elements.get('simNumDrivers').value = '1';
+  elements.get('portType').value = 'slot_wall';
+  elements.get('slotW').value = '40';
+  elements.get('slotH').value = '6';
+  vm.runInContext("selectTopology('bp4'); setTuningMode(false);", ctx);
+  elements.get('vbInput').value = '70';
+  elements.get('fbInput').value = '58.0';
+  vm.runInContext("recalculate(); autofixWoodlockGeometry('s20_bp4q'); updateWoodlock();", ctx);
+  const bp4qPack = vm.runInContext('lastBuildPack', ctx);
+  const bp4qTop = bp4qPack.geometry.parts.find(p => p.id === 'P_TOP');
+  const bp4qMeta = bp4qPack.acoustics.bpChambers && bp4qPack.acoustics.bpChambers.topPanel;
+  const bp4qPiece = (bp4qPack.pieces || []).find(p => p.orient === 'CIMA');
+  assert(bp4qMeta && Array.isArray(bp4qMeta.panels) && bp4qMeta.panels.length === 1, 'BP4 Duto Quadrado deve exportar topPanel com 1 painel F2');
+  const bp4qF2 = bp4qPack.dimensions.F_ext - bp4qPack.acoustics.bpChambers.slotWidthMm - bp4qPack.dimensions.t;
+  approx(bp4qMeta.w, Math.max(100, bp4qF2), 0.6, 'F2 deve ser F - slotW - t');
+  assert(bp4qPiece && Math.abs(bp4qPiece.w - bp4qMeta.w) < 0.2, `BOM deve usar o mesmo F2 do topPanel (${bp4qPiece && bp4qPiece.w} vs ${bp4qMeta.w})`);
+  assert(bp4qTop && Math.abs(bp4qTop.size[0] - bp4qMeta.w) < 0.2, `PGS/3D deve usar o mesmo F2 do BOM (${bp4qTop && bp4qTop.size[0]} vs ${bp4qMeta.w})`);
+  assert(bp4qTop && Math.abs(bp4qTop.origin[0] - bp4qMeta.panels[0].x) < 0.2, 'PGS/3D deve usar o mesmo offset X do topPanel');
+  const bp4qGauge = vm.runInContext('getBpTopGaugePanels(lastBuildPack)', ctx);
+  assert(bp4qGauge && bp4qGauge.panels.length === 1
+    && Math.abs(bp4qGauge.panels[0].w - bp4qMeta.w) < 0.2
+    && Math.abs(bp4qGauge.panels[0].x - bp4qMeta.panels[0].x) < 0.2,
+    'Gabarito DXF deve usar o mesmo painel F2 (largura e offset) do BOM');
+  const bp4qDxf = vm.runInContext('buildPgsDxfString(lastBuildPack)', ctx);
+  assert(bp4qDxf.includes(`F2=${Math.round(bp4qMeta.w)}`), 'Gabarito DXF deve rotular o tampo reduzido com o F2 real');
+
   // 20.4 Planar Quadrado Trapezoidal
   elements.get('wlShape').value = 'trapezoidal';
   elements.get('wlAngle').value = '12';

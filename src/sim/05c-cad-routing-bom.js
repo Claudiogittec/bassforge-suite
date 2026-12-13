@@ -268,15 +268,37 @@ function updateWoodlock() {
   const planarRecuoGInput = document.getElementById('wlPlanarRecuoG')?.value;
   const planarC4Input = document.getElementById('wlPlanarC4')?.value;
   const planarZLegInput = document.getElementById('wlPlanarZLeg')?.value;
+  // Lote 3: em Planar Quadrada ventilada com C4 AUTOMÁTICO (wlPlanarC4 <= 0), resolve o C4
+  // pela inversa de Helmholtz quando a fenda padrão exigiria um duto inviável (Lv > 0,35·C).
+  // C4 manual (> 0) nunca é alterado — Suites 38-41 permanecem canônicas.
+  const planarC4Num = parseFloat(planarC4Input);
+  const isPlanarAutoC4 = !(Number.isFinite(planarC4Num) && planarC4Num > 0);
+  let planarC4Resolved = null;
+  let planarC4EffInput = planarC4Input;
+  if (isPlanar && planarStyle === 'square' && planarRearMode === 'vented' && isPlanarAutoC4
+      && typeof bfResolvePlanarAutoC4 === 'function') {
+    planarC4Resolved = bfResolvePlanarAutoC4({
+      A, B, t, nDrivers, Fb, Vb, c: cVal, recuoGInput: planarRecuoGInput,
+      c4Input: planarC4Input, zLegInput: planarZLegInput,
+      tsDia: parseFloat(document.getElementById('tsDia')?.value) || 12
+    });
+    if (planarC4Resolved) planarC4EffInput = String(planarC4Resolved.C4);
+  }
   const planarTg = isPlanar
     ? resolvePlanarTunnelGeometry({
         A, B, t, nDrivers, planarStyle,
         recuoGInput: planarRecuoGInput,
-        c4Input: planarC4Input,
+        c4Input: planarC4EffInput,
         zLegInput: planarZLegInput,
         planarRearMode
       })
     : null;
+  if (planarTg && isPlanarAutoC4) planarTg.isAutoC4 = true; // mantém semântica "auto" no BuildPack
+  if (planarTg && planarC4Resolved) {
+    planarTg.C4_resolved_auto = planarC4Resolved.C4;
+    planarTg.C4_lv_limit_mm = +planarC4Resolved.lvLimitMm.toFixed(1);
+    planarTg.C4_feasible = planarC4Resolved.feasible;
+  }
 
   let Vduto = 0.0;
   let VdutoRear = 0.0;
@@ -473,7 +495,11 @@ function updateWoodlock() {
       V_air_vent_L: (isPlanarVented && planarVentGeom) ? +(planarVentGeom.vAir || 0).toFixed(2) : 0,
       V_wood_vent_L: (isPlanarVented && planarVentGeom) ? +(planarVentGeom.vWall || 0).toFixed(2) : 0,
       V_displacement_vent_L: vDutoVentL,
-      Svent_cm2: spVentCm2
+      Svent_cm2: spVentCm2,
+      // Lote 3: rastro do solver de C4 automático (só leitura; campos aditivos)
+      C4_resolved_auto: (planarC4Resolved ? planarC4Resolved.C4 : undefined),
+      C4_lv_limit_mm: (planarC4Resolved ? +planarC4Resolved.lvLimitMm.toFixed(1) : undefined),
+      C4_feasible: (planarC4Resolved ? !!planarC4Resolved.feasible : undefined)
     };
   }
 
@@ -529,6 +555,24 @@ function updateWoodlock() {
     : (isBpSlot
         ? Math.max(100.0, F_ext - (isBp6Parallel ? (2.0 * bpSlotPortW + 2.0 * t) : (bpSlotPortW + t)))
         : F_ext);
+  // Lote 3 (item 3): FONTE ÚNICA do Tampo Superior Reduzido [F2]. BOM (05c), PGS/3D (06) e
+  // DXF/OBJ (07b) consomem este descritor, garantindo mesma largura e mesmo offset X.
+  const bpTopPanelsRaw = isBpSlot
+    ? (isBpDualSlot
+        ? [{ x: isBp6Parallel ? (t + bpSlotPortW) : 0, w: topW },
+           { x: (F_ext / 2.0) + (bpSlotPortW / 2.0), w: topW }]
+        : [{ x: isBp6Parallel ? (t + bpSlotPortW) : 0, w: topW }])
+    : null;
+  if (bpTopPanelsRaw && bpChambers) {
+    bpChambers.topPanel = {
+      qty: bpTopPanelsRaw.length,
+      w: +topW.toFixed(1),
+      h: +C_ext_top.toFixed(1),
+      panels: bpTopPanelsRaw.map(pl => ({ x: +pl.x.toFixed(1), w: +pl.w.toFixed(1) })),
+      reduced: topW < F_ext - 0.5,
+      label: isBpDualSlot ? 'Tampo Superior Duplo [2x F2]' : 'Tampo Superior Reduzido [F2]'
+    };
+  }
   const frontNote = isSharedSlotVert
     ? `2× Baffles frontais embutidos (A2=${slotAbaffle.toFixed(0)} × B=${B.toFixed(0)} mm) — abrem duto único vertical central A3=${(slotH * 10).toFixed(0)} mm`
     : (isSlotFrontReduced

@@ -4,6 +4,60 @@
 let lastBuildPack = null;
 let lastWoodlockFloors = { minA: 150, minB: 150, diaIn: 12, flangeOD: 315, cutoutDia: 282 };
 
+// Lote 3: inversa de Helmholtz do duto régua (mesma base numérica do reparo PORT_LV_NEGATIVE).
+// Usada para resolver a área do duto em UMA passada (sem reduzir/reverter slotH em loop).
+function bfSlotHelmholtzCoefs(vbL, fbHz, kEnd, cCmPerS) {
+  const c = (Number.isFinite(cCmPerS) && cCmPerS > 0) ? cCmPerS : 339.8;
+  const w = 2.0 * Math.PI * Math.max(1.0, fbHz);
+  return {
+    aCoef: (c * c) / (w * w * Math.max(0.001, vbL / 1000.0)),
+    bCoef: kEnd * 2.0 / Math.sqrt(Math.PI)
+  };
+}
+function bfSlotAreaForLv(vbL, fbHz, kEnd, lvM) {
+  const cf = bfSlotHelmholtzCoefs(vbL, fbHz, kEnd);
+  const u = (cf.bCoef + Math.sqrt(cf.bCoef * cf.bCoef + 4.0 * cf.aCoef * Math.max(0, lvM))) / (2.0 * cf.aCoef);
+  return u * u * 10000.0; // cm²
+}
+function bfSlotLvCm(vbL, fbHz, kEnd, spCm2) {
+  const cf = bfSlotHelmholtzCoefs(vbL, fbHz, kEnd);
+  const spM2 = Math.max(1e-6, spCm2 / 10000.0);
+  return (cf.aCoef * spM2 - cf.bCoef * Math.sqrt(spM2)) * 100.0;
+}
+// Lote 3: resolve o C4 AUTOMÁTICO da Planar Quadrada ventilada para uma fenda traseira fisicamente
+// construível (Lv_vent <= min(0,35*C_câmara, 300 mm)). Só atua com C4 automático; C4 manual é intocável.
+function bfResolvePlanarAutoC4(opts) {
+  const A = Math.max(150, parseFloat(opts.A) || 550);
+  const B = Math.max(150, parseFloat(opts.B) || 480);
+  const t = Math.max(6, parseFloat(opts.t) || 18);
+  const Fb = Math.max(10, parseFloat(opts.Fb) || 40);
+  const Vb = Math.max(1, parseFloat(opts.Vb) || 50);
+  const cVal = Number.isFinite(parseFloat(opts.c)) && parseFloat(opts.c) > 0 ? parseFloat(opts.c) : 343.37;
+  const nDrivers = Math.max(1, parseInt(opts.nDrivers, 10) || 1);
+  const tg0 = resolvePlanarTunnelGeometry({
+    A, B, t, nDrivers, planarStyle: 'square', recuoGInput: opts.recuoGInput,
+    c4Input: opts.c4Input, zLegInput: opts.zLegInput, planarRearMode: 'vented'
+  });
+  const pg0 = computePlanarRearVentGeometry({ planarTunnelGeom: tg0, A, B, t, nDrivers, Fb, Vb, c: cVal });
+  const cEstMm = Math.max(60, (Vb * 1e6) / Math.max(1, A * B));
+  const lvLimitMm = Math.min(0.35 * cEstMm, 300);
+  // Só atua na patologia real (duto que consome o próprio volume da câmara ou fenda maior que a caixa):
+  // nesse regime não existe ponto fixo de Helmholtz e o C4 automático canônico é inutilizável.
+  const pg0LvMm = pg0.LvCm * 10;
+  const catastrophic = (pg0.vDuto > Vb) || (pg0LvMm > 2 * cEstMm) || (pg0LvMm > lvLimitMm * 4);
+  if (!catastrophic) return null; // fenda construível: C4 automático canônico preservado
+  const spTargetCm2 = bfSlotAreaForLv(Vb, Fb, 1.343, lvLimitMm / 1000.0);
+  const tsDia = parseFloat(opts.tsDia) || 12;
+  const flangeOD = (typeof estimateDriverCutoutAndFlange === 'function')
+    ? estimateDriverCutoutAndFlange(tsDia).flangeOD
+    : Math.round(tsDia * 25.4 + 10);
+  const c4Floor = flangeOD + 32;                       // flange + 2*edgeMargin (16 mm)
+  const c4Max = Math.max(c4Floor, B - t - 20);         // mesmo teto de 03b
+  const c4Req = B - t - ((spTargetCm2 * 100.0) / Math.max(1, A));
+  const c4 = Math.round(Math.max(c4Floor, Math.min(c4Max, c4Req)));
+  return { C4: c4, feasible: c4Req <= c4Max + 0.5, lvLimitMm, c4Floor, c4Max, lvDefaultMm: pg0LvMm };
+}
+
 function computeWoodlockFloors(opts) {
   const nDrivers = Math.max(1, parseInt(opts.nDrivers) || 1);
   const tsDia = parseFloat(opts.tsDia) || 12;
@@ -114,9 +168,15 @@ function computeWoodlockFloors(opts) {
     }
     minA = Math.max(240, minABp);
   } else if (isPlanar && planarStyle === 'square') {
-    // Em Planar Quadrada, o baffle útil tem altura C4 = B - min(110, 0.18*B) - t acima da divisória
+    // Em Planar Quadrada, o baffle útil tem altura C4 = B - min(110, 0.18*B) - t acima da divisória.
+    // Lote 3: piso exige C4 >= flangeOD + 2*edgeMargin (margem de borda completa), não apenas o flange.
+    // A fórmula espelha exatamente o auto-C4 de 03b (física congelada intocada) e só ELEVA o piso.
+    const c4Floor = rows * flangeOD + 2 * edgeMargin + (rows - 1) * minGap;
+    const bRegime018 = Math.ceil((c4Floor + t) / 0.82);   // C4 = 0.82*B - t  (B <= 611 mm)
+    const bRegime110 = Math.ceil(c4Floor + t + 110);      // C4 = B - 110 - t  (B > 611 mm)
+    const bForC4 = (bRegime018 <= 611) ? bRegime018 : bRegime110;
     const throatReserve = 110 + t;
-    minB = Math.max(minB, rows * flangeOD + throatReserve + 20);
+    minB = Math.max(minB, rows * flangeOD + throatReserve + 20, bForC4);
   }
 
   return {
@@ -206,12 +266,22 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         }
         sh = Math.max(sh, Math.min(maxSh, shTry));
         if (sw > maxSw) sw = maxSw;
+        // Lote 3: garante Lv > 0 de verdade (não apenas área laminar) e nunca deixa Sp abaixo do limiar
+        const kEndLv0 = (pType === 'slot_wall') ? 1.343 : 0.732;
+        const spMinLv0 = bfSlotAreaForLv(vb0, fb0, kEndLv0, 0.065);
+        if (sw * sh < spMinLv0) sh = Math.min(maxSh, Math.ceil((spMinLv0 / Math.max(1.0, sw)) * 2) / 2);
+        if (bfSlotLvCm(vb0, fb0, kEndLv0, sw * sh) <= 0) {
+          sh = Math.min(maxSh, Math.ceil((spMinLv0 / Math.max(1.0, sw)) * 2) / 2);
+        }
         swEl.value = sw.toFixed(1);
         shEl.value = sh.toFixed(1);
         if (sw !== origSw || sh !== origSh) {
-          changes.push(`Régua ${origSw.toFixed(0)}×${origSh.toFixed(1)}→${sw.toFixed(0)}×${sh.toFixed(1)} cm (Lv>0)`);
+          const lvFix = bfSlotLvCm(vb0, fb0, kEndLv0, sw * sh);
+          changes.push(`Régua ${origSw.toFixed(0)}×${origSh.toFixed(1)}→${sw.toFixed(0)}×${sh.toFixed(1)} cm (Lv ${lvFix.toFixed(1)} cm > 0)`);
           recalculate();
           updateWoodlock();
+        } else if (bfSlotLvCm(vb0, fb0, kEndLv0, sw * sh) <= 0) {
+          changes.push(`Régua ${sw.toFixed(0)}×${sh.toFixed(1)} cm: sem Lv>0 possível (Sp mín ${spMinLv0.toFixed(1)} cm²) — aumente Vb ou use duto redondo`);
         }
       }
     } else if (isTri0 && needAreaCm2 > 0) {
@@ -387,27 +457,37 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         updateWoodlock();
       }
     }
-    // Se em caixa dutada frontal ainda houver PORT_DEPTH_COLLISION com régua, reduz slotH mantendo Lv >= 6 cm
+    // Lote 3: resolve a régua em UMA passada analítica (sem reduzir/reverter slotH em loop).
+    // Busca Sp na interseção {Lv >= 65 mm} ∩ {Lv <= profundidade útil}; se vazia, falha limpo.
     const pTypeNow = document.getElementById('portType')?.value || 'round';
     if (!isBpActive && hasPortDepthErr() && (pTypeNow === 'slot' || pTypeNow === 'slot_wall')) {
       const shEl = document.getElementById('slotH');
-      if (shEl) {
-        let shCur = parseFloat(shEl.value) || 8.0;
-        const origSh = shCur;
-        while (shCur > 3.5 && hasPortDepthErr()) {
-          const nextSh = +(shCur - 1.0).toFixed(1);
-          shEl.value = nextSh.toFixed(1);
-          recalculate();
-          updateWoodlock();
-          if (lastBuildPack?.acoustics?.lvMm <= 45) {
-            shEl.value = shCur.toFixed(1);
+      const swElR = document.getElementById('slotW');
+      if (shEl && swElR) {
+        const kEndR = (pTypeNow === 'slot_wall') ? 1.343 : 0.732;
+        const vbR = Math.max(1, parseFloat(document.getElementById('vbInput')?.value) || 50);
+        const fbR = Math.max(10, parseFloat(document.getElementById('fbInput')?.value) || 40);
+        const cAvailR = Math.max(60, Math.min(lastBuildPack?.dimensions?.C_top || 300, lastBuildPack?.dimensions?.D_bot || 300));
+        const origShR = parseFloat(shEl.value) || 8;
+        const shMmR = Math.max(10, origShR * 10.0);
+        const lvMaxM = Math.max(0.09, (cAvailR - Math.max(40, 0.75 * shMmR) - 5) / 1000.0);
+        const spMinR = bfSlotAreaForLv(vbR, fbR, kEndR, 0.065);
+        const spMaxR = bfSlotAreaForLv(vbR, fbR, kEndR, lvMaxM);
+        const swR = Math.max(10, Math.min(70, parseFloat(swElR.value) || 35));
+        if (spMinR > spMaxR) {
+          changes.push(`Régua H mantida em ${origShR.toFixed(1)} cm: sem Lv>0 dentro de C=${cAvailR.toFixed(0)} mm (Sp mín ${spMinR.toFixed(1)} > máx ${spMaxR.toFixed(1)} cm²) — use duto redondo/2 dutos`);
+        } else {
+          const spNowR = Math.max(spMinR, swR * origShR);
+          const spTargetR = Math.min(spMaxR, spNowR);
+          const shNewR = Math.max(1.0, Math.min(18.0, Math.round((spTargetR / swR) * 10) / 10));
+          if (Math.abs(shNewR - origShR) > 0.05) {
+            shEl.value = shNewR.toFixed(1);
             recalculate();
             updateWoodlock();
-            break;
+            const lvAfterR = bfSlotLvCm(vbR, fbR, kEndR, swR * shNewR);
+            changes.push(`Régua H ${origShR.toFixed(1)}→${shNewR.toFixed(1)} cm (Lv ${lvAfterR.toFixed(1)} cm, folga C)`);
           }
-          shCur = nextSh;
         }
-        if (shCur !== origSh) changes.push(`Régua H ${origSh.toFixed(1)}→${shCur.toFixed(1)} cm (folga C)`);
       }
     }
     // Se ainda houver PORT_DEPTH_COLLISION em duto frontal reto, tenta dobra automática em L (l_bend)
@@ -440,6 +520,33 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
       elB.value = B;
       if (A !== prevA) changes.push(`A ${prevA.toFixed(0)}→${A} mm`);
       if (B !== prevB) changes.push(`B ${prevB.toFixed(0)}→${B} mm`);
+      updateWoodlock();
+    }
+  }
+
+  // 4.4. Lote 3: Planar quadrada com C4 AUTOMÁTICO (wlPlanarC4 === 0) e fenda traseira inviável
+  // (Lv_vent > profundidade útil da câmara E V_disp > Vb) cai limpo para Planar Selada.
+  // C4 manual (360/380/430 etc.) nunca é tocado → Suites 38-41 permanecem canônicas.
+  if (lastBuildPack && lastBuildPack.acoustics) {
+    const acP4 = lastBuildPack.acoustics;
+    const pgP4 = acP4.planarGeom || null;
+    const rearEl4 = document.getElementById('wlPlanarRearMode');
+    const c4El4 = document.getElementById('wlPlanarC4');
+    const c4Manual4 = c4El4 ? (parseFloat(c4El4.value) || 0) > 0 : true;
+    const cCh4 = Number(pgP4 && pgP4.C_chamber) || 0;
+    const lvVent4 = Number(pgP4 && pgP4.Lv_vent_mm) || 0;
+    const vDisp4 = Number(pgP4 && pgP4.V_displacement_vent_L) || 0;
+    const vb4 = Math.max(1.0, parseFloat(document.getElementById('vbInput')?.value) || 1);
+    // Lote 3 (condição endurecida): só cai para Planar Selada quando a fenda é fisicamente
+    // impossível — comprimento maior que a própria câmara E deslocamento maior que Vb.
+    // A versão anterior disparava com `Lv > C-40` OU `Lv > 2C`, alcançável em geometria legal
+    // (estado herdado de outra topologia) e zerava G9 da Planar dutada (Suíte 25.4).
+    if (!c4Manual4 && rearEl4 && pgP4 && pgP4.style === 'square' && pgP4.rearMode === 'vented'
+        && pgP4.isAutoC4 !== false && lvVent4 > 0 && cCh4 > 0
+        && lvVent4 > cCh4 && vDisp4 > vb4) {
+      rearEl4.value = 'sealed';
+      changes.push(`Planar Selada (fenda auto inviável: Lv_vent ${lvVent4} mm vs C ${cCh4.toFixed(0)} mm · V_disp ${vDisp4.toFixed(1)} L vs Vb ${vb4.toFixed(1)} L)`);
+      recalculate();
       updateWoodlock();
     }
   }

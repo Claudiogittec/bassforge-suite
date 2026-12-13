@@ -845,12 +845,17 @@ function buildPgsGeometryModel(pack) {
       ducts.push({ id, name: p.name, lvMm: Math.round(p.h), origin, size, axis: ductAxis, chamber: isRearP ? 'rear' : 'front' });
     } else if (p.orient === 'CIMA') {
       const topZ = isTrapModel ? +(D_ext - C_ext).toFixed(1) : 0;
-      const topX = isBp6ParSlot ? +(t + bpSlotW).toFixed(1) : 0;
+      // Lote 3 (item 3): largura/offset do Tampo Superior F2 vêm do descritor único do BOM (05c).
+      const topPanelsMeta = (ac.bpChambers && ac.bpChambers.topPanel && Array.isArray(ac.bpChambers.topPanel.panels))
+        ? ac.bpChambers.topPanel.panels : null;
+      const topX = topPanelsMeta && topPanelsMeta.length
+        ? +(topPanelsMeta[0].x).toFixed(1)
+        : (isBp6ParSlot ? +(t + bpSlotW).toFixed(1) : 0);
       id = 'P_TOP'; origin = [topX, E - t, topZ]; size = [+p.w.toFixed(1), t, C_ext]; explodeDir = [0, 1, 0]; explodeDist = +(expBase * 0.9).toFixed(1); assemblyOrder = 6; frontFace = '-Y';
       if (isBpDualSlot) {
         extraMeta.topSplit = {
-          xLeft: isBp6ParSlot ? +(t + bpSlotW).toFixed(1) : 0,
-          xRight: +(F / 2 + bpSlotW / 2).toFixed(1)
+          xLeft: topPanelsMeta && topPanelsMeta[0] ? +(topPanelsMeta[0].x).toFixed(1) : (isBp6ParSlot ? +(t + bpSlotW).toFixed(1) : 0),
+          xRight: topPanelsMeta && topPanelsMeta[1] ? +(topPanelsMeta[1].x).toFixed(1) : +(F / 2 + bpSlotW / 2).toFixed(1)
         };
       }
     } else if (p.orient === 'FRENTE') {
