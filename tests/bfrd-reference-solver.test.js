@@ -273,8 +273,7 @@ function main() {
     ['vented',        archVented(),     'ok', true], // Fase 5.0: fechada
     ['bp4',           archBp4(),        'ok', true], // Fase 5.1: fechada
     ['bp6_parallel',  archBp6('bp6_parallel'), 'ok', true],  // Fase 5.2: fechada
-    ['bp6_series',    archBp6('bp6_series'),   'ok', false], // esboço (5.3)
-    ['planar_horn',   archPlanar(),     'ok', false],
+    ['planar_horn',   archPlanar(),     'ok', false],        // esboço (5.5)
   ];
   for (const [name, arch, st, complete] of cases) {
     const r = runCase(name, arch, st, complete);
@@ -346,11 +345,11 @@ function main() {
       if (!conv.isKnown(got)) problems.push(`${name}:nao-declarado`);
     }
     const sketch = solver.solve({
-      driver: DRIVER, architecture: archBp6('bp6_series'),
+      driver: DRIVER, architecture: archPlanar(),
       test_case: tc('TC-KIND'),
     });
     if (sketch.results && sketch.results.excursion_kind !== undefined) {
-      problems.push('bp6_series:esboco-nao-deve-declarar');
+      problems.push('planar_horn:esboco-nao-deve-declarar');
     }
     const kindOk = problems.length === 0;
     if (!kindOk) failed += 1;

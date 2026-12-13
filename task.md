@@ -102,7 +102,8 @@ Origem: revisão msg 39 (critérios definidos pelo DeepSeek). Medir TRÊS eixos 
 - [x] ΔSPL na banda passante **e** nas duas bordas (`band_edges_3db`): banda `44–100 Hz` **0,271 dB** (alinhado @60 Hz); `band_edges_3db` Ref `[77,90, 101,77] Hz` vs App `[78,95, 101,55] Hz` (`ΔfL = -1,04 Hz`, `ΔfH = +0,22 Hz`).
 - [x] Δvelocidade do duto **separadamente** para `port_rear` (**4,89%**) e `port_front` (**4,83%**), além de excursão (**5,11%**) e `GD(Fb_r)` (`20,42` vs `19,77 ms`, **3,28%**).
 - [x] Critério de decisão da 5.3 (`Qp` calibrável): todos os 3 eixos ficaram abaixo das tolerâncias (`±10% |Ze|`, `±1,0 dB SPL`, `±15%` vel/duto) ⇒ registrado no `README.md` que `Qp=60` tem efeito abaixo da tolerância e **Fase 5.3 dispensada** sem relaxar tolerâncias.
-- [x] `tests/bfrd-reference-solver.test.js` atualizado com constantes extraídas ao vivo do `index.html` + 9 checks da Fase 5.2.1; próximo passo: **Fase 5.4 (`bp6_series`)**.
+- [x] `tests/bfrd-reference-solver.test.js` atualizado com constantes extraídas ao vivo do `index.html` + 9 checks da Fase 5.2.1.
+- [x] **Decisão de produto (2026-12-13)**: `bp6_series` (`BP6-S-001`) removida completamente do BassForge (UI, motor físico, CAD/PGS, Guardian e solver BFRD-01); próximo passo: **Fase 5.5 (`planar_horn`)**.
 - Nota de longo prazo (msg 39): fase de harmonização de convenções antes da Fase 9 (sealed/bp4/bp6 com uma única convenção de amortecimento justificada); não corrigir retroativamente a bp4 validada.
 
 

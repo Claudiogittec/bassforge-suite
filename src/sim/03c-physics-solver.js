@@ -482,7 +482,6 @@ function recalculate() {
   }
   lastInputValidationError = null;
   const Vr = Math.max(0.5, Number.isFinite(VrRaw) && VrRaw > 0 ? VrRaw : (Vb * 0.75));
-  const bp6Mode = document.getElementById('bp6Mode')?.value || 'parallel';
   const fbVrRaw = parseFloat(document.getElementById('fbVrInput')?.value);
   let FbVr = Math.max(15.0, (Number.isFinite(fbVrRaw) && fbVrRaw > 0) ? fbVrRaw : 35.0);
   const hpfRaw = parseFloat(document.getElementById('hpfCutoff').value);
@@ -699,12 +698,12 @@ function recalculate() {
       alignSub = `Q't=${qtP.toFixed(2)} · DF=${dfVal.toFixed(2)} · Qtc=${qtc.toFixed(2)}`;
       kpi2SubTxt = `BW ${bw.toFixed(0)} Hz (${bpEval.octaves.toFixed(2)} oit) · Pa ${paDb >= 0 ? '+' : ''}${paDb.toFixed(1)} dB`;
     } else {
-      // BP6 (Paralela ou Série)
+      // BP6 Paralela
       alignLabel = 'Alinhamento BP6 (6ª)';
       const alphaR = Vas / Vr;
       const alphaF = Vas / Vb;
       const fbVrOpt = Math.max(18.0, Fs * Math.pow(Math.max(0.2, alphaR), 0.31) * 0.88);
-      const baseRatio = (bp6Mode === 'series') ? 1.65 : 1.80;
+      const baseRatio = 1.80;
       const fbOptBp6 = Math.max(fbVrOpt * baseRatio, fbVrOpt * (baseRatio - 0.12 + 0.18 * Math.pow(Math.max(0.25, alphaF), 0.31)));
       if (isAutoTune) {
         FbVr = fbVrOpt;
@@ -721,14 +720,14 @@ function recalculate() {
       }
       if (isBP) syncSliderRange('vrRange', Vr, 5);
       bpEval = analyzeTransferAlignment({
-        boxType, Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vr, Vb, FbVr, Fb, bp6Mode, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType
+        boxType, Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vr, Vb, FbVr, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType
       });
       F3 = bpEval.fL;
       FH = bpEval.fH;
       const bw = bpEval.bw;
       const ratio6 = Fb / Math.max(1.0, FbVr);
       const paDb = bpEval.paCenterDb;
-      alignName = `BP6 ${bp6Mode === 'series' ? 'Série' : 'Paralela'} (${FbVr.toFixed(0)}/${Fb.toFixed(0)} Hz)`;
+      alignName = `BP6 Paralela (${FbVr.toFixed(0)}/${Fb.toFixed(0)} Hz)`;
       alignSub = `Q't=${bpEval.qtPrime.toFixed(2)} · DF=${bpEval.df.toFixed(2)} · Razão ${ratio6.toFixed(2)}×`;
       kpi2SubTxt = `BW ${bw.toFixed(0)} Hz (${bpEval.octaves.toFixed(2)} oit) · Pa ${paDb >= 0 ? '+' : ''}${paDb.toFixed(1)} dB`;
     }
@@ -766,7 +765,7 @@ function recalculate() {
         });
     airVelVr = 0;
     if (boxType === 'bp6') {
-      const vrPortType = (bp6Mode === 'parallel' && isSlot) ? portType : (portType === 'flared' ? 'flared' : 'round');
+      const vrPortType = isSlot ? portType : (portType === 'flared' ? 'flared' : 'round');
       portGeomVr = computePortGeometry({
         portType: vrPortType, numDucts: numDVr, ductDia: dDiaVr, ductThick: dThickVr,
         slotW, slotH, slotWallThick, triCount, triA, triB, Fb: FbVr, Vb: Vr, c
@@ -1063,7 +1062,7 @@ function recalculate() {
 
   generateSimulationData({
     boxType, Fs, Qes, Qms, Re, Le_mH, leExp: leExpVal, Sd_m2, Vas, Xmax_mm, Pe, Qts, zNom: zNomMeta, slotAR: slotARMeta,
-    Vb, Vr, bp6Mode, FbVr, QL, tempC, cabinM, hpfHz, hpfType, lpfHz, lpfType, dspIssues, c, rho, F100, spl_rated, alpha, Fb, F3, FH, qtc, fc, airVel,
+    Vb, Vr, FbVr, QL, tempC, cabinM, hpfHz, hpfType, lpfHz, lpfType, dspIssues, c, rho, F100, spl_rated, alpha, Fb, F3, FH, qtc, fc, airVel,
     fPipe1, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fQuarterWaveGeo, fHalfWave, planarTunnelMm, planarStyle, planarRearMode,
     planarSt_m2: planarTunnelGeom.St_m2,
     planarRh_m: planarTunnelGeom.rh_m,
@@ -1114,7 +1113,7 @@ function recalculate() {
   updateWoodlock();
   updateElectrical();
   updateSimAdvancedTelemetry({ Fs, Qes: Qes_nom, Qms, Qts: (Qms * Qes_nom) / (Qms + Qes_nom), Vas: Vas_single, Re: Re_nom, Pe: Pe_single, Sd_m2: Sd_single_m2, Xmax_mm, c, rho, spl_1w, spl_rated, Vd, EBP: Fs / Qes_nom, no_frac });
-  updateDesktopStatusBar({ boxType, nDrivers, Vb, Vr, Fb, FbVr, bp6Mode, fc, F3, FH, LvCm, LvVrCm: portGeomVr ? portGeomVr.LvCm : 0, airVel, airVelVr: portGeomVr ? airVelVr : 0, fPipe1, fQuarterWave, fHalfWave, planarTunnelMm, planarStyle, deltaT, powerCompDb, EBP, alpha, Vtot, Qts, Xmax_mm, Pe });
+  updateDesktopStatusBar({ boxType, nDrivers, Vb, Vr, Fb, FbVr, fc, F3, FH, LvCm, LvVrCm: portGeomVr ? portGeomVr.LvCm : 0, airVel, airVelVr: portGeomVr ? airVelVr : 0, fPipe1, fQuarterWave, fHalfWave, planarTunnelMm, planarStyle, deltaT, powerCompDb, EBP, alpha, Vtot, Qts, Xmax_mm, Pe });
   syncKpiAndInsightTooltips();
 }
 
@@ -1452,7 +1451,7 @@ function generateSimulationData(p) {
       phaseRadRaw.push(phiRad);
       G12.push(wrapPi(phiRad) * 180.0 / Math.PI);
     } else if (p.boxType === 'bp4' || p.boxType === 'bp6') {
-      // Modelo físico eletromecânico-acústico acoplado exato (BP4, BP6 Paralela & BP6 Série)
+      // Modelo físico eletromecânico-acústico acoplado exato (BP4 & BP6 Paralela)
       const ev = evalBandPassFrequency(bpModel, f);
       // Impedância complexa real Zin(jw) + Z_Le(jw) [+ Zobel] e EPDR real
       const zBpRe = ev.Zin_re + zLe.re;
@@ -1466,7 +1465,7 @@ function generateSimulationData(p) {
 
       let hReTot = ev.H_re;
       let hImTot = ev.H_im;
-      if (p.boxType === 'bp6' && p.bp6Mode === 'parallel' && pathDelayVrM > 0 && Number.isFinite(ev.Hf_re) && Number.isFinite(ev.Hr_re)) {
+      if (p.boxType === 'bp6' && pathDelayVrM > 0 && Number.isFinite(ev.Hf_re) && Number.isFinite(ev.Hr_re)) {
         const deltaVr = (w * pathDelayVrM) / c_val;
         const cD = Math.cos(deltaVr);
         const sD = Math.sin(deltaVr);

@@ -545,7 +545,7 @@ function onSimNumDriversChange() {
 }
 
 const PROJECT_FIELD_IDS = [
-  'driverPreset', 'boxType', 'bp6Mode', 'simNumDrivers', 'autoDesignProfile', 'vbInput', 'fbInput', 'vrInput', 'fbVrInput', 'qlInput', 'tempInput',
+  'driverPreset', 'boxType', 'simNumDrivers', 'autoDesignProfile', 'vbInput', 'fbInput', 'vrInput', 'fbVrInput', 'qlInput', 'tempInput',
   'portType', 'numDucts', 'ductDia', 'ductThick', 'numDuctsVr', 'ductDiaVr', 'ductThickVr', 'slotW', 'slotH', 'slotWallThick', 'triCount', 'triA', 'triB',
   'cabinLen', 'roomLen', 'roomWid', 'roomHgt', 'roomPlacement', 'roomRt60',
   'hpfCutoff', 'hpfType', 'lpfCutoff', 'lpfType', 'thermalDeltaT',
@@ -1151,9 +1151,4 @@ function onFbVrInputChange(val) {
       recalculate();
     }
   }
-}
-
-function onBp6ModeChange() {
-  recalculate();
-  autofixWoodlockGeometry('acoplamento BP6', { resetToMin: true });
 }

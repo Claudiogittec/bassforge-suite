@@ -91,7 +91,7 @@ function validateEnvironment(env) {
 // §5 architecture
 // ─────────────────────────────────────────────────────────────────────────────
 const ARCH_TYPES = Object.freeze([
-  'free_air', 'sealed', 'vented', 'bp4', 'bp6_parallel', 'bp6_series', 'planar_horn',
+  'free_air', 'sealed', 'vented', 'bp4', 'bp6_parallel', 'planar_horn',
 ]);
 
 function validateArchitecture(arch) {

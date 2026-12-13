@@ -1,5 +1,5 @@
 // ============================================================================
-// MOTOR FÍSICO ACOPLADO BAND-PASS (BP4, BP6 PARALELA & BP6 SÉRIE)
+// MOTOR FÍSICO ACOPLADO BAND-PASS (BP4 & BP6 PARALELA)
 // Malha eletromecânico-acústica exata (impedância acústica / velocidade de volume)
 // + Parâmetros clássicos de projeto e síntese: Q't (Qbp), S, DF, Pa
 // ============================================================================
@@ -22,7 +22,6 @@ function buildBandPassAcousticModel(p) {
   const rho = Math.max(0.5, p.rho || 1.205585);
   const c = Math.max(200.0, p.c || 343.37);
   const boxType = p.boxType || 'bp4';
-  const bp6Mode = p.bp6Mode || 'parallel';
 
   const ws = 2.0 * Math.PI * Fs;
   const rhoC2 = rho * c * c;
@@ -54,7 +53,7 @@ function buildBandPassAcousticModel(p) {
   const Gar = (wRefR * Car) / QL;
 
   return {
-    boxType, bp6Mode, Fs, Qms, Qes, Qts, Re, Vas, Sd_m2, Pe,
+    boxType, Fs, Qms, Qes, Qts, Re, Vas, Sd_m2, Pe,
     Vr, Vf, Fb, FbVr, QL, Qp, rho, c,
     Cas, Mas, Ram, Rae, Rat, bl2OverSd2, Pg_pk,
     Car, Caf, alphaR, alphaF, fcR, qtcR,
@@ -114,73 +113,37 @@ function evalBandPassFrequency(m, f) {
     rOutRe = rPfRe;
     rOutIm = rPfIm;
   } else {
-    // Duto traseiro/acoplador Zpr = Rapr + j*w*Mapr e sua admitância Ypr = 1/Zpr
+    // Duto traseiro Zpr = Rapr + j*w*Mapr e sua admitância Ypr = 1/Zpr
     const zPrRe = m.Rapr;
     const zPrIm = w * m.Mapr;
     const zPrMag2 = Math.max(1e-30, zPrRe * zPrRe + zPrIm * zPrIm);
     const yPrRe = zPrRe / zPrMag2;
     const yPrIm = -zPrIm / zPrMag2;
 
-    if (m.bp6Mode === 'series') {
-      // BP6 Série: malha nodal 2x2 (VR acopla em VF via Ypr; VF radia ao exterior via Ypf)
-      // A = Ycr + Ypr, B = Ycf + Ypr + Ypf, Delta = A*B - Ypr^2
-      const aRe = yCrRe + yPrRe, aIm = yCrIm + yPrIm;
-      const bRe = yCfRe + yPrRe + yPfRe, bIm = yCfIm + yPrIm + yPfIm;
-      const abRe = aRe * bRe - aIm * bIm;
-      const abIm = aRe * bIm + aIm * bRe;
-      const c2Re = yPrRe * yPrRe - yPrIm * yPrIm;
-      const c2Im = 2.0 * yPrRe * yPrIm;
-      const detRe = abRe - c2Re;
-      const detIm = abIm - c2Im;
-      const detMag2 = Math.max(1e-30, detRe * detRe + detIm * detIm);
+    // BP6 Paralela: ambas câmaras dutadas ao exterior (radiação Uout = Upf + Upr)
+    const yRRe = yCrRe + yPrRe;
+    const yRIm = yCrIm + yPrIm;
+    const yRMag2 = Math.max(1e-30, yRRe * yRRe + yRIm * yRIm);
+    const zRRe = yRRe / yRMag2;
+    const zRIm = -yRIm / yRMag2;
 
-      // Soma Ysum = Ycr + Ycf + Ypf
-      const sumRe = yCrRe + yCfRe + yPfRe;
-      const sumIm = yCrIm + yCfIm + yPfIm;
+    const yFRe = yCfRe + yPfRe;
+    const yFIm = yCfIm + yPfIm;
+    const yFMag2 = Math.max(1e-30, yFRe * yFRe + yFIm * yFIm);
+    const zFRe = yFRe / yFMag2;
+    const zFIm = -yFIm / yFMag2;
 
-      // Zload = Ysum / Delta
-      zLoadRe = (sumRe * detRe + sumIm * detIm) / detMag2;
-      zLoadIm = (sumIm * detRe - sumRe * detIm) / detMag2;
+    zLoadRe = zRRe + zFRe;
+    zLoadIm = zRIm + zFIm;
 
-      // Upf / Uc = (Ycr * Ypf) / Delta
-      const numFRe = yCrRe * yPfRe - yCrIm * yPfIm;
-      const numFIm = yCrRe * yPfIm + yCrIm * yPfRe;
-      rPfRe = (numFRe * detRe + numFIm * detIm) / detMag2;
-      rPfIm = (numFIm * detRe - numFRe * detIm) / detMag2;
+    // Upf / Uc = +Zf * Ypf ; Upr / Uc = -Zr * Ypr (face traseira em oposição de fase)
+    rPfRe = zFRe * yPfRe - zFIm * yPfIm;
+    rPfIm = zFRe * yPfIm + zFIm * yPfRe;
+    rPrRe = -(zRRe * yPrRe - zRIm * yPrIm);
+    rPrIm = -(zRRe * yPrIm + zRIm * yPrRe);
 
-      // Upr / Uc = -(Ysum * Ypr) / Delta = -Zload * Ypr
-      rPrRe = -(zLoadRe * yPrRe - zLoadIm * yPrIm);
-      rPrIm = -(zLoadRe * yPrIm + zLoadIm * yPrRe);
-
-      // Radiação externa sai apenas pelo duto frontal Upf
-      rOutRe = rPfRe;
-      rOutIm = rPfIm;
-    } else {
-      // BP6 Paralela: ambas câmaras dutadas ao exterior (radiação Uout = Upf + Upr)
-      const yRRe = yCrRe + yPrRe;
-      const yRIm = yCrIm + yPrIm;
-      const yRMag2 = Math.max(1e-30, yRRe * yRRe + yRIm * yRIm);
-      const zRRe = yRRe / yRMag2;
-      const zRIm = -yRIm / yRMag2;
-
-      const yFRe = yCfRe + yPfRe;
-      const yFIm = yCfIm + yPfIm;
-      const yFMag2 = Math.max(1e-30, yFRe * yFRe + yFIm * yFIm);
-      const zFRe = yFRe / yFMag2;
-      const zFIm = -yFIm / yFMag2;
-
-      zLoadRe = zRRe + zFRe;
-      zLoadIm = zRIm + zFIm;
-
-      // Upf / Uc = +Zf * Ypf ; Upr / Uc = -Zr * Ypr (face traseira em oposição de fase)
-      rPfRe = zFRe * yPfRe - zFIm * yPfIm;
-      rPfIm = zFRe * yPfIm + zFIm * yPfRe;
-      rPrRe = -(zRRe * yPrRe - zRIm * yPrIm);
-      rPrIm = -(zRRe * yPrIm + zRIm * yPrRe);
-
-      rOutRe = rPfRe + rPrRe;
-      rOutIm = rPfIm + rPrIm;
-    }
+    rOutRe = rPfRe + rPrRe;
+    rOutIm = rPfIm + rPrIm;
   }
 
   // Uc / Pg = 1 / (Zad + Zload)

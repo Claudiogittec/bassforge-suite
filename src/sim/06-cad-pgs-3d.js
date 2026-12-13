@@ -678,10 +678,9 @@ function buildPgsGeometryModel(pack) {
       const isDualVertP = (p.orient === 'DUTO_DUAL_V');
       const isSlotP = /Régua|Divisória Duto/.test(p.name);
       const isTriP = /Triângulo/.test(p.name);
-      const isSeriesP = (p.orient === 'DUTO SERIE' || /Série/.test(p.name));
-      const isRearP = !isSeriesP && (p.orient === 'DUTO_BP_TOP_VR' || /Traseira/.test(p.name));
-      const isBpTopRoundP = !isBpTopSlotP && !isSeriesP && !!(ac.bpChambers && ac.bpChambers.isBp);
-      id = isSeriesP ? 'P_PORT_SERIES' : (isRearP ? 'P_PORT_REAR' : `P_PORT_${portIdx}`);
+      const isRearP = (p.orient === 'DUTO_BP_TOP_VR' || /Traseira/.test(p.name));
+      const isBpTopRoundP = !isBpTopSlotP && !!(ac.bpChambers && ac.bpChambers.isBp);
+      id = isRearP ? 'P_PORT_REAR' : `P_PORT_${portIdx}`;
       const portOff = Number(ac.portOffsetMm || 0);
       const zStart = Math.max(t, D_ext + portOff - p.h);
       let ductAxis = '+Z';
@@ -811,18 +810,6 @@ function buildPgsGeometryModel(pack) {
           count: p.qty, triA: ta, triB: tb, lvMm: p.h,
           corners: triHoles.map(h => h.cornerIdx)
         };
-      } else if (isSeriesP) {
-        const divX = (ac.bpChambers && ac.bpChambers.dualDiv)
-          ? (t + ac.bpChambers.A_rear_side)
-          : ((ac.bpChambers && ac.bpChambers.A_rear) ? (t + ac.bpChambers.A_rear) : (F / 2 - t / 2));
-        const serHole = (pack.baffleHoles || []).find(hl => hl.panel && hl.panel.startsWith('divisoria') && hl.kind === 'port');
-        const sY = serHole ? (t + serHole.yInt - p.w / 2) : (t + 40);
-        const sZ = serHole ? (t + serHole.xInt - p.w / 2) : (t + 40);
-        origin = [+Math.max(t, divX - p.h).toFixed(1), +sY.toFixed(1), +sZ.toFixed(1)];
-        size = [p.h, p.w, p.w];
-        explodeDir = [-0.6, 0, 0];
-        extraMeta.axis = '-X';
-        ductAxis = '-X';
       } else if (isBpTopRoundP) {
         const vfHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.panel === 'topo' && !/Traseir/i.test(hl.label || ''));
         const aRearEff = ac.bpChambers ? (ac.bpChambers.dualDiv ? ac.bpChambers.A_rear_side : ac.bpChambers.A_rear) : 0;
@@ -852,8 +839,8 @@ function buildPgsGeometryModel(pack) {
         size = [p.w, p.w, p.h];
         explodeDir = [0, 0, 0.75];
       }
-      assemblyOrder = 5; frontFace = (isSeriesP || extraMeta.sideFiring) ? '-X' : ((isBpTopSlotP || isBpTopRoundP) ? '-Y' : '+Z');
-      ducts.push({ id, name: p.name, lvMm: Math.round(p.h), origin, size, axis: ductAxis, chamber: isSeriesP ? 'series' : (isRearP ? 'rear' : 'front') });
+      assemblyOrder = 5; frontFace = extraMeta.sideFiring ? '-X' : ((isBpTopSlotP || isBpTopRoundP) ? '-Y' : '+Z');
+      ducts.push({ id, name: p.name, lvMm: Math.round(p.h), origin, size, axis: ductAxis, chamber: isRearP ? 'rear' : 'front' });
     } else if (p.orient === 'CIMA') {
       const topZ = isTrapModel ? +(D_ext - C_ext).toFixed(1) : 0;
       const topX = isBp6ParSlot ? +(t + bpSlotW).toFixed(1) : 0;

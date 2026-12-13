@@ -237,9 +237,7 @@ function updateWoodlock() {
   const isPlanarVented = (isPlanar && planarRearMode === 'vented');
   const isVented = (boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6');
   const isBp = (boxType === 'bp4' || boxType === 'bp6');
-  const bp6Mode = document.getElementById('bp6Mode')?.value || 'parallel';
-  const isBp6Parallel = (boxType === 'bp6' && bp6Mode === 'parallel');
-  const isBp6Series = (boxType === 'bp6' && bp6Mode === 'series');
+  const isBp6Parallel = (boxType === 'bp6');
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
   const Vb = isFreeAir ? 0.0 : (parseFloat(document.getElementById('vbInput').value) || 130.0);
   const VsubRaw = (parseFloat(document.getElementById('tsVsub').value) || 9.0) * nDrivers;
@@ -248,7 +246,7 @@ function updateWoodlock() {
   const cVal = 20.0547605 * Math.sqrt(273.15 + tempC);
   const portType = document.getElementById('portType')?.value || 'round';
   const isSlotType = (portType === 'slot' || portType === 'slot_wall');
-  const isBpSlot = (isBp && (boxType === 'bp4' || isBp6Parallel) && isSlotType);
+  const isBpSlot = (isBp && isSlotType);
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || isSlotType));
   const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && isSlotType && slotOrient === 'vertical');
   const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort && !isDualVertSlot);
@@ -304,9 +302,9 @@ function updateWoodlock() {
     if (offLbl) offLbl.textContent = `Posição Duto (${offBounds.hint})`;
     const intFracF = (portOffsetMm > 0 && portGeom.LvCm > 0) ? Math.max(0, 1.0 - (portOffsetMm / 10.0) / portGeom.LvCm) : 1.0;
     Vduto = portGeom.vDuto * intFracF;
-    if ((isBp6Parallel || isBp6Series) && VbpRear > 0) {
+    if (isBp6Parallel && VbpRear > 0) {
       portGeomRear = computePortGeometry({
-        portType: (isBp6Parallel && isSlotType) ? portType : (portType === 'flared' ? 'flared' : 'round'),
+        portType: isSlotType ? portType : (portType === 'flared' ? 'flared' : 'round'),
         numDucts: numDuctsVr, ductDia: ductDiaVr, ductThick: ductThickVr, slotW, slotH, slotWallThick,
         triCount, triA, triB, Fb: fbVr, Vb: VbpRear, c: cVal
       });
@@ -414,8 +412,8 @@ function updateWoodlock() {
     const dualDiv = (nDrivers === 2);
     const A_rear_side = dualDiv ? +(A_rear / 2.0).toFixed(1) : A_rear;
     bpChambers = {
-      A_rear, A_front, A_rear_side, dualDiv, t, isBp: true, isBp6Parallel, isBp6Series, isBpSlot,
-      lvRearMm: lvRearMmCanon, bp6Mode, slotWidthMm: +(slotH * 10.0).toFixed(1)
+      A_rear, A_front, A_rear_side, dualDiv, t, isBp: true, isBp6Parallel, isBpSlot,
+      lvRearMm: lvRearMmCanon, slotWidthMm: +(slotH * 10.0).toFixed(1)
     };
   }
   let C_top = C_medExact;
@@ -857,7 +855,7 @@ function updateWoodlock() {
   lastWoodlockFloors = computeWoodlockFloors({
     driverName, tsDia: tsDiaVal, Sd_cm2: sdVal, nDrivers, boxType, planarStyle, t,
     VbrutoExact, bpVR: VbpRear + Vsub + VdutoRear, bpVF: Vb + Vduto,
-    portType, numDucts, ductDia, ductThick, numDuctsVr, ductDiaVr, ductThickVr, slotW, slotH, slotWallThick, slotOrient, portLayout, bp6Mode, triCount, triA, triB
+    portType, numDucts, ductDia, ductThick, numDuctsVr, ductDiaVr, ductThickVr, slotW, slotH, slotWallThick, slotOrient, portLayout, triCount, triA, triB
   });
   const wlAEl = document.getElementById('wlWidthA');
   const wlBEl = document.getElementById('wlHeightB');

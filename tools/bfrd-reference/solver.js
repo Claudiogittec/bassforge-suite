@@ -108,7 +108,6 @@ function dispatchSimulate(architecture, ctx) {
     case 'vented':        return vented.simulateVented(c2);
     case 'bp4':           return bp4.simulateBp4(c2);
     case 'bp6_parallel':  return bp6.simulateBp6Parallel(c2);
-    case 'bp6_series':    return bp6.simulateBp6Series(c2);
     case 'planar_horn':   return planarHorn.simulatePlanarHorn(c2);
     default:
       throw Object.assign(

@@ -212,13 +212,6 @@
           <input type="range" id="vrRange" class="prop-slider" min="10" max="300" step="1" value="60" aria-label="Ajuste deslizante do volume traseiro VR (L)" oninput="onVrRangeChange(this.value)">
           <div id="bp6ExtraRow" style="display:none; flex-direction:column; gap:5px;">
             <div class="prop-row">
-              <label for="bp6Mode">Modo BP6:</label>
-              <select id="bp6Mode" onchange="onBp6ModeChange()">
-                <option value="parallel" selected>Paralela (2 dutos externos)</option>
-                <option value="series">Série (acoplador interno VR→VF)</option>
-              </select>
-            </div>
-            <div class="prop-row">
               <label for="fbVrInput">Sint. VR (Hz):</label>
               <div style="display:flex; gap:4px; align-items:center;">
                 <input type="number" id="fbVrInput" value="35" min="15" max="120" step="0.01" oninput="onFbVrInputChange(this.value)">

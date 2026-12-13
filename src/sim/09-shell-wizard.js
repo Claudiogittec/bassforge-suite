@@ -87,7 +87,7 @@ function updateDesktopStatusBar(s) {
   if (sbBox) {
     if (s.boxType === 'bass-reflex') sbBox.textContent = `Dutada ${s.Vb.toFixed(1)}L @ ${s.Fb.toFixed(1)}Hz · F3 ${s.F3.toFixed(1)}Hz`;
     else if (s.boxType === 'bp4') sbBox.textContent = `BP4 VR=${(s.Vr||0).toFixed(0)}L / VF=${s.Vb.toFixed(0)}L @ ${s.Fb.toFixed(1)}Hz`;
-    else if (s.boxType === 'bp6') sbBox.textContent = `BP6 ${(s.bp6Mode==='series'?'Série':'Paral.')} ${(s.FbVr||35).toFixed(0)}/${s.Fb.toFixed(0)}Hz`;
+    else if (s.boxType === 'bp6') sbBox.textContent = `BP6 Paral. ${(s.FbVr||35).toFixed(0)}/${s.Fb.toFixed(0)}Hz`;
     else if (s.boxType === 'planar') {
       const plMode = currentCurves?.meta?.planarRearMode || 'vented';
       sbBox.textContent = plMode === 'sealed'
@@ -144,7 +144,7 @@ function updateDesktopStatusBar(s) {
     'bass-reflex': 'Bass-Reflex (4ª Ordem)',
     'sealed': 'Caixa Selada (2ª Ordem)',
     'bp4': 'Band-Pass 4ª (BP4)',
-    'bp6': `Band-Pass 6ª (${s.bp6Mode === 'series' ? 'Série' : 'Paralela'})`,
+    'bp6': 'Band-Pass 6ª (Paralela)',
     'planar': 'Planar Horn (Dutada + λ/4)',
     'free-air': 'Baffle Infinito (Free-Air)'
   };
@@ -264,19 +264,18 @@ function computeWizardPlan() {
       hpf = Math.max(22, Math.round(fcR * 0.65));
       alignDesc = `BP4 (VR=${Vr}L / VF=${Vb}L) · ${cfg.label}`;
     } else if (boxType === 'bp6') {
-      const bp6Mode = document.getElementById('bp6Mode')?.value || 'parallel';
       Vr = Math.max(20, Math.round(Vb * 0.85));
       Vb = Math.max(15, Math.round(Vb * 0.60));
       const alphaR = Vas / Vr;
       const alphaF = Vas / Vb;
       const fbVrOpt = Math.max(18.0, Fs * Math.pow(Math.max(0.2, alphaR), 0.31) * 0.88);
       FbVr = Math.max(18, Math.round(fbVrOpt * (g === 'subext' ? 0.88 : 1.0) * 10) / 10);
-      const baseRatio = (bp6Mode === 'series') ? 1.65 : 1.80;
+      const baseRatio = 1.80;
       const fbOptBp6 = Math.max(FbVr * baseRatio, FbVr * (baseRatio - 0.12 + 0.18 * Math.pow(Math.max(0.25, alphaF), 0.31)));
       Fb = Math.round(Math.max(FbVr * 1.55, fbOptBp6 * cfg.kFb) * 10) / 10;
       keepAutoTune = (g === 'optimum');
       hpf = Math.max(20, Math.round(FbVr * 0.78));
-      alignDesc = `BP6 ${bp6Mode === 'series' ? 'Série' : 'Paralela'} (${FbVr}/${Fb} Hz) · ${cfg.label}`;
+      alignDesc = `BP6 Paralela (${FbVr}/${Fb} Hz) · ${cfg.label}`;
     } else {
       Fb = Math.round(Math.max(24, fbOpt * cfg.kFb) * 10) / 10;
       if (g === 'subext') Fb = Math.min(40, Math.max(30, Fb));

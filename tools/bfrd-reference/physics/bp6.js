@@ -348,33 +348,7 @@ function simulateBp6Parallel({ driver, environment, test_case, derived }) {
   };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Esboço bp6 SÉRIE (Fase 5.3 — NÃO implementada; ordem da revisão msg 38)
-// ─────────────────────────────────────────────────────────────────────────────
-function simulateBp6SeriesImpl({ driver, environment, test_case }) {
-  const n = (test_case.frequency_grid.type === 'explicit')
-    ? test_case.frequency_grid.points.length
-    : test_case.frequency_grid.points;
-  const zeros = () => new Array(n).fill(0);
-  return {
-    results: {
-      freq_hz: zeros(), spl_rel_db: zeros(), spl_abs_db: zeros(),
-      excursion_m: zeros(), impedance: new Array(n).fill({ re: 0, im: 0 }),
-      air_velocity_m_s: zeros(), group_delay_ms: zeros(),
-      power_elec_w: zeros(), power_acoustic_w: zeros(),
-      resonances_hz: [
-        { freq: driver.params.Fs.value, type: 'driver_fs' },
-      ],
-      reference_points: {},
-    },
-    messages: [{ level: 'warning', code: 'MODEL_INCOMPLETE',
-      text: 'bp6_series: estrutura esboçada; física de ordem 6 na Fase 5.3 '
-          + '(ordem da revisão externa msg 38: paralela primeiro).' }],
-  };
-}
-
 module.exports = Object.freeze({
   effectiveParams, solveAt, calcGroupDelayMs, findImpedancePeaks,
   simulateBp6Parallel,
-  simulateBp6Series: simulateBp6SeriesImpl,
 });

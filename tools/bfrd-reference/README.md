@@ -36,8 +36,8 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
   `reference_points[*].excursion_kind`. Não altera física nem valores.
 - **Fase 5.2 (bp6_parallel completo):** CONCLUÍDA — ordem 6 em s=jω com as
   duas câmaras dutadas e radiação pelos **dois** dutos (traseiro em
-  oposição). Validação analítica, caso degenerado e limites; bp6_series e
-  planar_horn seguem esboços.
+  oposição). Validação analítica, caso degenerado e limites; `planar_horn`
+  segue como esboço (`bp6_series` removida do BassForge por decisão de produto).
 - **Fase 5.2.1 (comparação numérica bp6_parallel vs `index.html`):** CONCLUÍDA —
   auditoria nos 3 eixos separados (`|Ze|` global + `Fb_r`/`Fb_f`, `SPL` na banda +
   `band_edges_3db`, velocidade `port_rear` e `port_front`). Todos os eixos
@@ -84,12 +84,10 @@ divergência de 10%, a Fase 5.2 com `Qp` calibrável deixa de ser opcional.
 | `vented`   | **fechada (Fase 5.0)** — circuito cone–caixa–duto, `Fb=32,606 Hz` na geometria de referência | não |
 | `bp4`      | **fechada (Fase 5.1)** — circuito cone–traseira selada–frontal dutada, `Fb=60,94 Hz` na geometria CONTRACT §5.5 | não |
 | `bp6_parallel` | **fechada (Fase 5.2)** — cone entre duas câmaras dutadas; **os dois dutos irradiam** (`U_out = U_pf + U_pr`, traseiro em oposição) | não |
-| `bp6_series` | esboço | sim |
 | `planar_horn` | esboço | sim |
 
-`MODEL_INCOMPLETE` (bp6_series/planar) é **intencional**: a Fase 5 fecha uma
-topologia por vez com validação numérica. Ordem da revisão externa (msg 38):
-paralela antes de série; planar por último.
+`MODEL_INCOMPLETE` (`planar_horn`) é **intencional**: a Fase 5 fecha uma
+topologia por vez com validação numérica (`bp6_series` removida por decisão de produto).
 
 ### Vented Fase 5.0 — convenções e validação
 
@@ -178,7 +176,8 @@ paralela antes de série; planar por último.
     comparação porque o app omite `jωLe` no denominador de `Uc`.
   - **Decisão Fase 5.3:** `Qp=60` do `index.html` tem efeito abaixo da
     tolerância nos 3 eixos — **Fase 5.3 (`Qp` calibrável) dispensada**;
-    segue direto para `bp6_series` (Fase 5.4).
+    `bp6_series` removida do BassForge por decisão de produto — segue direto
+    para **Fase 5.5 (`planar_horn`)**.
 
 ## Independência
 

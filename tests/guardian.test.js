@@ -874,8 +874,8 @@ runSuite('18. Alinhamento PGS Duto Régua & Exportador Macro FreeCAD (.FCMacro)'
   vm.runInContext('loadPreset()', ctx);
 });
 
-// SUITE 19: Expansão CAD 3D P1 — Trapézio, BP6 Série, Duto Triângulo & Duto Régua Vertical
-runSuite('19. Expansão CAD 3D P1 (Trapézio, BP6 Série, Duto Triângulo & Régua Vertical)', () => {
+// SUITE 19: Expansão CAD 3D P1 — Trapézio, BP6 Paralela, Duto Triângulo & Duto Régua Vertical
+runSuite('19. Expansão CAD 3D P1 (Trapézio, BP6 Paralela, Duto Triângulo & Régua Vertical)', () => {
   // 19.1 Trapézio 15°
   elements.get('driverPreset').value = 'oversound';
   vm.runInContext('loadPreset()', ctx);
@@ -1054,8 +1054,8 @@ runSuite('21. Módulos 09 & 10 (Bracing 6-Eixos + Window Brace, Matriz DIV Meia-
   vm.runInContext('loadPreset()', ctx);
 });
 
-// SUITE 22: Motor Físico Acoplado Band-Pass (BP4, BP6 Paralela/Série) & Parâmetros Clássicos (Q't, DF, S, Pa)
-runSuite('22. Band-Pass Coupled Physics (BP4, BP6 Parallel/Series) & Q\'t / DF / S / Pa Synthesis', () => {
+// SUITE 22: Motor Físico Acoplado Band-Pass (BP4, BP6 Paralela) & Parâmetros Clássicos (Q't, DF, S, Pa)
+runSuite('22. Band-Pass Coupled Physics (BP4, BP6 Parallel) & Q\'t / DF / S / Pa Synthesis', () => {
   const nearestIdx = (freqs, target) => freqs.reduce((best, f, i) => (Math.abs(f - target) < Math.abs(freqs[best] - target) ? i : best), 0);
 
   // 22.1 BP4 Butterworth B4 (S=0.707, Pa=0dB) no Oversound 18"
@@ -2673,19 +2673,18 @@ runSuite('36. Auditoria 100% — Regressões P0/P1/P2 (Small Eq.27, PGS, XSS, Of
   const nestInvalid = vm.runInContext(`computeSheetNesting2D([{ id: 'P_PORT_1', name: 'Parede Duto Régua', kind: 'port', area: 0, qty: 1, cutSize: { w: 488, h: 0 } }])`, s36Ctx);
   assert(nestInvalid.invalidParts.length === 1, 'Nesting 2D não pode descartar silenciosamente peça MDF de duto com cota <= 0');
 
-  // 3. #bp6Mode no DOM & PROJECT_FIELD_IDS + P_PORT_1 alinhado em VF no PGS
-  assert(indexHtml.includes('id="bp6Mode"'), 'index.html deve expor seletor #bp6Mode na UI');
+  // 3. #bp6Mode removido do DOM & PROJECT_FIELD_IDS + P_PORT_1 alinhado em VF no PGS
+  assert(!indexHtml.includes('id="bp6Mode"'), 'index.html não deve mais expor seletor #bp6Mode na UI (BP6 exclusivamente Paralela)');
   const bp6Chk = vm.runInContext(`(() => {
     const hasId = PROJECT_FIELD_IDS.includes('bp6Mode');
     document.getElementById('boxType').value = 'bp6';
-    document.getElementById('bp6Mode').value = 'series';
     document.getElementById('portType').value = 'round';
     updateWoodlock();
     const p1 = (lastBuildPack.geometry.parts || []).find(p => p.id === 'P_PORT_1');
     const vfHole = (lastBuildPack.baffleHoles || []).find(h => h.kind === 'port' && h.panel === 'topo' && !/Traseir/i.test(h.label || ''));
     return { hasId, p1OriginX: p1 ? p1.origin[0] : -1, p1W: p1 ? p1.size[0] : 0, vfHoleXExt: vfHole ? vfHole.xExt : -1 };
   })()`, s36Ctx);
-  assert.strictEqual(bp6Chk.hasId, true, 'PROJECT_FIELD_IDS deve incluir bp6Mode');
+  assert.strictEqual(bp6Chk.hasId, false, 'PROJECT_FIELD_IDS não deve incluir bp6Mode');
   near(bp6Chk.p1OriginX + bp6Chk.p1W / 2, bp6Chk.vfHoleXExt, 1.0, 'P_PORT_1 em BP6 deve estar alinhado ao centro do furo VF (não F/2)');
 
   // 4. Anti-XSS: buildPackHtmlString, updateWizardPreview & previewTSV

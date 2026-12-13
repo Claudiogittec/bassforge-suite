@@ -23,12 +23,11 @@ function computeWoodlockFloors(opts) {
   const slotWallThick = parseFloat(opts.slotWallThick) || 18.0;
   const slotOrient = opts.slotOrient || 'horizontal';
   const portLayout = opts.portLayout || 'standard';
-  const bp6Mode = opts.bp6Mode || 'parallel';
   const planarStyle = opts.planarStyle || 'square';
   const t = parseFloat(opts.t) || 18.0;
   const isBp = (boxType === 'bp4' || boxType === 'bp6');
-  const isBp6Parallel = (boxType === 'bp6' && bp6Mode === 'parallel');
-  const isBpSlot = (isBp && (boxType === 'bp4' || isBp6Parallel) && isSlot);
+  const isBp6Parallel = (boxType === 'bp6');
+  const isBpSlot = (isBp && isSlot);
   const isPlanar = (boxType === 'planar');
   const isFreeAir = (boxType === 'free-air');
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || isSlot));
