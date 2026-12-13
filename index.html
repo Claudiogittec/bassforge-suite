@@ -1031,6 +1031,17 @@
     main { height: auto; }
     .tabs-bar { flex-wrap: wrap; }
   }
+  .app-ver {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
   .pwa-update-ready {
     border-color: #38bdf8 !important;
     color: #38bdf8 !important;
@@ -1053,7 +1064,7 @@
       <circle cx="14" cy="14" r="3" fill="#38a3d1" fill-opacity="0.25" stroke="#38a3d1" stroke-width="1.3"/>
     </svg>
     <div style="display:flex; flex-direction:column; line-height:1.15;">
-      <span class="brand-title">BassForge</span>
+      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.0.0-rc2</span></span>
       <span class="brand-sub">ENGENHARIA ELETROACÚSTICA</span>
     </div>
     <span class="brand-sep"></span>
@@ -17495,10 +17506,12 @@ let _bfDeferredInstallPrompt = null;
 function initBassForgePwaShell() {
   const isSecureApp = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   const btnUpdate = document.getElementById('btnPwaUpdate');
-  const markUpdateReady = () => {
+  let remoteVerLabel = '';
+  const markUpdateReady = (ver) => {
+    if (ver) remoteVerLabel = ver;
     if (!btnUpdate) return;
     if (btnUpdate.classList) btnUpdate.classList.add('pwa-update-ready');
-    btnUpdate.textContent = 'Atualizar ●';
+    btnUpdate.textContent = remoteVerLabel ? `Atualizar v${remoteVerLabel} ●` : 'Atualizar ●';
   };
   let swReg = null;
   let reloading = false;
@@ -17522,31 +17535,42 @@ function initBassForgePwaShell() {
       window.location.reload();
     });
   }
-  const fetchRemoteTag = async () => {
+  const BF_APP_VERSION = '1.0.0-rc2';
+  const fetchRemoteVersion = async () => {
+    try {
+      const r = await fetch('./version.json', { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        if (d && d.version) return { version: String(d.version).trim(), tag: String(d.version).trim() };
+      }
+    } catch (err) { console.warn('[BassForge PWA Version]', err); }
     const res = await fetch('./index.html', { method: 'HEAD', cache: 'no-store' });
-    return res.headers.get('etag') || res.headers.get('last-modified') || '';
+    const h = res.headers.get('etag') || res.headers.get('last-modified') || '';
+    return { version: '', tag: h };
   };
   if (isSecureApp && btnUpdate && typeof btnUpdate.addEventListener === 'function') {
     btnUpdate.style.display = '';
     const savedTag = localStorage.getItem('bf_app_version_tag') || '';
-    fetchRemoteTag().then((tag) => {
+    fetchRemoteVersion().then(({ version, tag }) => {
+      if (version && version !== BF_APP_VERSION) { markUpdateReady(version); return; }
       if (!tag) return;
       if (!savedTag) localStorage.setItem('bf_app_version_tag', tag);
-      else if (tag !== savedTag) markUpdateReady();
+      else if (tag !== savedTag) markUpdateReady(version);
     }).catch((err) => { console.warn('[BassForge PWA Update]', err); });
     btnUpdate.addEventListener('click', async () => {
       if (navigator.onLine === false) {
         btnUpdate.textContent = 'Sem internet';
-        setTimeout(() => { btnUpdate.textContent = (btnUpdate.classList && btnUpdate.classList.contains('pwa-update-ready')) ? 'Atualizar ●' : 'Atualizar'; }, 2500);
+        setTimeout(() => { btnUpdate.textContent = (btnUpdate.classList && btnUpdate.classList.contains('pwa-update-ready')) ? (remoteVerLabel ? `Atualizar v${remoteVerLabel} ●` : 'Atualizar ●') : 'Atualizar'; }, 2500);
         return;
       }
       btnUpdate.disabled = true;
       btnUpdate.textContent = 'Verificando...';
       try {
         if (swReg && typeof swReg.update === 'function') await swReg.update();
-        const remoteTag = await fetchRemoteTag();
+        const { version, tag: remoteTag } = await fetchRemoteVersion();
         const curSaved = localStorage.getItem('bf_app_version_tag') || '';
-        const hasUpdate = Boolean((swReg && swReg.waiting) || (btnUpdate.classList && btnUpdate.classList.contains('pwa-update-ready')) || (remoteTag && curSaved && remoteTag !== curSaved));
+        const verChanged = Boolean(version && version !== BF_APP_VERSION);
+        const hasUpdate = Boolean(verChanged || (swReg && swReg.waiting) || (btnUpdate.classList && btnUpdate.classList.contains('pwa-update-ready')) || (remoteTag && curSaved && remoteTag !== curSaved));
         if (hasUpdate) {
           btnUpdate.textContent = 'Atualizando...';
           if (remoteTag) localStorage.setItem('bf_app_version_tag', remoteTag);
@@ -17563,12 +17587,12 @@ function initBassForgePwaShell() {
           return;
         }
         if (remoteTag) localStorage.setItem('bf_app_version_tag', remoteTag);
-        btnUpdate.textContent = 'Atualizado ✓';
+        btnUpdate.textContent = `v${BF_APP_VERSION} ✓`;
         setTimeout(() => { btnUpdate.disabled = false; btnUpdate.textContent = 'Atualizar'; }, 2500);
       } catch (err) {
         console.warn('[BassForge PWA Update]', err);
         btnUpdate.textContent = 'Erro ao verificar';
-        setTimeout(() => { btnUpdate.disabled = false; btnUpdate.textContent = (btnUpdate.classList && btnUpdate.classList.contains('pwa-update-ready')) ? 'Atualizar ●' : 'Atualizar'; }, 2500);
+        setTimeout(() => { btnUpdate.disabled = false; btnUpdate.textContent = (btnUpdate.classList && btnUpdate.classList.contains('pwa-update-ready')) ? (remoteVerLabel ? `Atualizar v${remoteVerLabel} ●` : 'Atualizar ●') : 'Atualizar'; }, 2500);
       }
     });
   }

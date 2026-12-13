@@ -1,0 +1,7 @@
+{
+  "name": "BassForge SUITE",
+  "version": "1.0.0-rc2",
+  "channel": "rc",
+  "released": "2026-12-13",
+  "notes": "Web App PWA tela cheia, botão Atualizar, correções CAD 2D/3D (Lotes 1 e 2) e auditoria B-Rep FreeCAD"
+}

@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'bassforge-pwa-v2';
+const CACHE_NAME = 'bassforge-pwa-v1.0.0-rc2';
 const PRECACHE_URLS = [
   './',
   './landing.html',
@@ -43,6 +43,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/version.json')) return;
 
   // Navegações HTML: network-first com fallback instantâneo no cache offline
   if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {

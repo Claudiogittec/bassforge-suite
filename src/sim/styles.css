@@ -1016,6 +1016,17 @@
     main { height: auto; }
     .tabs-bar { flex-wrap: wrap; }
   }
+  .app-ver {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-left: 5px;
+    vertical-align: middle;
+  }
   .pwa-update-ready {
     border-color: #38bdf8 !important;
     color: #38bdf8 !important;

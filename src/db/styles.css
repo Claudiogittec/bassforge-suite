@@ -522,6 +522,17 @@
       .app-body { flex-direction: column; overflow: visible; }
       .pane-form { width: 100%; border-right: none; border-bottom: 1px solid var(--bdr); }
     }
+    .app-ver {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--txt3);
+      border: 1px solid var(--bdr);
+      border-radius: 3px;
+      padding: 1px 5px;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
     .pwa-update-ready {
       border-color: #38bdf8 !important;
       color: #38bdf8 !important;

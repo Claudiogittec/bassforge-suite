@@ -49,6 +49,15 @@ function readUtf8LF(filePath) {
   return normLF(fs.readFileSync(filePath, 'utf8'));
 }
 
+function loadAppVersion(root = DEFAULT_ROOT) {
+  const file = path.join(root, 'version.json');
+  const record = JSON.parse(readUtf8LF(file));
+  if (!record || typeof record.version !== 'string' || !record.version.trim()) {
+    throw new Error('version.json must define a non-empty version string');
+  }
+  return record.version.trim();
+}
+
 function loadBfrd01Record(root = DEFAULT_ROOT) {
   const file = path.join(root, 'engineering', 'bfrd', 'BFRD-01.json');
   const record = JSON.parse(readUtf8LF(file));
@@ -138,10 +147,12 @@ const BFRD01_PRESET = Object.freeze(${JSON.stringify(preset)});
     throw new Error('src/sim/template.html missing {{INLINE_JS}} placeholder');
   }
 
+  const appVersion = loadAppVersion(root);
   return normLF(
     tpl
       .replace('{{INLINE_CSS}}', () => css)
       .replace('{{INLINE_JS}}', () => jsWithPrelude)
+      .split('{{APP_VERSION}}').join(appVersion)
   );
 }
 
@@ -168,11 +179,13 @@ function buildDbHtml(root = DEFAULT_ROOT) {
     throw new Error('src/db/template.html missing {{INLINE_JS}} placeholder');
   }
 
+  const appVersion = loadAppVersion(root);
   return normLF(
     tpl
       .replace('{{INLINE_CSS}}', () => css)
       .replace('{{CATALOG_JSON}}', () => catalogRaw)
       .replace('{{INLINE_JS}}', () => appJs)
+      .split('{{APP_VERSION}}').join(appVersion)
   );
 }
 
@@ -233,9 +246,11 @@ function runBuild(options = {}) {
     if (fs.existsSync(mirrorDir)) {
       fs.writeFileSync(path.join(mirrorDir, 'index.html'), indexBytes, 'utf8');
       fs.writeFileSync(path.join(mirrorDir, 'drivers-db.html'), dbBytes, 'utf8');
-      const landingSrc = path.join(root, 'landing.html');
-      if (fs.existsSync(landingSrc)) {
-        fs.copyFileSync(landingSrc, path.join(mirrorDir, 'landing.html'));
+      for (const extra of ['landing.html', 'version.json', 'sw.js', 'manifest.webmanifest']) {
+        const srcExtra = path.join(root, extra);
+        if (fs.existsSync(srcExtra)) {
+          fs.copyFileSync(srcExtra, path.join(mirrorDir, extra));
+        }
       }
       mirroredTo = mirrorDir;
     } else {
