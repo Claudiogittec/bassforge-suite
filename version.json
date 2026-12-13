@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Release v1.0.9: Fase 2 — 6 módulos dedicados de regras/CAD por topologia (src/sim/topologies/), teto geométrico de triângulos em 2SUB Full Trap e promoção automática de slot_wall em BP4"
+  "notes": "Release v1.0.10: Fase 3 — correção de limites por câmara no Full Trap 2SUB e 164/164 cenários na matriz combinatória CAD sem falhas fatais"
 }

@@ -525,7 +525,9 @@ function validateBuildGeometry(opts) {
     if (h.shape === 'triangle') {
       const aT = h.triA || 100, bT = h.triB || 100;
       const cIdx = h.cornerIdx || 0;
-      const x0 = (cIdx === 0 || cIdx === 2) ? 0 : (A - aT);
+      const chX0 = Number.isFinite(h.x0) ? h.x0 : 0;
+      const chX1 = Number.isFinite(h.x1) ? h.x1 : A;
+      const x0 = (cIdx === 0 || cIdx === 2) ? chX0 : (chX1 - aT);
       const y0 = (cIdx === 0 || cIdx === 1) ? 0 : (B - bT);
       return { x0, x1: x0 + aT, y0, y1: y0 + bT };
     }
@@ -656,11 +658,14 @@ function validateBuildGeometry(opts) {
           const oth = h1.shape === 'triangle' ? h2 : h1;
           const bt = getHoleBbox(tri);
           if (oth.shape === 'round') {
+            const chX0 = Number.isFinite(tri.x0) ? tri.x0 : 0;
+            const chX1 = Number.isFinite(tri.x1) ? tri.x1 : A;
+            if (oth.xInt < chX0 - 0.5 || oth.xInt > chX1 + 0.5) continue;
             const r = (oth.kind === 'driver') ? (oth.flangeDia / 2) : (oth.dia / 2);
             // Verifica distância do centro do círculo à hipotenusa do triângulo de canto
             const aT = tri.triA || 100, bT = tri.triB || 100;
             const cIdx = tri.cornerIdx || 0;
-            const dxCorner = (cIdx === 0 || cIdx === 2) ? oth.xInt : (A - oth.xInt);
+            const dxCorner = (cIdx === 0 || cIdx === 2) ? (oth.xInt - chX0) : (chX1 - oth.xInt);
             const dyCorner = (cIdx === 0 || cIdx === 1) ? oth.yInt : (B - oth.yInt);
             // Ponto interno ao triângulo se dx/aT + dy/bT <= 1; distância à hipotenusa = (dx/aT + dy/bT - 1) / hypot(1/aT, 1/bT)
             const distHyp = (dxCorner / aT + dyCorner / bT - 1.0) / Math.hypot(1.0 / aT, 1.0 / bT);

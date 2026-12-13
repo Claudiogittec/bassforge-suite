@@ -198,6 +198,7 @@ function runScenario({ ctx, elements }, s) {
   vm.runInContext('loadPreset({ autoDesign: true });', ctx);
 
   elements.get('simNumDrivers').value = String(s.nDrivers);
+  vm.runInContext('if (typeof onSimNumDriversChange === "function") onSimNumDriversChange();', ctx);
   elements.get('wlShape').value = s.shape;
   elements.get('wlAngle').value = s.shape === 'trapezoidal' ? '15' : '0';
 
