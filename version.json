@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Hotfix v1.0.1: duto régua W <= vão interno (fonte única), gabarito local no baffle reduzido, propagação de erros críticos elétricos no dossiê HTML e higiene A4"
+  "notes": "Hotfix v1.0.2: coordenadas locais reais na Planificação 2D (Cut-Plan) e Seção 5 do dossiê via fonte única PGS (Painel Frontal Reduzido, Planar, BP e Side-Firing)"
 }

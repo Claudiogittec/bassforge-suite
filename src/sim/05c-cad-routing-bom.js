@@ -1269,5 +1269,67 @@ function updateWoodlock() {
   renderActiveWoodlockCanvas();
 }
 
+/**
+ * Converte coordenadas globais de furo (xExt/yExt no envelope F×E) para coordenadas locais da peça cortada,
+ * usando pack.geometry.parts como fonte única de verdade.
+ */
+function resolveCutPieceHoleLocal(pack, piece, h) {
+  if (!pack || !piece || !h) return { inPiece: false, outside: true, x: 0, y: 0 };
+  const orient = piece.orient;
+  const pw = Number(piece.w) || 0;
+  const ph = Number(piece.h) || 0;
+  const parts = (pack.geometry && Array.isArray(pack.geometry.parts)) ? pack.geometry.parts : [];
+
+  if (orient === 'DIVISÓRIA' || orient === 'DIVISÓRIA_1' || orient === 'DIVISÓRIA_2') {
+    return { inPiece: true, outside: false, x: Number(h.yInt) || 0, y: Number(h.xInt) || 0, drawW: h.h, drawH: h.w };
+  }
+  if (orient === 'LADO ESQ/DIR' || orient === 'LATERAL') {
+    return { inPiece: true, outside: false, x: Number(h.yInt) || 0, y: Number(h.xInt) || 0, drawW: h.h, drawH: h.w };
+  }
+
+  const partId = orient === 'FRENTE' ? 'P_FRONT_BAFFLE' : (orient === 'CIMA' ? 'P_TOP' : null);
+  const pgsPart = partId ? parts.find(pt => pt.id === partId) : null;
+
+  if (orient === 'FRENTE') {
+    const fX = pgsPart && Array.isArray(pgsPart.origin) ? (Number(pgsPart.origin[0]) || 0) : 0;
+    const fY = pgsPart && Array.isArray(pgsPart.origin) ? (Number(pgsPart.origin[1]) || 0) : 0;
+    const xExt = Number(h.xExt) || 0;
+    const yExt = Number(h.yExt) || 0;
+    if (pgsPart && pgsPart.frontSplit) {
+      const { xLeft, xRight } = pgsPart.frontSplit;
+      const inLeft = xExt >= xLeft - 0.5 && xExt <= xLeft + pw + 0.5;
+      const inRight = xExt >= xRight - 0.5 && xExt <= xRight + pw + 0.5;
+      if (!inLeft && !inRight) return { inPiece: false, outside: true, x: xExt - fX, y: yExt - fY };
+      const xLoc = inLeft ? (xExt - xLeft) : (xExt - xRight);
+      const yLoc = yExt - fY;
+      const outside = (yLoc < -0.5 || yLoc > ph + 0.5);
+      return { inPiece: !outside, outside, x: xLoc, y: yLoc, drawW: h.w, drawH: h.h, splitSide: inLeft ? 'left' : 'right' };
+    }
+    const x = xExt - fX;
+    const y = yExt - fY;
+    const outside = (x < -0.5 || x > pw + 0.5 || y < -0.5 || y > ph + 0.5);
+    return { inPiece: !outside, outside, x, y, drawW: h.w, drawH: h.h };
+  }
+
+  if (orient === 'CIMA') {
+    const topX = pgsPart && Array.isArray(pgsPart.origin) ? (Number(pgsPart.origin[0]) || 0) : 0;
+    const xExt = Number.isFinite(h.xExt) ? Number(h.xExt) : (Number(h.xInt) || 0);
+    const yLoc = (h.shape === 'slot') ? (ph * 0.5) : (Number.isFinite(h.yExt) ? Number(h.yExt) : (Number(h.yInt) || 0));
+    if (pgsPart && pgsPart.topSplit) {
+      const { xLeft, xRight } = pgsPart.topSplit;
+      const inLeft = xExt >= xLeft - 0.5 && xExt <= xLeft + pw + 0.5;
+      const inRight = xExt >= xRight - 0.5 && xExt <= xRight + pw + 0.5;
+      if (!inLeft && !inRight) return { inPiece: false, outside: true, x: xExt - topX, y: yLoc };
+      const xLoc = inLeft ? (xExt - xLeft) : (xExt - xRight);
+      return { inPiece: true, outside: false, x: xLoc, y: yLoc, drawW: h.w, drawH: h.h, splitSide: inLeft ? 'left' : 'right' };
+    }
+    const x = xExt - topX;
+    const outside = (x < -0.5 || x > pw + 0.5 || yLoc < -0.5 || yLoc > ph + 0.5);
+    return { inPiece: !outside, outside, x, y: yLoc, drawW: h.w, drawH: h.h };
+  }
+
+  return { inPiece: false, outside: true, x: 0, y: 0 };
+}
+
 let wlViewMode = 'exploded';
 let wlExplodeRatio = 0.0;

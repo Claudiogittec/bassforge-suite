@@ -3598,6 +3598,91 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   assert(!htmlRes.html.includes('Perfil Automotivo (Automotivo)'), '42.6: Seção 6 não deve duplicar Perfil Automotivo (Automotivo)');
   assert(htmlRes.html.includes('Centro X Peça') && htmlRes.html.includes('Centro Y Peça'), '42.6: Seção 5 deve incluir colunas Centro X/Y Peça');
   assert(htmlRes.html.includes('[ATENÇÃO — ERROS CRÍTICOS ATIVOS NO PROJETO]'), '42.6: Seção 8 deve propagar erro crítico elétrico para banner .crit-box');
+
+  // 42.7: Planificação 2D (Cut-Plan) e Seção 5 usam coordenadas locais da peça cortada via resolveCutPieceHoleLocal
+  s42Els.get('boxType').value = 'bass-reflex';
+  vm.runInContext('setTuningMode(false);', s42Ctx);
+  s42Els.get('vbInput').value = '30';
+  s42Els.get('fbInput').value = '30.5';
+  s42Els.get('portType').value = 'slot_wall';
+  s42Els.get('slotW').value = '28';
+  s42Els.get('slotH').value = '2.5';
+  s42Els.get('wlSlotOrient').value = 'horizontal';
+  s42Els.get('wlPortRouting').value = 'l_bend';
+  s42Els.get('wlWidthA').value = '284';
+  s42Els.get('wlHeightB').value = '324';
+  s42Els.get('wlThickness').value = '18';
+  vm.runInContext('recalculate(); updateWoodlock();', s42Ctx);
+
+  const cutHCheck = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const fp = (p.pieces || []).find(x => x.orient === 'FRENTE');
+    const drv = (p.baffleHoles || []).find(h => h.kind === 'driver');
+    const prt = (p.baffleHoles || []).find(h => h.kind === 'port');
+    const locDrv = resolveCutPieceHoleLocal(p, fp, drv);
+    const locPrt = resolveCutPieceHoleLocal(p, fp, prt);
+    const arcCalls = [];
+    const slotRects = [];
+    let inClip = false;
+    const spyCtx = {
+      clearRect(){}, fillRect(x,y,w,h){ if (inClip) slotRects.push([x,y,w,h]); },
+      strokeRect(){}, beginPath(){}, rect(){}, clip(){ inClip = true; },
+      save(){}, restore(){ inClip = false; },
+      arc(cx,cy,r){ if (inClip) arcCalls.push({cx,cy,r}); }, fill(){}, stroke(){}, fillText(){}, setLineDash(){}
+    };
+    const spyCanvas = { width: 500, height: 290, clientWidth: 500, clientHeight: 290, style: {}, getContext: () => spyCtx };
+    drawWoodlockCutPlan2D(p, spyCanvas);
+    const htmlOut = buildPackHtmlString(p, [], '', '', '');
+    return { fp, locDrv, locPrt, arcCalls, slotRects, htmlOut };
+  })()`, s42Ctx);
+
+  assert(cutHCheck.fp && Math.abs(cutHCheck.fp.w - 284) < 0.5 && Math.abs(cutHCheck.fp.h - 281) < 0.5, '42.7: Painel Frontal Reduzido deve medir 284×281 mm');
+  assert(cutHCheck.locDrv.inPiece === true && Math.abs(cutHCheck.locDrv.x - 142.0) < 0.2 && Math.abs(cutHCheck.locDrv.y - 140.5) < 0.2,
+    `42.7: Driver deve ficar centralizado no Painel Reduzido (142.0×140.5 mm), obtido (${cutHCheck.locDrv.x}, ${cutHCheck.locDrv.y})`);
+  assert(cutHCheck.locPrt.inPiece === false && cutHCheck.locPrt.outside === true, '42.7: Slot horizontal externo ao Painel Reduzido deve marcar outside=true');
+  assert.strictEqual(cutHCheck.arcCalls.length, 1, '42.7: Cut-Plan 2D deve desenhar exatamente 1 círculo (driver) no Painel Frontal Reduzido');
+  assert.strictEqual(cutHCheck.slotRects.length, 0, '42.7: Cut-Plan 2D não deve desenhar retângulo de slot dentro do Painel Frontal Reduzido');
+  assert(cutHCheck.htmlOut.includes('142.0 mm') && cutHCheck.htmlOut.includes('140.5 mm') && cutHCheck.htmlOut.includes('Abertura no gabinete'),
+    '42.7: Seção 5 do dossiê HTML deve exibir 142.0 / 140.5 mm para driver e Abertura no gabinete para slot');
+
+  // 42.7b: Slot vertical embutido (slotOrient='vertical')
+  s42Els.get('wlSlotOrient').value = 'vertical';
+  s42Els.get('wlWidthA').value = '460';
+  s42Els.get('wlHeightB').value = '280';
+  vm.runInContext('recalculate(); updateWoodlock();', s42Ctx);
+  const cutVCheck = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const fp = (p.pieces || []).find(x => x.orient === 'FRENTE');
+    const drv = (p.baffleHoles || []).find(h => h.kind === 'driver');
+    const prt = (p.baffleHoles || []).find(h => h.kind === 'port');
+    return { fp, locDrv: resolveCutPieceHoleLocal(p, fp, drv), locPrt: resolveCutPieceHoleLocal(p, fp, prt) };
+  })()`, s42Ctx);
+  assert(cutVCheck.locDrv.inPiece === true && Math.abs(cutVCheck.locDrv.x - cutVCheck.fp.w / 2) < 0.5 && Math.abs(cutVCheck.locDrv.y - cutVCheck.fp.h / 2) < 0.5,
+    '42.7b: Slot vertical deve centralizar furo do driver na peça reduzida C4×B');
+  assert(cutVCheck.locPrt.inPiece === false, '42.7b: Slot vertical externo à peça reduzida deve ter inPiece=false');
+
+  // 42.7c: Planar square (Baffle Planar Recuado)
+  s42Els.get('wlPlanarStyle').value = 'square';
+  vm.runInContext("selectTopology('planar'); setTuningMode(true); recalculate(); updateWoodlock();", s42Ctx);
+  const cutPlanarCheck = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const fp = (p.pieces || []).find(x => x.orient === 'FRENTE');
+    const drv = (p.baffleHoles || []).find(h => h.kind === 'driver');
+    return { fp, locDrv: resolveCutPieceHoleLocal(p, fp, drv) };
+  })()`, s42Ctx);
+  assert(cutPlanarCheck.locDrv.inPiece === true && Math.abs(cutPlanarCheck.locDrv.x - cutPlanarCheck.fp.w / 2) < 0.5 && Math.abs(cutPlanarCheck.locDrv.y - cutPlanarCheck.fp.h / 2) < 0.5,
+    '42.7c: Baffle Planar Recuado deve centralizar furo do driver na peça A×C4');
+
+  // 42.7d: Selada (baffle F×B apoiado entre base e tampo: x=xExt=w/2, y=yInt=h/2)
+  vm.runInContext("selectTopology('sealed'); recalculate(); updateWoodlock();", s42Ctx);
+  const cutSealedCheck = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const fp = (p.pieces || []).find(x => x.orient === 'FRENTE');
+    const drv = (p.baffleHoles || []).find(h => h.kind === 'driver');
+    return { fp, drv, locDrv: resolveCutPieceHoleLocal(p, fp, drv) };
+  })()`, s42Ctx);
+  assert(cutSealedCheck.locDrv.inPiece === true && Math.abs(cutSealedCheck.locDrv.x - cutSealedCheck.fp.w / 2) < 0.1 && Math.abs(cutSealedCheck.locDrv.y - cutSealedCheck.fp.h / 2) < 0.1,
+    '42.7d: Caixa Selada (baffle F×B) deve centralizar locDrv em w/2 × h/2 da peça cortada');
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

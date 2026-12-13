@@ -74,32 +74,20 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   const frontCutW = frontPiece ? Number(frontPiece.w) : dm.F_ext;
   const frontCutH = frontPiece ? Number(frontPiece.h) : dm.E_ext;
   const isEmbeddedFront = !!(frontPiece && (Math.abs(frontCutW - dm.F_ext) > 0.5 || Math.abs(frontCutH - dm.E_ext) > 0.5));
-  let frontX0 = 0;
-  let frontY0 = 0;
-  if (isEmbeddedFront) {
-    frontX0 = (ac.boxType === 'bass-reflex' && ac.portType && (ac.portType === 'slot' || ac.portType === 'slot_wall') && ac.slotOrient === 'vertical' && ac.portLayout !== 'center_shared')
-      ? (dm.F_ext - dm.t - frontCutW)
-      : dm.t;
-    frontY0 = (ac.boxType === 'bass-reflex' && ac.portType && (ac.portType === 'slot' || ac.portType === 'slot_wall') && ac.slotOrient !== 'vertical')
-      ? (dm.E_ext - dm.t - frontCutH)
-      : dm.t;
-  }
 
   const holesRows = pack.baffleHoles.map(h => {
     const dimTxt = h.shape === 'round' ? `Ø ${fmtNumSafe(h.dia, 1)} mm` : (h.shape === 'slot' ? `${fmtNumSafe(h.w, 0)} × ${fmtNumSafe(h.h, 0)} mm` : `Triângulo ${fmtNumSafe(h.triA, 0)} × ${fmtNumSafe(h.triB, 0)} mm`);
     const flTxt = h.kind === 'driver' ? `Flange Ø ${fmtNumSafe(h.flangeDia, 0)} mm (est.)` : (h.lvMm ? `Lv = ${fmtNumSafe(h.lvMm, 0)} mm` : '—');
     let xPieceTxt = `${fmtNumSafe(h.xExt, 1)} mm`;
     let yPieceTxt = `${fmtNumSafe(h.yExt, 1)} mm`;
-    if (isEmbeddedFront && h.panel === 'frontal') {
-      const xl = Number(h.xExt) - frontX0;
-      const yl = Number(h.yExt) - frontY0;
-      const outsideCut = (h.kind === 'port') && (xl < 0 || xl > frontCutW || yl < 0 || yl > frontCutH);
-      if (outsideCut) {
+    if (frontPiece && (!h.panel || h.panel === 'frontal')) {
+      const loc = resolveCutPieceHoleLocal(pack, frontPiece, h);
+      if (!loc.inPiece && h.kind === 'port') {
         xPieceTxt = 'Abertura no gabinete';
         yPieceTxt = 'Abertura no gabinete';
       } else {
-        xPieceTxt = `${fmtNumSafe(xl, 1)} mm`;
-        yPieceTxt = `${fmtNumSafe(yl, 1)} mm`;
+        xPieceTxt = `${fmtNumSafe(loc.x, 1)} mm`;
+        yPieceTxt = `${fmtNumSafe(loc.y, 1)} mm`;
       }
     } else if (h.panel && h.panel !== 'frontal') {
       xPieceTxt = `Painel ${escapeHtmlStr(h.panel)}`;

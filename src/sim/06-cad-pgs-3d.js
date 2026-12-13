@@ -1754,7 +1754,7 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
     ctx.strokeRect(rx, ry, rw, rh);
 
     // Desenha recortes reais apenas no painel hospedeiro correspondente (nunca em tubos/travas)
-    const isHoledPanel = p.kind !== 'port' && p.kind !== 'batten' && ['FRENTE', 'DIVISÓRIA', 'DIVISÓRIA_1', 'DIVISÓRIA_2', 'CIMA', 'LATERAL'].includes(p.orient);
+    const isHoledPanel = p.kind !== 'port' && p.kind !== 'batten' && ['FRENTE', 'DIVISÓRIA', 'DIVISÓRIA_1', 'DIVISÓRIA_2', 'CIMA', 'LADO ESQ/DIR', 'LATERAL'].includes(p.orient);
     if (isHoledPanel && pack.validation && Array.isArray(pack.validation.holes) && p.w > 0 && p.h > 0) {
       const panelHoles = pack.validation.holes.filter(h => {
         if (p.orient === 'FRENTE') return (!h.panel || h.panel === 'frontal') && h.portRouting !== 'side_firing';
@@ -1762,13 +1762,12 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
         if (p.orient === 'DIVISÓRIA_1') return h.panel === 'divisoria_1';
         if (p.orient === 'DIVISÓRIA_2') return h.panel === 'divisoria_2';
         if (p.orient === 'CIMA') return h.panel === 'topo';
-        if (p.orient === 'LATERAL') return h.panel === 'lateral_dir' || h.portRouting === 'side_firing';
+        if (p.orient === 'LADO ESQ/DIR' || p.orient === 'LATERAL') return h.panel === 'lateral_dir' || h.portRouting === 'side_firing';
         return false;
       });
       if (panelHoles.length > 0) {
         const refW = Math.max(1, p.w);
         const refH = Math.max(1, p.h);
-        const useExt = (p.orient === 'FRENTE' || p.orient === 'CIMA');
         ctx.save();
         ctx.beginPath();
         ctx.rect(rx, ry, rw, rh);
@@ -1776,23 +1775,20 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
         ctx.strokeStyle = '#38a3d1';
         ctx.fillStyle = 'rgba(6, 9, 15, 0.72)';
         ctx.lineWidth = 1.1;
-        const isDivOrient = p.orient.startsWith('DIVISÓRIA');
         for (const h of panelHoles) {
-          const rawX = isDivOrient ? (Number(h.yInt) || 0) : (useExt && Number.isFinite(h.xExt) ? h.xExt : (Number(h.xInt) || 0));
-          const rawY = isDivOrient ? (Number(h.xInt) || 0) : (useExt && Number.isFinite(h.yExt) ? h.yExt : (Number(h.yInt) || 0));
-          const hx = rx + (rawX / refW) * rw;
-          const hy = (p.orient === 'CIMA' && h.shape === 'slot')
-            ? (ry + rh * 0.5)
-            : (ry + rh - (rawY / refH) * rh);
+          const loc = resolveCutPieceHoleLocal(pack, p, h);
+          if (!loc || !loc.inPiece || loc.splitSide === 'right') continue;
+          const hx = rx + (loc.x / refW) * rw;
+          const hy = ry + rh - (loc.y / refH) * rh;
           if (h.shape === 'round' && h.dia > 0) {
             const rPx = Math.max(2, ((h.dia / 2) / refW) * rw);
             ctx.beginPath();
             ctx.arc(hx, hy, Math.min(rPx, rw * 0.48, rh * 0.48), 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
-          } else if (h.shape === 'slot' && h.w > 0 && h.h > 0) {
-            const sw = Math.max(3, (h.w / refW) * rw);
-            const sh = Math.max(3, (h.h / refH) * rh);
+          } else if (h.shape === 'slot' && loc.drawW > 0 && loc.drawH > 0) {
+            const sw = Math.max(3, (loc.drawW / refW) * rw);
+            const sh = Math.max(3, (loc.drawH / refH) * rh);
             ctx.fillRect(hx - sw / 2, hy - sh / 2, sw, sh);
             ctx.strokeRect(hx - sw / 2, hy - sh / 2, sw, sh);
           }
