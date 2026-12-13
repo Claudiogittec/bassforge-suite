@@ -103,7 +103,8 @@ Origem: revisão msg 39 (critérios definidos pelo DeepSeek). Medir TRÊS eixos 
 - [x] Δvelocidade do duto **separadamente** para `port_rear` (**4,89%**) e `port_front` (**4,83%**), além de excursão (**5,11%**) e `GD(Fb_r)` (`20,42` vs `19,77 ms`, **3,28%**).
 - [x] Critério de decisão da 5.3 (`Qp` calibrável): todos os 3 eixos ficaram abaixo das tolerâncias (`±10% |Ze|`, `±1,0 dB SPL`, `±15%` vel/duto) ⇒ registrado no `README.md` que `Qp=60` tem efeito abaixo da tolerância e **Fase 5.3 dispensada** sem relaxar tolerâncias.
 - [x] `tests/bfrd-reference-solver.test.js` atualizado com constantes extraídas ao vivo do `index.html` + 9 checks da Fase 5.2.1.
-- [x] **Decisão de produto (2026-12-13)**: `bp6_series` (`BP6-S-001`) removida completamente do BassForge (UI, motor físico, CAD/PGS, Guardian e solver BFRD-01); próximo passo: **Fase 5.5 (`planar_horn`)**.
+- [x] **Decisão de produto (2026-12-13)**: `bp6_series` (`BP6-S-001`) removida completamente do BassForge (UI, motor físico, CAD/PGS, Guardian e solver BFRD-01).
+- [x] **Fase 5.5 (`planar_horn`) CONCLUÍDA**: TMM/ABCD 1D completo em `tools/bfrd-reference/physics/planar-horn.js` (`square` vs `triangle`/Euclides, câmara traseira selada e ventilada, passividade, `Lt→0`, e comparação vs `index.html`: ΔSPL ≤ 0,43 dB, Δ|Ze| ≤ 2,83%, Δexc ≤ 4,49%, Δvel ≤ 4,29%). Todas as 6 topologias fechadas (zero `MODEL_INCOMPLETE`).
 - Nota de longo prazo (msg 39): fase de harmonização de convenções antes da Fase 9 (sealed/bp4/bp6 com uma única convenção de amortecimento justificada); não corrigir retroativamente a bp4 validada.
 
 

@@ -36,8 +36,12 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
   `reference_points[*].excursion_kind`. Não altera física nem valores.
 - **Fase 5.2 (bp6_parallel completo):** CONCLUÍDA — ordem 6 em s=jω com as
   duas câmaras dutadas e radiação pelos **dois** dutos (traseiro em
-  oposição). Validação analítica, caso degenerado e limites; `planar_horn`
-  segue como esboço (`bp6_series` removida do BassForge por decisão de produto).
+  oposição). Validação analítica, caso degenerado e limites (`bp6_series`
+  removida do BassForge por decisão de produto).
+- **Fase 5.5 (planar_horn completo):** CONCLUÍDA — guia de onda 1D ABCD com
+  perdas visco-térmicas Kirchhoff-Benade, radiação de boca 2π (Beranek) e
+  câmara traseira selada ou ventilada (`square` vs `triangle`/Euclides, sem
+  confundir com W-Horn). Todas as 6 topologias fechadas (zero `MODEL_INCOMPLETE`).
 - **Fase 5.2.1 (comparação numérica bp6_parallel vs `index.html`):** CONCLUÍDA —
   auditoria nos 3 eixos separados (`|Ze|` global + `Fb_r`/`Fb_f`, `SPL` na banda +
   `band_edges_3db`, velocidade `port_rear` e `port_front`). Todos os eixos
@@ -84,10 +88,9 @@ divergência de 10%, a Fase 5.2 com `Qp` calibrável deixa de ser opcional.
 | `vented`   | **fechada (Fase 5.0)** — circuito cone–caixa–duto, `Fb=32,606 Hz` na geometria de referência | não |
 | `bp4`      | **fechada (Fase 5.1)** — circuito cone–traseira selada–frontal dutada, `Fb=60,94 Hz` na geometria CONTRACT §5.5 | não |
 | `bp6_parallel` | **fechada (Fase 5.2)** — cone entre duas câmaras dutadas; **os dois dutos irradiam** (`U_out = U_pf + U_pr`, traseiro em oposição) | não |
-| `planar_horn` | esboço | sim |
+| `planar_horn` | **fechada (Fase 5.5)** — guia 1D ABCD + câmara traseira selada/ventilada (`square` vs `triangle`/Euclides ≠ W-Horn) | não |
 
-`MODEL_INCOMPLETE` (`planar_horn`) é **intencional**: a Fase 5 fecha uma
-topologia por vez com validação numérica (`bp6_series` removida por decisão de produto).
+Todas as **6 topologias** do BassForge estão fechadas no solver de referência (zero `MODEL_INCOMPLETE`).
 
 ### Vented Fase 5.0 — convenções e validação
 
@@ -178,6 +181,24 @@ topologia por vez com validação numérica (`bp6_series` removida por decisão 
     tolerância nos 3 eixos — **Fase 5.3 (`Qp` calibrável) dispensada**;
     `bp6_series` removida do BassForge por decisão de produto — segue direto
     para **Fase 5.5 (`planar_horn`)**.
+
+### Planar Horn Fase 5.5 — convenções e validação
+
+- Modelo: guia de onda planar 1D (`ABCD`, `St = √(throat·mouth)`, `Z0 = ρc/St`)
+  com perdas visco-térmicas Kirchhoff-Benade + `Qt` (`20` quadrado / `24`
+  triângulo) e radiação de boca $2\pi$ (Beranek). Câmara traseira selada ou
+  ventilada com radiação pura `Rap(ω)` (sem `Qp` artificial).
+- Distinção estrita: **Planar Quadrado** (`square`, duto traseiro irradia no
+  plano da boca) vs **Triângulo / Euclides** (`triangle`, duto traseiro acopla
+  na garganta `z = 0`). Não representa W-Horn.
+- Passividade & limites: `Re(Ze) ≥ Re` e `power_acoustic_w ≤ power_elec_w` em
+  toda a grade; `f_qw = c/(4·(Lt + 8/(3π)·a_mouth))` em `resonances_hz`;
+  `Lt → 0` (selada) converge para `sealed(V_rear)`.
+- Vs `index.html` (extração Playwright 2026-12-13, `bfrd01`, `Vr=40 L`,
+  `St=0,12 m²`, `Lt=0,25 m`, `Fb=45 Hz`, `QL=7`, `2,83 V`):
+  - `square_vented`: ΔSPL **0,365 dB**, Δ|Ze| **2,83%**, Δexc **4,49%**, Δvel **4,29%**.
+  - `triangle_vented`: ΔSPL **0,348 dB**, Δ|Ze| **2,07%**, Δexc **4,49%**, Δvel **3,85%**.
+  - `square_sealed`: ΔSPL **0,431 dB**, Δ|Ze| **1,22%**, Δexc **4,49%**.
 
 ## Independência
 

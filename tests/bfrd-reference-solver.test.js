@@ -229,6 +229,47 @@ const INDEX_BP6_PARALLEL_POINTS = {
 };
 const INDEX_BP6_PARALLEL_BAND_EDGES = { fL: 78.945656, fH: 101.549435 };
 const INDEX_BP6_PARALLEL_GD_FBR_MS = 19.7722;
+// Valores Planar Horn extraídos do index.html compilado (Playwright,
+// 2026-12-13): driver bfrd01, Vr=40 L, St=0.12 m2, rh=sqrt(St/pi),
+// Lt=0.25 m, rear_vent Sp=0.008 m2 Fb=45 Hz, QL=7, HPF=0, LPF=0, Zobel=off.
+const INDEX_PLANAR_POINTS = {
+  square_vented: {
+    '10': { G4: -45.303284, G8mm: 30.831545, G9: 5.925046, G11: 8.352491 },
+    '20': { G4: -24.332197, G8mm: 20.789272, G9: 9.431148, G11: 25.603021 },
+    '30': { G4: -11.148860, G8mm: 13.401801, G9: 12.972953, G11: 23.445862 },
+    '45': { G4:   4.395854, G8mm:  4.388443, G9: 22.684956, G11:  9.764631 },
+    '60': { G4:   3.927755, G8mm:  6.401092, G9:  8.754196, G11: 18.525592 },
+    '80': { G4:   2.283511, G8mm:  4.228705, G9:  2.848355, G11:  9.355379 },
+    '100': { G4:  2.358759, G8mm:  2.879751, G9:  1.335508, G11:  7.573905 },
+    '150': { G4:  5.001120, G8mm:  1.353812, G9:  0.367656, G11:  6.337016 },
+    '200': { G4:  9.868223, G8mm:  0.766359, G9:  0.149700, G11:  6.072093 },
+    '300': { G4:  5.131139, G8mm:  0.375808, G9:  0.047548, G11:  5.865424 },
+  },
+  triangle_vented: {
+    '10': { G4: -44.978152, G8mm: 30.774000, G9:  5.914569, G11:  8.335424 },
+    '20': { G4: -23.753512, G8mm: 20.755711, G9:  9.450264, G11: 24.938787 },
+    '30': { G4: -10.145455, G8mm: 13.346885, G9: 13.289019, G11: 23.767558 },
+    '45': { G4:   4.776542, G8mm:  5.522850, G9: 20.387333, G11: 12.153531 },
+    '60': { G4:   2.616182, G8mm:  6.398902, G9:  5.908756, G11: 15.935907 },
+    '80': { G4:   1.369439, G8mm:  4.178830, G9:  1.647932, G11:  9.126625 },
+    '100': { G4:  1.567096, G8mm:  2.856522, G9:  0.543248, G11:  7.518233 },
+    '150': { G4:  4.121026, G8mm:  1.352088, G9:  0.244660, G11:  6.328305 },
+    '200': { G4:  8.826919, G8mm:  0.766540, G9:  0.508010, G11:  6.047032 },
+    '300': { G4:  6.024067, G8mm:  0.375894, G9:  0.229721, G11:  5.870588 },
+  },
+  square_sealed: {
+    '10': { G4: -24.392235, G8mm: 20.418760, G9: 0, G11:  7.368290 },
+    '20': { G4: -14.201552, G8mm: 16.380294, G9: 0, G11: 10.689686 },
+    '30': { G4:  -8.931124, G8mm: 13.192730, G9: 0, G11: 21.546809 },
+    '45': { G4:  -4.773741, G8mm:  9.202965, G9: 0, G11: 30.440862 },
+    '60': { G4:  -2.549824, G8mm:  6.427562, G9: 0, G11: 13.471628 },
+    '80': { G4:  -0.698486, G8mm:  4.162301, G9: 0, G11:  8.976578 },
+    '100': { G4:  0.743920, G8mm:  2.854824, G9: 0, G11:  7.502271 },
+    '150': { G4:  4.550526, G8mm:  1.350954, G9: 0, G11:  6.332616 },
+    '200': { G4:  9.761108, G8mm:  0.765828, G9: 0, G11:  6.071382 },
+    '300': { G4:  5.206947, G8mm:  0.375749, G9: 0, G11:  5.865394 },
+  },
+};
 // Escalações p/ 2,83 V RMS: app excursão/velocidade são em Pe=300 W
 // (V_Pe_rms = sqrt(Pe·Re)); excursão do solver é amplitude RMS (fasor),
 // a do app é PICO (×sqrt(2) p/ comparar). Tolerâncias declaradas:
@@ -273,7 +314,7 @@ function main() {
     ['vented',        archVented(),     'ok', true], // Fase 5.0: fechada
     ['bp4',           archBp4(),        'ok', true], // Fase 5.1: fechada
     ['bp6_parallel',  archBp6('bp6_parallel'), 'ok', true],  // Fase 5.2: fechada
-    ['planar_horn',   archPlanar(),     'ok', false],        // esboço (5.5)
+    ['planar_horn',   archPlanar(),     'ok', true],         // Fase 5.5: fechada
   ];
   for (const [name, arch, st, complete] of cases) {
     const r = runCase(name, arch, st, complete);
@@ -331,6 +372,7 @@ function main() {
       ['vented',   archVented(), conv.RMS_DISPLACEMENT],
       ['bp4',      archBp4(),    conv.RMS_DISPLACEMENT],
       ['bp6_parallel', archBp6('bp6_parallel'), conv.RMS_DISPLACEMENT],
+      ['planar_horn',  archPlanar(),            conv.RMS_DISPLACEMENT],
     ];
     const problems = [];
     for (const [name, arch, expected] of kindCases) {
@@ -344,16 +386,9 @@ function main() {
       if (!rpOk) problems.push(`${name}:reference_points`);
       if (!conv.isKnown(got)) problems.push(`${name}:nao-declarado`);
     }
-    const sketch = solver.solve({
-      driver: DRIVER, architecture: archPlanar(),
-      test_case: tc('TC-KIND'),
-    });
-    if (sketch.results && sketch.results.excursion_kind !== undefined) {
-      problems.push('planar_horn:esboco-nao-deve-declarar');
-    }
     const kindOk = problems.length === 0;
     if (!kindOk) failed += 1;
-    console.log(`[${kindOk ? 'PASS' : 'FAIL'}] excursion_kind  5 fechadas declaram; esboço omite`
+    console.log(`[${kindOk ? 'PASS' : 'FAIL'}] excursion_kind  todas as 6 fechadas declaram`
       + (kindOk ? '' : ' → ' + problems.join(' ')));
   }
 
@@ -786,6 +821,97 @@ function main() {
   tag5('bp6 index.html excursão pico', bp6ExcMax <= 0.12, `Δmáx=${(bp6ExcMax*100).toFixed(2)}% (tol 12%)`);
   tag5('bp6 index.html GD(Fb_r)', d6Gd <= 0.15,
     `ours=${gd6Fbr.toFixed(2)} vs index=${INDEX_BP6_PARALLEL_GD_FBR_MS} ms (tol 15%)`);
+
+  // ── Fase 5.5: planar_horn completo (TMM/ABCD 1D, square vs triangle, limites, vs index.html) ──
+  const plSp = 0.008;
+  const plCab = 0.04 / (1.2041 * 343.2 * 343.2);
+  const plLv = (1 / (Math.pow(2 * Math.PI * 45, 2) * plCab)) * plSp / 1.2041 - 0.732 * Math.sqrt(plSp);
+  const plArch = (style, rearMode, lenM = 0.25) => ({
+    type: 'planar_horn', schema_version: '1.0',
+    geometry: {
+      V_rear: { value: 0.04, unit: 'm3' },
+      throat_area: { value: 0.12, unit: 'm2' },
+      mouth_area: { value: 0.12, unit: 'm2' },
+      length: { value: lenM, unit: 'm' },
+      flare_type: 'conical',
+      planar_style: style,
+      rear_mode: rearMode,
+      Ql: { value: 7, unit: '1' },
+      rear_vent: rearMode === 'sealed' ? {} : {
+        area: { value: plSp, unit: 'm2' },
+        length: { value: plLv, unit: 'm' },
+        k_factor: 0.732,
+      },
+    },
+  });
+  const plRefs = [10, 20, 30, 45, 60, 80, 100, 150, 200, 300, 1000];
+  const tcPl = (id) => {
+    const t = tc(id);
+    t.frequency_grid = { type: 'log', start: { value: 5, unit: 'Hz' }, stop: { value: 500, unit: 'Hz' }, points: 200 };
+    t.reference_frequencies = plRefs.map(f => ({ value: f, unit: 'Hz' }));
+    return t;
+  };
+  const outPlSq = solver.solve({ driver: DRIVER, architecture: plArch('square', 'vented'), test_case: tcPl('TC-PL-SQ') });
+  const outPlTri = solver.solve({ driver: DRIVER, architecture: plArch('triangle', 'vented'), test_case: tcPl('TC-PL-TRI') });
+  const outPlSea = solver.solve({ driver: DRIVER, architecture: plArch('square', 'sealed'), test_case: tcPl('TC-PL-SEA') });
+
+  const plFinite = [outPlSq, outPlTri, outPlSea].every(o =>
+    ['spl_rel_db', 'excursion_m', 'air_velocity_m_s', 'group_delay_ms', 'power_elec_w', 'power_acoustic_w']
+      .every(k => o.results[k].every(Number.isFinite))
+    && o.results.impedance.every(z => Number.isFinite(z.re) && Number.isFinite(z.im)));
+  tag5('planar arrays finitos (3 modos)', plFinite, '');
+
+  const plPassive = [outPlSq, outPlTri, outPlSea].every(o =>
+    o.results.impedance.every(z => z.re >= DRIVER.params.Re.value - 1e-9)
+    && o.results.power_acoustic_w.every((pa, i) => pa <= o.results.power_elec_w[i] + 1e-9));
+  tag5('planar passividade (Re≥5.8Ω, Pac≤Pelec)', plPassive, '');
+
+  const fQwExp = 343.2 / (4 * (0.25 + (8 / (3 * Math.PI)) * Math.sqrt(0.12 / Math.PI)));
+  const qwRes = outPlSq.results.resonances_hz.find(r => r.type === 'quarter_wave');
+  tag5('planar f_qw analítico', !!qwRes && Math.abs(qwRes.freq - fQwExp) < 0.05,
+    `f_qw=${qwRes ? qwRes.freq.toFixed(2) : '—'} vs ${fQwExp.toFixed(2)} Hz`);
+
+  const sqVsTriDiff = Math.abs(outPlSq.results.reference_points['60'].spl_rel_db - outPlTri.results.reference_points['60'].spl_rel_db) > 1.0
+    && Math.abs(zMag(outPlSq.results.reference_points['60']) - zMag(outPlTri.results.reference_points['60'])) > 2.0;
+  tag5('planar square ≠ triangle (acoplamento)', sqVsTriDiff, '');
+
+  // Limite Lt → 0 (câmara selada) ⇒ sealed(V_rear) em |Ze| fora do pico
+  const outPlLimSea = solver.solve({ driver: DRIVER, architecture: plArch('square', 'sealed', 1e-5), test_case: tcPl('TC-PL-LSEA') });
+  const outSea40 = solver.solve({
+    driver: DRIVER,
+    architecture: { type: 'sealed', schema_version: '1.0', geometry: { Vb: { value: 0.04, unit: 'm3' }, Ql: { value: 7, unit: '1' } } },
+    test_case: tcPl('TC-SEA40'),
+  });
+  let dzLimSea = 0;
+  for (const f of [10, 20, 30, 60, 80, 100]) {
+    dzLimSea = Math.max(dzLimSea, Math.abs(zMag(outPlLimSea.results.reference_points[String(f)]) - zMag(outSea40.results.reference_points[String(f)])) / zMag(outSea40.results.reference_points[String(f)]));
+  }
+  tag5('planar limite Lt→0 (sealed) |Ze|', dzLimSea <= 0.10, `Δmáx=${(dzLimSea*100).toFixed(2)}% (tol 10%)`);
+
+  // Comparação numérica vs index.html nos 3 modos (square_vented, triangle_vented, square_sealed)
+  for (const [label, outPl, idxPl, checkVel] of [
+    ['square_vented', outPlSq, INDEX_PLANAR_POINTS.square_vented, true],
+    ['triangle_vented', outPlTri, INDEX_PLANAR_POINTS.triangle_vented, true],
+    ['square_sealed', outPlSea, INDEX_PLANAR_POINTS.square_sealed, false],
+  ]) {
+    const rpPl = outPl.results.reference_points;
+    let dSpl = 0, dZ = 0, dExc = 0, dVel = 0;
+    for (const [k, idx] of Object.entries(idxPl)) {
+      const r = rpPl[k];
+      dSpl = Math.max(dSpl, Math.abs((r.spl_rel_db - rpPl['100'].spl_rel_db) - (idx.G4 - idxPl['100'].G4)));
+      dZ = Math.max(dZ, Math.abs(zMag(r) - idx.G11) / idx.G11);
+      const xOurs = r.excursion_m * 1000 * Math.SQRT2;
+      const xApp = idx.G8mm * V283_OVER_VPE;
+      dExc = Math.max(dExc, Math.abs(xOurs - xApp) / xApp);
+      if (checkVel && Number(k) <= 100) {
+        const vApp = idx.G9 * V283_OVER_VPE;
+        dVel = Math.max(dVel, Math.abs(r.air_velocity_m_s - vApp) / vApp);
+      }
+    }
+    const okPl = dSpl <= 1.0 && dZ <= 0.05 && dExc <= 0.08 && (!checkVel || dVel <= 0.08);
+    tag5(`planar index.html ${label}`, okPl,
+      `ΔSPL=${dSpl.toFixed(2)}dB ΔZ=${(dZ*100).toFixed(1)}% Δx=${(dExc*100).toFixed(1)}%` + (checkVel ? ` Δv=${(dVel*100).toFixed(1)}%` : ''));
+  }
 
   // ══ CONTRACT §4: bloco `environment` (regressão 5.2.1, 2026-12-12) ══
   // io.validateEnvironment exige {value,unit}, mas a física consome números.
