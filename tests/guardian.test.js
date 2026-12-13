@@ -3784,6 +3784,135 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
     assert.strictEqual(plSealedCheck.g08, true, `42.9: Planar Selada (${plStyle}) G08 deve passar`);
     assert.strictEqual(plSealedCheck.g09, true, `42.9: Planar Selada (${plStyle}) G09 deve passar`);
   }
+
+  // 42.10: Lote CAD-A (P0) — Trapézio D_bot, BP BM=B+t & RF/R sem sobrepor F2, BP 2SUB paridade furos×BOM, 2SUB CENTER_DIV e isShellPartId
+  // 1) Trapézio Selada: LADO ESQ/DIR e CENTER_DIV usam D_bot como blank de corte
+  s42Els.get('driverPreset').value = 'oversound';
+  vm.runInContext('loadPreset({ autoDesign: true });', s42Ctx);
+  s42Els.get('wlShape').value = 'trapezoidal';
+  s42Els.get('wlAngle').value = '15';
+  s42Els.get('simNumDrivers').value = '2';
+  vm.runInContext("selectTopology('sealed'); recalculate(); updateWoodlock();", s42Ctx);
+  const trapP0 = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const sides = (p.pieces || []).find(x => x.orient === 'LADO ESQ/DIR');
+    const cdiv = (p.pieces || []).find(x => x.orient === 'CENTER_DIV');
+    return { sidesH: sides.h, cdivH: cdiv.h, C: p.dimensions.C_top, D: p.dimensions.D_bot };
+  })()`, s42Ctx);
+  assert(trapP0.D > trapP0.C + 10, '42.10: Trapézio deve ter D_bot > C_top');
+  assert(Math.abs(trapP0.sidesH - trapP0.D) < 0.5 && Math.abs(trapP0.cdivH - trapP0.D) < 0.5,
+    `42.10: Trapézio blank deve usar D_bot (${trapP0.D}), obtido sides=${trapP0.sidesH}, cdiv=${trapP0.cdivH}`);
+
+  // 2) BP4 1SUB & BP6 2SUB duto quadrado de topo: LADO ESQ/DIR w = B + t e P_PORT_1 não invade F2
+  s42Els.get('wlShape').value = 'rectangular';
+  s42Els.get('simNumDrivers').value = '1';
+  s42Els.get('portType').value = 'slot_wall';
+  s42Els.get('slotH').value = '5';
+  vm.runInContext("selectTopology('bp4'); recalculate(); updateWoodlock();", s42Ctx);
+  const bp4SlotP0 = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const sides = (p.pieces || []).find(x => x.orient === 'LADO ESQ/DIR');
+    const p1 = (p.geometry.parts || []).find(x => x.id === 'P_PORT_1');
+    return { sidesW: sides.w, B: p.dimensions.B, t: p.dimensions.t, E: p.dimensions.E_ext, p1TopY: p1.origin[1] + p1.size[1] };
+  })()`, s42Ctx);
+  approx(bp4SlotP0.sidesW, bp4SlotP0.B + bp4SlotP0.t, 0.2, '42.10: BP4 1SUB duto quadrado deve cortar lateral estendida BM = B + t');
+  assert(bp4SlotP0.p1TopY <= bp4SlotP0.E - bp4SlotP0.t + 0.2,
+    `42.10: P_PORT_1 (${bp4SlotP0.p1TopY}) não deve invadir P_TOP (${bp4SlotP0.E - bp4SlotP0.t})`);
+
+  // 3) BP6 2SUB duto redondo: furos VF === BOM qty e furos VR === BOM qty
+  s42Els.get('simNumDrivers').value = '2';
+  s42Els.get('portType').value = 'round';
+  s42Els.get('numDucts').value = '2';
+  s42Els.get('numDuctsVr').value = '1';
+  vm.runInContext("selectTopology('bp6'); recalculate(); updateWoodlock();", s42Ctx);
+  const bp6RoundP0 = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const vfHoles = (p.baffleHoles || []).filter(h => h.panel === 'topo' && /VF/i.test(h.label)).length;
+    const vrHoles = (p.baffleHoles || []).filter(h => h.panel === 'topo' && /VR/i.test(h.label)).length;
+    const vfBom = ((p.pieces || []).find(x => x.orient === 'DUTO') || {}).qty || 0;
+    const vrBom = ((p.pieces || []).find(x => x.orient === 'DUTO VR') || {}).qty || 0;
+    return { vfHoles, vrHoles, vfBom, vrBom };
+  })()`, s42Ctx);
+  assert.strictEqual(bp6RoundP0.vfHoles, bp6RoundP0.vfBom, `42.10: BP6 2SUB VF furos (${bp6RoundP0.vfHoles}) === BOM (${bp6RoundP0.vfBom})`);
+  assert.strictEqual(bp6RoundP0.vrHoles, bp6RoundP0.vrBom, `42.10: BP6 2SUB VR furos (${bp6RoundP0.vrHoles}) === BOM (${bp6RoundP0.vrBom})`);
+  assert(bp6RoundP0.vrBom >= 2 && bp6RoundP0.vrBom % 2 === 0, '42.10: BP6 2SUB VR deve ter qty par >= 2');
+
+  // 4) 2SUB Dutada Vertical tem CENTER_DIV, 2SUB Dutada Horizontal P_CENTER_DIV 3D = D_ext - t, Planar 2SUB CENTER_DIV BOM >= CG + t
+  s42Els.get('portType').value = 'slot_wall';
+  s42Els.get('wlSlotOrient').value = 'vertical';
+  vm.runInContext("selectTopology('bass-reflex'); recalculate(); updateWoodlock();", s42Ctx);
+  assert(vm.runInContext("(lastBuildPack.geometry.parts || []).some(x => x.id === 'P_CENTER_DIV')", s42Ctx),
+    '42.10: Dutada 2SUB Vertical deve gerar P_CENTER_DIV');
+  s42Els.get('wlSlotOrient').value = 'horizontal';
+  vm.runInContext("recalculate(); updateWoodlock();", s42Ctx);
+  const brHorizDiv = vm.runInContext("(() => { const p = lastBuildPack; const d = p.geometry.parts.find(x => x.id === 'P_CENTER_DIV'); return { dz: d.size[2], D_ext: p.dimensions.D_ext_bot, t: p.dimensions.t }; })()", s42Ctx);
+  approx(brHorizDiv.dz, brHorizDiv.D_ext - brHorizDiv.t, 0.2, '42.10: Dutada 2SUB Horizontal P_CENTER_DIV 3D deve estender até D_ext - t');
+  s42Els.get('wlPlanarRearMode').value = 'vented';
+  vm.runInContext("selectTopology('planar'); recalculate(); updateWoodlock();", s42Ctx);
+  const pl2Div = vm.runInContext("(() => { const p = lastBuildPack; const c = p.pieces.find(x => x.orient === 'CENTER_DIV'); return { h: c.h, CG: p.acoustics.planarGeom.CG, t: p.dimensions.t }; })()", s42Ctx);
+  assert(pl2Div.h >= pl2Div.CG + pl2Div.t - 0.5, `42.10: Planar 2SUB CENTER_DIV BOM (${pl2Div.h}) deve incluir recuoG + t (>= ${pl2Div.CG + pl2Div.t})`);
+
+  // 5) isShellPartId usa P_BASE e P_REAR (sem P_BOTTOM/P_BACK)
+  const pgsSrc = fs.readFileSync(path.join(ROOT, 'src', 'sim', '06-cad-pgs-3d.js'), 'utf8');
+  assert(pgsSrc.includes("pid === 'P_BASE' || pid === 'P_REAR'") && !pgsSrc.includes("'P_BOTTOM'") && !pgsSrc.includes("'P_BACK'"),
+    '42.10: isShellPartId deve usar P_BASE e P_REAR');
+
+  // 42.11: Lote CAD-B (P1) & CAD-C (P2) — Bracing 6-Eixos, Trapézio, L-Bend 2SUB, Free-Air & Cut-Plan
+  s42Els.get('wlBraceCross').checked = true;
+  s42Els.get('wlBraceBaffle').checked = true;
+  s42Els.get('wlShape').value = 'trapezoidal';
+  s42Els.get('wlAngle').value = '15';
+  s42Els.get('simNumDrivers').value = '1';
+  vm.runInContext("selectTopology('planar'); recalculate(); updateWoodlock();", s42Ctx);
+  const bracePlanarTrap = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const cross = p.geometry.parts.find(x => x.id === 'P_BRACE_CROSS');
+    const baf = p.geometry.parts.find(x => x.id === 'P_BRACE_BAFFLE');
+    return { crossDz: cross.size[2], crossTrap: !!cross.trapezoid, D: p.dimensions.D_bot, bafDy: baf.size[1], B: p.dimensions.B };
+  })()`, s42Ctx);
+  assert(bracePlanarTrap.crossDz <= bracePlanarTrap.D + 0.5,
+    `42.11: P_BRACE_CROSS na Planar (${bracePlanarTrap.crossDz}) não pode invadir boca G além de D (${bracePlanarTrap.D})`);
+  assert.strictEqual(bracePlanarTrap.crossTrap, true, '42.11: P_BRACE_CROSS em Trapézio deve carregar metadado trapezoid');
+  approx(bracePlanarTrap.bafDy, bracePlanarTrap.B, 0.2, '42.11: P_BRACE_BAFFLE deve ser vertical (size[1] === B)');
+  s42Els.get('wlBraceCross').checked = false;
+  s42Els.get('wlBraceBaffle').checked = false;
+
+  // 2SUB Dutada Horizontal com l_bend deve gerar DUTO_L2 qty=2 na BOM
+  s42Els.get('wlShape').value = 'rectangular';
+  s42Els.get('simNumDrivers').value = '2';
+  vm.runInContext("selectTopology('bass-reflex'); isAutoTune = false;", s42Ctx);
+  s42Els.get('vbInput').value = '180';
+  s42Els.get('fbInput').value = '28';
+  s42Els.get('portType').value = 'slot_wall';
+  s42Els.get('wlSlotOrient').value = 'horizontal';
+  s42Els.get('wlPortRouting').value = 'l_bend';
+  s42Els.get('slotW').value = '48';
+  s42Els.get('slotH').value = '8';
+  vm.runInContext("recalculate(); updateWoodlock();", s42Ctx);
+  const lBend2Sub = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    return p.pieces.find(x => x.orient === 'DUTO_L2') || null;
+  })()`, s42Ctx);
+  assert(lBend2Sub && lBend2Sub.qty === 2, `42.11: Dutada 2SUB Horizontal em L deve gerar DUTO_L2 qty=2 (obtido ${JSON.stringify(lBend2Sub)})`);
+
+  // Divisória trapezoidal BP compensa D_bot - C_top em resolveCutPieceHoleLocal
+  s42Els.get('wlShape').value = 'trapezoidal';
+  s42Els.get('wlAngle').value = '15';
+  s42Els.get('simNumDrivers').value = '1';
+  s42Els.get('portType').value = 'round';
+  vm.runInContext("selectTopology('bp4'); recalculate(); updateWoodlock();", s42Ctx);
+  const trapDivHole = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const div = p.pieces.find(x => x.orient === 'DIVISÓRIA');
+    const drv = p.baffleHoles.find(h => h.kind === 'driver');
+    return { loc: resolveCutPieceHoleLocal(p, div, drv), xInt: drv.xInt, shift: p.dimensions.D_bot - p.dimensions.C_top };
+  })()`, s42Ctx);
+  assert(trapDivHole.shift > 5, '42.11: Trapézio BP4 deve ter D_bot - C_top > 5 mm');
+  approx(trapDivHole.loc.y, trapDivHole.xInt + trapDivHole.shift, 0.2, '42.11: resolveCutPieceHoleLocal deve deslocar furo da divisória trapezoidal por D_bot - C_top');
+
+  // Tamanho modular de 06 e 06b abaixo do teto de 107.520 B
+  assert(fs.statSync(path.join(ROOT, 'src', 'sim', '06-cad-pgs-3d.js')).size < 107520, '42.11: 06-cad-pgs-3d.js < 107520 B');
+  assert(fs.statSync(path.join(ROOT, 'src', 'sim', '06b-cad-planar-channel.js')).size < 107520, '42.11: 06b-cad-planar-channel.js < 107520 B');
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

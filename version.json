@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Hotfix v1.0.5: bloqueio de duto triângulo em BP4/BP6, nomenclatura Full Trap para 4 triângulos em Bass-Reflex e Planar Selada com baffle completo A×B sem dutos ou chanfros"
+  "notes": "Release v1.0.6: auditoria CAD completa (8 famílias / 791 refs) — Lotes CAD-A (P0) + CAD-B (P1) + CAD-C (P2): Trapézio D_bot/3D, BP BM=B+t & colisões, 2SUB CENTER_DIV & L-bend, Travamentos 6-Eixos, Free-Air Blueprint e Cut-Plan 2D"
 }

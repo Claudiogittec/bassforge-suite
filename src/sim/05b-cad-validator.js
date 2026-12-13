@@ -164,7 +164,7 @@ function validateBuildGeometry(opts) {
   const isBpSlot = !!(isBp && bpChambers && (boxType === 'bp4' || bpChambers.isBp6Parallel) && isSlot);
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && !isSideFiring && (portType === 'round' || isSlot));
   const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && !isSideFiring && isSlot && slotOrient === 'vertical');
-  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort && !isDualVertSlot);
+  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
   const triCount = Math.max(1, Math.min(4, parseInt(opts.triCount) || 2));
   const triAmm = (parseFloat(opts.triA) || 14.0) * 10.0;
   const triBmm = (parseFloat(opts.triB) || 14.0) * 10.0;
@@ -423,7 +423,7 @@ function validateBuildGeometry(opts) {
       const vfCenterX = (isBp && bpChambers)
         ? (bpChambers.dualDiv ? (bpChambers.A_rear_side + t + bpChambers.A_front / 2) : (bpChambers.A_rear + t + bpChambers.A_front / 2))
         : ((nDrivers === 1) ? (A - edgeMargin - ductHoleDia / 2) : null);
-      const bpTopCount = (isBp && bpChambers && bpChambers.dualDiv) ? 1 : numDucts;
+      const bpTopCount = numDucts;
       for (let i = 0; i < (isBp ? bpTopCount : numDucts); i++) {
         let xInt, yInt;
         if (isBp && bpChambers) {
@@ -472,7 +472,8 @@ function validateBuildGeometry(opts) {
         const rearXs = bpChambers.dualDiv
           ? [bpChambers.A_rear_side / 2, A - bpChambers.A_rear_side / 2]
           : [bpChambers.A_rear / 2];
-        const vrPerSide = bpChambers.dualDiv ? Math.max(1, Math.ceil(numDuctsVr / 2)) : numDuctsVr;
+        const effNumDuctsVr = bpChambers.dualDiv ? Math.max(2, numDuctsVr % 2 === 0 ? numDuctsVr : numDuctsVr + 1) : numDuctsVr;
+        const vrPerSide = bpChambers.dualDiv ? Math.max(1, effNumDuctsVr / 2) : effNumDuctsVr;
         let vrIdxGlobal = 0;
         rearXs.forEach(rx => {
           for (let j = 0; j < vrPerSide; j++) {
@@ -534,6 +535,15 @@ function validateBuildGeometry(opts) {
         if (h.xInt - rCheck < -0.5 || h.xInt + rCheck > A + 0.5 || h.yInt - rCheck < -0.5 || h.yInt + rCheck > C_min + 0.5) {
           h.collision = true;
           hasBorderError = true;
+        }
+        if (isBp && bpChambers) {
+          const divBands = bpChambers.dualDiv
+            ? [[bpChambers.A_rear_side, bpChambers.A_rear_side + t], [A - bpChambers.A_rear_side - t, A - bpChambers.A_rear_side]]
+            : [[bpChambers.A_rear, bpChambers.A_rear + t]];
+          if (divBands.some(([dx0, dx1]) => h.xInt + rCheck > dx0 && h.xInt - rCheck < dx1)) {
+            h.collision = true;
+            hasBorderError = true;
+          }
         }
       } else if (h.shape === 'slot') {
         if (h.xInt - h.w / 2 < -0.5 || h.xInt + h.w / 2 > A + 0.5 || h.h > C_min + 0.5) {
@@ -705,8 +715,9 @@ function validateBuildGeometry(opts) {
     : Math.max(40, 0.50 * mouthDimMm);
   const warnPortClearanceMm = Math.max(minPortClearanceMm + 5, 1.0 * mouthDimMm);
 
+  const depthForHorizSlot = (boxType === 'bass-reflex' && isSlot && slotOrient === 'horizontal' && portRouting !== 'side_firing') ? Math.max(C_min, opts.D_bot || C_min) : C_min;
   const routePlan = computePortRoutingPlan({
-    portRouting, portType, slotOrient, A, B, C_min, t,
+    portRouting, portType, slotOrient, A, B, C_min: depthForHorizSlot, t,
     lvMm: lvInternalCheck, slotHmm, slotWallThick: slotWallThick || t,
     odMm: ductHoleDia, numDucts, hasCenterDiv, minClearanceMm: minPortClearanceMm
   });

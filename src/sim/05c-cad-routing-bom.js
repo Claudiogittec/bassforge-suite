@@ -249,11 +249,12 @@ function updateWoodlock() {
   const isBpSlot = (isBp && isSlotType);
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || isSlotType));
   const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && isSlotType && slotOrient === 'vertical');
-  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort && !isDualVertSlot);
+  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
   const numDucts = isSharedCenterPort && portType === 'round' ? 1 : (parseInt(document.getElementById('numDucts').value) || 2);
   const ductDia = parseFloat(document.getElementById('ductDia').value) || 6.0;
   const ductThick = parseFloat(document.getElementById('ductThick').value) || 1.5;
-  const numDuctsVr = Math.max(1, parseInt(document.getElementById('numDuctsVr')?.value) || 1);
+  const numDuctsVrRaw = Math.max(1, parseInt(document.getElementById('numDuctsVr')?.value) || 1);
+  const numDuctsVr = (boxType === 'bp6' && nDrivers === 2) ? Math.max(2, numDuctsVrRaw % 2 === 0 ? numDuctsVrRaw : numDuctsVrRaw + 1) : numDuctsVrRaw;
   const ductDiaVr = Math.max(1.0, parseFloat(document.getElementById('ductDiaVr')?.value) || 4.0);
   const ductThickVr = Math.max(0.5, parseFloat(document.getElementById('ductThickVr')?.value) || 1.5);
   const slotW = parseFloat(document.getElementById('slotW')?.value) || 35.0;
@@ -371,7 +372,7 @@ function updateWoodlock() {
     { id: 'wlBraceTB', code: 'TB', label: 'Sarrafo Topo–Base (Eixo Y)', lenFn: (a, b) => b },
     { id: 'wlBraceLR', code: 'LR', label: 'Sarrafo Esq–Dir (Eixo X)', lenFn: (a) => a },
     { id: 'wlBraceCross', code: 'CROSS', label: 'Painel Matriz / Window Brace (B×C)', lenFn: (a, b, c) => c, isWindow: true },
-    { id: 'wlBraceBaffle', code: 'BAFFLE', label: 'Reforço Interno do Baffle', lenFn: (a) => a },
+    { id: 'wlBraceBaffle', code: 'BAFFLE', label: 'Reforço Interno do Baffle', lenFn: (a, b) => b },
     { id: 'wlBraceRear', code: 'REAR', label: 'Reforço Interno Traseiro', lenFn: (a) => a }
   ];
   const activeBraces = isFreeAir ? [] : braceDefs.filter(d => !!document.getElementById(d.id)?.checked);
@@ -603,7 +604,7 @@ function updateWoodlock() {
         { kind: 'mdf', orient: 'BASE', name: "Base Inferior [BASE]", qty: 1, w: F_ext, h: D_ext_bot, t, bev: bev, area: (F_ext * D_ext_bot) / 1e6, note: isPlanar ? `Base completa câmara + boca planar (F × DG_ext=${D_ext_bot.toFixed(0)} mm)` : "Base estrutural completa (F × D_ext)" },
         { kind: 'mdf', orient: 'FRENTE', name: isSharedSlotVert ? "Baffles Frontais Duplos [2× A2×B]" : (isSlotFrontReduced ? "Painel Frontal Reduzido [Baffle A×C4]" : (isPlanar ? (isPlanarSealedMode ? "Baffle Planar Selado [A×B]" : (planarGeom.style === 'triangle' ? "Baffle Octogonal Planar [4×45°]" : "Baffle Planar Recuado [A×C4]")) : "Painel Frontal [FRENTE / Baffle]")), qty: frontQty, w: frontW, h: frontH, t, bev: (isPlanar && !isPlanarSealedMode && planarGeom.style === 'triangle') ? 45.0 : 0.0, area: (frontQty * frontW * frontH) / 1e6, note: frontNote },
         { kind: 'mdf', orient: 'TRÁS', name: "Painel Traseiro [TRÁS]", qty: 1, w: F_ext, h: rearH, t, bev: bev, area: (F_ext * rearH) / 1e6, note: isTrap ? "Inclinado com chanfro superior/inferior" : `Corte reto 90° (F × B = ${F_ext.toFixed(0)} × ${rearH.toFixed(0)} mm)` },
-        { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: B, h: (isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5*(depthForShellTop + depthForShellBot) + t) : (0.5*(depthForShellTop + depthForShellBot)), t, bev: bev, area: 2.0 * (B * ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5 * (depthForShellTop + depthForShellBot) + t) : (0.5 * (depthForShellTop + depthForShellBot)))) / 1e6, note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar)` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm) fechando as quinas para baffle embutido/recuado` : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/D=${D_bot.toFixed(0)} mm)`) }
+        { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: (isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B, h: Math.max(depthForShellTop, depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0), t, bev: bev, area: 2.0 * (((isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B) * (0.5 * (depthForShellTop + depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0))) / 1e6, note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar${isTrap ? ` · C_top=${depthForShellTop.toFixed(0)} / D_bot=${depthForShellBot.toFixed(0)} mm` : ''})` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm${isTrap ? ` · C_top=${C_top.toFixed(0)} / D_bot=${D_bot.toFixed(0)} mm` : ''}) fechando as quinas para baffle embutido/recuado` : (isBpSlot ? (isBp6Parallel ? `2× Laterais estendidas BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : (!isBpDualSlot ? `1× Esq. B=${B.toFixed(0)} mm + 1× Dir. estendida BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : `Embutidas B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm`)) : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C_top=${C_top.toFixed(0)}/D_bot=${D_bot.toFixed(0)} mm)`)) }
       ];
 
   // Em Planar Horn (apenas modo ventilado): adiciona peças exclusivas da boca (Divisória A4×R no Quadrado ou 4×/8× Paredes Triangulares V×Z no Triângulo)
@@ -630,36 +631,43 @@ function updateWoodlock() {
 
   // Divisória Central (2 SUBS em Selada / Dutada Independente / Planar)
   if (hasCenterDiv) {
-    const divDepth = (isSlotFrontReduced && slotOrient === 'horizontal') ? (0.5 * (C_top + D_bot) + t) : (0.5 * (C_top + D_bot));
+    const divFlush = isPlanar || (isSlotFrontReduced && slotOrient === 'horizontal');
+    const divDepthMean = (isPlanar ? 0.5 * (planarGeom.CG + planarGeom.DG) : 0.5 * (C_top + D_bot)) + (divFlush ? t : 0);
+    const divDepthBlank = (isPlanar ? Math.max(planarGeom.CG, planarGeom.DG) : Math.max(C_top, D_bot)) + (divFlush ? t : 0);
+    const divTop = isPlanar ? (planarGeom.CG + t) : (C_top + (divFlush ? t : 0));
+    const divBot = isPlanar ? (planarGeom.DG + t) : (D_bot + (divFlush ? t : 0));
     pieces.push({
       kind: 'divider', orient: 'CENTER_DIV', name: "Divisória Central [2 Subs · B×C]",
-      qty: 1, w: B, h: divDepth, t, bev: bev,
-      area: (B * divDepth) / 1e6,
-      note: `Separa as 2 câmaras independentes dos subwoofers (espessura ${t} mm)`
+      qty: 1, w: B, h: divDepthBlank, t, bev: bev,
+      area: (B * divDepthMean) / 1e6,
+      note: `Separa as 2 câmaras independentes dos subwoofers (espessura ${t} mm${isTrap ? ` · C_top=${divTop.toFixed(0)} / D_bot=${divBot.toFixed(0)} mm` : ''})`
     });
   }
 
   // Em BP4 / BP6: adiciona Divisória(s) Interna(s) do(s) Falante(s)
   if (isBp && bpChambers) {
+    const bpDivMean = 0.5 * (C_top + D_bot);
+    const bpDivBlank = Math.max(C_top, D_bot);
+    const bpTrapTxt = isTrap ? ` · C_top=${C_top.toFixed(0)} / D_bot=${D_bot.toFixed(0)} mm` : '';
     if (bpChambers.dualDiv) {
       pieces.push({
         kind: 'divider', orient: 'DIVISÓRIA_1', name: "Divisória Interna Esq. [BP 2 Subs]",
-        qty: 1, w: B, h: 0.5 * (C_top + D_bot), t, bev: bev,
-        area: (B * 0.5 * (C_top + D_bot)) / 1e6,
-        note: `Separa Câmara Traseira Esq. (${bpChambers.A_rear_side.toFixed(0)} mm) e Frontal Central (${bpChambers.A_front.toFixed(0)} mm) — Driver #1`
+        qty: 1, w: B, h: bpDivBlank, t, bev: bev,
+        area: (B * bpDivMean) / 1e6,
+        note: `Separa Câmara Traseira Esq. (${bpChambers.A_rear_side.toFixed(0)} mm) e Frontal Central (${bpChambers.A_front.toFixed(0)} mm) — Driver #1${bpTrapTxt}`
       });
       pieces.push({
         kind: 'divider', orient: 'DIVISÓRIA_2', name: "Divisória Interna Dir. [BP 2 Subs]",
-        qty: 1, w: B, h: 0.5 * (C_top + D_bot), t, bev: bev,
-        area: (B * 0.5 * (C_top + D_bot)) / 1e6,
-        note: `Separa Câmara Frontal Central (${bpChambers.A_front.toFixed(0)} mm) e Traseira Dir. (${bpChambers.A_rear_side.toFixed(0)} mm) — Driver #2`
+        qty: 1, w: B, h: bpDivBlank, t, bev: bev,
+        area: (B * bpDivMean) / 1e6,
+        note: `Separa Câmara Frontal Central (${bpChambers.A_front.toFixed(0)} mm) e Traseira Dir. (${bpChambers.A_rear_side.toFixed(0)} mm) — Driver #2${bpTrapTxt}`
       });
     } else {
       pieces.push({
         kind: 'divider', orient: 'DIVISÓRIA', name: "Divisória Interna do Falante [BP]",
-        qty: 1, w: B, h: 0.5 * (C_top + D_bot), t, bev: bev,
-        area: (B * 0.5 * (C_top + D_bot)) / 1e6,
-        note: `Separa Câmara Traseira A=${bpChambers.A_rear.toFixed(0)} mm (VR) e Frontal G=${bpChambers.A_front.toFixed(0)} mm (VF) — furar driver aqui`
+        qty: 1, w: B, h: bpDivBlank, t, bev: bev,
+        area: (B * bpDivMean) / 1e6,
+        note: `Separa Câmara Traseira A=${bpChambers.A_rear.toFixed(0)} mm (VR) e Frontal G=${bpChambers.A_front.toFixed(0)} mm (VF) — furar driver aqui${bpTrapTxt}`
       });
     }
   }
@@ -789,13 +797,20 @@ function updateWoodlock() {
         portBom.push(pLine);
       } else if (hasCenterDiv && slotOrient === 'horizontal') {
         const a4Mm = Math.max(50.0, (A - t) / 2.0);
-        const pLine = {
-          kind: 'port', orient: 'DUTO', name: `Divisória Duto Régua [2× A4×R] (Horiz.)`,
-          qty: 2, w: a4Mm, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * a4Mm * lvMm) / 1e6,
-          note: `2× MDF ${slotWallThick}mm (uma por câmara) — largura A4=${a4Mm.toFixed(0)} mm × Lv=${lvMm} mm (${lvCmStr} cm)`
-        };
-        pieces.push(pLine);
-        portBom.push(pLine);
+        const portRoutingEff2H = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+        const rp2H = computePortRoutingPlan({
+          portRouting: portRoutingEff2H, portType, slotOrient, A, B, C_min: Math.max(C_top, D_bot), t,
+          lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 2
+        });
+        if (portRoutingEff2H === 'l_bend' && rp2H.l2Mm >= 10) {
+          const l1Cut = Math.round(rp2H.l1Mm), l2Cut = Math.round(rp2H.l2Mm);
+          const pL1 = { kind: 'port', orient: 'DUTO', name: `Divisória Duto Régua em L — Trecho 1 [2× A4×L1]`, qty: 2, w: a4Mm, h: l1Cut, t: slotWallThick, bev: 0.0, area: (2.0 * a4Mm * l1Cut) / 1e6, note: `2× MDF ${slotWallThick}mm — Trecho 1: L1 = ${l1Cut} mm (canal constante = ${Math.round(rp2H.clearBackMm)} mm)` };
+          const pL2 = { kind: 'port', orient: 'DUTO_L2', name: `Divisória Duto Régua em L — Trecho 2 [2× A4×L2]`, qty: 2, w: a4Mm, h: l2Cut, t: slotWallThick, bev: 0.0, area: (2.0 * a4Mm * l2Cut) / 1e6, note: `2× MDF ${slotWallThick}mm — dobra 90° fundo: L2 = ${l2Cut} mm (Lv = ${lvMm} mm)` };
+          pieces.push(pL1, pL2); portBom.push(pL1, pL2);
+        } else {
+          const pLine = { kind: 'port', orient: 'DUTO', name: `Divisória Duto Régua [2× A4×R] (Horiz.)`, qty: 2, w: a4Mm, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * a4Mm * lvMm) / 1e6, note: `2× MDF ${slotWallThick}mm (uma por câmara) — largura A4=${a4Mm.toFixed(0)} mm × Lv=${lvMm} mm (${lvCmStr} cm)` };
+          pieces.push(pLine); portBom.push(pLine);
+        }
       } else {
         const portRoutingEff = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
         const isSideSlot = (portRoutingEff === 'side_firing');
@@ -1056,7 +1071,7 @@ function updateWoodlock() {
   if (summaryBox) {
     summaryBox.innerHTML = `
       <div><b>Balanço Volumétrico:</b> ${isFreeAir ? '<span style="color:var(--accent);font-weight:700;">Baffle Infinito (Vb → ∞ · Painel Único)</span>' : `Vb=${Vb.toFixed(1)}L${VbpRear > 0 ? ` + VR=${VbpRear.toFixed(1)}L` : ''} + Vsub=${Vsub.toFixed(1)}L + Vduto=${(Vduto + VdutoRear).toFixed(2)}L + Vtravas=${VbracingExact.toFixed(2)}L = <span style="color:var(--accent);font-weight:700;">${VbrutoExact.toFixed(2)} L Brutos</span>${planarGeom ? ` · V_guia=${planarGeom.Vguia_L.toFixed(1)} L (frontal)` : ''}`}</div>
-      <div><b>Cotas Internas [A×B×C/D]:</b> A=${A.toFixed(0)} mm | B=${B.toFixed(0)} mm | C=${C_top.toFixed(1)} mm | D=${D_bot.toFixed(1)} mm${planarGeom ? ` | <span style="color:var(--accent);">CG=${planarGeom.CG} mm (Boca G=${planarGeom.recuoG} mm)</span>` : ''}</div>
+      <div><b>Cotas Internas ${isFreeAir ? '[Painel A×B]' : '[A×B×C/D]'}:</b> A=${A.toFixed(0)} mm | B=${B.toFixed(0)} mm${isFreeAir ? '' : ` | C=${C_top.toFixed(1)} mm | D=${D_bot.toFixed(1)} mm`}${planarGeom ? ` | <span style="color:var(--accent);">CG=${planarGeom.CG} mm (Boca G=${planarGeom.recuoG} mm)</span>` : ''}</div>
       <div><b>Cotas Externas [F×E]:</b> F=${F_ext.toFixed(0)} mm | E=${E_ext.toFixed(0)} mm | Vol. Externo=${V_ext.toFixed(1)} L</div>
       <div><b>Modo Fundamental Painel (f₁₁):</b> s/ travas=${f11_unbraced.toFixed(0)} Hz → <span style="color:var(--success);font-weight:700;">c/ travas=${f11_braced.toFixed(0)} Hz</span></div>
       <div><b>Chapa MDF &amp; Orçamento:</b> Área=${totalArea.toFixed(3)} m² (${sheetsNeeded.toFixed(2)} chapa 2750×1830) | Peso=<b>${woodWeightKg.toFixed(1)} kg</b> | Custo Est.: <span style="color:var(--warning);font-weight:700;">R$ ${estCost.toFixed(2)}</span></div>
@@ -1286,7 +1301,9 @@ function resolveCutPieceHoleLocal(pack, piece, h) {
   const parts = (pack.geometry && Array.isArray(pack.geometry.parts)) ? pack.geometry.parts : [];
 
   if (orient === 'DIVISÓRIA' || orient === 'DIVISÓRIA_1' || orient === 'DIVISÓRIA_2') {
-    return { inPiece: true, outside: false, x: Number(h.yInt) || 0, y: Number(h.xInt) || 0, drawW: h.h, drawH: h.w };
+    const dmDiv = pack.dimensions || {};
+    const trapShift = Math.max(0, (Number(dmDiv.D_bot) || 0) - (Number(dmDiv.C_top) || 0));
+    return { inPiece: true, outside: false, x: Number(h.yInt) || 0, y: (Number(h.xInt) || 0) + trapShift, drawW: h.h, drawH: h.w };
   }
   if (orient === 'LADO ESQ/DIR' || orient === 'LATERAL') {
     return { inPiece: true, outside: false, x: Number(h.yInt) || 0, y: Number(h.xInt) || 0, drawW: h.h, drawH: h.w };

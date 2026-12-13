@@ -368,7 +368,8 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
     const layS = document.getElementById('wlPortLayout')?.value || 'standard';
     const rtS = document.getElementById('wlPortRouting')?.value || 'straight';
     const isShS = (nDrvS === 2 && layS === 'center_shared' && rtS !== 'side_firing');
-    const spanS = (rtS === 'side_firing') ? (lastBuildPack?.dimensions?.C_top || A) : (orS === 'vertical' ? B : ((nDrvS === 2 && !isShS) ? Math.max(100, (A - t) / 2.0) : A));
+    const tS = parseFloat(document.getElementById('wlThickness')?.value) || 18.0;
+    const spanS = (rtS === 'side_firing') ? (lastBuildPack?.dimensions?.C_top || A) : (orS === 'vertical' ? B : ((nDrvS === 2 && !isShS) ? Math.max(100, (A - tS) / 2.0) : A));
     const curSwMm = (parseFloat(swElS?.value) || 0) * 10.0;
     if (swElS && curSwMm > spanS + 0.5) {
       const targetSwCm = +(spanS / 10.0).toFixed(1);

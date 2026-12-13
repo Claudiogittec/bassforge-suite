@@ -519,7 +519,7 @@ function buildPgsGeometryModel(pack) {
         if (ac.hasCenterDiv) extraMeta.dualPlanarTri = true;
       } else if (p.orient === 'CENTER_DIV') {
         const divX = t + (A - t) / 2;
-        const divDepth = ac.planarGeom ? +(D_ext - t).toFixed(1) : +(D_ext - 2 * t).toFixed(1);
+        const divDepth = (ac.planarGeom || p.h > C_med + 0.5) ? +(D_ext - t).toFixed(1) : +(D_ext - 2 * t).toFixed(1);
         id = 'P_CENTER_DIV'; origin = [+divX.toFixed(1), t, t]; size = [t, B, divDepth]; explodeDir = [0, 0.35, 0]; explodeDist = +(expBase * 0.6).toFixed(1); assemblyOrder = 4; frontFace = '+X';
         if (isTrapModel) extraMeta.trapezoid = { cTop: C, dBot: D, angleDeg: dm.angle || 0 };
       } else if (p.orient === 'MATRIX_V') {
@@ -591,8 +591,10 @@ function buildPgsGeometryModel(pack) {
           }
         });
         origin = [+cxPgs.toFixed(1), t, t];
-        size = [t, B, +(D_ext - 2 * t).toFixed(1)];
+        const crossDepth = ac.planarGeom ? +(D).toFixed(1) : +(D_ext - 2 * t).toFixed(1);
+        size = [t, B, crossDepth];
         explodeDir = [0, 0.5, 0];
+        if (isTrapModel) extraMeta.trapezoid = { cTop: C, dBot: D, angleDeg: dm.angle || 0 };
         extraMeta.braceMeta = { code: 'CROSS', axis: 'YZ', isWindow: true, holesCount: bi ? bi.holesCount : (isTrapModel ? 5 : 6), holeDiaMm: bi ? bi.holeDiaMm : 80, holesAreaMm2: bi ? bi.holesAreaMm2 : 0 };
       } else if (bCode === 'TB') {
         origin = [+(t + A * 0.22 - 25).toFixed(1), t, t];
@@ -654,12 +656,13 @@ function buildPgsGeometryModel(pack) {
         explodeDir = [0, 0.3, 0.5];
         extraMeta.braceMeta = { code: 'FF', axis: 'Z', isWindow: false, holesAreaMm2: 0 };
       } else if (bCode === 'BAFFLE') {
-        origin = [t, +(E - t - 50).toFixed(1), +(D_ext - 2 * t).toFixed(1)];
-        size = [A, 50, t];
+        origin = [+(t + A * 0.22 - 25).toFixed(1), t, +(D_ext - 2 * t).toFixed(1)];
+        size = [50, B, t];
         explodeDir = [0, 0.3, 0.6];
-        extraMeta.braceMeta = { code: 'BAFFLE', axis: 'X', isWindow: false, holesAreaMm2: 0 };
+        extraMeta.braceMeta = { code: 'BAFFLE', axis: 'Y', isWindow: false, holesAreaMm2: 0 };
       } else if (bCode === 'REAR') {
-        origin = [t, +(t + B * 0.22 - 25).toFixed(1), +(t + t).toFixed(1)];
+        const zRearBrace = isTrapModel ? (t + (D - C) * 0.22 + t) : (t + t);
+        origin = [t, +(t + B * 0.22 - 25).toFixed(1), +zRearBrace.toFixed(1)];
         size = [A, 50, t];
         explodeDir = [0, 0.3, -0.5];
         extraMeta.braceMeta = { code: 'REAR', axis: 'X', isWindow: false, holesAreaMm2: 0 };
@@ -686,7 +689,7 @@ function buildPgsGeometryModel(pack) {
       if (isBpTopSlotP) {
         const isRearTop = (p.orient === 'DUTO_BP_TOP_VR');
         const wallH = Math.min(B - 40, p.h);
-        const yTopSlot = Math.max(t, E + portOff - wallH);
+        const yTopSlot = Math.max(t, (E - t) + portOff - wallH);
         if (isBpDualSlot && !isRearTop) {
           const xL = F / 2 - bpSlotW / 2 - p.t;
           const xR = F / 2 + bpSlotW / 2;
@@ -1154,7 +1157,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   const opaqueAssembled = !xray && er < 0.01;
   const isShellPartId = pid => {
     if (!pid) return false;
-    if (pid === 'P_TOP' || pid === 'P_BOTTOM' || pid === 'P_BACK' || pid === 'P_SIDES') return true;
+    if (pid === 'P_TOP' || pid === 'P_BASE' || pid === 'P_REAR' || pid === 'P_SIDES') return true;
     if (pid === 'P_FRONT_BAFFLE') return ac.boxType !== 'planar';
     return false;
   };
@@ -1211,6 +1214,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       project(x0, y0 + dy, zRt3d), project(x0 + thick, y0 + dy, zRt3d), project(x0 + thick, y0 + dy, zFront), project(x0, y0 + dy, zFront)
     ];
     const isDivP = !!(partId && partId.startsWith('P_BP_DIVIDER'));
+    const trapLayer = opaqueAssembled ? (isShellPartId(partId) ? 2 : 1) : 0;
     const quads = [
       { idxs: [0, 1, 2, 3], n: [0, -1, 0] }, { idxs: [4, 7, 6, 5], n: [0, 1, 0] },
       { idxs: [0, 4, 5, 1], n: [0, 0, -1] }, { idxs: [3, 2, 6, 7], n: [0, 0, 1] },
@@ -1221,6 +1225,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       const avgZ = (pts[q.idxs[0]].z + pts[q.idxs[1]].z + pts[q.idxs[2]].z + pts[q.idxs[3]].z) * 0.25;
       faces.push({
         depth: avgZ,
+        layer: trapLayer,
         pts: q.idxs.map(i => pts[i]),
         fill: shadeRgb(baseRgb, q.n[0], q.n[1], q.n[2], alpha),
         stroke: strokeCol,
@@ -1416,23 +1421,23 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       const dyL = p.leftTopExtend ? (p.size[1] + t) : p.size[1];
       const dyR = p.rightTopExtend ? (p.size[1] + t) : p.size[1];
       if (isTrap3d) {
-        pushTrapSideFaces(oxP, oyP, ozP + p.size[2], dyL, p.size[0], rgb, scCol, alpha);
-        pushTrapSideFaces(F - t + p.explodeDist * er, oyP, ozP + p.size[2], dyR, p.size[0], rgb, scCol, alpha);
+        pushTrapSideFaces(oxP, oyP, ozP + p.size[2], dyL, p.size[0], rgb, scCol, alpha, p.id);
+        pushTrapSideFaces(F - t + p.explodeDist * er, oyP, ozP + p.size[2], dyR, p.size[0], rgb, scCol, alpha, p.id);
       } else {
         pushBoxFaces(F - t + p.explodeDist * er, oyP, ozP, p.size[0], dyR, p.size[2], rgb, scCol, alpha, p.id);
         pushBoxFaces(oxP, oyP, ozP, p.size[0], dyL, p.size[2], rgb, scCol, alpha, p.id);
       }
     } else if (p.id === 'P_REAR' && isTrap3d) {
+      const tRearZ = t / Math.max(0.5, Math.cos(((env.angle || 0) * Math.PI) / 180));
       const pts = [
-        project(0, t, zRb3d - t + ez), project(F, t, zRb3d - t + ez), project(F, t, zRb3d + ez), project(0, t, zRb3d + ez),
-        project(0, t + env.B, zRt3d - t + ez), project(F, t + env.B, zRt3d - t + ez), project(F, t + env.B, zRt3d + ez), project(0, t + env.B, zRt3d + ez)
+        project(0, t, zRb3d - tRearZ + ez), project(F, t, zRb3d - tRearZ + ez), project(F, t, zRb3d + ez), project(0, t, zRb3d + ez),
+        project(0, t + env.B, zRt3d - tRearZ + ez), project(F, t + env.B, zRt3d - tRearZ + ez), project(F, t + env.B, zRt3d + ez), project(0, t + env.B, zRt3d + ez)
       ];
-      [[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,5,6,2]].forEach(idxs => {
+      [[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,5,6,2],[4,5,6,7],[0,1,2,3]].forEach(idxs => {
         const avgZ = (pts[idxs[0]].z + pts[idxs[1]].z + pts[idxs[2]].z + pts[idxs[3]].z) * 0.25;
-        faces.push({ depth: avgZ, pts: idxs.map(i => pts[i]), fill: shadeRgb(rgb, 0, 0, -1, alpha), stroke: scCol });
+        faces.push({ depth: avgZ, layer: opaqueAssembled ? 2 : 0, partId: p.id, pts: idxs.map(i => pts[i]), fill: shadeRgb(rgb, 0, 0, -1, alpha), stroke: scCol });
       });
     } else if (p.triMeta) {
-      if (!xray && er < 0.02) return;
       const tm = p.triMeta;
       const ta = Math.max(10, tm.triA || 140);
       const tb = Math.max(10, tm.triB || 140);
@@ -1515,7 +1520,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
         const bx = t + ((i + 1) / (q + 1)) * env.A - p.size[0] / 2 + ex;
         pushBoxFaces(bx, t + ey, t + ez, p.size[0], Math.min(p.size[1], env.B), t, rgb, scCol, alpha, p.id);
       }
-    } else if ((p.id.startsWith('P_BP_DIVIDER') || p.id === 'P_CENTER_DIV') && isTrap3d) {
+    } else if ((p.id.startsWith('P_BP_DIVIDER') || p.id === 'P_CENTER_DIV' || p.id === 'P_BRACE_CROSS') && isTrap3d) {
       pushTrapSideFaces(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, scCol, alpha, p.id);
     } else {
       pushBoxFaces(oxP, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, scCol, alpha, p.id);
@@ -1656,165 +1661,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   ctx.fillText(`F=${F.toFixed(0)} · E=${E.toFixed(0)} · A=${env.A.toFixed(0)} · B=${env.B.toFixed(0)} · C=${env.C.toFixed(0)}/${env.D.toFixed(0)} mm · MDF ${t}mm${bpTxt}`, 14, h - 10);
 }
 
-/** Desenha o Nesting 2D real das peças na chapa MDF 2750×1830 mm. */
-function drawWoodlockNesting2D(pack, targetCanvas) {
-  const cv = targetCanvas || document.getElementById('woodlockCanvas');
-  if (!cv || !pack) return;
-  const geom = pack.geometry || buildPgsGeometryModel(pack);
-  const nest = geom.manufacturing.sheetLayout;
-  const ctx = cv.getContext('2d');
-  const dpr = targetCanvas ? 1 : (window.devicePixelRatio || 1);
-  const w = targetCanvas ? (targetCanvas.width || 920) : (cv.clientWidth || 500);
-  const h = targetCanvas ? (targetCanvas.height || 360) : (cv.clientHeight || 290);
-  if (!targetCanvas) {
-    cv.width = w * dpr;
-    cv.height = h * dpr;
-    ctx.scale(dpr, dpr);
-  }
-  ctx.fillStyle = '#060911';
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = 'bold 11px var(--font)';
-  ctx.fillText(`CHAPA MDF ${nest.sheetW}×${nest.sheetH} mm (Kerf ${nest.kerfMm}mm) — ${nest.sheetsCount} chapa(s) · Aproveitamento: ${nest.utilizationPct}%`, 12, 17);
-
-  const pad = 16;
-  const sc = Math.min((w - 2 * pad) / nest.sheetW, (h - 40) / nest.sheetH);
-  const swPx = nest.sheetW * sc;
-  const shPx = nest.sheetH * sc;
-  const x0 = (w - swPx) / 2;
-  const y0 = 26;
-
-  ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
-  ctx.strokeStyle = '#64748b';
-  ctx.lineWidth = 1.4;
-  ctx.fillRect(x0, y0, swPx, shPx);
-  ctx.strokeRect(x0, y0, swPx, shPx);
-
-  (nest.placements || []).filter(pl => pl.sheetIdx === 0).forEach(pl => {
-    const rx = x0 + pl.x * sc;
-    const ry = y0 + pl.y * sc;
-    const rw = pl.w * sc;
-    const rh = pl.h * sc;
-    const stroke = pl.kind === 'port' ? '#fb923c' : (pl.kind === 'divider' ? '#c4b5fd' : (pl.kind === 'batten' ? '#a78bfa' : '#38bdf8'));
-    const fill = pl.kind === 'port' ? 'rgba(249,115,22,0.25)' : (pl.kind === 'divider' ? 'rgba(139,92,246,0.28)' : 'rgba(56,189,248,0.18)');
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = 1.2;
-    ctx.fillRect(rx, ry, rw, rh);
-    ctx.strokeRect(rx, ry, rw, rh);
-    if (rw > 34 && rh > 16) {
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '8.5px var(--mono)';
-      ctx.fillText(`${pl.w.toFixed(0)}×${pl.h.toFixed(0)}`, rx + 3, ry + 11);
-    }
-  });
-}
-
-/**
- * Desenha Planificação de Peças 2D (Cut-Plan) com quantidades (1x/2x/4x) e cotas reais.
- */
-function drawWoodlockCutPlan2D(pack, targetCanvas) {
-  if (!pack) return;
-  const setup = initWoodlockCanvas(targetCanvas, 500, 290);
-  if (!setup) return;
-  const { ctx, w, h } = setup;
-
-  const items = (pack.pieces || []).filter(p => p.w > 0 && p.h > 0);
-  const cols = Math.min(4, Math.max(2, Math.ceil(items.length / 2)));
-  const rows = Math.max(1, Math.ceil(items.length / cols));
-  const cellW = (w - 24) / cols;
-  const cellH = (h - 36) / rows;
-  const maxDim = Math.max(1, ...items.map(p => Math.max(p.w, p.h)));
-
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = 'bold 11px var(--font)';
-  ctx.fillText(`PLANIFICAÇÃO DE PEÇAS (${items.length} tipos · MDF ${pack.dimensions.t} mm)`, 12, 17);
-
-  items.forEach((p, idx) => {
-    const col = idx % cols;
-    const row = Math.floor(idx / cols);
-    const x0 = 12 + col * cellW;
-    const y0 = 26 + row * cellH;
-    const maxW = cellW - 24;
-    const maxH = cellH - 42;
-    const sc = Math.min(maxW / maxDim, maxH / maxDim) * 1.15;
-    const rw = Math.max(22, Math.min(maxW, p.w * sc));
-    const rh = Math.max(16, Math.min(maxH, p.h * sc));
-    const rx = x0 + (cellW - rw) / 2;
-    const ry = y0 + (cellH - 30 - rh) / 2;
-
-    const stroke = p.kind === 'port' ? '#fb923c' : (p.kind === 'divider' ? '#c4b5fd' : (p.kind === 'batten' ? '#a78bfa' : '#38bdf8'));
-    const fill = p.kind === 'port' ? 'rgba(249,115,22,0.18)' : (p.kind === 'divider' ? 'rgba(139,92,246,0.22)' : 'rgba(56,189,248,0.12)');
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = 1.4;
-    ctx.fillRect(rx, ry, rw, rh);
-    ctx.strokeRect(rx, ry, rw, rh);
-
-    // Desenha recortes reais apenas no painel hospedeiro correspondente (nunca em tubos/travas)
-    const isHoledPanel = p.kind !== 'port' && p.kind !== 'batten' && ['FRENTE', 'DIVISÓRIA', 'DIVISÓRIA_1', 'DIVISÓRIA_2', 'CIMA', 'LADO ESQ/DIR', 'LATERAL'].includes(p.orient);
-    if (isHoledPanel && pack.validation && Array.isArray(pack.validation.holes) && p.w > 0 && p.h > 0) {
-      const panelHoles = pack.validation.holes.filter(h => {
-        if (p.orient === 'FRENTE') return (!h.panel || h.panel === 'frontal') && h.portRouting !== 'side_firing';
-        if (p.orient === 'DIVISÓRIA') return h.panel === 'divisoria';
-        if (p.orient === 'DIVISÓRIA_1') return h.panel === 'divisoria_1';
-        if (p.orient === 'DIVISÓRIA_2') return h.panel === 'divisoria_2';
-        if (p.orient === 'CIMA') return h.panel === 'topo';
-        if (p.orient === 'LADO ESQ/DIR' || p.orient === 'LATERAL') return h.panel === 'lateral_dir' || h.portRouting === 'side_firing';
-        return false;
-      });
-      if (panelHoles.length > 0) {
-        const refW = Math.max(1, p.w);
-        const refH = Math.max(1, p.h);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(rx, ry, rw, rh);
-        ctx.clip();
-        ctx.strokeStyle = '#38a3d1';
-        ctx.fillStyle = 'rgba(6, 9, 15, 0.72)';
-        ctx.lineWidth = 1.1;
-        for (const h of panelHoles) {
-          const loc = resolveCutPieceHoleLocal(pack, p, h);
-          if (!loc || !loc.inPiece || loc.splitSide === 'right') continue;
-          const hx = rx + (loc.x / refW) * rw;
-          const hy = ry + rh - (loc.y / refH) * rh;
-          if (h.shape === 'round' && h.dia > 0) {
-            const rPx = Math.max(2, ((h.dia / 2) / refW) * rw);
-            ctx.beginPath();
-            ctx.arc(hx, hy, Math.min(rPx, rw * 0.48, rh * 0.48), 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-          } else if (h.shape === 'slot' && loc.drawW > 0 && loc.drawH > 0) {
-            const sw = Math.max(3, (loc.drawW / refW) * rw);
-            const sh = Math.max(3, (loc.drawH / refH) * rh);
-            ctx.fillRect(hx - sw / 2, hy - sh / 2, sw, sh);
-            ctx.strokeRect(hx - sw / 2, hy - sh / 2, sw, sh);
-          }
-        }
-        ctx.restore();
-      }
-    }
-
-    // Quantidade + etiqueta limpa centralizada sob a peça
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 10.5px var(--mono)';
-    ctx.fillText(`${p.qty}x`, rx + 4, ry + 12);
-
-    const cxCell = x0 + cellW / 2;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = '10.5px var(--font)';
-    const cleanName = p.name.replace(/\s*\(Int.*?\)/g, '').replace(/\s*\[.*?\]/g, '').trim();
-    const shortName = cleanName.length > 26 ? cleanName.slice(0, 25) + '…' : cleanName;
-    ctx.fillText(shortName, cxCell, y0 + cellH - 16);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '10px var(--mono)';
-    ctx.fillText(`${p.w.toFixed(0)}×${p.h.toFixed(0)} mm`, cxCell, y0 + cellH - 4);
-  });
-  ctx.textAlign = 'left';
-}
+// drawWoodlockNesting2D & drawWoodlockCutPlan2D movidas para 06b-cad-planar-channel.js
 
 function drawWoodlockBlueprint(g, targetCanvas) {
   const setup = initWoodlockCanvas(targetCanvas, 460, 290);
@@ -1832,8 +1679,9 @@ function drawWoodlockBlueprint(g, targetCanvas) {
 
   const sideX0 = pad + 10;
   const sideY0 = pad + 14;
-  const wTopPx = (cTopShell + 2*g.t) * scaleSide;
-  const wBotPx = (dBotShell + 2*g.t) * scaleSide;
+  const isFaView = (g.boxType === 'free-air');
+  const wTopPx = isFaView ? tSidePx : ((cTopShell + 2*g.t) * scaleSide);
+  const wBotPx = isFaView ? tSidePx : ((dBotShell + 2*g.t) * scaleSide);
   const hExtPx = g.E_ext * scaleSide;
   const tSidePx = Math.max(2, g.t * scaleSide);
 
@@ -1928,10 +1776,10 @@ function drawWoodlockBlueprint(g, targetCanvas) {
 
   ctx.fillStyle = '#e5e7eb';
   ctx.font = 'bold 11px var(--font)';
-  ctx.fillText(pg ? 'CORTE LATERAL PLANAR (C + Guia G = CG)' : ((g.bpChambers && g.bpChambers.isBp) ? 'CORTE LATERAL (Lv vs B)' : 'CORTE LATERAL (Lv vs C)'), sideX0, 18);
+  ctx.fillText(pg ? 'CORTE LATERAL PLANAR (C + Guia G = CG)' : (isFaView ? 'CORTE LATERAL (BAFFLE PLANO)' : ((g.bpChambers && g.bpChambers.isBp) ? 'CORTE LATERAL (Lv vs B)' : 'CORTE LATERAL (Lv vs C)')), sideX0, 18);
   ctx.fillStyle = '#38bdf8';
   ctx.font = '10px var(--mono)';
-  ctx.fillText(pg ? `C=${pg.C_chamber.toFixed(0)}+G=${pg.recuoG} → CG=${pg.CG.toFixed(0)}mm` : `C=${g.C_top.toFixed(0)}mm`, sideX0 + 6, sideY0 + 14);
+  ctx.fillText(pg ? `C=${pg.C_chamber.toFixed(0)}+G=${pg.recuoG} → CG=${pg.CG.toFixed(0)}mm` : (isFaView ? `MDF=${g.t.toFixed(0)}mm` : `C=${g.C_top.toFixed(0)}mm`), sideX0 + 6, sideY0 + 14);
   if (pg) {
     ctx.fillStyle = pg.rearMode === 'sealed' ? '#c4b5fd' : '#5eead4';
     const pgSub = pg.rearMode === 'sealed' ? 'Selada + Guia λ/4' : `Vent Lv=${pg.Lv_vent_mm}mm`;
@@ -1964,12 +1812,14 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   ctx.fillRect(frontX0, sideY0, fPx, ePx);
   ctx.strokeRect(frontX0, sideY0, fPx, ePx);
 
-  // Contorno interno
-  ctx.strokeStyle = '#64748b';
-  ctx.lineWidth = 1;
-  ctx.setLineDash([3, 3]);
-  ctx.strokeRect(frontX0 + tPx, sideY0 + tPx, fPx - 2*tPx, ePx - 2*tPx);
-  ctx.setLineDash([]);
+  // Contorno interno (omitido em Free-Air)
+  if (!isFaView) {
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.strokeRect(frontX0 + tPx, sideY0 + tPx, fPx - 2*tPx, ePx - 2*tPx);
+    ctx.setLineDash([]);
+  }
 
   // Em Planar Horn na vista frontal, desenha divisória da boca C4 (Quadrada) ou 4 chanfros 45° Z_leg (Triângulo)
   if (pg) {

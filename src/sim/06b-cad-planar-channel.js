@@ -192,3 +192,178 @@ function planarG09State(model, channels, partMap, t) {
     detail: `Planar ventilada — ${pg.ventTopology}: ${channels.length} canal(is) derivado(s) dos painéis existentes (Lv=${pg.Lv_vent_mm}mm, Sp_total=${spSumCm2.toFixed(1)}cm²)`
   };
 }
+
+/** Desenha o Nesting 2D real das peças na chapa MDF 2750×1830 mm. */
+function drawWoodlockNesting2D(pack, targetCanvas) {
+  const cv = targetCanvas || document.getElementById('woodlockCanvas');
+  if (!cv || !pack) return;
+  const geom = pack.geometry || buildPgsGeometryModel(pack);
+  const nest = geom.manufacturing.sheetLayout;
+  const ctx = cv.getContext('2d');
+  const dpr = targetCanvas ? 1 : (window.devicePixelRatio || 1);
+  const w = targetCanvas ? (targetCanvas.width || 920) : (cv.clientWidth || 500);
+  const h = targetCanvas ? (targetCanvas.height || 360) : (cv.clientHeight || 290);
+  if (!targetCanvas) {
+    cv.width = w * dpr;
+    cv.height = h * dpr;
+    ctx.scale(dpr, dpr);
+  }
+  ctx.fillStyle = '#060911';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 11px var(--font)';
+  ctx.fillText(`CHAPA MDF ${nest.sheetW}×${nest.sheetH} mm (Kerf ${nest.kerfMm}mm) — ${nest.sheetsCount} chapa(s) · Aproveitamento: ${nest.utilizationPct}%`, 12, 17);
+
+  const pad = 16;
+  const sc = Math.min((w - 2 * pad) / nest.sheetW, (h - 40) / nest.sheetH);
+  const swPx = nest.sheetW * sc;
+  const shPx = nest.sheetH * sc;
+  const x0 = (w - swPx) / 2;
+  const y0 = 26;
+
+  ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.4;
+  ctx.fillRect(x0, y0, swPx, shPx);
+  ctx.strokeRect(x0, y0, swPx, shPx);
+
+  (nest.placements || []).filter(pl => pl.sheetIdx === 0).forEach(pl => {
+    const rx = x0 + pl.x * sc;
+    const ry = y0 + pl.y * sc;
+    const rw = pl.w * sc;
+    const rh = pl.h * sc;
+    const stroke = pl.kind === 'port' ? '#fb923c' : (pl.kind === 'divider' ? '#c4b5fd' : (pl.kind === 'batten' ? '#a78bfa' : '#38bdf8'));
+    const fill = pl.kind === 'port' ? 'rgba(249,115,22,0.25)' : (pl.kind === 'divider' ? 'rgba(139,92,246,0.28)' : 'rgba(56,189,248,0.18)');
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeRect(rx, ry, rw, rh);
+    if (rw > 34 && rh > 16) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '8.5px var(--mono)';
+      ctx.fillText(`${pl.w.toFixed(0)}×${pl.h.toFixed(0)}`, rx + 3, ry + 11);
+    }
+  });
+}
+
+/**
+ * Desenha Planificação de Peças 2D (Cut-Plan) com quantidades (1x/2x/4x) e cotas reais.
+ */
+function drawWoodlockCutPlan2D(pack, targetCanvas) {
+  if (!pack) return;
+  const setup = initWoodlockCanvas(targetCanvas, 500, 290);
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+
+  const items = (pack.pieces || []).filter(p => p.w > 0 && p.h > 0);
+  const cols = Math.min(4, Math.max(2, Math.ceil(items.length / 2)));
+  const rows = Math.max(1, Math.ceil(items.length / cols));
+  const cellW = (w - 24) / cols;
+  const cellH = (h - 36) / rows;
+  const maxDim = Math.max(1, ...items.map(p => Math.max(p.w, p.h)));
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = 'bold 11px var(--font)';
+  ctx.fillText(`PLANIFICAÇÃO DE PEÇAS (${items.length} tipos · MDF ${pack.dimensions.t} mm)`, 12, 17);
+
+  items.forEach((p, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const x0 = 12 + col * cellW;
+    const y0 = 26 + row * cellH;
+    const maxW = cellW - 24;
+    const maxH = cellH - 42;
+    const sc = Math.min(maxW / maxDim, maxH / maxDim) * 1.15;
+    const rw = Math.max(22, Math.min(maxW, p.w * sc));
+    const rh = Math.max(16, Math.min(maxH, p.h * sc));
+    const rx = x0 + (cellW - rw) / 2;
+    const ry = y0 + (cellH - 30 - rh) / 2;
+
+    const stroke = p.kind === 'port' ? '#fb923c' : (p.kind === 'divider' ? '#c4b5fd' : (p.kind === 'batten' ? '#a78bfa' : '#38bdf8'));
+    const fill = p.kind === 'port' ? 'rgba(249,115,22,0.18)' : (p.kind === 'divider' ? 'rgba(139,92,246,0.22)' : 'rgba(56,189,248,0.12)');
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(rx, ry, rw, rh);
+    ctx.strokeRect(rx, ry, rw, rh);
+
+    const isHoledPanel = p.kind !== 'port' && p.kind !== 'batten' && ['FRENTE', 'DIVISÓRIA', 'DIVISÓRIA_1', 'DIVISÓRIA_2', 'CIMA', 'LADO ESQ/DIR', 'LATERAL'].includes(p.orient);
+    if (isHoledPanel && pack.validation && Array.isArray(pack.validation.holes) && p.w > 0 && p.h > 0) {
+      const panelHoles = pack.validation.holes.filter(h => {
+        if (p.orient === 'FRENTE') return (!h.panel || h.panel === 'frontal') && h.portRouting !== 'side_firing';
+        if (p.orient === 'DIVISÓRIA') return h.panel === 'divisoria';
+        if (p.orient === 'DIVISÓRIA_1') return h.panel === 'divisoria_1';
+        if (p.orient === 'DIVISÓRIA_2') return h.panel === 'divisoria_2';
+        if (p.orient === 'CIMA') return h.panel === 'topo';
+        if (p.orient === 'LADO ESQ/DIR' || p.orient === 'LATERAL') return h.panel === 'lateral_dir' || h.portRouting === 'side_firing';
+        return false;
+      });
+      if (panelHoles.length > 0) {
+        const refW = Math.max(1, p.w);
+        const refH = Math.max(1, p.h);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(rx, ry, rw, rh);
+        ctx.clip();
+        ctx.strokeStyle = '#38a3d1';
+        ctx.fillStyle = 'rgba(6, 9, 15, 0.72)';
+        ctx.lineWidth = 1.1;
+        for (const h of panelHoles) {
+          if (h.shape === 'triangle' && h.triA > 0 && h.triB > 0) {
+            const ta = (h.triA / refW) * rw;
+            const tb = (h.triB / refH) * rh;
+            const ci = h.cornerIdx || 0;
+            const pts = ci === 0 ? [[rx, ry + rh], [rx + ta, ry + rh], [rx, ry + rh - tb]]
+              : (ci === 1 ? [[rx + rw, ry + rh], [rx + rw - ta, ry + rh], [rx + rw, ry + rh - tb]]
+                : (ci === 2 ? [[rx, ry], [rx + ta, ry], [rx, ry + tb]]
+                  : [[rx + rw, ry], [rx + rw - ta, ry], [rx + rw, ry + tb]]));
+            ctx.beginPath();
+            ctx.moveTo(pts[0][0], pts[0][1]);
+            ctx.lineTo(pts[1][0], pts[1][1]);
+            ctx.lineTo(pts[2][0], pts[2][1]);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            continue;
+          }
+          const loc = resolveCutPieceHoleLocal(pack, p, h);
+          if (!loc || !loc.inPiece || loc.splitSide === 'right') continue;
+          const hx = rx + (loc.x / refW) * rw;
+          const hy = ry + rh - (loc.y / refH) * rh;
+          if (h.shape === 'round' && h.dia > 0) {
+            const rPx = Math.max(2, ((h.dia / 2) / refW) * rw);
+            ctx.beginPath();
+            ctx.arc(hx, hy, Math.min(rPx, rw * 0.48, rh * 0.48), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          } else if (h.shape === 'slot' && loc.drawW > 0 && loc.drawH > 0) {
+            const sw = Math.max(3, (loc.drawW / refW) * rw);
+            const sh = Math.max(3, (loc.drawH / refH) * rh);
+            ctx.fillRect(hx - sw / 2, hy - sh / 2, sw, sh);
+            ctx.strokeRect(hx - sw / 2, hy - sh / 2, sw, sh);
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 10.5px var(--mono)';
+    ctx.fillText(`${p.qty}x`, rx + 4, ry + 12);
+
+    const cxCell = x0 + cellW / 2;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '10.5px var(--font)';
+    const cleanName = p.name.replace(/\s*\(Int.*?\)/g, '').replace(/\s*\[.*?\]/g, '').trim();
+    const shortName = cleanName.length > 26 ? cleanName.slice(0, 25) + '…' : cleanName;
+    ctx.fillText(shortName, cxCell, y0 + cellH - 16);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px var(--mono)';
+    ctx.fillText(`${p.w.toFixed(0)}×${p.h.toFixed(0)} mm`, cxCell, y0 + cellH - 4);
+  });
+  ctx.textAlign = 'left';
+}
