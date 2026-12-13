@@ -1284,13 +1284,16 @@ runSuite('25. Max Acoustic SPL Real (Thermal Pe vs Mechanical Xmax Limit)', () =
   const sG6 = vm.runInContext("getBp6DualPortVelSeries(CHARTS_INFO.find(c => c.id === 'G6'))", ctx);
   assert(Array.isArray(sG6) && sG6.length === 2, 'G6 deve retornar 2 séries (SPL Real + Teto Térmico Pe)');
 
-  // 25.2 Etapa 4 do Auto-Design: driver com Xmax curto (LAB-12R 200W, Xmax 3.5mm) deve ajustar Pe automaticamente p/ Xpk <= Xmax
+  // 25.2 Etapa 4 do Auto-Design (Lote 0 P0): driver com Xmax curto (LAB-12R 200W, Xmax 3.5mm)
+  // NÃO deve mutar #tsPe nominal (preserva 200W), mas deve calcular telemetria peLimitMech < 200W
   vm.runInContext(`applyDbDriver({ name: 'LAB-12R Test', fs: 39, qes: 0.44, qms: 7.5, vas: 52, re: 7.0, pe: 200, sd: 510, xmax: 3.5, diameter_in: 12 })`, ctx);
-  const cLab = vm.runInContext('currentCurves', ctx);
   const peAfter = parseFloat(elements.get('tsPe').value);
-  const maxXAfter = Math.max(...cLab.G8_ConeExcursion);
-  assert(peAfter < 200 && peAfter >= 60, `Auto-Design deve limitar Pe real do LAB-12R abaixo de 200W, obtido ${peAfter}W`);
-  assert(maxXAfter <= 3.55, `Após ajuste automático de Pe (${peAfter}W), excursão máxima deve ficar <= Xmax (3.5mm), obtido ${maxXAfter.toFixed(2)}mm`);
+  const planLab = vm.runInContext('lastAutoDesignPlan', ctx);
+  assert.strictEqual(peAfter, 200, `Auto-Design não pode mutar #tsPe nominal (esperado 200W, obtido ${peAfter}W)`);
+  assert(planLab && planLab.peLimitMech !== null && planLab.peLimitMech < 200 && planLab.peLimitMech >= 60,
+    `Auto-Design deve calcular peLimitMech < 200W como telemetria, obtido ${planLab ? planLab.peLimitMech : null}`);
+  assert(elements.get('autoDesignStatus').innerHTML.includes(`P_lim Xmax: ${planLab.peLimitMech}W`),
+    'Status do Auto-Design deve exibir telemetria P_lim Xmax');
 
   // 25.3 Guardrails físicos de Posição Axial do Duto (#wlPortOffset)
   elements.get('driverPreset').value = 'oversound';
@@ -3470,6 +3473,36 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
     const pk = vm.runInContext('lastBuildPack', s42Ctx);
     assert(pk && pk.validation && pk.validation.valid === true,
       `42.3: preset ${preset} não produziu pack válido (${pk && pk.validation ? JSON.stringify(pk.validation.issues) : 'sem pack'})`);
+  }
+
+  // 42.4 Lote 0 (P0): nenhum preset de referência (BFRD-01 + 6 topologias) pode
+  // sofrer mutação silenciosa de #tsPe pelo Auto-Design, troca de topologia ou recálculo.
+  const refSuite = [
+    ['bfrd01',      'bass-reflex', 300],
+    ['ref_freeair', 'free-air',    360],
+    ['ref_sealed',  'sealed',      400],
+    ['ref_br',      'bass-reflex', 1600],
+    ['ref_bp4',     'bp4',         800],
+    ['ref_bp6',     'bp6',         1700],
+    ['ref_planar',  'planar',      1800],
+  ];
+  for (const [key, expectedTopo, expectedPe] of refSuite) {
+    s42Els.get('driverPreset').value = key;
+    vm.runInContext('loadPreset({ autoDesign: true })', s42Ctx);
+    if (key === 'ref_sealed' || key === 'ref_br') {
+      vm.runInContext("runAutoDesignForCurrentState('profile', { enableHpfIfNeeded: true })", s42Ctx);
+    } else {
+      vm.runInContext('recalculate()', s42Ctx);
+    }
+    const tsPeVal = Number(s42Els.get('tsPe').value);
+    const metaPeVal = vm.runInContext('currentCurves.meta.Pe', s42Ctx);
+    const boxTypeVal = vm.runInContext('currentCurves.meta.boxType', s42Ctx);
+    const pk = vm.runInContext('lastBuildPack', s42Ctx);
+    assert.strictEqual(boxTypeVal, expectedTopo, `42.4: ${key} deve abrir topologia "${expectedTopo}"`);
+    assert.strictEqual(tsPeVal, expectedPe, `42.4: ${key} não pode mutar #tsPe (esperado ${expectedPe}W, obtido ${tsPeVal}W)`);
+    assert.strictEqual(metaPeVal, expectedPe, `42.4: ${key} meta.Pe deve preservar ${expectedPe}W (obtido ${metaPeVal}W)`);
+    assert(pk && pk.validation && pk.validation.valid === true,
+      `42.4: ${key} deve gerar pack válido (${pk && pk.validation ? JSON.stringify(pk.validation.issues) : 'sem pack'})`);
   }
 });
 

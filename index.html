@@ -4096,6 +4096,7 @@ let lastActiveTopology = 'bass-reflex';
 let autoDesignExactFb = null;
 let autoDesignVbRef = null;
 let autoDesignNominalPe = null;
+let lastAutoDesignPlan = null;
 
 function chooseBestTopologyForDriver({ Fs, Qes, Qms, Qts, EBP, dia }) {
   const q = Number.isFinite(Qts) ? Qts : ((Qms * Qes) / Math.max(1e-6, Qms + Qes));
@@ -4432,10 +4433,8 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   const QL = Math.max(3.0, parseFloat(document.getElementById('qlInput')?.value) || 15);
   const Xmax_mm = Math.max(1.0, parseFloat(document.getElementById('tsXmax')?.value) || 10);
   const peEl = document.getElementById('tsPe');
-  const curPeVal = Math.max(10, parseFloat(peEl?.value) || 500);
-  if (!(autoDesignNominalPe > 0) || curPeVal > autoDesignNominalPe) autoDesignNominalPe = curPeVal;
-  const peNominal = (opts.enableHpfIfNeeded && autoDesignNominalPe > 0) ? autoDesignNominalPe : curPeVal;
-  if (opts.enableHpfIfNeeded && peEl) peEl.value = String(peNominal);
+  const peNominal = Math.max(10, parseFloat(peEl?.value) || 500);
+  autoDesignNominalPe = peNominal;
 
   const dia = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
   const plan = synthesizeOptimalEnclosure({ Fs, Qes, Qms, Qts, Vas, QL, nDrivers, dia, boxType, profile });
@@ -4533,9 +4532,9 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   }
   recalculate();
 
-  // Etapa 4: se ainda houver excursão acima de 97% Xmax na banda útil, ajusta Pe para teto seguro (95% Xmax)
-  let peAdjusted = null;
-  if (opts.enableHpfIfNeeded && boxType !== 'free-air' && peEl && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
+  // Etapa 4: telemetria somente leitura do teto mecânico (95% Xmax) — NUNCA mutar #tsPe nominal do driver
+  let peLimitMech = null;
+  if (opts.enableHpfIfNeeded && boxType !== 'free-air' && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
     let maxXpk = 0;
     for (let i = 0; i < currentCurves.frequencies.length; i++) {
       const f = currentCurves.frequencies[i];
@@ -4545,15 +4544,10 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
     }
     if (maxXpk > Xmax_mm * 0.97) {
       const peSafe = Math.max(2, Math.floor(peNominal * Math.pow((Xmax_mm * 0.95) / maxXpk, 2)));
-      if (peSafe < peNominal) {
-        peEl.value = String(peSafe);
-        const ampPowEl = document.getElementById('elAmpPower');
-        if (ampPowEl) ampPowEl.value = Math.round(peSafe * nDrivers * 1.25);
-        peAdjusted = { from: peNominal, to: peSafe };
-        recalculate();
-      }
+      if (peSafe < peNominal) peLimitMech = peSafe;
     }
   }
+  plan.peLimitMech = peLimitMech;
 
   autofixWoodlockGeometry(`auto-design ${boxType}/${profile}`, { resetToMin: true });
 
@@ -4577,10 +4571,11 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
       ? Math.max(...currentCurves.G8_ConeExcursion) : 0;
     const xPct = Xmax_mm > 0 ? Math.round((finalMaxX / Xmax_mm) * 100) : 0;
     const xTxt = (finalMaxX > 0 && boxType !== 'free-air') ? ` · Xpk ${finalMaxX.toFixed(1)}/${Xmax_mm}mm (${xPct}%)` : '';
-    const peTxt = peAdjusted ? ` · <span style="color:#facc15;">Pe ${peAdjusted.from}→${peAdjusted.to}W</span>` : '';
+    const peTxt = (peLimitMech !== null) ? ` · <span style="color:#facc15;">P_lim Xmax: ${peLimitMech}W</span>` : '';
     const fbNote = (source === 'db_sealed_fallback') ? ' (micro-caixa)' : '';
     adSt.innerHTML = `<span style="color:var(--success);">${plan.alignTag}${fbNote}</span>${velTxt}${hpfTxt}${xTxt}${peTxt}`;
   }
+  lastAutoDesignPlan = plan;
   return plan;
 }
 
