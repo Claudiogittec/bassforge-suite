@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Release v1.0.11: melhoria da vista 3D opaca de MDF (iluminação 2 pontos + hemisfério, backface culling, contraste nas bordas de 18mm, sombra de contato e paleta natural de MDF)"
+  "notes": "Release v1.0.12: oclusão ambiental (AO) interna suave na vista 3D opaca montada (escurecimento natural do interior visto pelos furos do falante e dos dutos)"
 }

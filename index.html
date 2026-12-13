@@ -1064,7 +1064,7 @@
       <circle cx="14" cy="14" r="3" fill="#38a3d1" fill-opacity="0.25" stroke="#38a3d1" stroke-width="1.3"/>
     </svg>
     <div style="display:flex; flex-direction:column; line-height:1.15;">
-      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.0.11</span></span>
+      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.0.12</span></span>
       <span class="brand-sub">ENGENHARIA ELETROACÚSTICA</span>
     </div>
     <span class="brand-sep"></span>
@@ -13207,6 +13207,13 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
 
   const faces = [];
   const opaqueAssembled = !xray && er < 0.01;
+  const aoBlend = !xray ? Math.max(0, 1 - er * 4) : 0;
+  const aoRgb = (rgb, f) => (typeof bfApplyAoRgb === 'function') ? bfApplyAoRgb(rgb, f) : rgb;
+  const isIntShellFace = (pid, n, x0) => (
+    (pid === 'P_BASE' && n[1] > 0.5) || (pid === 'P_TOP' && n[1] < -0.5) ||
+    (pid === 'P_REAR' && n[2] > 0.5) || (pid === 'P_FRONT_BAFFLE' && n[2] < -0.5) ||
+    (pid === 'P_SIDES' && ((x0 < F * 0.5 && n[0] > 0.5) || (x0 > F * 0.5 && n[0] < -0.5)))
+  );
   const isShellPartId = pid => {
     if (!pid) return false;
     if (pid === 'P_TOP' || pid === 'P_BASE' || pid === 'P_REAR' || pid === 'P_SIDES') return true;
@@ -13235,7 +13242,11 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       if (!xray && rnz < -0.02 && !(q.cutoutFace && er > 0.01)) return;
       const avgZ = (pts[q.idxs[0]].z + pts[q.idxs[1]].z + pts[q.idxs[2]].z + pts[q.idxs[3]].z) * 0.25;
       const isEdge = !xray && Math.min(q.u, q.v) <= t + 2 && Math.max(q.u, q.v) > t * 2.5;
-      const fRgb = isEdge ? [Math.round(baseRgb[0] * 0.80), Math.round(baseRgb[1] * 0.78), Math.round(baseRgb[2] * 0.75)] : baseRgb;
+      let fRgb = isEdge ? [Math.round(baseRgb[0] * 0.80), Math.round(baseRgb[1] * 0.78), Math.round(baseRgb[2] * 0.75)] : baseRgb;
+      if (aoBlend > 0) {
+        if (isShellP && isIntShellFace(partId, q.n, x0)) fRgb = aoRgb(fRgb, 1 - 0.44 * aoBlend);
+        else if (!isShellP && !(isEdge && q.n[2] > 0.5)) fRgb = aoRgb(fRgb, 1 - 0.28 * aoBlend);
+      }
       const layer = !opaqueAssembled ? 0 : (isShellP ? (rnz > 0.02 ? 2 : 0) : 1);
       faces.push({
         layer,
@@ -13286,11 +13297,16 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       const rnz = q.n[1] * sp + (q.n[0] * sy + q.n[2] * cy) * cp;
       if (!xray && rnz < -0.02) return;
       const avgZ = (pts[q.idxs[0]].z + pts[q.idxs[1]].z + pts[q.idxs[2]].z + pts[q.idxs[3]].z) * 0.25;
+      let tRgb = baseRgb;
+      if (aoBlend > 0) {
+        if (isShellPartId(partId) && isIntShellFace(partId, q.n, x0)) tRgb = aoRgb(tRgb, 1 - 0.44 * aoBlend);
+        else if (!isShellPartId(partId)) tRgb = aoRgb(tRgb, 1 - 0.28 * aoBlend);
+      }
       faces.push({
         depth: avgZ,
         layer: trapLayer,
         pts: q.idxs.map(i => pts[i]),
-        fill: shadeRgb(baseRgb, q.n[0], q.n[1], q.n[2], alpha),
+        fill: shadeRgb(tRgb, q.n[0], q.n[1], q.n[2], alpha),
         stroke: strokeCol,
         partId,
         cutoutFace: q.cutoutFace,
@@ -13356,7 +13372,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
           layer: opaqueAssembled ? 1 : 0,
           depth: (p0.z + p1.z + p2.z + p3.z) * 0.25,
           pts: [p0, p1, p2, p3],
-          fill: shadeRgb(baseRgb, nx, ny, nz, alpha),
+          fill: shadeRgb(aoBlend > 0 ? aoRgb(baseRgb, 1 - 0.26 * aoBlend) : baseRgb, nx, ny, nz, alpha),
           stroke: strokeCol
         });
       }
@@ -13366,9 +13382,10 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   const pushPrismFaces = (quadXY, z0, z1, baseRgb, strokeCol, alpha) => {
     const pB = quadXY.map(([x, y]) => project(x, y, z0));
     const pF = quadXY.map(([x, y]) => project(x, y, z1));
+    const pRgb = aoBlend > 0 ? aoRgb(baseRgb, 1 - 0.26 * aoBlend) : baseRgb;
     const pushQ = (pts, nx, ny, nz) => {
       const avgZ = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) * 0.25;
-      faces.push({ depth: avgZ, pts, fill: shadeRgb(baseRgb, nx, ny, nz, alpha), stroke: strokeCol });
+      faces.push({ depth: avgZ, pts, fill: shadeRgb(pRgb, nx, ny, nz, alpha), stroke: strokeCol });
     };
     pushQ([pB[0], pB[1], pB[2], pB[3]], 0, 0, -1);
     pushQ([pF[0], pF[3], pF[2], pF[1]], 0, 0, 1);
@@ -14394,6 +14411,11 @@ function bfShadeFace3D(base, nx, ny, nz, cy, sy, cp, sp, alpha, isOpaque) {
   const hemi = 0.5 + 0.5 * ny;
   const lum = Math.max(0.38, Math.min(1.06, 0.36 + 0.46 * key + 0.16 * fill + 0.14 * hemi));
   return `rgb(${Math.min(255, Math.round(base[0] * lum))},${Math.min(255, Math.round(base[1] * lum))},${Math.min(255, Math.round(base[2] * lum))})`;
+}
+
+function bfApplyAoRgb(rgb, factor) {
+  if (factor >= 0.999) return rgb;
+  return [Math.round(rgb[0] * factor), Math.round(rgb[1] * factor), Math.round(rgb[2] * factor)];
 }
 
 function bfDrawGroundShadow3D(ctx, project, F, D, active) {
@@ -18303,7 +18325,7 @@ function initBassForgePwaShell() {
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.0.11';
+  const BF_APP_VERSION = '1.0.12';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

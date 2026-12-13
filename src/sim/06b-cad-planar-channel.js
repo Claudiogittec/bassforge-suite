@@ -388,6 +388,11 @@ function bfShadeFace3D(base, nx, ny, nz, cy, sy, cp, sp, alpha, isOpaque) {
   return `rgb(${Math.min(255, Math.round(base[0] * lum))},${Math.min(255, Math.round(base[1] * lum))},${Math.min(255, Math.round(base[2] * lum))})`;
 }
 
+function bfApplyAoRgb(rgb, factor) {
+  if (factor >= 0.999) return rgb;
+  return [Math.round(rgb[0] * factor), Math.round(rgb[1] * factor), Math.round(rgb[2] * factor)];
+}
+
 function bfDrawGroundShadow3D(ctx, project, F, D, active) {
   if (!active) return;
   const pads = [

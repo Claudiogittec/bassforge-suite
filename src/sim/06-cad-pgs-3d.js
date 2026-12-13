@@ -1149,6 +1149,13 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
 
   const faces = [];
   const opaqueAssembled = !xray && er < 0.01;
+  const aoBlend = !xray ? Math.max(0, 1 - er * 4) : 0;
+  const aoRgb = (rgb, f) => (typeof bfApplyAoRgb === 'function') ? bfApplyAoRgb(rgb, f) : rgb;
+  const isIntShellFace = (pid, n, x0) => (
+    (pid === 'P_BASE' && n[1] > 0.5) || (pid === 'P_TOP' && n[1] < -0.5) ||
+    (pid === 'P_REAR' && n[2] > 0.5) || (pid === 'P_FRONT_BAFFLE' && n[2] < -0.5) ||
+    (pid === 'P_SIDES' && ((x0 < F * 0.5 && n[0] > 0.5) || (x0 > F * 0.5 && n[0] < -0.5)))
+  );
   const isShellPartId = pid => {
     if (!pid) return false;
     if (pid === 'P_TOP' || pid === 'P_BASE' || pid === 'P_REAR' || pid === 'P_SIDES') return true;
@@ -1177,7 +1184,11 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       if (!xray && rnz < -0.02 && !(q.cutoutFace && er > 0.01)) return;
       const avgZ = (pts[q.idxs[0]].z + pts[q.idxs[1]].z + pts[q.idxs[2]].z + pts[q.idxs[3]].z) * 0.25;
       const isEdge = !xray && Math.min(q.u, q.v) <= t + 2 && Math.max(q.u, q.v) > t * 2.5;
-      const fRgb = isEdge ? [Math.round(baseRgb[0] * 0.80), Math.round(baseRgb[1] * 0.78), Math.round(baseRgb[2] * 0.75)] : baseRgb;
+      let fRgb = isEdge ? [Math.round(baseRgb[0] * 0.80), Math.round(baseRgb[1] * 0.78), Math.round(baseRgb[2] * 0.75)] : baseRgb;
+      if (aoBlend > 0) {
+        if (isShellP && isIntShellFace(partId, q.n, x0)) fRgb = aoRgb(fRgb, 1 - 0.44 * aoBlend);
+        else if (!isShellP && !(isEdge && q.n[2] > 0.5)) fRgb = aoRgb(fRgb, 1 - 0.28 * aoBlend);
+      }
       const layer = !opaqueAssembled ? 0 : (isShellP ? (rnz > 0.02 ? 2 : 0) : 1);
       faces.push({
         layer,
@@ -1228,11 +1239,16 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       const rnz = q.n[1] * sp + (q.n[0] * sy + q.n[2] * cy) * cp;
       if (!xray && rnz < -0.02) return;
       const avgZ = (pts[q.idxs[0]].z + pts[q.idxs[1]].z + pts[q.idxs[2]].z + pts[q.idxs[3]].z) * 0.25;
+      let tRgb = baseRgb;
+      if (aoBlend > 0) {
+        if (isShellPartId(partId) && isIntShellFace(partId, q.n, x0)) tRgb = aoRgb(tRgb, 1 - 0.44 * aoBlend);
+        else if (!isShellPartId(partId)) tRgb = aoRgb(tRgb, 1 - 0.28 * aoBlend);
+      }
       faces.push({
         depth: avgZ,
         layer: trapLayer,
         pts: q.idxs.map(i => pts[i]),
-        fill: shadeRgb(baseRgb, q.n[0], q.n[1], q.n[2], alpha),
+        fill: shadeRgb(tRgb, q.n[0], q.n[1], q.n[2], alpha),
         stroke: strokeCol,
         partId,
         cutoutFace: q.cutoutFace,
@@ -1298,7 +1314,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
           layer: opaqueAssembled ? 1 : 0,
           depth: (p0.z + p1.z + p2.z + p3.z) * 0.25,
           pts: [p0, p1, p2, p3],
-          fill: shadeRgb(baseRgb, nx, ny, nz, alpha),
+          fill: shadeRgb(aoBlend > 0 ? aoRgb(baseRgb, 1 - 0.26 * aoBlend) : baseRgb, nx, ny, nz, alpha),
           stroke: strokeCol
         });
       }
@@ -1308,9 +1324,10 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   const pushPrismFaces = (quadXY, z0, z1, baseRgb, strokeCol, alpha) => {
     const pB = quadXY.map(([x, y]) => project(x, y, z0));
     const pF = quadXY.map(([x, y]) => project(x, y, z1));
+    const pRgb = aoBlend > 0 ? aoRgb(baseRgb, 1 - 0.26 * aoBlend) : baseRgb;
     const pushQ = (pts, nx, ny, nz) => {
       const avgZ = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) * 0.25;
-      faces.push({ depth: avgZ, pts, fill: shadeRgb(baseRgb, nx, ny, nz, alpha), stroke: strokeCol });
+      faces.push({ depth: avgZ, pts, fill: shadeRgb(pRgb, nx, ny, nz, alpha), stroke: strokeCol });
     };
     pushQ([pB[0], pB[1], pB[2], pB[3]], 0, 0, -1);
     pushQ([pF[0], pF[3], pF[2], pF[1]], 0, 0, 1);
