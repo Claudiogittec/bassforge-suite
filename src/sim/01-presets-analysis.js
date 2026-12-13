@@ -47,22 +47,8 @@ const PRESETS = {
     Xmax: 19.0, Pe: 800, Vsub: 3.8, type: "bass-reflex", Vb: 70, Fb: 30.0,
     numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
   },
-  // BFRD-01 — driver de referência sintético (SPEC v1.0.1 §2/§3.1/§3.2):
-  // primários Fs/Re/Qes/Qms/Sd/Xmax/Le exatos; Vas=28,98 L é o derivado
-  // recalculado (T3.4, errata v1.0.1). Znom=8/Pe=300 são METADADOS da SPEC
-  // (nominal_impedance/rated_power_rms) — só enriquecem a UI, nunca o solver
-  // de referência. dia=10" é nominal p/ CAD (a SPEC fixa Sd, não o dia:
-  // pistão equivalente Ø20,5 cm); Vsub segue estimateVsubByDia(10)=2,5 L.
-  // Geometria exata = referência do teste cruzado Fase 5 (Vb 70 L, 1×Ø100 mm
-  // = 3,937", QL 7 → Fb calculado 32,606 Hz); manualTune impede o Auto-Design
-  // de re-sintetizar essa geometria no load exato do preset.
-  bfrd01: {
-    name: "BassForge Reference Driver 01 (BFRD-01)", dia: 10,
-    Fs: 30.0, Qms: 4.0, Qes: 0.42, Re: 5.8, Sd: 330, Vas: 28.98,
-    Xmax: 10.0, Pe: 300, Vsub: 2.5, type: "bass-reflex", Vb: 70, Fb: 32.606,
-    numDucts: 1, ductDia: 3.937, ductThick: 1.5, hpf: 25.0,
-    Le: 0.8, Znom: 8, ql: 7.0, manualTune: true
-  }
+  // BFRD-01: projetado do registro canônico por scripts/build.js.
+  bfrd01: BFRD01_PRESET
 };
 
 const CHARTS_INFO = [

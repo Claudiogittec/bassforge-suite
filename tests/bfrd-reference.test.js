@@ -37,6 +37,29 @@ function main() {
     console.log(`[${tag}] ${chk.id}  ${detail}`);
   }
 
+  // CONS-01: cada primário recebido deve corresponder ao BFRD-01 canônico.
+  // O contrato congelado continua com T3.1–T3.10; a identidade é um gate adicional.
+  const identityFailures = [];
+  for (const key of Object.keys(c.REF_PRIMARY)) {
+    const altered = Object.assign({}, c.REF_PRIMARY);
+    altered[key] = altered[key] * 1.01;
+    const check = c.runConsistency(altered);
+    const identity = check.checks.find(x => x.id === 'BFRD-IDENTITY');
+    if (check.status !== 'error' || !identity || identity.passed !== false) {
+      identityFailures.push(key);
+    }
+  }
+  const blAltered = Object.assign({}, c.REF_PRIMARY, {
+    BL: c.REF_PRIMARY.BL * 1.01,
+  });
+  const blCheck = c.runConsistency(blAltered);
+  const blT35 = blCheck.checks.find(x => x.id === 'T3.5');
+  const identityOk = identityFailures.length === 0
+    && !!blT35 && blT35.passed === false;
+  if (!identityOk) failed += 1;
+  console.log(`[${identityOk ? 'PASS' : 'FAIL'}] CONS-01 identity  9 primários protegidos; BL comparado à entrada`
+    + (identityOk ? '' : ` → divergências: ${identityFailures.join(',') || 'T3.5'}`));
+
   console.log('─'.repeat(64));
   console.log(`status=${result.status}  passed=${result.checks.length - failed}  failed=${failed}`);
 

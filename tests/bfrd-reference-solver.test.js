@@ -3,7 +3,7 @@
 // Smoke tests que exercitam solver.solve() para todas as 7 topologias.
 // Verifica:
 //   - status ok/error conforme esperado
-//   - consistency_checks preenchidos (10 checks)
+//   - consistency_checks preenchidos (T3.1–T3.10 + BFRD-IDENTITY)
 //   - results_hash determinístico
 //   - topologias com MODEL_INCOMPLETE emitem o aviso (não silenciam)
 //   - topologias free_air, sealed, vented (5.0) e bp4 (5.1) fecham
@@ -235,7 +235,7 @@ function runCase(name, arch, expectStatus, expectComplete) {
   const hasIncomplete = msgs.some(m => m.code === 'MODEL_INCOMPLETE');
   const checks = out.diagnostics.consistency_checks || [];
   const ok = out.diagnostics.status === expectStatus
-    && checks.length === 10
+    && checks.length === 11
     && (expectComplete ? !hasIncomplete : hasIncomplete);
   return { name, ok, status: out.diagnostics.status,
            checks: checks.length, incomplete: hasIncomplete };
@@ -268,6 +268,36 @@ function main() {
              && a.metadata.results_hash.length === 64;
   if (!detOk) failed += 1;
   console.log(`[${detOk ? 'PASS' : 'FAIL'}] determinism    hash=${a.metadata.results_hash.slice(0,8)}…`);
+
+  // CONS-01: o solver deve validar os primários recebidos antes de qualquer simulação.
+  const identityKeys = Object.keys(DRIVER.params);
+  const identityProblems = [];
+  for (const key of identityKeys) {
+    const alteredDriver = Object.assign({}, DRIVER, {
+      params: Object.assign({}, DRIVER.params),
+    });
+    alteredDriver.params[key] = Object.assign({}, DRIVER.params[key], {
+      value: DRIVER.params[key].value * 1.01,
+    });
+    const alteredOut = solver.solve({
+      driver: alteredDriver,
+      architecture: archFree(),
+      test_case: tc(`TC-IDENTITY-${key}`),
+    });
+    const identityCheck = (alteredOut.diagnostics.consistency_checks || [])
+      .find(x => x.id === 'BFRD-IDENTITY');
+    const blCheck = (alteredOut.diagnostics.consistency_checks || [])
+      .find(x => x.id === 'T3.5');
+    const ok = alteredOut.diagnostics.status === 'error'
+      && alteredOut.results === null
+      && !!identityCheck && identityCheck.passed === false
+      && (key !== 'BL' || (!!blCheck && blCheck.passed === false));
+    if (!ok) identityProblems.push(key);
+  }
+  const identitySolverOk = identityProblems.length === 0;
+  if (!identitySolverOk) failed += 1;
+  console.log(`[${identitySolverOk ? 'PASS' : 'FAIL'}] CONS-01 solver gate  rejeita 9 primários alterados antes da simulação`
+    + (identitySolverOk ? '' : ` → ${identityProblems.join(',')}`));
 
   // ── Fase 5.0.1: metadado excursion_kind (revisão DeepSeek, msg 38) ──
   // Metadado puro: declara a convenção de `excursion_m` por topologia, no

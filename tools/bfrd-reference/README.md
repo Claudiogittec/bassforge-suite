@@ -16,6 +16,11 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
 ## Status
 
 - **Fase 3 (consistência):** CONCLUÍDA — `consistency.js` + `tests/bfrd-reference.test.js`.
+  - Gate CONS-01: o solver passa os nove primários efetivamente recebidos
+    para `runConsistency()`. A checagem adicional `BFRD-IDENTITY` exige
+    correspondência exata com o conjunto SI canônico BFRD-01 v1.0.1,
+    incluindo `Le` e `BL`; T3.5 também compara o `BL` recebido com o
+    recalculado. O contrato congelado T3.1–T3.10 não foi reescrito.
 - **Fase 4 (solver):** CONCLUÍDA — `solver.js`, `io.js`, `physics/*`,
   `tests/bfrd-reference-solver.test.js`. Todas as 7 topologias plugadas.
 - **Fase 5.0 (vented completo):** CONCLUÍDA localmente (escopo msg34 A/B) —

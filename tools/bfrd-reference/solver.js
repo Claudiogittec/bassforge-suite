@@ -48,6 +48,16 @@ function deriveAll(driver) {
   };
 }
 
+// Extrai os valores SI já validados pelo io.js. A consistência deve
+// receber exatamente os mesmos primários que deriveAll() e as físicas usam.
+function extractPrimaryValues(driver) {
+  const values = {};
+  for (const key of io.DRIVER_PRIMARY_KEYS) {
+    values[key] = driver.params[key].value;
+  }
+  return values;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Hash canônico (sha256 de JSON canônico) — para metadata.results_hash
 // ─────────────────────────────────────────────────────────────────────────────
@@ -115,9 +125,18 @@ function solve(input) {
     };
   }
 
-  // 2. Consistência interna (CONTRACT §8; consome Fase 3)
-  const cons = consistency.runConsistency();
+  // 2. Consistência interna: validar os primários recebidos, não REF_PRIMARY
+  // implicitamente. O ambiente é REF_ENV porque deriveAll() usa esse mesmo
+  // ambiente canônico para Vas; a validação de ambiente customizado é outro
+  // contrato e não altera a identidade do driver.
+  const cons = consistency.runConsistency(
+    extractPrimaryValues(input.driver),
+    consistency.REF_ENV,
+  );
   if (cons.status !== 'ok') {
+    const failedChecks = cons.checks.filter(c => !c.passed);
+    const identityFailed = failedChecks.some(c => c.id === 'BFRD-IDENTITY');
+    const failedIds = failedChecks.map(c => c.id).join(', ');
     return {
       metadata: io.buildMetadata({
         spec_hash: input.driver.spec_hash,
@@ -129,8 +148,11 @@ function solve(input) {
       results: null,
       diagnostics: io.buildDiagnostics({
         status: 'error',
-        messages: [{ level: 'error', code: 'CONSISTENCY_FAILED',
-                     text: 'T3.1–T3.10 falharam; solver não executado.' }],
+        messages: [{
+          level: 'error',
+          code: identityFailed ? 'DRIVER_IDENTITY_MISMATCH' : 'CONSISTENCY_FAILED',
+          text: `Validação BFRD-01 reprovada (${failedIds || 'sem detalhes'}); solver não executado.`,
+        }],
         consistency: cons,
       }),
     };

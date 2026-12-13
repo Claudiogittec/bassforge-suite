@@ -105,3 +105,39 @@ Origem: revisão msg 39 (critérios definidos pelo DeepSeek). Medir TRÊS eixos 
 - [ ] Se a 5.3 entrar: `Qp` é convenção, não física — expor `loss_model: "radiation_only" | "qpf_calibrated"` explícito e documentar o valor como "convenção do index.html". Depois a 5.4 (bp6_series) herda o Qp calibrável.
 - Nota de longo prazo (msg 39): fase de harmonização de convenções antes da Fase 9 (sealed/bp4/bp6 com uma única convenção de amortecimento justificada); não corrigir retroativamente a bp4 validada.
 
+
+# Tarefa: CONS-01 — consistência dos parâmetros recebidos pelo solver
+
+Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
+`fix/cons-01-runtime-primary-validation`, PR #2.
+
+- [x] `solver.solve()` extrai os nove primários de `input.driver.params`
+  após `io.validateInput()` e os passa explicitamente a
+  `consistency.runConsistency()` antes de `deriveAll()` e da simulação.
+- [x] Adicionado o diagnóstico `BFRD-IDENTITY`: os nove valores SI devem
+  corresponder exatamente ao BFRD-01 canônico v1.0.1. Inclui `Le` e `BL`,
+  evitando que alterações nesses campos passem despercebidas.
+- [x] T3.5 compara o `BL` recebido com o recalculado e mantém a comparação
+  do valor calculado contra o BL canônico. T3.1–T3.10 mantêm sua sequência;
+  a identidade é um gate adicional.
+- [x] Testes negativos para alteração individual de cada um dos nove
+  primários; o solver deve retornar `status=error`, `results=null` e não
+  executar a topologia.
+- [x] README e changelog atualizados. SPEC v1.0.1, CONTRACT v1.0,
+  `physics/*`, `src/*` e Physics Core v3.0 preservados.
+- [x] GitHub Actions Guardian: **42/42**, sub-suíte BFRD-01 Fase 3 PASS,
+  sub-suíte Fase 4 solver PASS; `build --check` MATCH.
+  Run: https://github.com/Claudiogittec/bassforge-suite/actions/runs/49038525439
+- [ ] Revisão independente do PR #2 antes do merge.
+
+
+## BFRD-01-CATALOG — integração do registro canônico (2026-12-13)
+
+- [x] Definir registro único em `engineering/bfrd/BFRD-01.json` com primários SI, ambiente, metadados, proveniência e geometria do preset.
+- [x] Consumir o registro no solver de referência, catálogo de fábrica e preset do simulador via build.
+- [x] Preservar classificação `synthetic_reference` e metadados de domínio validado/pendente.
+- [x] Preparar testes de contrato para conversões, unicidade, bundles e migração do localStorage.
+- [x] Guardian remoto aprovado: build parity MATCH e 42 suítes + sub-suíte BFRD-01 sem falhas (run 49042778666).
+- [ ] Revisão independente do módulo de integração pendente.
+
+- [x] PR duplicado #3 (base main) encerrado; PR #4 mantém dependência explícita do CONS-01.
