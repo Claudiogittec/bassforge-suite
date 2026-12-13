@@ -522,6 +522,11 @@
       .app-body { flex-direction: column; overflow: visible; }
       .pane-form { width: 100%; border-right: none; border-bottom: 1px solid var(--bdr); }
     }
+    .pwa-update-ready {
+      border-color: #38bdf8 !important;
+      color: #38bdf8 !important;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
     @media (max-width: 640px) {
       .brand-sub, .brand-sep { display: none; }
       .suite-pill { padding: 3px 7px; font-size: 10.5px; }

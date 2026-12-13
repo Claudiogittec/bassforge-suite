@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'bassforge-pwa-v1';
+const CACHE_NAME = 'bassforge-pwa-v2';
 const PRECACHE_URLS = [
   './',
   './landing.html',
@@ -29,6 +29,12 @@ self.addEventListener('activate', (event) => {
       ))
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {

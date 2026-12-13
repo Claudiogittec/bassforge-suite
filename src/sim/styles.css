@@ -1016,6 +1016,11 @@
     main { height: auto; }
     .tabs-bar { flex-wrap: wrap; }
   }
+  .pwa-update-ready {
+    border-color: #38bdf8 !important;
+    color: #38bdf8 !important;
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+  }
   @media (max-width: 640px) {
     .brand-sub, .brand-sep { display: none; }
     .suite-pill { padding: 3px 7px; font-size: 10.5px; }

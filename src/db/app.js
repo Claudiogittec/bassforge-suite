@@ -1025,9 +1025,82 @@
     let _bfDbInstallPrompt = null;
     (function initBassForgeDbPwaShell() {
       const isSecureApp = (typeof location !== 'undefined') && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+      const btnUpdate = (typeof document !== 'undefined') ? document.getElementById('btnPwaUpdate') : null;
+      const markUpdateReady = () => {
+        if (!btnUpdate) return;
+        if (btnUpdate.classList) btnUpdate.classList.add('pwa-update-ready');
+        btnUpdate.textContent = 'Atualizar ●';
+      };
+      let swReg = null;
+      let reloading = false;
       if (isSecureApp && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch((err) => {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          swReg = reg;
+          if (reg.waiting && navigator.serviceWorker.controller) markUpdateReady();
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) markUpdateReady();
+            });
+          });
+        }).catch((err) => {
           console.warn('[BassForge DB PWA] Falha ao registrar Service Worker:', err);
+        });
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (reloading) return;
+          reloading = true;
+          window.location.reload();
+        });
+      }
+      const fetchRemoteTag = async () => {
+        const res = await fetch('./index.html', { method: 'HEAD', cache: 'no-store' });
+        return res.headers.get('etag') || res.headers.get('last-modified') || '';
+      };
+      if (isSecureApp && btnUpdate && typeof btnUpdate.addEventListener === 'function') {
+        btnUpdate.style.display = '';
+        const savedTag = (typeof localStorage !== 'undefined') ? (localStorage.getItem('bf_app_version_tag') || '') : '';
+        fetchRemoteTag().then((tag) => {
+          if (!tag || typeof localStorage === 'undefined') return;
+          if (!savedTag) localStorage.setItem('bf_app_version_tag', tag);
+          else if (tag !== savedTag) markUpdateReady();
+        }).catch((err) => { console.warn('[BassForge PWA Update]', err); });
+        btnUpdate.addEventListener('click', async () => {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            btnUpdate.textContent = 'Sem internet';
+            setTimeout(() => { btnUpdate.textContent = (btnUpdate.classList && btnUpdate.classList.contains('pwa-update-ready')) ? 'Atualizar ●' : 'Atualizar'; }, 2500);
+            return;
+          }
+          btnUpdate.disabled = true;
+          btnUpdate.textContent = 'Verificando...';
+          try {
+            if (swReg && typeof swReg.update === 'function') await swReg.update();
+            const remoteTag = await fetchRemoteTag();
+            const curSaved = (typeof localStorage !== 'undefined') ? (localStorage.getItem('bf_app_version_tag') || '') : '';
+            const hasUpdate = Boolean((swReg && swReg.waiting) || (btnUpdate.classList && btnUpdate.classList.contains('pwa-update-ready')) || (remoteTag && curSaved && remoteTag !== curSaved));
+            if (hasUpdate) {
+              btnUpdate.textContent = 'Atualizando...';
+              if (remoteTag && typeof localStorage !== 'undefined') localStorage.setItem('bf_app_version_tag', remoteTag);
+              if (typeof caches !== 'undefined') {
+                const keys = await caches.keys();
+                await Promise.all(keys.filter((k) => k.startsWith('bassforge-pwa-')).map((k) => caches.delete(k)));
+              }
+              if (swReg && swReg.waiting) {
+                swReg.waiting.postMessage({ type: 'SKIP_WAITING' });
+              } else {
+                reloading = true;
+                window.location.reload();
+              }
+              return;
+            }
+            if (remoteTag && typeof localStorage !== 'undefined') localStorage.setItem('bf_app_version_tag', remoteTag);
+            btnUpdate.textContent = 'Atualizado ✓';
+            setTimeout(() => { btnUpdate.disabled = false; btnUpdate.textContent = 'Atualizar'; }, 2500);
+          } catch (err) {
+            console.warn('[BassForge PWA Update]', err);
+            btnUpdate.textContent = 'Erro ao verificar';
+            setTimeout(() => { btnUpdate.disabled = false; btnUpdate.textContent = (btnUpdate.classList && btnUpdate.classList.contains('pwa-update-ready')) ? 'Atualizar ●' : 'Atualizar'; }, 2500);
+          }
         });
       }
       const btnInstall = (typeof document !== 'undefined') ? document.getElementById('btnPwaInstall') : null;
