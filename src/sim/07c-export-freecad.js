@@ -155,6 +155,12 @@ def build_all():
 
     doc = FreeCAD.newDocument("BassForge_${safeDoc}")
     solids = []
+    _bf_warnings = []
+
+    def _bf_warn(ctx, err):
+        msg = f"[BassForge CAD] Aviso em {ctx}: {err}"
+        _bf_warnings.append(msg)
+        FreeCAD.Console.PrintWarning(msg + "\\n")
 
     def add_solid(name, kind, shape, p_meta, rgb, transp=0):
         if shape is None:
@@ -168,7 +174,8 @@ def build_all():
             obj.BF_ExplodeVec = pgs_vec(ed[0] * dist, ed[1] * dist, ed[2] * dist)
             if EXPLODE_RATIO > 0.001:
                 obj.Placement.Base = pgs_vec(ed[0] * dist * EXPLODE_RATIO, ed[1] * dist * EXPLODE_RATIO, ed[2] * dist * EXPLODE_RATIO)
-        except Exception:
+        except Exception as _bf_err:
+            _bf_warn(f"BF_ExplodeVec({name})", _bf_err)
             if EXPLODE_RATIO > 0.001:
                 sh_c = shape.copy()
                 sh_c.translate(pgs_vec(ed[0] * dist * EXPLODE_RATIO, ed[1] * dist * EXPLODE_RATIO, ed[2] * dist * EXPLODE_RATIO))
@@ -177,8 +184,8 @@ def build_all():
             try:
                 obj.ViewObject.ShapeColor = rgb
                 obj.ViewObject.Transparency = int(transp)
-            except Exception:
-                pass
+            except Exception as _bf_err:
+                _bf_warn(f"ViewObject({name})", _bf_err)
         solids.append((name, kind, obj))
 
     MDF_MAIN = (0.82, 0.67, 0.46)
@@ -208,8 +215,8 @@ def build_all():
             try:
                 if sh and sh.BoundBox.intersect(dk.BoundBox):
                     sh = sh.cut(dk)
-            except Exception:
-                pass
+            except Exception as _bf_err:
+                _bf_warn("cut_ko(driver_keepout)", _bf_err)
         return sh
     cx0 = F / 2.0 - t / 2.0
     if not is_inv:
@@ -585,8 +592,8 @@ def build_all():
             if al:
                 try:
                     sp_p.setAlias(f"B{ir}", al)
-                except Exception:
-                    pass
+                except Exception as _bf_err:
+                    _bf_warn(f"Spreadsheet.setAlias({al})", _bf_err)
         sp_bom = doc.addObject("Spreadsheet::Sheet", "Lista_de_Corte_BOM")
         for cl, ht in [("A1", "Peca"), ("B1", "Categoria"), ("C1", "BBox_X_mm"), ("D1", "BBox_Y_mm"), ("E1", "BBox_Z_mm"), ("F1", "Volume_cm3"), ("G1", "Massa_MDF_kg")]:
             sp_bom.set(cl, ht)
@@ -596,14 +603,14 @@ def build_all():
             sp_bom.set(f"C{ib}", str(round(bb.XLength, 1))); sp_bom.set(f"D{ib}", str(round(bb.YLength, 1))); sp_bom.set(f"E{ib}", str(round(bb.ZLength, 1)))
             sp_bom.set(f"F{ib}", str(round(float(ob.Shape.Volume) / 1000.0, 1)))
             sp_bom.set(f"G{ib}", str(round((float(ob.Shape.Volume) / 1e9) * 750.0, 2) if kb in ("mdf", "divider", "batten") else 0.0))
-    except Exception:
-        pass
+    except Exception as _bf_err:
+        _bf_warn("Spreadsheet_BOM", _bf_err)
 
     doc.recompute()
     if HAS_GUI:
         FreeCADGui.ActiveDocument.ActiveView.viewIsometric()
         FreeCADGui.ActiveDocument.ActiveView.fitAll()
-    FreeCAD.Console.PrintMessage(f"[BassForge] {len(solids)} solidos + grupos + planilhas gerados com sucesso.\\n")
+    FreeCAD.Console.PrintMessage(f"[BassForge] {len(solids)} solidos + grupos + planilhas gerados com sucesso (avisos: {len(_bf_warnings)}).\\n")
 
 build_all()
 `;

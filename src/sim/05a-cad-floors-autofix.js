@@ -410,6 +410,23 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         if (shCur !== origSh) changes.push(`Régua H ${origSh.toFixed(1)}→${shCur.toFixed(1)} cm (folga C)`);
       }
     }
+    // Se ainda houver PORT_DEPTH_COLLISION em duto frontal reto, tenta dobra automática em L (l_bend)
+    const prEl = document.getElementById('wlPortRouting');
+    if (!isBpActive && hasPortDepthErr() && prEl && (prEl.value || 'straight') === 'straight') {
+      const hasLBendOpt = Array.from(prEl.options || []).some(o => o.value === 'l_bend');
+      if (hasLBendOpt) {
+        prEl.value = 'l_bend';
+        recalculate();
+        updateWoodlock();
+        if (!hasPortDepthErr()) {
+          changes.push('Roteamento reto→L (dobra automática para folga)');
+        } else {
+          prEl.value = 'straight';
+          recalculate();
+          updateWoodlock();
+        }
+      }
+    }
   }
 
   // 4. Se ainda houver colisão residual de borda/furos, dá um passo de segurança em A e B

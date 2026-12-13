@@ -21,6 +21,21 @@ Todos os 7 modos exportados diretamente de `index.html` executaram sem exceçõe
 | `planar_tri` | 9 | 0 | `61352.67` | `378.0 × 905.6 × 448.0` | `199` (`ok`) | `210` (`ok`) | `200` / `372` (`ok`) |
 | `free_air` | 2 | 0 | `2164.56` | `320.0 × 18.0 × 320.0` | `26` (`ok`) | `90` (`ok`) | `152` / `300` (`ok`) |
 
+### 1.1 Auditoria B-Rep Pós-RC1 (`FreeCAD 1.1.4` — `common().Volume > 1.0 mm³`)
+
+Auditoria geométrica adicional executada após as correções CAD (Lotes 1 e 2) sobre sólidos `Part::Feature` individuais (excluindo grupos `Part::Compound`):
+
+| Modo / Topologia | Sólidos `Part::Feature` | Inválidos | Avisos `_bf_warn` | Colisões B-Rep (`> 1 mm³`) | Volume Sólido (`cm³`) | Bounding Box (`mm`) |
+|---|---|---|---|---|---|---|
+| `sealed` | 6 | 0 | 0 | **0** | `20593.67` | `477.0 × 614.9 × 320.0` |
+| `bp4` | 9 | 0 | 0 | **0** | `35017.33` | `829.0 × 515.5 × 401.0` |
+| `bp6_parallel` | 10 | 0 | 0 | **0** | `36020.04` | `560.0 × 515.3 × 606.0` |
+| `planar_tri` (`#wlPlanarStyle='triangle'`) | 10 | 0 | 0 | **0** | `27204.09` | `378.0 × 773.3 × 448.0` |
+| `free_air` | 1 | 0 | 0 | **0** | `1082.28` | `320.0 × 18.0 × 320.0` |
+
+- **Determinismo SHA-256**: DXF 2D R12 (`$MEASUREMENT = 1`), DXF 3D e OBJ idênticos byte-a-byte entre execuções repetidas de `sealed`.
+- **Diferenciação `planar_tri`**: confirmado com `#wlPlanarStyle='triangle'` (10 sólidos, inclui `P_PLANAR_CHAMFER_1..4`, `27204.09 cm³`).
+
 ---
 
 ## 2. Smoke Test de UI/UX no Navegador (`index.html` + `drivers-db.html`)

@@ -780,6 +780,13 @@ function validateBuildGeometry(opts) {
       msg: `Altura útil C4 (${planarGeomOpt.C4} mm) do baffle Planar está abaixo do flange estimado (${flangeOD} mm). Considere ampliar B ou acionar Autofix CAD.`
     });
   }
+  if (boxType === 'planar' && planarGeomOpt && planarGeomOpt.rearMode === 'vented' && planarGeomOpt.Lv_vent_mm > Math.max(40, (planarGeomOpt.C_chamber || C_min) - 40)) {
+    issues.push({
+      level: 'warn',
+      code: 'PLANAR_REAR_VENT_EXCESS',
+      msg: `Ventilação traseira Planar (Lv_vent = ${planarGeomOpt.Lv_vent_mm} mm, S_vent = ${planarGeomOpt.Svent_cm2} cm²) excede a profundidade útil da câmara (${(planarGeomOpt.C_chamber || C_min).toFixed(0)} mm). Aumente C4 (reduzindo a fenda), eleve Vb/Fb ou use Planar Selada.`
+    });
+  }
   if (boxType === 'free-air') {
     issues.push({
       level: 'ok',
