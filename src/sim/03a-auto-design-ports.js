@@ -299,7 +299,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const aEl = document.getElementById('triA');
     const bEl = document.getElementById('triB');
     if (!aEl || !bEl) return;
-    const nTri = Math.max(1, Math.min(4, parseInt(cEl?.value) || 2));
+    const nTri = Math.max(1, Math.min(4, parseInt(cEl?.value) || 4));
     const leg = Math.max(6, Math.min(26, Math.ceil(Math.sqrt((2.0 * spMinLaminarM2 * 10000.0) / nTri) * 2) / 2));
     aEl.value = leg.toFixed(1);
     bEl.value = leg.toFixed(1);
@@ -789,6 +789,9 @@ function onPortTypeChange() {
   const pType = document.getElementById('portType')?.value || 'round';
   if (topo === 'bass-reflex' && pType === 'slot_wall') {
     syncSlotWidthToBoxSpan();
+  } else if (pType === 'triangle') {
+    const tcEl = document.getElementById('triCount');
+    if (tcEl && !tcEl.value) tcEl.value = '4';
   }
   recalculate();
   if (topo === 'bp4' || topo === 'bp6') {
@@ -816,7 +819,7 @@ function computePortGeometry(opts) {
   let hypCm = 0;
 
   if (isTri) {
-    const nTri = Math.max(1, Math.min(4, parseInt(opts.triCount) || 2));
+    const nTri = Math.max(1, Math.min(8, parseInt(opts.triCount) || 4));
     const aCm = Math.max(2.0, parseFloat(opts.triA) || 14.0);
     const bCm = Math.max(2.0, parseFloat(opts.triB) || 14.0);
     hypCm = Math.sqrt(aCm * aCm + bCm * bCm);
@@ -861,7 +864,7 @@ function computePortGeometry(opts) {
 
   let vDuto = 0;
   if (isTri) {
-    const nTri = Math.max(1, Math.min(4, parseInt(opts.triCount) || 2));
+    const nTri = Math.max(1, Math.min(8, parseInt(opts.triCount) || 4));
     const aCm = Math.max(2.0, parseFloat(opts.triA) || 14.0);
     const bCm = Math.max(2.0, parseFloat(opts.triB) || 14.0);
     const tCm = 1.8;

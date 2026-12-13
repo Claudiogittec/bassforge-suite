@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Release v1.0.6: auditoria CAD completa (8 famílias / 791 refs) — Lotes CAD-A (P0) + CAD-B (P1) + CAD-C (P2): Trapézio D_bot/3D, BP BM=B+t & colisões, 2SUB CENTER_DIV & L-bend, Travamentos 6-Eixos, Free-Air Blueprint e Cut-Plan 2D"
+  "notes": "Release v1.0.7: Full Trap inicia com 4 triângulos por câmara (4 em 1SUB, 8 em 2SUB com divisória central) na física, BOM, 2D/3D, DXF, OBJ e FreeCAD"
 }

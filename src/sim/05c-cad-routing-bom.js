@@ -260,7 +260,7 @@ function updateWoodlock() {
   const slotW = parseFloat(document.getElementById('slotW')?.value) || 35.0;
   const slotH = parseFloat(document.getElementById('slotH')?.value) || 6.0;
   const slotWallThick = parseFloat(document.getElementById('slotWallThick')?.value) || 18.0;
-  const triCount = parseInt(document.getElementById('triCount')?.value) || 2;
+  const triCount = parseInt(document.getElementById('triCount')?.value) || 4;
   const triA = parseFloat(document.getElementById('triA')?.value) || 14.0;
   const triB = parseFloat(document.getElementById('triB')?.value) || 14.0;
   const Fb = parseFloat(document.getElementById('fbInput').value) || 44.62;
@@ -310,7 +310,8 @@ function updateWoodlock() {
   if (isVented) {
     portGeom = computePortGeometry({
       portType, numDucts, ductDia, ductThick, slotW, slotH, slotWallThick,
-      triCount, triA, triB, Fb, Vb, c: cVal
+      triCount: (hasCenterDiv && portType === 'triangle') ? (triCount * 2) : triCount,
+      triA, triB, Fb, Vb, c: cVal
     });
     const lvForBounds = Math.max(0, (portGeom.LvCm || 0) * 10.0);
     const offBounds = getPortOffsetBounds({ boxType, portType, lvMm: lvForBounds, t });
@@ -762,9 +763,10 @@ function updateWoodlock() {
     if (portGeom.isTri) {
       const hypMm = portGeom.hypCm * 10.0;
       const isFullTrap = (boxType === 'bass-reflex' && triCount === 4);
+      const triTotalQty = hasCenterDiv ? (triCount * 2) : triCount;
       const pLine = {
-        kind: 'port', orient: 'DUTO', name: isFullTrap ? `Paredes Duto Full Trap (4× Triângulos ${triA}×${triB} cm)` : `Parede Duto Triângulo (${triA}×${triB} cm)`,
-        qty: triCount, w: hypMm, h: lvMm, t, bev: 45.0, area: (triCount * hypMm * lvMm) / 1e6,
+        kind: 'port', orient: 'DUTO', name: isFullTrap ? `Paredes Duto Full Trap (${triTotalQty}× Triângulos ${triA}×${triB} cm${hasCenterDiv ? ' · 4/câm.' : ''})` : `Parede Duto Triângulo (${triA}×${triB} cm)`,
+        qty: triTotalQty, w: hypMm, h: lvMm, t, bev: 45.0, area: (triTotalQty * hypMm * lvMm) / 1e6,
         note: `MDF ${t}mm em 45° nos cantos — comprimento cortado Lv = ${lvMm} mm (${lvCmStr} cm)`
       };
       pieces.push(pLine);

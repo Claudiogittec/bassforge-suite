@@ -223,7 +223,7 @@ function computeWizardPlan() {
   let Vb = Vas * 0.7, Vr = Vas * 0.5, Fb = Fs, FbVr = Math.max(25, Math.round(Fs * 0.85));
   let hpf = Math.max(18, Math.round(Fs * 0.7));
   let portType = portPref;
-  let numDucts = 2, ductDia = 4.0, slotW = 35.0, slotH = 6.0, triCount = 2, triA = 14.0, triB = 14.0;
+  let numDucts = 2, ductDia = 4.0, slotW = 35.0, slotH = 6.0, triCount = 4, triA = 14.0, triB = 14.0;
   let LvCm = 0, airVel = 0, fPipe1 = 0, alignDesc = '', warnNote = '';
 
   const goalMap = {
@@ -290,10 +290,10 @@ function computeWizardPlan() {
 
     if (portPref === 'triangle' && boxType === 'bass-reflex') {
       portType = 'triangle';
-      triCount = 2;
-      const side = Math.max(8, Math.ceil(Math.sqrt(spMinCm2)));
+      triCount = 4;
+      const side = Math.max(8, Math.ceil(Math.sqrt((2.0 * spMinCm2) / (nDrivers === 2 ? triCount * 2 : triCount))));
       triA = side; triB = side;
-      const pg = computePortGeometry({ portType, triCount, triA, triB, Fb, Vb, c });
+      const pg = computePortGeometry({ portType, triCount: (nDrivers === 2 ? triCount * 2 : triCount), triA, triB, Fb, Vb, c });
       LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
       airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
     } else if (portPref === 'slot_wall') {

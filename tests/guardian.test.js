@@ -3913,6 +3913,38 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   // Tamanho modular de 06 e 06b abaixo do teto de 107.520 B
   assert(fs.statSync(path.join(ROOT, 'src', 'sim', '06-cad-pgs-3d.js')).size < 107520, '42.11: 06-cad-pgs-3d.js < 107520 B');
   assert(fs.statSync(path.join(ROOT, 'src', 'sim', '06b-cad-planar-channel.js')).size < 107520, '42.11: 06b-cad-planar-channel.js < 107520 B');
+
+  // 42.12: Full Trap inicia com triCount=4 por câmara (4 em 1SUB, 8 em 2SUB com CENTER_DIV)
+  const tplSrc = fs.readFileSync(path.join(ROOT, 'src', 'sim', 'template.html'), 'utf8');
+  assert(/id="triCount"[^>]*value="4"/.test(tplSrc), '42.12: template.html deve definir triCount default="4"');
+  s42Els.get('wlShape').value = 'rectangular';
+  s42Els.get('simNumDrivers').value = '1';
+  s42Els.get('triCount').value = '4';
+  vm.runInContext("selectTopology('bass-reflex');", s42Ctx);
+  s42Els.get('portType').value = 'triangle';
+  vm.runInContext("recalculate(); updateWoodlock();", s42Ctx);
+  const ft1 = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const holes = (p.baffleHoles || []).filter(h => h.shape === 'triangle');
+    const bom = (p.pieces || []).find(x => x.orient === 'DUTO');
+    return { holesLen: holes.length, qty: bom ? bom.qty : 0 };
+  })()`, s42Ctx);
+  assert.strictEqual(ft1.holesLen, 4, `42.12: 1SUB Full Trap deve gerar 4 furos triangulares (obtido ${ft1.holesLen})`);
+  assert.strictEqual(ft1.qty, 4, `42.12: 1SUB Full Trap deve gerar qty=4 na BOM (obtido ${ft1.qty})`);
+  s42Els.get('simNumDrivers').value = '2';
+  vm.runInContext("recalculate(); updateWoodlock();", s42Ctx);
+  const ft2 = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const holes = (p.baffleHoles || []).filter(h => h.shape === 'triangle');
+    const bom = (p.pieces || []).find(x => x.orient === 'DUTO');
+    const port3d = (p.geometry.parts || []).find(x => x.triMeta);
+    const chambers = new Set(holes.map(h => h.x0 + ':' + h.x1));
+    return { holesLen: holes.length, qty: bom ? bom.qty : 0, itemsLen: port3d ? port3d.triMeta.items.length : 0, chCount: chambers.size };
+  })()`, s42Ctx);
+  assert.strictEqual(ft2.holesLen, 8, `42.12: 2SUB Full Trap deve gerar 8 furos triangulares (4/câm., obtido ${ft2.holesLen})`);
+  assert.strictEqual(ft2.qty, 8, `42.12: 2SUB Full Trap deve gerar qty=8 na BOM (obtido ${ft2.qty})`);
+  assert.strictEqual(ft2.itemsLen, 8, `42.12: 2SUB Full Trap triMeta.items deve ter 8 entradas (obtido ${ft2.itemsLen})`);
+  assert.strictEqual(ft2.chCount, 2, `42.12: 2SUB Full Trap deve distribuir triângulos em 2 câmaras (obtido ${ft2.chCount})`);
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

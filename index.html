@@ -1064,7 +1064,7 @@
       <circle cx="14" cy="14" r="3" fill="#38a3d1" fill-opacity="0.25" stroke="#38a3d1" stroke-width="1.3"/>
     </svg>
     <div style="display:flex; flex-direction:column; line-height:1.15;">
-      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.0.6</span></span>
+      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.0.7</span></span>
       <span class="brand-sub">ENGENHARIA ELETROACÚSTICA</span>
     </div>
     <span class="brand-sep"></span>
@@ -1495,7 +1495,7 @@
           <div class="prop-row"><label for="slotWallThick">MDF (mm):</label><input type="number" id="slotWallThick" value="18.0" min="1" step="1" oninput="recalculate()"></div>
         </div>
         <div id="portTriFields" style="display:none; flex-direction:column; gap:5px;">
-          <div class="prop-row"><label for="triCount">Qtde. Cantos:</label><input type="number" id="triCount" value="2" min="1" max="4" step="1" oninput="recalculate()"></div>
+          <div class="prop-row"><label for="triCount">Qtde. Cantos (p/ câm.):</label><input type="number" id="triCount" value="4" min="1" max="4" step="1" oninput="recalculate()"></div>
           <div class="prop-row"><label for="triA">Cateto A (cm):</label><input type="number" id="triA" value="14.0" min="2" step="0.5" oninput="recalculate()"></div>
           <div class="prop-row"><label for="triB">Cateto B (cm):</label><input type="number" id="triB" value="14.0" min="2" step="0.5" oninput="recalculate()"></div>
         </div>
@@ -4395,7 +4395,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const aEl = document.getElementById('triA');
     const bEl = document.getElementById('triB');
     if (!aEl || !bEl) return;
-    const nTri = Math.max(1, Math.min(4, parseInt(cEl?.value) || 2));
+    const nTri = Math.max(1, Math.min(4, parseInt(cEl?.value) || 4));
     const leg = Math.max(6, Math.min(26, Math.ceil(Math.sqrt((2.0 * spMinLaminarM2 * 10000.0) / nTri) * 2) / 2));
     aEl.value = leg.toFixed(1);
     bEl.value = leg.toFixed(1);
@@ -4885,6 +4885,9 @@ function onPortTypeChange() {
   const pType = document.getElementById('portType')?.value || 'round';
   if (topo === 'bass-reflex' && pType === 'slot_wall') {
     syncSlotWidthToBoxSpan();
+  } else if (pType === 'triangle') {
+    const tcEl = document.getElementById('triCount');
+    if (tcEl && !tcEl.value) tcEl.value = '4';
   }
   recalculate();
   if (topo === 'bp4' || topo === 'bp6') {
@@ -4912,7 +4915,7 @@ function computePortGeometry(opts) {
   let hypCm = 0;
 
   if (isTri) {
-    const nTri = Math.max(1, Math.min(4, parseInt(opts.triCount) || 2));
+    const nTri = Math.max(1, Math.min(8, parseInt(opts.triCount) || 4));
     const aCm = Math.max(2.0, parseFloat(opts.triA) || 14.0);
     const bCm = Math.max(2.0, parseFloat(opts.triB) || 14.0);
     hypCm = Math.sqrt(aCm * aCm + bCm * bCm);
@@ -4957,7 +4960,7 @@ function computePortGeometry(opts) {
 
   let vDuto = 0;
   if (isTri) {
-    const nTri = Math.max(1, Math.min(4, parseInt(opts.triCount) || 2));
+    const nTri = Math.max(1, Math.min(8, parseInt(opts.triCount) || 4));
     const aCm = Math.max(2.0, parseFloat(opts.triA) || 14.0);
     const bCm = Math.max(2.0, parseFloat(opts.triB) || 14.0);
     const tCm = 1.8;
@@ -6405,7 +6408,7 @@ function recalculate() {
   const slotW = parseFloat(document.getElementById('slotW')?.value) || 35.0;
   const slotH = parseFloat(document.getElementById('slotH')?.value) || 6.0;
   const slotWallThick = parseFloat(document.getElementById('slotWallThick')?.value) || 18.0;
-  const triCount = parseInt(document.getElementById('triCount')?.value) || 2;
+  const triCount = parseInt(document.getElementById('triCount')?.value) || 4;
   const triA = parseFloat(document.getElementById('triA')?.value) || 14.0;
   const triB = parseFloat(document.getElementById('triB')?.value) || 14.0;
 
@@ -6643,7 +6646,9 @@ function recalculate() {
         })
       : computePortGeometry({
           portType, numDucts: numD, ductDia: dDia, ductThick: dThick,
-          slotW, slotH, slotWallThick, triCount, triA, triB, Fb, Vb, c
+          slotW, slotH, slotWallThick,
+          triCount: (boxType === 'bass-reflex' && portType === 'triangle' && nDrivers === 2) ? (triCount * 2) : triCount,
+          triA, triB, Fb, Vb, c
         });
     airVelVr = 0;
     if (boxType === 'bp6') {
@@ -9165,7 +9170,7 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         }
       }
     } else if (isTri0 && needAreaCm2 > 0) {
-      const nTri = Math.max(1, Math.min(4, parseInt(document.getElementById('triCount')?.value) || 2));
+      const nTri = Math.max(1, Math.min(4, parseInt(document.getElementById('triCount')?.value) || 4));
       const aEl = document.getElementById('triA');
       const bEl = document.getElementById('triB');
       if (aEl && bEl) {
@@ -9702,7 +9707,7 @@ function validateBuildGeometry(opts) {
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && !isSideFiring && (portType === 'round' || isSlot));
   const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && !isSideFiring && isSlot && slotOrient === 'vertical');
   const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
-  const triCount = Math.max(1, Math.min(4, parseInt(opts.triCount) || 2));
+  const triCount = Math.max(1, Math.min(4, parseInt(opts.triCount) || 4));
   const triAmm = (parseFloat(opts.triA) || 14.0) * 10.0;
   const triBmm = (parseFloat(opts.triB) || 14.0) * 10.0;
   const lvMm = isVented ? ((opts.LvCm || 0) * 10.0) : 0;
@@ -9815,30 +9820,36 @@ function validateBuildGeometry(opts) {
         });
       }
     } else if (isTri) {
-      const corners = [
-        { x: triAmm / 3, y: triBmm / 3, corner: 'Inf-Esq' },
-        { x: A - triAmm / 3, y: triBmm / 3, corner: 'Inf-Dir' },
-        { x: triAmm / 3, y: B - triBmm / 3, corner: 'Sup-Esq' },
-        { x: A - triAmm / 3, y: B - triBmm / 3, corner: 'Sup-Dir' }
-      ];
-      for (let i = 0; i < triCount; i++) {
-        const cPos = corners[i % 4];
-        holes.push({
-          kind: 'port',
-          panel: 'frontal',
-          shape: 'triangle',
-          label: `Duto Triângulo #${i + 1} (${cPos.corner})`,
-          xInt: +cPos.x.toFixed(1),
-          yInt: +cPos.y.toFixed(1),
-          xExt: +(cPos.x + t).toFixed(1),
-          yExt: +(cPos.y + t).toFixed(1),
-          triA: +triAmm.toFixed(1),
-          triB: +triBmm.toFixed(1),
-          cornerIdx: i % 4,
-          lvMm: +lvMm.toFixed(1),
-          collision: false
-        });
-      }
+      const triChambers = hasCenterDiv ? [[0, (A - t) / 2], [(A + t) / 2, A]] : [[0, A]];
+      triChambers.forEach(([x0, x1], chIdx) => {
+        const chTag = hasCenterDiv ? (chIdx === 0 ? ' Câm.E' : ' Câm.D') : '';
+        const corners = [
+          { x: x0 + triAmm / 3, y: triBmm / 3, corner: 'Inf-Esq' },
+          { x: x1 - triAmm / 3, y: triBmm / 3, corner: 'Inf-Dir' },
+          { x: x0 + triAmm / 3, y: B - triBmm / 3, corner: 'Sup-Esq' },
+          { x: x1 - triAmm / 3, y: B - triBmm / 3, corner: 'Sup-Dir' }
+        ];
+        for (let i = 0; i < triCount; i++) {
+          const cPos = corners[i % 4];
+          holes.push({
+            kind: 'port',
+            panel: 'frontal',
+            shape: 'triangle',
+            label: `Duto Triângulo #${i + 1}${chTag} (${cPos.corner})`,
+            xInt: +cPos.x.toFixed(1),
+            yInt: +cPos.y.toFixed(1),
+            xExt: +(cPos.x + t).toFixed(1),
+            yExt: +(cPos.y + t).toFixed(1),
+            x0: +x0.toFixed(1),
+            x1: +x1.toFixed(1),
+            triA: +triAmm.toFixed(1),
+            triB: +triBmm.toFixed(1),
+            cornerIdx: i % 4,
+            lvMm: +lvMm.toFixed(1),
+            collision: false
+          });
+        }
+      });
     } else if (isSharedCenterPort && isSlot) {
       holes.push({
         kind: 'port',
@@ -10672,7 +10683,7 @@ function updateWoodlock() {
   const slotW = parseFloat(document.getElementById('slotW')?.value) || 35.0;
   const slotH = parseFloat(document.getElementById('slotH')?.value) || 6.0;
   const slotWallThick = parseFloat(document.getElementById('slotWallThick')?.value) || 18.0;
-  const triCount = parseInt(document.getElementById('triCount')?.value) || 2;
+  const triCount = parseInt(document.getElementById('triCount')?.value) || 4;
   const triA = parseFloat(document.getElementById('triA')?.value) || 14.0;
   const triB = parseFloat(document.getElementById('triB')?.value) || 14.0;
   const Fb = parseFloat(document.getElementById('fbInput').value) || 44.62;
@@ -10722,7 +10733,8 @@ function updateWoodlock() {
   if (isVented) {
     portGeom = computePortGeometry({
       portType, numDucts, ductDia, ductThick, slotW, slotH, slotWallThick,
-      triCount, triA, triB, Fb, Vb, c: cVal
+      triCount: (hasCenterDiv && portType === 'triangle') ? (triCount * 2) : triCount,
+      triA, triB, Fb, Vb, c: cVal
     });
     const lvForBounds = Math.max(0, (portGeom.LvCm || 0) * 10.0);
     const offBounds = getPortOffsetBounds({ boxType, portType, lvMm: lvForBounds, t });
@@ -11174,9 +11186,10 @@ function updateWoodlock() {
     if (portGeom.isTri) {
       const hypMm = portGeom.hypCm * 10.0;
       const isFullTrap = (boxType === 'bass-reflex' && triCount === 4);
+      const triTotalQty = hasCenterDiv ? (triCount * 2) : triCount;
       const pLine = {
-        kind: 'port', orient: 'DUTO', name: isFullTrap ? `Paredes Duto Full Trap (4× Triângulos ${triA}×${triB} cm)` : `Parede Duto Triângulo (${triA}×${triB} cm)`,
-        qty: triCount, w: hypMm, h: lvMm, t, bev: 45.0, area: (triCount * hypMm * lvMm) / 1e6,
+        kind: 'port', orient: 'DUTO', name: isFullTrap ? `Paredes Duto Full Trap (${triTotalQty}× Triângulos ${triA}×${triB} cm${hasCenterDiv ? ' · 4/câm.' : ''})` : `Parede Duto Triângulo (${triA}×${triB} cm)`,
+        qty: triTotalQty, w: hypMm, h: lvMm, t, bev: 45.0, area: (triTotalQty * hypMm * lvMm) / 1e6,
         note: `MDF ${t}mm em 45° nos cantos — comprimento cortado Lv = ${lvMm} mm (${lvCmStr} cm)`
       };
       pieces.push(pLine);
@@ -12022,9 +12035,10 @@ function detectPgs3dCollisions(model, ac) {
       const tm = p.triMeta;
       const ta = tm.triA || 140, tb = tm.triB || 140, lv = tm.lvMm || dz;
       const z0 = Math.max(t, D_ext + portOff - lv);
-      (tm.corners || [0]).forEach((ci, idx) => {
-        const c = ((ci % 4) + 4) % 4;
-        const x0 = (c === 0 || c === 2) ? t : (t + A - ta);
+      const tItems = (tm.items && tm.items.length) ? tm.items : (tm.corners || [0]).map(ci => ({ ci, x0: 0, x1: A }));
+      tItems.forEach((it, idx) => {
+        const c = ((it.ci % 4) + 4) % 4;
+        const x0 = (c === 0 || c === 2) ? (t + it.x0) : (t + it.x1 - ta);
         const y0 = (c === 0 || c === 1) ? t : (t + B - tb);
         ductPrims.push({ id: `P_PORT_TRI_${idx + 1}`, label: p.name, kind: 'box', box: [x0, x0 + ta, y0, y0 + tb, z0, z0 + lv] });
       });
@@ -12582,7 +12596,8 @@ function buildPgsGeometryModel(pack) {
         explodeDir = [0, 0, 0.65];
         extraMeta.triMeta = {
           count: p.qty, triA: ta, triB: tb, lvMm: p.h,
-          corners: triHoles.map(h => h.cornerIdx)
+          corners: triHoles.map(h => h.cornerIdx),
+          items: triHoles.map(h => ({ ci: h.cornerIdx || 0, x0: Number.isFinite(h.x0) ? h.x0 : 0, x1: Number.isFinite(h.x1) ? h.x1 : A }))
         };
       } else if (isBpTopRoundP) {
         const vfHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.panel === 'topo' && !/Traseir/i.test(hl.label || ''));
@@ -13218,15 +13233,17 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       const z0 = Math.max(t, D + portOffTri - lv) + ez;
       const clampX = x => Math.max(t, Math.min(t + env.A, x));
       const clampY = y => Math.max(t, Math.min(t + env.B, y));
-      const allCorners = [
-        [[t, t + tb], [t + ta, t], [tb, ta]],
-        [[t + env.A - ta, t], [t + env.A, t + tb], [-tb, ta]],
-        [[t, t + env.B - tb], [t + ta, t + env.B], [tb, -ta]],
-        [[t + env.A - ta, t + env.B], [t + env.A, t + env.B - tb], [-tb, -ta]]
-      ];
-      const cIdxs = (tm.corners && tm.corners.length) ? tm.corners : Array.from({ length: tm.count || 2 }, (_, k) => k % 4);
-      cIdxs.forEach(cidx => {
-        const [pt1, pt2, norm] = allCorners[Math.abs(parseInt(cidx) || 0) % 4];
+      const cItems = (tm.items && tm.items.length) ? tm.items
+        : ((tm.corners && tm.corners.length) ? tm.corners : Array.from({ length: tm.count || 4 }, (_, k) => k % 4)).map(ci => ({ ci, x0: 0, x1: env.A }));
+      cItems.forEach(it => {
+        const xL = t + it.x0, xR = t + it.x1;
+        const chCorners = [
+          [[xL, t + tb], [xL + ta, t], [tb, ta]],
+          [[xR - ta, t], [xR, t + tb], [-tb, ta]],
+          [[xL, t + env.B - tb], [xL + ta, t + env.B], [tb, -ta]],
+          [[xR - ta, t + env.B], [xR, t + env.B - tb], [-tb, -ta]]
+        ];
+        const [pt1, pt2, norm] = chCorners[Math.abs(parseInt(it.ci) || 0) % 4];
         const nlen = Math.max(1e-6, Math.hypot(norm[0], norm[1]));
         const ux = (norm[0] / nlen) * wT;
         const uy = (norm[1] / nlen) * wT;
@@ -13318,13 +13335,14 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       (geom.cutouts || []).filter(c => c.partId === 'P_FRONT_BAFFLE' && c.shape === 'triangle' && c.triA && c.triB).forEach(c => {
         const ta = c.triA, tb = c.triB;
         const ci = Math.abs(parseInt(c.cornerIdx) || 0) % 4;
+        const xL = t + (Number.isFinite(c.x0) ? c.x0 : 0), xR = t + (Number.isFinite(c.x1) ? c.x1 : env.A);
         const triPts = ci === 0
-          ? [[t, t], [t + ta, t], [t, t + tb]]
+          ? [[xL, t], [xL + ta, t], [xL, t + tb]]
           : ci === 1
-            ? [[t + env.A, t], [t + env.A - ta, t], [t + env.A, t + tb]]
+            ? [[xR, t], [xR - ta, t], [xR, t + tb]]
             : ci === 2
-              ? [[t, t + env.B], [t + ta, t + env.B], [t, t + env.B - tb]]
-              : [[t + env.A, t + env.B], [t + env.A - ta, t + env.B], [t + env.A, t + env.B - tb]];
+              ? [[xL, t + env.B], [xL + ta, t + env.B], [xL, t + env.B - tb]]
+              : [[xR, t + env.B], [xR - ta, t + env.B], [xR, t + env.B - tb]];
         const cx = (triPts[0][0] + triPts[1][0] + triPts[2][0]) / 3;
         if (!inSpan(cx)) return;
         loops.push({ pts: triPts.map(([px, py]) => project(px, py, zPlane)), stroke: '#fb923c' });
@@ -13690,7 +13708,8 @@ function drawWoodlockBlueprint(g, targetCanvas) {
     } else if (hl.shape === 'triangle') {
       const ta = hl.triA * scaleFront;
       const tb = hl.triB * scaleFront;
-      const xL = frontX0 + tPx, xR = frontX0 + fPx - tPx;
+      const xL = frontX0 + tPx + (Number.isFinite(hl.x0) ? hl.x0 * scaleFront : 0);
+      const xR = frontX0 + tPx + (Number.isFinite(hl.x1) ? hl.x1 * scaleFront : (fPx - 2 * tPx));
       const yT = sideY0 + tPx, yB = sideY0 + ePx - tPx;
       ctx.fillStyle = 'rgba(249,115,22,0.28)';
       ctx.strokeStyle = '#f97316';
@@ -14024,11 +14043,13 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
           if (h.shape === 'triangle' && h.triA > 0 && h.triB > 0) {
             const ta = (h.triA / refW) * rw;
             const tb = (h.triB / refH) * rh;
+            const xL = rx + ((Number.isFinite(h.x0) ? h.x0 : 0) / refW) * rw;
+            const xR = rx + ((Number.isFinite(h.x1) ? h.x1 : refW) / refW) * rw;
             const ci = h.cornerIdx || 0;
-            const pts = ci === 0 ? [[rx, ry + rh], [rx + ta, ry + rh], [rx, ry + rh - tb]]
-              : (ci === 1 ? [[rx + rw, ry + rh], [rx + rw - ta, ry + rh], [rx + rw, ry + rh - tb]]
-                : (ci === 2 ? [[rx, ry], [rx + ta, ry], [rx, ry + tb]]
-                  : [[rx + rw, ry], [rx + rw - ta, ry], [rx + rw, ry + tb]]));
+            const pts = ci === 0 ? [[xL, ry + rh], [xL + ta, ry + rh], [xL, ry + rh - tb]]
+              : (ci === 1 ? [[xR, ry + rh], [xR - ta, ry + rh], [xR, ry + rh - tb]]
+                : (ci === 2 ? [[xL, ry], [xL + ta, ry], [xL, ry + tb]]
+                  : [[xR, ry], [xR - ta, ry], [xR, ry + tb]]));
             ctx.beginPath();
             ctx.moveTo(pts[0][0], pts[0][1]);
             ctx.lineTo(pts[1][0], pts[1][1]);
@@ -14782,7 +14803,8 @@ function buildPgsDxfString(pack) {
       addText('TEXTO_COTAS', cx - hl.w / 2 + 6, cy - 6, 16, `SLOT ${hl.w.toFixed(0)}x${hl.h.toFixed(0)} Lv=${(hl.lvMm || 0).toFixed(0)}`);
     } else if (hl.shape === 'triangle') {
       const ta = hl.triA || 100, tb = hl.triB || 100;
-      const xL = bx0 + t, xR = bx0 + F - t, yB = by0 + t, yT = by0 + E - t;
+      const xL = bx0 + t + (Number.isFinite(hl.x0) ? hl.x0 : 0), xR = bx0 + t + (Number.isFinite(hl.x1) ? hl.x1 : A);
+      const yB = by0 + t, yT = by0 + E - t;
       let pts;
       if (hl.cornerIdx === 0) pts = [[xL, yB], [xL + ta, yB], [xL, yB + tb]];
       else if (hl.cornerIdx === 1) pts = [[xR, yB], [xR - ta, yB], [xR, yB + tb]];
@@ -15240,14 +15262,16 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
         const ta = tm.triA || 140, tb = tm.triB || 140, lv = tm.lvMm || dz;
         const z0t = Math.max(t, env.D_ext + portOff3d - lv) + ez;
         const z1t = z0t + lv;
-        const allCorners = [
-          [[t, t + tb], [t + ta, t], [tb, ta]],
-          [[t + env.A - ta, t], [t + env.A, t + tb], [-tb, ta]],
-          [[t, t + env.B - tb], [t + ta, t + env.B], [tb, -ta]],
-          [[t + env.A - ta, t + env.B], [t + env.A, t + env.B - tb], [-tb, -ta]]
-        ];
-        (tm.corners || [0, 1]).forEach(ci => {
-          const [p1, p2, n] = allCorners[((ci % 4) + 4) % 4];
+        const tItems = (tm.items && tm.items.length) ? tm.items : (tm.corners || [0, 1]).map(ci => ({ ci, x0: 0, x1: env.A }));
+        tItems.forEach(it => {
+          const xL = t + it.x0, xR = t + it.x1;
+          const chCorners = [
+            [[xL, t + tb], [xL + ta, t], [tb, ta]],
+            [[xR - ta, t], [xR, t + tb], [-tb, ta]],
+            [[xL, t + env.B - tb], [xL + ta, t + env.B], [tb, -ta]],
+            [[xR - ta, t + env.B], [xR, t + env.B - tb], [-tb, -ta]]
+          ];
+          const [p1, p2, n] = chCorners[((it.ci % 4) + 4) % 4];
           const nl = Math.max(1e-6, Math.hypot(n[0], n[1]));
           const ux = (n[0] / nl) * t, uy = (n[1] / nl) * t;
           addPrismXYDxf('DUTOS_3D', [
@@ -15636,14 +15660,16 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
         const ta = tm.triA || 140, tb = tm.triB || 140, lv = tm.lvMm || dz;
         const z0t = Math.max(t, env.D_ext + portOffObj - lv) + ez;
         const z1t = z0t + lv;
-        const allCorners = [
-          [[t, t + tb], [t + ta, t], [tb, ta]],
-          [[t + env.A - ta, t], [t + env.A, t + tb], [-tb, ta]],
-          [[t, t + env.B - tb], [t + ta, t + env.B], [tb, -ta]],
-          [[t + env.A - ta, t + env.B], [t + env.A, t + env.B - tb], [-tb, -ta]]
-        ];
-        (tm.corners || [0, 1]).forEach((ci, idx) => {
-          const [p1, p2, n] = allCorners[((ci % 4) + 4) % 4];
+        const tItemsObj = (tm.items && tm.items.length) ? tm.items : (tm.corners || [0, 1]).map(ci => ({ ci, x0: 0, x1: env.A }));
+        tItemsObj.forEach((it, idx) => {
+          const xL = t + it.x0, xR = t + it.x1;
+          const chCorners = [
+            [[xL, t + tb], [xL + ta, t], [tb, ta]],
+            [[xR - ta, t], [xR, t + tb], [-tb, ta]],
+            [[xL, t + env.B - tb], [xL + ta, t + env.B], [tb, -ta]],
+            [[xR - ta, t + env.B], [xR, t + env.B - tb], [-tb, -ta]]
+          ];
+          const [p1, p2, n] = chCorners[((it.ci % 4) + 4) % 4];
           const nl = Math.max(1e-6, Math.hypot(n[0], n[1]));
           const ux = (n[0] / nl) * t, uy = (n[1] / nl) * t;
           addPrismXYObj(`P_PORT_TRI_${idx + 1}`, [
@@ -15805,16 +15831,20 @@ def make_window_brace(x0, y0, z_rb, z_rt, z_fr, B, t, is_trap, hole_dia):
                 sh = sh.cut(Part.makeCylinder(r, t + 4.0, pgs_vec(x0 - 2.0, cy, cz), FreeCAD.Vector(1.0, 0.0, 0.0)))
     return sh
 
-def make_br_tri_walls(ox, oy, z_front_inner, A, B, lv, ta, tb, t, cidxs):
+def make_br_tri_walls(ox, oy, z_front_inner, A, B, lv, ta, tb, t, cidxs, items=None):
     walls = []
     if lv <= 1.0 or ta <= 1.0 or tb <= 1.0:
         return walls
     z0 = max(t, z_front_inner - lv)
     z_len = max(1.0, z_front_inner - z0)
     clip = make_box(ox, oy, z0, A, B, z_len)
-    all_c = [((ox, oy + tb), (ox + ta, oy), (tb, ta)), ((ox + A - ta, oy), (ox + A, oy + tb), (-tb, ta)), ((ox, oy + B - tb), (ox + ta, oy + B), (tb, -ta)), ((ox + A - ta, oy + B), (ox + A, oy + B - tb), (-tb, -ta))]
-    for i, ci in enumerate([int(c) % 4 for c in (cidxs or [0, 1])]):
-        (x1, y1), (x2, y2), (nx, ny) = all_c[ci]
+    seq = items if items else [{"ci": int(c) % 4, "x0": 0.0, "x1": A} for c in (cidxs or [0, 1])]
+    for i, it in enumerate(seq):
+        ci = int(it.get("ci", 0)) % 4
+        xL = ox + float(it.get("x0", 0.0))
+        xR = ox + float(it.get("x1", A))
+        ch_c = [((xL, oy + tb), (xL + ta, oy), (tb, ta)), ((xR - ta, oy), (xR, oy + tb), (-tb, ta)), ((xL, oy + B - tb), (xL + ta, oy + B), (tb, -ta)), ((xR - ta, oy + B), (xR, oy + B - tb), (-tb, -ta))]
+        (x1, y1), (x2, y2), (nx, ny) = ch_c[ci]
         nl = max(1e-6, math.hypot(nx, ny))
         ux, uy = (nx / nl) * t, (ny / nl) * t
         pts = [pgs_vec(x1, y1, z0), pgs_vec(x2, y2, z0), pgs_vec(x2 + ux, y2 + uy, z0), pgs_vec(x1 + ux, y1 + uy, z0)]
@@ -16084,7 +16114,8 @@ def build_all():
                             shape = shape.cut(sb)
                     elif c["shape"] == "triangle" and c.get("triA") and c.get("triB"):
                         ta, tb, ci = float(c["triA"]), float(c["triB"]), c.get("cornerIdx")
-                        tc = [[(t, t), (t + ta, t), (t, t + tb)], [(t + A, t), (t + A - ta, t), (t + A, t + tb)], [(t, t + B), (t + ta, t + B), (t, t + B - tb)], [(t + A, t + B), (t + A - ta, t + B), (t + A, t + B - tb)]]
+                        xL, xR = t + float(c.get("x0", 0.0)), t + float(c.get("x1", A))
+                        tc = [[(xL, t), (xL + ta, t), (xL, t + tb)], [(xR, t), (xR - ta, t), (xR, t + tb)], [(xL, t + B), (xL + ta, t + B), (xL, t + B - tb)], [(xR, t + B), (xR - ta, t + B), (xR, t + B - tb)]]
                         pts = [pgs_vec(px, py, oz - 2.0) for (px, py) in tc[int(ci or 0) % 4]]
                         pts.append(pts[0])
                         shape = shape.cut(Part.Face(Part.makePolygon(pts)).extrude(FreeCAD.Vector(0.0, dz + 4.0, 0.0)))
@@ -16130,7 +16161,7 @@ def build_all():
         if kind == "port" and p.get("triMeta"):
             tm = p["triMeta"]
             port_off = float(ac.get("portOffsetMm") or 0.0)
-            for wn, ws in make_br_tri_walls(t, t, D_ext + port_off, A, B, float(tm.get("lvMm") or dz), float(tm.get("triA") or 140.0), float(tm.get("triB") or 140.0), t, tm.get("corners")):
+            for wn, ws in make_br_tri_walls(t, t, D_ext + port_off, A, B, float(tm.get("lvMm") or dz), float(tm.get("triA") or 140.0), float(tm.get("triB") or 140.0), t, tm.get("corners"), tm.get("items")):
                 add_solid(wn, "port", ws, p, PORT_COL)
             continue
 
@@ -17622,7 +17653,7 @@ function computeWizardPlan() {
   let Vb = Vas * 0.7, Vr = Vas * 0.5, Fb = Fs, FbVr = Math.max(25, Math.round(Fs * 0.85));
   let hpf = Math.max(18, Math.round(Fs * 0.7));
   let portType = portPref;
-  let numDucts = 2, ductDia = 4.0, slotW = 35.0, slotH = 6.0, triCount = 2, triA = 14.0, triB = 14.0;
+  let numDucts = 2, ductDia = 4.0, slotW = 35.0, slotH = 6.0, triCount = 4, triA = 14.0, triB = 14.0;
   let LvCm = 0, airVel = 0, fPipe1 = 0, alignDesc = '', warnNote = '';
 
   const goalMap = {
@@ -17689,10 +17720,10 @@ function computeWizardPlan() {
 
     if (portPref === 'triangle' && boxType === 'bass-reflex') {
       portType = 'triangle';
-      triCount = 2;
-      const side = Math.max(8, Math.ceil(Math.sqrt(spMinCm2)));
+      triCount = 4;
+      const side = Math.max(8, Math.ceil(Math.sqrt((2.0 * spMinCm2) / (nDrivers === 2 ? triCount * 2 : triCount))));
       triA = side; triB = side;
-      const pg = computePortGeometry({ portType, triCount, triA, triB, Fb, Vb, c });
+      const pg = computePortGeometry({ portType, triCount: (nDrivers === 2 ? triCount * 2 : triCount), triA, triB, Fb, Vb, c });
       LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
       airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
     } else if (portPref === 'slot_wall') {
@@ -17958,7 +17989,7 @@ function initBassForgePwaShell() {
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.0.6';
+  const BF_APP_VERSION = '1.0.7';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

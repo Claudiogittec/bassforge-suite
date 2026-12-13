@@ -535,7 +535,7 @@ function recalculate() {
   const slotW = parseFloat(document.getElementById('slotW')?.value) || 35.0;
   const slotH = parseFloat(document.getElementById('slotH')?.value) || 6.0;
   const slotWallThick = parseFloat(document.getElementById('slotWallThick')?.value) || 18.0;
-  const triCount = parseInt(document.getElementById('triCount')?.value) || 2;
+  const triCount = parseInt(document.getElementById('triCount')?.value) || 4;
   const triA = parseFloat(document.getElementById('triA')?.value) || 14.0;
   const triB = parseFloat(document.getElementById('triB')?.value) || 14.0;
 
@@ -773,7 +773,9 @@ function recalculate() {
         })
       : computePortGeometry({
           portType, numDucts: numD, ductDia: dDia, ductThick: dThick,
-          slotW, slotH, slotWallThick, triCount, triA, triB, Fb, Vb, c
+          slotW, slotH, slotWallThick,
+          triCount: (boxType === 'bass-reflex' && portType === 'triangle' && nDrivers === 2) ? (triCount * 2) : triCount,
+          triA, triB, Fb, Vb, c
         });
     airVelVr = 0;
     if (boxType === 'bp6') {

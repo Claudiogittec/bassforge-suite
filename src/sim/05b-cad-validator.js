@@ -165,7 +165,7 @@ function validateBuildGeometry(opts) {
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && !isSideFiring && (portType === 'round' || isSlot));
   const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && !isSideFiring && isSlot && slotOrient === 'vertical');
   const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
-  const triCount = Math.max(1, Math.min(4, parseInt(opts.triCount) || 2));
+  const triCount = Math.max(1, Math.min(4, parseInt(opts.triCount) || 4));
   const triAmm = (parseFloat(opts.triA) || 14.0) * 10.0;
   const triBmm = (parseFloat(opts.triB) || 14.0) * 10.0;
   const lvMm = isVented ? ((opts.LvCm || 0) * 10.0) : 0;
@@ -278,30 +278,36 @@ function validateBuildGeometry(opts) {
         });
       }
     } else if (isTri) {
-      const corners = [
-        { x: triAmm / 3, y: triBmm / 3, corner: 'Inf-Esq' },
-        { x: A - triAmm / 3, y: triBmm / 3, corner: 'Inf-Dir' },
-        { x: triAmm / 3, y: B - triBmm / 3, corner: 'Sup-Esq' },
-        { x: A - triAmm / 3, y: B - triBmm / 3, corner: 'Sup-Dir' }
-      ];
-      for (let i = 0; i < triCount; i++) {
-        const cPos = corners[i % 4];
-        holes.push({
-          kind: 'port',
-          panel: 'frontal',
-          shape: 'triangle',
-          label: `Duto Triângulo #${i + 1} (${cPos.corner})`,
-          xInt: +cPos.x.toFixed(1),
-          yInt: +cPos.y.toFixed(1),
-          xExt: +(cPos.x + t).toFixed(1),
-          yExt: +(cPos.y + t).toFixed(1),
-          triA: +triAmm.toFixed(1),
-          triB: +triBmm.toFixed(1),
-          cornerIdx: i % 4,
-          lvMm: +lvMm.toFixed(1),
-          collision: false
-        });
-      }
+      const triChambers = hasCenterDiv ? [[0, (A - t) / 2], [(A + t) / 2, A]] : [[0, A]];
+      triChambers.forEach(([x0, x1], chIdx) => {
+        const chTag = hasCenterDiv ? (chIdx === 0 ? ' Câm.E' : ' Câm.D') : '';
+        const corners = [
+          { x: x0 + triAmm / 3, y: triBmm / 3, corner: 'Inf-Esq' },
+          { x: x1 - triAmm / 3, y: triBmm / 3, corner: 'Inf-Dir' },
+          { x: x0 + triAmm / 3, y: B - triBmm / 3, corner: 'Sup-Esq' },
+          { x: x1 - triAmm / 3, y: B - triBmm / 3, corner: 'Sup-Dir' }
+        ];
+        for (let i = 0; i < triCount; i++) {
+          const cPos = corners[i % 4];
+          holes.push({
+            kind: 'port',
+            panel: 'frontal',
+            shape: 'triangle',
+            label: `Duto Triângulo #${i + 1}${chTag} (${cPos.corner})`,
+            xInt: +cPos.x.toFixed(1),
+            yInt: +cPos.y.toFixed(1),
+            xExt: +(cPos.x + t).toFixed(1),
+            yExt: +(cPos.y + t).toFixed(1),
+            x0: +x0.toFixed(1),
+            x1: +x1.toFixed(1),
+            triA: +triAmm.toFixed(1),
+            triB: +triBmm.toFixed(1),
+            cornerIdx: i % 4,
+            lvMm: +lvMm.toFixed(1),
+            collision: false
+          });
+        }
+      });
     } else if (isSharedCenterPort && isSlot) {
       holes.push({
         kind: 'port',

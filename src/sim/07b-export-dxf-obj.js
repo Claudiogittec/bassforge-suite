@@ -170,7 +170,8 @@ function buildPgsDxfString(pack) {
       addText('TEXTO_COTAS', cx - hl.w / 2 + 6, cy - 6, 16, `SLOT ${hl.w.toFixed(0)}x${hl.h.toFixed(0)} Lv=${(hl.lvMm || 0).toFixed(0)}`);
     } else if (hl.shape === 'triangle') {
       const ta = hl.triA || 100, tb = hl.triB || 100;
-      const xL = bx0 + t, xR = bx0 + F - t, yB = by0 + t, yT = by0 + E - t;
+      const xL = bx0 + t + (Number.isFinite(hl.x0) ? hl.x0 : 0), xR = bx0 + t + (Number.isFinite(hl.x1) ? hl.x1 : A);
+      const yB = by0 + t, yT = by0 + E - t;
       let pts;
       if (hl.cornerIdx === 0) pts = [[xL, yB], [xL + ta, yB], [xL, yB + tb]];
       else if (hl.cornerIdx === 1) pts = [[xR, yB], [xR - ta, yB], [xR, yB + tb]];
@@ -628,14 +629,16 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
         const ta = tm.triA || 140, tb = tm.triB || 140, lv = tm.lvMm || dz;
         const z0t = Math.max(t, env.D_ext + portOff3d - lv) + ez;
         const z1t = z0t + lv;
-        const allCorners = [
-          [[t, t + tb], [t + ta, t], [tb, ta]],
-          [[t + env.A - ta, t], [t + env.A, t + tb], [-tb, ta]],
-          [[t, t + env.B - tb], [t + ta, t + env.B], [tb, -ta]],
-          [[t + env.A - ta, t + env.B], [t + env.A, t + env.B - tb], [-tb, -ta]]
-        ];
-        (tm.corners || [0, 1]).forEach(ci => {
-          const [p1, p2, n] = allCorners[((ci % 4) + 4) % 4];
+        const tItems = (tm.items && tm.items.length) ? tm.items : (tm.corners || [0, 1]).map(ci => ({ ci, x0: 0, x1: env.A }));
+        tItems.forEach(it => {
+          const xL = t + it.x0, xR = t + it.x1;
+          const chCorners = [
+            [[xL, t + tb], [xL + ta, t], [tb, ta]],
+            [[xR - ta, t], [xR, t + tb], [-tb, ta]],
+            [[xL, t + env.B - tb], [xL + ta, t + env.B], [tb, -ta]],
+            [[xR - ta, t + env.B], [xR, t + env.B - tb], [-tb, -ta]]
+          ];
+          const [p1, p2, n] = chCorners[((it.ci % 4) + 4) % 4];
           const nl = Math.max(1e-6, Math.hypot(n[0], n[1]));
           const ux = (n[0] / nl) * t, uy = (n[1] / nl) * t;
           addPrismXYDxf('DUTOS_3D', [
@@ -1024,14 +1027,16 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
         const ta = tm.triA || 140, tb = tm.triB || 140, lv = tm.lvMm || dz;
         const z0t = Math.max(t, env.D_ext + portOffObj - lv) + ez;
         const z1t = z0t + lv;
-        const allCorners = [
-          [[t, t + tb], [t + ta, t], [tb, ta]],
-          [[t + env.A - ta, t], [t + env.A, t + tb], [-tb, ta]],
-          [[t, t + env.B - tb], [t + ta, t + env.B], [tb, -ta]],
-          [[t + env.A - ta, t + env.B], [t + env.A, t + env.B - tb], [-tb, -ta]]
-        ];
-        (tm.corners || [0, 1]).forEach((ci, idx) => {
-          const [p1, p2, n] = allCorners[((ci % 4) + 4) % 4];
+        const tItemsObj = (tm.items && tm.items.length) ? tm.items : (tm.corners || [0, 1]).map(ci => ({ ci, x0: 0, x1: env.A }));
+        tItemsObj.forEach((it, idx) => {
+          const xL = t + it.x0, xR = t + it.x1;
+          const chCorners = [
+            [[xL, t + tb], [xL + ta, t], [tb, ta]],
+            [[xR - ta, t], [xR, t + tb], [-tb, ta]],
+            [[xL, t + env.B - tb], [xL + ta, t + env.B], [tb, -ta]],
+            [[xR - ta, t + env.B], [xR, t + env.B - tb], [-tb, -ta]]
+          ];
+          const [p1, p2, n] = chCorners[((it.ci % 4) + 4) % 4];
           const nl = Math.max(1e-6, Math.hypot(n[0], n[1]));
           const ux = (n[0] / nl) * t, uy = (n[1] / nl) * t;
           addPrismXYObj(`P_PORT_TRI_${idx + 1}`, [

@@ -314,11 +314,13 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
           if (h.shape === 'triangle' && h.triA > 0 && h.triB > 0) {
             const ta = (h.triA / refW) * rw;
             const tb = (h.triB / refH) * rh;
+            const xL = rx + ((Number.isFinite(h.x0) ? h.x0 : 0) / refW) * rw;
+            const xR = rx + ((Number.isFinite(h.x1) ? h.x1 : refW) / refW) * rw;
             const ci = h.cornerIdx || 0;
-            const pts = ci === 0 ? [[rx, ry + rh], [rx + ta, ry + rh], [rx, ry + rh - tb]]
-              : (ci === 1 ? [[rx + rw, ry + rh], [rx + rw - ta, ry + rh], [rx + rw, ry + rh - tb]]
-                : (ci === 2 ? [[rx, ry], [rx + ta, ry], [rx, ry + tb]]
-                  : [[rx + rw, ry], [rx + rw - ta, ry], [rx + rw, ry + tb]]));
+            const pts = ci === 0 ? [[xL, ry + rh], [xL + ta, ry + rh], [xL, ry + rh - tb]]
+              : (ci === 1 ? [[xR, ry + rh], [xR - ta, ry + rh], [xR, ry + rh - tb]]
+                : (ci === 2 ? [[xL, ry], [xL + ta, ry], [xL, ry + tb]]
+                  : [[xR, ry], [xR - ta, ry], [xR, ry + tb]]));
             ctx.beginPath();
             ctx.moveTo(pts[0][0], pts[0][1]);
             ctx.lineTo(pts[1][0], pts[1][1]);

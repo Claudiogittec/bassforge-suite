@@ -95,16 +95,20 @@ def make_window_brace(x0, y0, z_rb, z_rt, z_fr, B, t, is_trap, hole_dia):
                 sh = sh.cut(Part.makeCylinder(r, t + 4.0, pgs_vec(x0 - 2.0, cy, cz), FreeCAD.Vector(1.0, 0.0, 0.0)))
     return sh
 
-def make_br_tri_walls(ox, oy, z_front_inner, A, B, lv, ta, tb, t, cidxs):
+def make_br_tri_walls(ox, oy, z_front_inner, A, B, lv, ta, tb, t, cidxs, items=None):
     walls = []
     if lv <= 1.0 or ta <= 1.0 or tb <= 1.0:
         return walls
     z0 = max(t, z_front_inner - lv)
     z_len = max(1.0, z_front_inner - z0)
     clip = make_box(ox, oy, z0, A, B, z_len)
-    all_c = [((ox, oy + tb), (ox + ta, oy), (tb, ta)), ((ox + A - ta, oy), (ox + A, oy + tb), (-tb, ta)), ((ox, oy + B - tb), (ox + ta, oy + B), (tb, -ta)), ((ox + A - ta, oy + B), (ox + A, oy + B - tb), (-tb, -ta))]
-    for i, ci in enumerate([int(c) % 4 for c in (cidxs or [0, 1])]):
-        (x1, y1), (x2, y2), (nx, ny) = all_c[ci]
+    seq = items if items else [{"ci": int(c) % 4, "x0": 0.0, "x1": A} for c in (cidxs or [0, 1])]
+    for i, it in enumerate(seq):
+        ci = int(it.get("ci", 0)) % 4
+        xL = ox + float(it.get("x0", 0.0))
+        xR = ox + float(it.get("x1", A))
+        ch_c = [((xL, oy + tb), (xL + ta, oy), (tb, ta)), ((xR - ta, oy), (xR, oy + tb), (-tb, ta)), ((xL, oy + B - tb), (xL + ta, oy + B), (tb, -ta)), ((xR - ta, oy + B), (xR, oy + B - tb), (-tb, -ta))]
+        (x1, y1), (x2, y2), (nx, ny) = ch_c[ci]
         nl = max(1e-6, math.hypot(nx, ny))
         ux, uy = (nx / nl) * t, (ny / nl) * t
         pts = [pgs_vec(x1, y1, z0), pgs_vec(x2, y2, z0), pgs_vec(x2 + ux, y2 + uy, z0), pgs_vec(x1 + ux, y1 + uy, z0)]
@@ -374,7 +378,8 @@ def build_all():
                             shape = shape.cut(sb)
                     elif c["shape"] == "triangle" and c.get("triA") and c.get("triB"):
                         ta, tb, ci = float(c["triA"]), float(c["triB"]), c.get("cornerIdx")
-                        tc = [[(t, t), (t + ta, t), (t, t + tb)], [(t + A, t), (t + A - ta, t), (t + A, t + tb)], [(t, t + B), (t + ta, t + B), (t, t + B - tb)], [(t + A, t + B), (t + A - ta, t + B), (t + A, t + B - tb)]]
+                        xL, xR = t + float(c.get("x0", 0.0)), t + float(c.get("x1", A))
+                        tc = [[(xL, t), (xL + ta, t), (xL, t + tb)], [(xR, t), (xR - ta, t), (xR, t + tb)], [(xL, t + B), (xL + ta, t + B), (xL, t + B - tb)], [(xR, t + B), (xR - ta, t + B), (xR, t + B - tb)]]
                         pts = [pgs_vec(px, py, oz - 2.0) for (px, py) in tc[int(ci or 0) % 4]]
                         pts.append(pts[0])
                         shape = shape.cut(Part.Face(Part.makePolygon(pts)).extrude(FreeCAD.Vector(0.0, dz + 4.0, 0.0)))
@@ -420,7 +425,7 @@ def build_all():
         if kind == "port" and p.get("triMeta"):
             tm = p["triMeta"]
             port_off = float(ac.get("portOffsetMm") or 0.0)
-            for wn, ws in make_br_tri_walls(t, t, D_ext + port_off, A, B, float(tm.get("lvMm") or dz), float(tm.get("triA") or 140.0), float(tm.get("triB") or 140.0), t, tm.get("corners")):
+            for wn, ws in make_br_tri_walls(t, t, D_ext + port_off, A, B, float(tm.get("lvMm") or dz), float(tm.get("triA") or 140.0), float(tm.get("triB") or 140.0), t, tm.get("corners"), tm.get("items")):
                 add_solid(wn, "port", ws, p, PORT_COL)
             continue
 

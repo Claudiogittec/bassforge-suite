@@ -252,9 +252,10 @@ function detectPgs3dCollisions(model, ac) {
       const tm = p.triMeta;
       const ta = tm.triA || 140, tb = tm.triB || 140, lv = tm.lvMm || dz;
       const z0 = Math.max(t, D_ext + portOff - lv);
-      (tm.corners || [0]).forEach((ci, idx) => {
-        const c = ((ci % 4) + 4) % 4;
-        const x0 = (c === 0 || c === 2) ? t : (t + A - ta);
+      const tItems = (tm.items && tm.items.length) ? tm.items : (tm.corners || [0]).map(ci => ({ ci, x0: 0, x1: A }));
+      tItems.forEach((it, idx) => {
+        const c = ((it.ci % 4) + 4) % 4;
+        const x0 = (c === 0 || c === 2) ? (t + it.x0) : (t + it.x1 - ta);
         const y0 = (c === 0 || c === 1) ? t : (t + B - tb);
         ductPrims.push({ id: `P_PORT_TRI_${idx + 1}`, label: p.name, kind: 'box', box: [x0, x0 + ta, y0, y0 + tb, z0, z0 + lv] });
       });
@@ -812,7 +813,8 @@ function buildPgsGeometryModel(pack) {
         explodeDir = [0, 0, 0.65];
         extraMeta.triMeta = {
           count: p.qty, triA: ta, triB: tb, lvMm: p.h,
-          corners: triHoles.map(h => h.cornerIdx)
+          corners: triHoles.map(h => h.cornerIdx),
+          items: triHoles.map(h => ({ ci: h.cornerIdx || 0, x0: Number.isFinite(h.x0) ? h.x0 : 0, x1: Number.isFinite(h.x1) ? h.x1 : A }))
         };
       } else if (isBpTopRoundP) {
         const vfHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.panel === 'topo' && !/Traseir/i.test(hl.label || ''));
@@ -1448,15 +1450,17 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       const z0 = Math.max(t, D + portOffTri - lv) + ez;
       const clampX = x => Math.max(t, Math.min(t + env.A, x));
       const clampY = y => Math.max(t, Math.min(t + env.B, y));
-      const allCorners = [
-        [[t, t + tb], [t + ta, t], [tb, ta]],
-        [[t + env.A - ta, t], [t + env.A, t + tb], [-tb, ta]],
-        [[t, t + env.B - tb], [t + ta, t + env.B], [tb, -ta]],
-        [[t + env.A - ta, t + env.B], [t + env.A, t + env.B - tb], [-tb, -ta]]
-      ];
-      const cIdxs = (tm.corners && tm.corners.length) ? tm.corners : Array.from({ length: tm.count || 2 }, (_, k) => k % 4);
-      cIdxs.forEach(cidx => {
-        const [pt1, pt2, norm] = allCorners[Math.abs(parseInt(cidx) || 0) % 4];
+      const cItems = (tm.items && tm.items.length) ? tm.items
+        : ((tm.corners && tm.corners.length) ? tm.corners : Array.from({ length: tm.count || 4 }, (_, k) => k % 4)).map(ci => ({ ci, x0: 0, x1: env.A }));
+      cItems.forEach(it => {
+        const xL = t + it.x0, xR = t + it.x1;
+        const chCorners = [
+          [[xL, t + tb], [xL + ta, t], [tb, ta]],
+          [[xR - ta, t], [xR, t + tb], [-tb, ta]],
+          [[xL, t + env.B - tb], [xL + ta, t + env.B], [tb, -ta]],
+          [[xR - ta, t + env.B], [xR, t + env.B - tb], [-tb, -ta]]
+        ];
+        const [pt1, pt2, norm] = chCorners[Math.abs(parseInt(it.ci) || 0) % 4];
         const nlen = Math.max(1e-6, Math.hypot(norm[0], norm[1]));
         const ux = (norm[0] / nlen) * wT;
         const uy = (norm[1] / nlen) * wT;
@@ -1548,13 +1552,14 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       (geom.cutouts || []).filter(c => c.partId === 'P_FRONT_BAFFLE' && c.shape === 'triangle' && c.triA && c.triB).forEach(c => {
         const ta = c.triA, tb = c.triB;
         const ci = Math.abs(parseInt(c.cornerIdx) || 0) % 4;
+        const xL = t + (Number.isFinite(c.x0) ? c.x0 : 0), xR = t + (Number.isFinite(c.x1) ? c.x1 : env.A);
         const triPts = ci === 0
-          ? [[t, t], [t + ta, t], [t, t + tb]]
+          ? [[xL, t], [xL + ta, t], [xL, t + tb]]
           : ci === 1
-            ? [[t + env.A, t], [t + env.A - ta, t], [t + env.A, t + tb]]
+            ? [[xR, t], [xR - ta, t], [xR, t + tb]]
             : ci === 2
-              ? [[t, t + env.B], [t + ta, t + env.B], [t, t + env.B - tb]]
-              : [[t + env.A, t + env.B], [t + env.A - ta, t + env.B], [t + env.A, t + env.B - tb]];
+              ? [[xL, t + env.B], [xL + ta, t + env.B], [xL, t + env.B - tb]]
+              : [[xR, t + env.B], [xR - ta, t + env.B], [xR, t + env.B - tb]];
         const cx = (triPts[0][0] + triPts[1][0] + triPts[2][0]) / 3;
         if (!inSpan(cx)) return;
         loops.push({ pts: triPts.map(([px, py]) => project(px, py, zPlane)), stroke: '#fb923c' });
@@ -1920,7 +1925,8 @@ function drawWoodlockBlueprint(g, targetCanvas) {
     } else if (hl.shape === 'triangle') {
       const ta = hl.triA * scaleFront;
       const tb = hl.triB * scaleFront;
-      const xL = frontX0 + tPx, xR = frontX0 + fPx - tPx;
+      const xL = frontX0 + tPx + (Number.isFinite(hl.x0) ? hl.x0 * scaleFront : 0);
+      const xR = frontX0 + tPx + (Number.isFinite(hl.x1) ? hl.x1 * scaleFront : (fPx - 2 * tPx));
       const yT = sideY0 + tPx, yB = sideY0 + ePx - tPx;
       ctx.fillStyle = 'rgba(249,115,22,0.28)';
       ctx.strokeStyle = '#f97316';

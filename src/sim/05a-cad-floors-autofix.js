@@ -285,7 +285,7 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         }
       }
     } else if (isTri0 && needAreaCm2 > 0) {
-      const nTri = Math.max(1, Math.min(4, parseInt(document.getElementById('triCount')?.value) || 2));
+      const nTri = Math.max(1, Math.min(4, parseInt(document.getElementById('triCount')?.value) || 4));
       const aEl = document.getElementById('triA');
       const bEl = document.getElementById('triB');
       if (aEl && bEl) {
