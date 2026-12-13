@@ -3562,6 +3562,42 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   assert(leCheck.g8Le2 < leCheck.g8Le0 * 0.90, `42.5: jωLe deve atenuar Uc/excursão em 1 kHz (Le=0: ${leCheck.g8Le0.toFixed(4)}, Le=2mH: ${leCheck.g8Le2.toFixed(4)})`);
   assert(leCheck.passOk === true && leCheck.minZRe >= 0, `42.5: passivityOk deve validar minZRe >= 0 (minZRe=${leCheck.minZRe})`);
   approx(leCheck.z30, leCheck.z90, 1e-9, '42.5: Planar Selada deve ser invariante ao fbInput oculto');
+
+  // 42.6 Hotfix v1.0.1 — Duto Régua W <= A_interno + Dossiê HTML (Gabarito Local, Painel Traseiro F×B, Sem Duplicação & Selo Crítico)
+  s42Els.get('driverPreset').value = 'bfrd01';
+  vm.runInContext("loadPreset(); selectTopology('bass-reflex');", s42Ctx);
+  s42Els.get('portType').value = 'slot_wall';
+  s42Els.get('wlSlotOrient').value = 'horizontal';
+  s42Els.get('vbInput').value = '26';
+  s42Els.get('fbInput').value = '31.03';
+  s42Els.get('wlWidthA').value = '285';
+  s42Els.get('wlHeightB').value = '332';
+  s42Els.get('slotW').value = '36.8';
+  s42Els.get('slotH').value = '1.5';
+  vm.runInContext('recalculate(); updateWoodlock();', s42Ctx);
+  const badWPack = vm.runInContext('lastBuildPack', s42Ctx);
+  assert(
+    badWPack.validation.issues.some(i => i.code === 'PORT_W_EXCEEDS_INTERNAL_WIDTH' && i.level === 'critical'),
+    '42.6: slotW > A_interno deve emitir erro crítico bloqueante PORT_W_EXCEEDS_INTERNAL_WIDTH'
+  );
+  vm.runInContext("autofixWoodlockGeometry('s42_slot_w'); updateWoodlock();", s42Ctx);
+  const fixedWPack = vm.runInContext('lastBuildPack', s42Ctx);
+  assert(
+    !fixedWPack.validation.issues.some(i => i.code === 'PORT_W_EXCEEDS_INTERNAL_WIDTH'),
+    '42.6: autofixWoodlockGeometry deve sincronizar slotW ao vão interno real sem PORT_W_EXCEEDS_INTERNAL_WIDTH'
+  );
+  const fixedSlotWmm = parseFloat(s42Els.get('slotW').value) * 10.0;
+  assert(fixedSlotWmm <= fixedWPack.dimensions.A + 0.5, `42.6: slotW (${fixedSlotWmm}) deve ser <= A (${fixedWPack.dimensions.A})`);
+  const rearPiece = (fixedWPack.pieces || []).find(p => p.orient === 'TRÁS');
+  assert(rearPiece && !String(rearPiece.note || '').includes('(F × E)'), '42.6: Painel Traseiro não deve afirmar (F × E) quando altura é B');
+  s42Els.get('elWiringResult').innerHTML = '<div>Carga OK</div>';
+  s42Els.get('elCableResult').innerHTML = '<div>✕ Ampacidade excedida (risco de incêndio): 155 A &gt; 96 A</div>';
+  s42Els.get('elDspResult').innerHTML = '<div>✕ Sobrecarga elétrica: 1600 W &gt; 2× 300 W</div>';
+  const htmlRes = vm.runInContext('generateBuildPackHtml()', s42Ctx);
+  assert(htmlRes && htmlRes.ok && typeof htmlRes.html === 'string', '42.6: generateBuildPackHtml deve gerar HTML válido');
+  assert(!htmlRes.html.includes('Perfil Automotivo (Automotivo)'), '42.6: Seção 6 não deve duplicar Perfil Automotivo (Automotivo)');
+  assert(htmlRes.html.includes('Centro X Peça') && htmlRes.html.includes('Centro Y Peça'), '42.6: Seção 5 deve incluir colunas Centro X/Y Peça');
+  assert(htmlRes.html.includes('[ATENÇÃO — ERROS CRÍTICOS ATIVOS NO PROJETO]'), '42.6: Seção 8 deve propagar erro crítico elétrico para banner .crit-box');
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

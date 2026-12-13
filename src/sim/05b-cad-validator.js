@@ -67,6 +67,24 @@ function validateBuildGeometry(opts) {
       msg: `Espessura da parede do duto régua (${slotWallThickRaw.toFixed(0)} mm) abaixo do mínimo estrutural de 15 mm.`
     });
   }
+  if (boxType === 'bass-reflex' && (portTypePre === 'slot' || portTypePre === 'slot_wall')) {
+    const preRouting = opts.portRouting || 'straight';
+    const preOrient = opts.slotOrient || 'horizontal';
+    const preShared = (nDrivers === 2 && (opts.portLayout || 'standard') === 'center_shared' && preRouting !== 'side_firing');
+    const preSlotWmm = (parseFloat(opts.slotW) || 35.0) * 10.0;
+    const preSpanMm = (preRouting === 'side_firing')
+      ? C_min
+      : (preOrient === 'vertical'
+          ? B
+          : ((nDrivers === 2 && !preShared) ? Math.max(100, (A - t) / 2.0) : A));
+    if (preSlotWmm > preSpanMm + 0.5) {
+      issues.push({
+        level: 'critical',
+        code: 'PORT_W_EXCEEDS_INTERNAL_WIDTH',
+        msg: `Largura do duto régua W = ${preSlotWmm.toFixed(0)} mm excede o vão interno real (${preSpanMm.toFixed(0)} mm): o corte físico teria Sp menor e alteraria Fb e velocidade do ar. Reduza W para ≤ ${preSpanMm.toFixed(0)} mm.`
+      });
+    }
+  }
 
   const pistonDiaCm = 2.0 * Math.sqrt(Math.max(1, Sd_cm2) / Math.PI);
   const diaRatio = pistonDiaCm / (tsDia * 2.54);

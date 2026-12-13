@@ -70,12 +70,46 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
       <td>${escapeHtmlStr(p.note)}</td>
     </tr>`).join('');
 
+  const frontPiece = (pack.pieces || []).find(p => p.orient === 'FRENTE') || null;
+  const frontCutW = frontPiece ? Number(frontPiece.w) : dm.F_ext;
+  const frontCutH = frontPiece ? Number(frontPiece.h) : dm.E_ext;
+  const isEmbeddedFront = !!(frontPiece && (Math.abs(frontCutW - dm.F_ext) > 0.5 || Math.abs(frontCutH - dm.E_ext) > 0.5));
+  let frontX0 = 0;
+  let frontY0 = 0;
+  if (isEmbeddedFront) {
+    frontX0 = (ac.boxType === 'bass-reflex' && ac.portType && (ac.portType === 'slot' || ac.portType === 'slot_wall') && ac.slotOrient === 'vertical' && ac.portLayout !== 'center_shared')
+      ? (dm.F_ext - dm.t - frontCutW)
+      : dm.t;
+    frontY0 = (ac.boxType === 'bass-reflex' && ac.portType && (ac.portType === 'slot' || ac.portType === 'slot_wall') && ac.slotOrient !== 'vertical')
+      ? (dm.E_ext - dm.t - frontCutH)
+      : dm.t;
+  }
+
   const holesRows = pack.baffleHoles.map(h => {
     const dimTxt = h.shape === 'round' ? `Ø ${fmtNumSafe(h.dia, 1)} mm` : (h.shape === 'slot' ? `${fmtNumSafe(h.w, 0)} × ${fmtNumSafe(h.h, 0)} mm` : `Triângulo ${fmtNumSafe(h.triA, 0)} × ${fmtNumSafe(h.triB, 0)} mm`);
     const flTxt = h.kind === 'driver' ? `Flange Ø ${fmtNumSafe(h.flangeDia, 0)} mm (est.)` : (h.lvMm ? `Lv = ${fmtNumSafe(h.lvMm, 0)} mm` : '—');
+    let xPieceTxt = `${fmtNumSafe(h.xExt, 1)} mm`;
+    let yPieceTxt = `${fmtNumSafe(h.yExt, 1)} mm`;
+    if (isEmbeddedFront && h.panel === 'frontal') {
+      const xl = Number(h.xExt) - frontX0;
+      const yl = Number(h.yExt) - frontY0;
+      const outsideCut = (h.kind === 'port') && (xl < 0 || xl > frontCutW || yl < 0 || yl > frontCutH);
+      if (outsideCut) {
+        xPieceTxt = 'Abertura no gabinete';
+        yPieceTxt = 'Abertura no gabinete';
+      } else {
+        xPieceTxt = `${fmtNumSafe(xl, 1)} mm`;
+        yPieceTxt = `${fmtNumSafe(yl, 1)} mm`;
+      }
+    } else if (h.panel && h.panel !== 'frontal') {
+      xPieceTxt = `Painel ${escapeHtmlStr(h.panel)}`;
+      yPieceTxt = `Painel ${escapeHtmlStr(h.panel)}`;
+    }
     return `
       <tr>
         <td><b>${escapeHtmlStr(h.label)}</b></td>
+        <td class="num"><b>${xPieceTxt}</b></td>
+        <td class="num"><b>${yPieceTxt}</b></td>
         <td class="num">${fmtNumSafe(h.xExt, 1)} mm</td>
         <td class="num">${fmtNumSafe(h.yExt, 1)} mm</td>
         <td class="num"><b>${dimTxt}</b></td>
@@ -111,15 +145,28 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
       }).join('')
     : `<li><b>[OK]</b> Excursão (&lt; Xmax), velocidade de duto (&lt; limiar empírico de sopro/chuffing), potência admissível e atraso de grupo dentro dos critérios na banda ${bandArr[0]}–${bandArr[1]} Hz.</li>`;
 
-  // Captura resumo de Engenharia Elétrica & DSP (texto limpo do DOM se disponível)
-  const cleanTxt = id => {
+  // Captura resumo de Engenharia Elétrica & DSP preservando quebras visuais e propagando alertas críticos
+  const extractElecLines = id => {
     const el = (typeof document !== 'undefined') ? document.getElementById(id) : null;
-    return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    if (!el) return [];
+    const rawHtml = String(el.innerHTML || '');
+    const withBreaks = rawHtml
+      ? rawHtml.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p|li|tr|h\d)>/gi, '\n').replace(/<[^>]+>/g, ' ')
+      : String(el.textContent || '');
+    return withBreaks.split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
   };
-  const elWiringTxt = cleanTxt('elWiringResult');
-  const elCableTxt = cleanTxt('elCableResult');
-  const elDspTxt = cleanTxt('elDspResult');
-  const hasElecBlock = !!(elWiringTxt || elCableTxt || elDspTxt);
+  const elWiringLines = extractElecLines('elWiringResult');
+  const elCableLines = extractElecLines('elCableResult');
+  const elDspLines = extractElecLines('elDspResult');
+  const formatElecHtml = lines => lines.map(l => escapeHtmlStr(l)).join('<br>');
+  const allElecLines = [...elWiringLines, ...elCableLines, ...elDspLines];
+  const elecCritLines = allElecLines.filter(l => /[✕✖✗]/.test(l) || /Sobrecarga el[eé]trica|Ampacidade excedida|Queda de tens[aã]o DC cr[ií]tica/i.test(l));
+  const hasElecCrit = elecCritLines.length > 0;
+  const hasElecBlock = allElecLines.length > 0;
+  const elecCritHtml = elecCritLines.map(l => `<li><b>[CRÍTICO ELÉTRICO]</b> ${escapeHtmlStr(l.replace(/^[✕✖✗]\s*/, ''))}</li>`).join('');
+  const globalCritBannerHtml = (hasElecCrit || hasCritConstraint)
+    ? `<div class="crit-box"><b>[ATENÇÃO — ERROS CRÍTICOS ATIVOS NO PROJETO]</b><ul>${elecCritHtml}${hasCritConstraint ? constraints.filter(c => c.severity === 'critical').map(c => `<li><b>[CRÍTICO FÍSICO]</b> ${escapeHtmlStr(c.message)}</li>`).join('') : ''}</ul></div>`
+    : '';
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -265,27 +312,28 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     <tbody>${piecesRows}</tbody>
   </table>
 
-  <h2>5. Gabarito de Furação do Painel Frontal (Origem X=0, Y=0 no canto inferior-esquerdo externo)</h2>
-  <div class="meta">Painel Frontal externo: <b>${escapeHtmlStr(dm.F_ext)} × ${escapeHtmlStr(dm.E_ext)} mm</b> (MDF ${escapeHtmlStr(dm.t)} mm). Meça <b>X</b> a partir da borda esquerda externa e <b>Y</b> a partir da borda inferior externa.</div>
+  <h2>5. Gabarito de Furação do Painel Frontal (Origem X=0, Y=0 no canto inferior-esquerdo)</h2>
+  <div class="meta"><b>Peça de corte (Baffle Frontal):</b> ${fmtNumSafe(frontCutW, 1)} × ${fmtNumSafe(frontCutH, 1)} mm (MDF ${escapeHtmlStr(dm.t)} mm) &nbsp;|&nbsp; <b>Face externa do gabinete:</b> ${escapeHtmlStr(dm.F_ext)} × ${escapeHtmlStr(dm.E_ext)} mm. Use <b>Centro X/Y Peça</b> para marcar diretamente na tábua cortada.</div>
   <table>
-    <thead><tr><th>Elemento</th><th>Centro X Ext.</th><th>Centro Y Ext.</th><th>Recorte</th><th>Flange / Comprimento Lv</th></tr></thead>
+    <thead><tr><th>Elemento</th><th>Centro X Peça</th><th>Centro Y Peça</th><th>Centro X Ext.</th><th>Centro Y Ext.</th><th>Recorte</th><th>Flange / Comprimento Lv</th></tr></thead>
     <tbody>${holesRows}</tbody>
   </table>
 
   <div class="page-break"></div>
-  <h2>6. Gráficos Acústicos Congelados — Perfil ${escapeHtmlStr(profilePt)} (${escapeHtmlStr(profile.label)})</h2>
+  <h2>6. Gráficos Acústicos Congelados — Perfil ${escapeHtmlStr(profilePt)}${(profile.label && profile.label.toLowerCase() !== profilePt.toLowerCase()) ? ` (${escapeHtmlStr(profile.label)})` : ''}</h2>
   <div class="charts-grid">${chartsHtml}</div>
 
   ${hasElecBlock ? `
   <h2>7. Engenharia Elétrica, Cabos e Estrutura de Ganho DSP</h2>
   <div class="grid-3">
-    <div class="card"><small>Associação de Transdutores</small><div style="font-size:10px; margin-top:3px; color:#1e293b;">${escapeHtmlStr(elWiringTxt || '—')}</div></div>
-    <div class="card"><small>Barramento DC e Cabo Áudio</small><div style="font-size:10px; margin-top:3px; color:#1e293b;">${escapeHtmlStr(elCableTxt || '—')}</div></div>
-    <div class="card"><small>Ganho True-RMS, Limiter e Zobel</small><div style="font-size:10px; margin-top:3px; color:#1e293b;">${escapeHtmlStr(elDspTxt || '—')}</div></div>
+    <div class="card"><small>Associação de Transdutores</small><div style="font-size:10px; margin-top:3px; color:#1e293b; line-height:1.45;">${formatElecHtml(elWiringLines) || '—'}</div></div>
+    <div class="card"><small>Barramento DC e Cabo Áudio</small><div style="font-size:10px; margin-top:3px; color:#1e293b; line-height:1.45;">${formatElecHtml(elCableLines) || '—'}</div></div>
+    <div class="card"><small>Ganho True-RMS, Limiter e Zobel</small><div style="font-size:10px; margin-top:3px; color:#1e293b; line-height:1.45;">${formatElecHtml(elDspLines) || '—'}</div></div>
   </div>` : ''}
 
-  <h2>8. Checagens de Viabilidade Geométrica e Limites Físicos da Simulação</h2>
-  <div class="ok-box"><b>[OK] Geometria aprovada para construção (0 erros críticos)</b><ul>${checksHtml}</ul></div>
+  <h2>8. Checagens de Viabilidade Geométrica, Elétrica e Limites Físicos da Simulação</h2>
+  ${globalCritBannerHtml}
+  <div class="ok-box"><b>[OK] Geometria CAD aprovada (0 erros críticos geométricos)</b><ul>${checksHtml}</ul></div>
   <div class="${simBoxClass}"><b>${simBoxHdr}</b><ul>${simChecksHtml}</ul></div>
 
   ${pack.geometry ? `
@@ -463,7 +511,7 @@ function exportBuildPackHtml(opts) {
     if (gate.reason === 'GEOMETRY_CRITICAL') alert(gate.msg);
     return false;
   }
-  const safe = (res.pack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 36);
+  const safe = (res.pack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/_+$/, '').slice(0, 64);
   const blob = new Blob([res.html], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a');
   a.download = `BassForge_Obra_${safe}.html`;
@@ -480,7 +528,7 @@ function exportBuildPackJson(opts) {
     if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
     return false;
   }
-  const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 36);
+  const safe = (lastBuildPack.driver.name || 'Projeto').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/_+$/, '').slice(0, 64);
   const blob = new Blob([JSON.stringify(lastBuildPack, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.download = `BassForge_BuildPack_${safe}.json`;

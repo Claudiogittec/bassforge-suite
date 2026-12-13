@@ -357,6 +357,31 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
     }
   }
 
+  // P0-1 (v1.0.1): Em Bass-Reflex com Duto Régua, se W > vão interno real (A ou B), sincroniza W ao vão interno
+  const boxTypeS = document.getElementById('boxType')?.value || 'bass-reflex';
+  const pTypeS = document.getElementById('portType')?.value || 'round';
+  if (boxTypeS === 'bass-reflex' && (pTypeS === 'slot' || pTypeS === 'slot_wall')) {
+    const swElS = document.getElementById('slotW');
+    const shElS = document.getElementById('slotH');
+    const nDrvS = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
+    const orS = document.getElementById('wlSlotOrient')?.value || 'horizontal';
+    const layS = document.getElementById('wlPortLayout')?.value || 'standard';
+    const rtS = document.getElementById('wlPortRouting')?.value || 'straight';
+    const isShS = (nDrvS === 2 && layS === 'center_shared' && rtS !== 'side_firing');
+    const spanS = (rtS === 'side_firing') ? (lastBuildPack?.dimensions?.C_top || A) : (orS === 'vertical' ? B : ((nDrvS === 2 && !isShS) ? Math.max(100, (A - t) / 2.0) : A));
+    const curSwMm = (parseFloat(swElS?.value) || 0) * 10.0;
+    if (swElS && curSwMm > spanS + 0.5) {
+      const targetSwCm = +(spanS / 10.0).toFixed(1);
+      if (shElS) {
+        const curArea = (parseFloat(swElS.value) || 35) * (parseFloat(shElS.value) || 6);
+        shElS.value = Math.max(1.8, Math.min(18.0, Math.round((curArea / Math.max(1, targetSwCm)) * 2) / 2)).toFixed(1);
+      }
+      swElS.value = targetSwCm.toFixed(1);
+      changes.push(`Duto régua W→${targetSwCm.toFixed(1)} cm (vão interno)`);
+      recalculate();
+    }
+  }
+
   // 3. Revalida; em BP4/BP6 dutos descem do tampo ao longo de B (cresce B se PORT_DEPTH_COLLISION); em dutada frontal/divisória BP reduz A/B p/ crescer C
   updateWoodlock();
   if (lastBuildPack && !lastBuildPack.validation.valid) {
@@ -612,6 +637,19 @@ function onWoodlockDimChange(axis) {
       showWlAutofixBanner('');
     }
   }
-  if (document.getElementById('boxType')?.value === 'planar') recalculate();
+  if (document.getElementById('boxType')?.value === 'planar') { recalculate(); return; }
+  const btDim = document.getElementById('boxType')?.value || 'bass-reflex';
+  const ptDim = document.getElementById('portType')?.value || 'round';
+  const swDimEl = document.getElementById('slotW');
+  if (btDim === 'bass-reflex' && (ptDim === 'slot' || ptDim === 'slot_wall') && swDimEl) {
+    const aDim = parseFloat(elA.value) || 400;
+    const bDim = parseFloat(elB.value) || 400;
+    const orDim = document.getElementById('wlSlotOrient')?.value || 'horizontal';
+    const spanDim = (orDim === 'vertical') ? bDim : aDim;
+    if ((parseFloat(swDimEl.value) || 0) * 10.0 > spanDim + 0.5 && typeof syncSlotWidthToBoxSpan === 'function' && syncSlotWidthToBoxSpan()) {
+      recalculate();
+      return;
+    }
+  }
   else updateWoodlock();
 }

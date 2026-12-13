@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "BassForge SUITE v1.0.0 estável: 6 topologias acústicas validadas (BFRD-01), CAD 2D/3D + FreeCAD 1.1.4 B-Rep 7/7 (0 colisões), Web App PWA e 42 suítes Guardian"
+  "notes": "Hotfix v1.0.1: duto régua W <= vão interno (fonte única), gabarito local no baffle reduzido, propagação de erros críticos elétricos no dossiê HTML e higiene A4"
 }
