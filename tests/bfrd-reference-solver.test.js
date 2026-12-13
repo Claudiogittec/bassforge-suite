@@ -207,6 +207,28 @@ const INDEX_BP4_GD60_MS = 13.748;
 // |Ze| ±10%; excursão ±12%; vel. duto ±18% (≤100 Hz); GD(Fb) ±15%.
 // Resíduo dominante: app usa Rapf=ωb·Map/Qp (Qp=60 fixo) vs radiação pura
 // do solver de referência (escopo B da 5.0) — registrado, não absorvido.
+// Valores BP6 Paralela extraídos do index.html compilado (Playwright,
+// 2026-12-13): preset bfrd01, boxType='bp6', bp6Mode='parallel',
+// isAutoTune=false, Vr=30 L, Vb=30 L, FbVr=44,942409 Hz, Fb=89,868054 Hz,
+// QL=7, 1×Ø80 mm em cada duto, HPF=0, LPF=0, Zobel=off, pathDelay=off.
+// 1000 Hz excluído da comparação: app omite jωLe no denominador de Uc.
+const INDEX_BP6_PARALLEL_POINTS = {
+  '10':        { G4: -47.960449, G8mm: 31.127014, G9_VF:  9.169420, G9_VR:  9.521622, G11:  8.475690 },
+  '20':        { G4: -26.247945, G8mm: 20.829089, G9_VF: 12.743304, G9_VR: 15.048137, G11: 31.173799 },
+  '22.854409': { G4: -21.989209, G8mm: 18.308153, G9_VF: 13.003200, G9_VR: 16.312110, G11: 48.586414 },
+  '44.942409': { G4:   2.798560, G8mm:  3.709707, G9_VF:  6.428248, G9_VR: 30.481125, G11:  8.836077 },
+  '55.67198':  { G4:   5.563628, G8mm:  6.394027, G9_VF: 16.573925, G9_VR: 18.292508, G11: 21.904557 },
+  '60':        { G4:   5.531779, G8mm:  6.087841, G9_VF: 18.799602, G9_VR: 13.177659, G11: 17.212601 },
+  '80':        { G4:   8.521770, G8mm:  3.288886, G9_VF: 30.279478, G9_VR:  3.512739, G11:  8.500372 },
+  '89.868054': { G4:  11.125692, G8mm:  2.420607, G9_VF: 39.770835, G9_VR:  2.105866, G11:  9.244379 },
+  '96.746814': { G4:  10.295788, G8mm:  2.889093, G9_VF: 35.082526, G9_VR:  2.234951, G11: 11.290785 },
+  '100':       { G4:   8.954403, G8mm:  2.994038, G9_VF: 29.587770, G9_VR:  2.202827, G11: 10.898796 },
+  '150':       { G4:  -6.916291, G8mm:  1.489306, G9_VF:  3.613352, G9_VR:  0.641899, G11:  6.502722 },
+  '200':       { G4: -14.099939, G8mm:  0.840308, G9_VF:  1.235917, G9_VR:  0.260543, G11:  6.022925 },
+  '300':       { G4: -22.479096, G8mm:  0.375121, G9_VF:  0.323226, G9_VR:  0.075340, G11:  5.838372 },
+};
+const INDEX_BP6_PARALLEL_BAND_EDGES = { fL: 78.945656, fH: 101.549435 };
+const INDEX_BP6_PARALLEL_GD_FBR_MS = 19.7722;
 // Escalações p/ 2,83 V RMS: app excursão/velocidade são em Pe=300 W
 // (V_Pe_rms = sqrt(Pe·Re)); excursão do solver é amplitude RMS (fasor),
 // a do app é PICO (×sqrt(2) p/ comparar). Tolerâncias declaradas:
@@ -695,6 +717,76 @@ function main() {
   }
   tag5('bp6 Sp_r→0 Ql=7 (só SPL+excursão)', dxQ7 <= 0.10 && dsQ7 <= 1.5,
     `Δx=${(dxQ7*100).toFixed(1)}% ΔSPL=${dsQ7.toFixed(2)} dB (tol 10% / 1,5 dB)`);
+
+  // ── Fase 5.2.1: comparação numérica bp6_parallel vs index.html (3 eixos) ──
+  // Critério da revisão msg 39: medir |Ze| global + perto de Fb_r/Fb_f,
+  // SPL na banda + band_edges_3db, e velocidade separada por duto.
+  // Se todos ficarem abaixo de ±10% |Ze|, ±1,0 dB SPL e ±15% vel, dispensa 5.3.
+  const tc6Idx = tcBp6('TC-BP6-521');
+  tc6Idx.frequency_grid = { type: 'log', start: { value: 5, unit: 'Hz' },
+    stop: { value: 500, unit: 'Hz' }, points: 600 };
+  tc6Idx.reference_frequencies = Object.keys(INDEX_BP6_PARALLEL_POINTS)
+    .map(k => ({ value: Number(k), unit: 'Hz' }));
+  const out6Idx = solver.solve({ driver: DRIVER, architecture: arch6, test_case: tc6Idx });
+  const r6Idx = out6Idx.results.reference_points;
+
+  let bp6ZeGlobal = 0, bp6ZeRear = 0, bp6ZeFront = 0;
+  let bp6SplBand = 0, bp6VelRear = 0, bp6VelFront = 0, bp6ExcMax = 0;
+  for (const [k, idx] of Object.entries(INDEX_BP6_PARALLEL_POINTS)) {
+    const f = Number(k);
+    const r = r6Idx[k];
+    const dz = Math.abs(zMag(r) - idx.G11) / idx.G11;
+    bp6ZeGlobal = Math.max(bp6ZeGlobal, dz);
+    if (f >= 20 && f <= 60) bp6ZeRear = Math.max(bp6ZeRear, dz);
+    if (f >= 80 && f <= 100) bp6ZeFront = Math.max(bp6ZeFront, dz);
+
+    if (f >= 44 && f <= 100) {
+      bp6SplBand = Math.max(bp6SplBand, Math.abs(
+        (r.spl_rel_db - r6Idx['60'].spl_rel_db) - (idx.G4 - INDEX_BP6_PARALLEL_POINTS['60'].G4)));
+    }
+    const vRApp = idx.G9_VR * V283_OVER_VPE;
+    const vFApp = idx.G9_VF * V283_OVER_VPE;
+    bp6VelRear = Math.max(bp6VelRear, Math.abs(r.air_velocity_rear_m_s - vRApp) / vRApp);
+    bp6VelFront = Math.max(bp6VelFront, Math.abs(r.air_velocity_m_s - vFApp) / vFApp);
+
+    const xOursPk = r.excursion_m * 1000 * Math.SQRT2;
+    const xAppPk = idx.G8mm * V283_OVER_VPE;
+    bp6ExcMax = Math.max(bp6ExcMax, Math.abs(xOursPk - xAppPk) / xAppPk);
+  }
+
+  const g6Grid = out6Idx.results.freq_hz;
+  const s6Curve = out6Idx.results.spl_rel_db;
+  const s6Peak = Math.max(...s6Curve);
+  let ref6FL = null, ref6FH = null;
+  for (let i = 1; i < g6Grid.length; i++) {
+    if (ref6FL === null && s6Curve[i - 1] < s6Peak - 3 && s6Curve[i] >= s6Peak - 3) {
+      const t = (s6Peak - 3 - s6Curve[i - 1]) / (s6Curve[i] - s6Curve[i - 1]);
+      ref6FL = g6Grid[i - 1] + t * (g6Grid[i] - g6Grid[i - 1]);
+    }
+    if (s6Curve[i - 1] >= s6Peak - 3 && s6Curve[i] < s6Peak - 3) {
+      const t = (s6Peak - 3 - s6Curve[i - 1]) / (s6Curve[i] - s6Curve[i - 1]);
+      ref6FH = g6Grid[i - 1] + t * (g6Grid[i] - g6Grid[i - 1]);
+    }
+  }
+  const d6FL = Math.abs(ref6FL - INDEX_BP6_PARALLEL_BAND_EDGES.fL);
+  const d6FH = Math.abs(ref6FH - INDEX_BP6_PARALLEL_BAND_EDGES.fH);
+
+  let bi6Idx = 0, bd6Idx = 1e9;
+  g6Grid.forEach((f, i) => { const d = Math.abs(f - 44.942409); if (d < bd6Idx) { bd6Idx = d; bi6Idx = i; } });
+  const gd6Fbr = out6Idx.results.group_delay_ms[bi6Idx];
+  const d6Gd = Math.abs(gd6Fbr - INDEX_BP6_PARALLEL_GD_FBR_MS) / INDEX_BP6_PARALLEL_GD_FBR_MS;
+
+  tag5('bp6 index.html |Ze| global', bp6ZeGlobal <= 0.10, `Δmáx=${(bp6ZeGlobal*100).toFixed(2)}% (tol 10%)`);
+  tag5('bp6 index.html |Ze| perto Fb_r', bp6ZeRear <= 0.10, `Δmáx=${(bp6ZeRear*100).toFixed(2)}% (tol 10%)`);
+  tag5('bp6 index.html |Ze| perto Fb_f', bp6ZeFront <= 0.10, `Δmáx=${(bp6ZeFront*100).toFixed(2)}% (tol 10%)`);
+  tag5('bp6 index.html SPL banda alinhado@60', bp6SplBand <= 1.0, `Δmáx=${bp6SplBand.toFixed(3)} dB (tol 1,0)`);
+  tag5('bp6 index.html band_edges_3db (fL/fH)', d6FL <= 2.0 && d6FH <= 2.0,
+    `ΔfL=${(ref6FL - INDEX_BP6_PARALLEL_BAND_EDGES.fL).toFixed(2)} Hz ΔfH=${(ref6FH - INDEX_BP6_PARALLEL_BAND_EDGES.fH).toFixed(2)} Hz`);
+  tag5('bp6 index.html vel. port_rear', bp6VelRear <= 0.15, `Δmáx=${(bp6VelRear*100).toFixed(2)}% (tol 15%)`);
+  tag5('bp6 index.html vel. port_front', bp6VelFront <= 0.15, `Δmáx=${(bp6VelFront*100).toFixed(2)}% (tol 15%)`);
+  tag5('bp6 index.html excursão pico', bp6ExcMax <= 0.12, `Δmáx=${(bp6ExcMax*100).toFixed(2)}% (tol 12%)`);
+  tag5('bp6 index.html GD(Fb_r)', d6Gd <= 0.15,
+    `ours=${gd6Fbr.toFixed(2)} vs index=${INDEX_BP6_PARALLEL_GD_FBR_MS} ms (tol 15%)`);
 
   // ══ CONTRACT §4: bloco `environment` (regressão 5.2.1, 2026-12-12) ══
   // io.validateEnvironment exige {value,unit}, mas a física consome números.

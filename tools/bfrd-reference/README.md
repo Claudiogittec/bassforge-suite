@@ -38,6 +38,11 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
   duas câmaras dutadas e radiação pelos **dois** dutos (traseiro em
   oposição). Validação analítica, caso degenerado e limites; bp6_series e
   planar_horn seguem esboços.
+- **Fase 5.2.1 (comparação numérica bp6_parallel vs `index.html`):** CONCLUÍDA —
+  auditoria nos 3 eixos separados (`|Ze|` global + `Fb_r`/`Fb_f`, `SPL` na banda +
+  `band_edges_3db`, velocidade `port_rear` e `port_front`). Todos os eixos
+  ficaram abaixo da tolerância declarada (`±10% |Ze|`, `±1,0 dB SPL`, `±15%` vel);
+  **Fase 5.3 (`Qp` calibrável) dispensada** sem relaxar tolerâncias.
 
 ### Convenções de `excursion_m` (Fase 5.0.1)
 
@@ -154,10 +159,26 @@ paralela antes de série; planar por último.
   de teste) com vale em `Fb_rear`; excursão mínima em `Fb_rear`; pico de
   velocidade no duto frontal em `Fb_front` e no traseiro em `Fb_rear`;
   SPL passa-faixa (Δ≈59 dB de `Fb_front` a 10 Hz).
-- Vs `index.html`: comparação numérica fica para a Fase 5.2.1 — o app usa
-  `Rapf = ωb·Map/Qp` (Qp=60) e a bp6 tem **dois** ports, então a divergência
-  de `Qp` pode ser cumulativa. A revisão msg 38 autoriza reavaliar `Qp`
-  calibrável se o Δ medido exceder a tolerância; não relaxar a tolerância.
+- Vs `index.html` (Fase 5.2.1, extração Playwright ao vivo 2026-12-13,
+  preset `bfrd01`, `boxType='bp6'`, `bp6Mode='parallel'`, `isAutoTune=false`,
+  `Vr=30 L`, `Vb=30 L`, `FbVr=44,942409 Hz`, `Fb=89,868054 Hz`, `QL=7`,
+  `1×Ø80 mm`, `HPF=0`, `Zobel=off`, `pathDelay=off`, 2,83 V):
+  - **Eixo 1 (`|Ze|`):** global `10–300 Hz` Δmáx **7,07%** (tol 10%);
+    perto de `Fb_r` (`20–60 Hz`, 1º pico em 22,85 Hz) **7,07%**; perto de
+    `Fb_f` (`80–100 Hz`) **1,23%**. **`Qp=60` afeta mais o lado traseiro
+    (`Fb_r` / 1º pico)** do que o frontal (`Fb_f`), porque em frequência mais
+    baixa `ωb_r·Map_r/Qp` pesa relativamente mais no pico inferior.
+  - **Eixo 2 (`SPL`):** na banda (`44–100 Hz`, alinhado @ 60 Hz) Δmáx
+    **0,271 dB** (tol 1,0 dB); `band_edges_3db` Ref `[77,90, 101,77] Hz` vs
+    App `[78,95, 101,55] Hz` (`ΔfL = -1,04 Hz`, `ΔfH = +0,22 Hz`).
+  - **Eixo 3 (velocidade por duto, `10–300 Hz`):** `port_rear` Δmáx **4,89%**,
+    `port_front` Δmáx **4,83%** (ambos ≪ tol 15%).
+  - **Complementares:** excursão pico Δmáx **5,11%** (tol 12%); `GD(Fb_r)`
+    **20,42 ms** vs **19,77 ms** (**3,28%**, tol 15%). `1000 Hz` excluído da
+    comparação porque o app omite `jωLe` no denominador de `Uc`.
+  - **Decisão Fase 5.3:** `Qp=60` do `index.html` tem efeito abaixo da
+    tolerância nos 3 eixos — **Fase 5.3 (`Qp` calibrável) dispensada**;
+    segue direto para `bp6_series` (Fase 5.4).
 
 ## Independência
 

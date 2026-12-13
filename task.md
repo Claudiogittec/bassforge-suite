@@ -98,11 +98,11 @@ Origem: revisão msg38 — "Pode seguir com a 5.2 bp6_parallel". Escopo sugerido
 
 Origem: revisão msg 39 (critérios definidos pelo DeepSeek). Medir TRÊS eixos separadamente, não a média:
 
-- [ ] Δ|Ze| global **e** separado perto de `Fb_r` e `Fb_f` (a divergência de `Qp` afeta mais o pico traseiro ou o frontal?).
-- [ ] ΔSPL na banda passante **e** nas duas bordas (`band_edges_3db`).
-- [ ] Δvelocidade do duto **separadamente** para `port_rear` e `port_front`.
-- [ ] Critério de decisão da 5.3 (`Qp` calibrável): se algum Δ exceder ±10% em |Ze| perto de Fb, ±1 dB SPL na banda ou ±15% de velocidade por port **e** o excesso for sistemático (mesmo sinal em todos os reference_points, não ruído) ⇒ abrir 5.3. Se todos ficarem dentro ⇒ registrar no README que `Qp=60` tem efeito abaixo da tolerância e seguir sem calibrar. **Não relaxar tolerância em silêncio.**
-- [ ] Se a 5.3 entrar: `Qp` é convenção, não física — expor `loss_model: "radiation_only" | "qpf_calibrated"` explícito e documentar o valor como "convenção do index.html". Depois a 5.4 (bp6_series) herda o Qp calibrável.
+- [x] Δ|Ze| global **e** separado perto de `Fb_r` e `Fb_f` (global **7,07%**, perto de `Fb_r` **7,07%** @22,85 Hz, perto de `Fb_f` **1,23%** — `Qp=60` afeta mais o lado traseiro/`Fb_r`).
+- [x] ΔSPL na banda passante **e** nas duas bordas (`band_edges_3db`): banda `44–100 Hz` **0,271 dB** (alinhado @60 Hz); `band_edges_3db` Ref `[77,90, 101,77] Hz` vs App `[78,95, 101,55] Hz` (`ΔfL = -1,04 Hz`, `ΔfH = +0,22 Hz`).
+- [x] Δvelocidade do duto **separadamente** para `port_rear` (**4,89%**) e `port_front` (**4,83%**), além de excursão (**5,11%**) e `GD(Fb_r)` (`20,42` vs `19,77 ms`, **3,28%**).
+- [x] Critério de decisão da 5.3 (`Qp` calibrável): todos os 3 eixos ficaram abaixo das tolerâncias (`±10% |Ze|`, `±1,0 dB SPL`, `±15%` vel/duto) ⇒ registrado no `README.md` que `Qp=60` tem efeito abaixo da tolerância e **Fase 5.3 dispensada** sem relaxar tolerâncias.
+- [x] `tests/bfrd-reference-solver.test.js` atualizado com constantes extraídas ao vivo do `index.html` + 9 checks da Fase 5.2.1; próximo passo: **Fase 5.4 (`bp6_series`)**.
 - Nota de longo prazo (msg 39): fase de harmonização de convenções antes da Fase 9 (sealed/bp4/bp6 com uma única convenção de amortecimento justificada); não corrigir retroativamente a bp4 validada.
 
 
