@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Hotfix v1.0.4: duto régua em L com seção constante (canal traseiro = slotH), nota esquerda coerente, amp elétrico sincronizado no preset (0 críticos no boot BFRD-01), slotW 28.4 cm = B e filenames sem truncamento"
+  "notes": "Hotfix v1.0.5: bloqueio de duto triângulo em BP4/BP6, nomenclatura Full Trap para 4 triângulos em Bass-Reflex e Planar Selada com baffle completo A×B sem dutos ou chanfros"
 }

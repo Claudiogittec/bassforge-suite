@@ -3409,9 +3409,10 @@ runSuite('41. Canal Acústico Planar (acousticChannels) no PGS/DXF — sem peça
   assert(r.sqChannels[0].boundaryPartIds.includes('P_FRONT_BAFFLE') && r.sqChannels[0].boundaryPartIds.includes('P_BASE'), '41.4: bottomSlot delimitado por baffle recuado e piso');
   assert(r.triG08.pass === true, '41.4: fixture triangular sem obstrução (G08 aprovado)');
 
-  // 41.5 Não-contaminação: partes/cutList idênticos ventilada×selada; canal não é sólido
-  assert.strictEqual(r.triParts, r.sealedParts, '41.5: nº de parts não pode mudar por causa do canal');
-  assert.strictEqual(r.triCutList, r.sealedCutList, '41.5: cutList não pode mudar por causa do canal');
+  // 41.5 Não-contaminação: canal não vira part; Planar Selada remove peças de boca ventilada (5 partes)
+  assert.strictEqual(r.triParts, 6, '41.5: Planar ventilada deve ter 6 parts (sem sólido de canal)');
+  assert.strictEqual(r.sealedParts, 5, '41.5: Planar selada deve ter 5 parts (sem divisória/chanfro de duto)');
+  assert.strictEqual(r.sealedCutList, 5, '41.5: cutList da Planar selada deve ter 5 itens');
   assert.strictEqual(r.triChannelParts, 0, '41.5: canal nunca pode virar part (sólido de corte)');
 
   // 41.6 Teste negativo G09: Lv inválido, Sp corrompido e topologia×estilo devem reprovar
@@ -3724,6 +3725,65 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
     `42.8: Baffle reduzido vertical deve indicar boca à esquerda (nota: ${v104Check.fpNote})`);
   assert(!v104Check.htmlOut.includes('[ATENÇÃO — ERROS CRÍTICOS ATIVOS NO PROJETO]'),
     '42.8: Boot oficial BFRD-01 não deve gerar banner de erros críticos elétricos');
+
+  // 42.9: Bloqueio de duto triângulo em BP4/BP6, nomenclatura Full Trap (4 triângulos em BR) e Planar Selada sem dutos/chanfros
+  for (const bpTopo of ['bp4', 'bp6']) {
+    vm.runInContext(`selectTopology('${bpTopo}');`, s42Ctx);
+    s42Els.get('portType').value = 'triangle';
+    vm.runInContext('recalculate();', s42Ctx);
+    assert.strictEqual(s42Els.get('portType').value, 'round', `42.9: ${bpTopo} deve bloquear/reverter portType='triangle' para 'round'`);
+    const triOpt = (s42Els.get('portType').options || []).find(o => o.value === 'triangle');
+    if (triOpt) assert.strictEqual(triOpt.disabled, true, `42.9: ${bpTopo} deve desabilitar opção triangle`);
+  }
+
+  vm.runInContext("selectTopology('bass-reflex');", s42Ctx);
+  s42Els.get('portType').value = 'triangle';
+  s42Els.get('triCount').value = '4';
+  s42Els.get('triA').value = '10';
+  s42Els.get('triB').value = '10';
+  vm.runInContext('recalculate(); updateWoodlock();', s42Ctx);
+  const fullTrapCheck = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    return {
+      isFullTrap: p.acoustics.isFullTrap,
+      portName: ((p.pieces || []).find(x => x.kind === 'port') || {}).name || '',
+      htmlOut: buildPackHtmlString(p, [], '', '', '')
+    };
+  })()`, s42Ctx);
+  assert.strictEqual(fullTrapCheck.isFullTrap, true, '42.9: BR com 4 triângulos deve marcar isFullTrap=true');
+  assert(fullTrapCheck.portName.includes('Full Trap'), `42.9: BOM deve nomear Full Trap (obtido: ${fullTrapCheck.portName})`);
+  assert(fullTrapCheck.htmlOut.includes('FULL TRAP'), '42.9: Dossiê HTML deve exibir FULL TRAP');
+
+  for (const plStyle of ['square', 'triangle']) {
+    s42Els.get('wlPlanarStyle').value = plStyle;
+    s42Els.get('wlPlanarRearMode').value = 'sealed';
+    vm.runInContext("selectTopology('planar'); recalculate(); updateWoodlock();", s42Ctx);
+    const plSealedCheck = vm.runInContext(`(() => {
+      const p = lastBuildPack;
+      const fp = (p.pieces || []).find(x => x.orient === 'FRENTE');
+      return {
+        portPieces: (p.pieces || []).filter(x => x.kind === 'port').length,
+        divMouthPieces: (p.pieces || []).filter(x => x.orient === 'PLANAR_DIV' || x.orient === 'PLANAR_TRI').length,
+        ducts: (p.geometry.ducts || []).length,
+        channels: (p.geometry.acousticChannels || []).length,
+        portHoles: (p.baffleHoles || []).filter(h => h.kind === 'port').length,
+        fpH: fp ? fp.h : 0,
+        B: p.dimensions.B,
+        Z_leg: p.acoustics.planarGeom ? p.acoustics.planarGeom.Z_leg : -1,
+        g08: (p.geometry.validation || []).find(c => c.code === 'G08')?.pass,
+        g09: (p.geometry.validation || []).find(c => c.code === 'G09')?.pass
+      };
+    })()`, s42Ctx);
+    assert.strictEqual(plSealedCheck.portPieces, 0, `42.9: Planar Selada (${plStyle}) não pode ter peças de duto`);
+    assert.strictEqual(plSealedCheck.divMouthPieces, 0, `42.9: Planar Selada (${plStyle}) não pode ter divisórias de boca ventilada`);
+    assert.strictEqual(plSealedCheck.ducts, 0, `42.9: Planar Selada (${plStyle}) não pode ter dutos 3D`);
+    assert.strictEqual(plSealedCheck.channels, 0, `42.9: Planar Selada (${plStyle}) não pode ter canais acústicos`);
+    assert.strictEqual(plSealedCheck.portHoles, 0, `42.9: Planar Selada (${plStyle}) não pode ter furos de duto`);
+    assert(Math.abs(plSealedCheck.fpH - plSealedCheck.B) < 0.5, `42.9: Planar Selada (${plStyle}) deve ter baffle completo A×B (${plSealedCheck.fpH} vs ${plSealedCheck.B})`);
+    if (plStyle === 'triangle') assert.strictEqual(plSealedCheck.Z_leg, 0, '42.9: Planar Selada (triangle) deve ter Z_leg=0 (sem chanfros)');
+    assert.strictEqual(plSealedCheck.g08, true, `42.9: Planar Selada (${plStyle}) G08 deve passar`);
+    assert.strictEqual(plSealedCheck.g09, true, `42.9: Planar Selada (${plStyle}) G09 deve passar`);
+  }
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

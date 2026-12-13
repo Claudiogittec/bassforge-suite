@@ -238,7 +238,19 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInp
   let isAutoC4 = true, isAutoZLeg = true;
   let St_bay_m2, Pt_bay_m;
 
-  if (style === 'triangle') {
+  if (rearMode === 'sealed') {
+    if (style === 'triangle') {
+      Z_leg = 0;
+      S_side = Math.round(B_mm);
+      Z_hyp = 0;
+    } else {
+      C4 = Math.round(B_mm);
+    }
+    const a_m = bayA_mm / 1000.0;
+    const b_m = B_mm / 1000.0;
+    St_bay_m2 = Math.max(0.01, a_m * b_m);
+    Pt_bay_m = Math.max(0.2, 2.0 * (a_m + b_m));
+  } else if (style === 'triangle') {
     const rawZ = parseFloat(zLegInput);
     isAutoZLeg = !Number.isFinite(rawZ) || rawZ <= 0;
     const maxZLeg = Math.max(25, Math.floor(0.45 * Math.min(bayA_mm, B_mm)));

@@ -398,7 +398,17 @@ function recalculate() {
   if (portVfHdr) portVfHdr.style.display = isBP ? 'block' : 'none';
   if (portVrSec) portVrSec.style.display = (boxType === 'bp6') ? 'flex' : 'none';
 
-  const portType = document.getElementById('portType')?.value || 'round';
+  const portTypeEl = document.getElementById('portType');
+  if (portTypeEl && portTypeEl.options) {
+    Array.from(portTypeEl.options).forEach(opt => {
+      if (opt && opt.value === 'triangle') {
+        opt.disabled = isBP;
+        opt.hidden = isBP;
+      }
+    });
+    if (isBP && portTypeEl.value === 'triangle') portTypeEl.value = 'round';
+  }
+  const portType = portTypeEl?.value || 'round';
   const isSlot = (portType === 'slot' || portType === 'slot_wall');
   const isTri = (portType === 'triangle');
   const isPlanarBox = (boxType === 'planar');

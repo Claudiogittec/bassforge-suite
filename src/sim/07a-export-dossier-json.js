@@ -262,7 +262,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     </div>
     <div class="tb-grid">
       <div class="tb-cell"><small>Transdutor / Arranjo</small><b>${escapeHtmlStr(d.name)} (${escapeHtmlStr(d.nDrivers)}× · ${escapeHtmlStr(d.dia_in)}″)</b></div>
-      <div class="tb-cell"><small>Topologia / MDF</small><b>${escapeHtmlStr(String(ac.boxType || '').toUpperCase())} · MDF ${escapeHtmlStr(dm.t)} mm</b></div>
+      <div class="tb-cell"><small>Topologia / MDF</small><b>${escapeHtmlStr(String(ac.boxType || '').toUpperCase())}${ac.isFullTrap ? ' · FULL TRAP' : ''} · MDF ${escapeHtmlStr(dm.t)} mm</b></div>
       <div class="tb-cell"><small>Ambiente / Banda</small><b>${escapeHtmlStr(profilePt)} · ${escapeHtmlStr(bandArr[0])}–${escapeHtmlStr(bandArr[1])} Hz</b></div>
       <div class="tb-cell"><small>Filtros Ativos / Térmica</small><b>${escapeHtmlStr(hpfNote)} · ${escapeHtmlStr(lpfNote)}</b></div>
     </div>

@@ -144,7 +144,8 @@ function validateBuildGeometry(opts) {
   const holes = [];
   const portType = opts.portType || 'round';
   const isSlot = (portType === 'slot' || portType === 'slot_wall');
-  const isTri = (portType === 'triangle');
+  const isBp = (boxType === 'bp4' || boxType === 'bp6');
+  const isTri = (!isBp && portType === 'triangle');
   const numDucts = Math.max(1, parseInt(opts.numDucts) || 1);
   const ductHoleDia = (parseFloat(opts.ductDia) || 4.0) * 25.4 + 2.0 * (parseFloat(opts.ductThick) || 1.5);
   const numDuctsVr = Math.max(1, parseInt(opts.numDuctsVr) || 1);
@@ -155,7 +156,6 @@ function validateBuildGeometry(opts) {
   const slotOrient = opts.slotOrient || 'horizontal';
   const portLayout = opts.portLayout || 'standard';
   const planarStyle = opts.planarStyle || 'square';
-  const isBp = (boxType === 'bp4' || boxType === 'bp6');
   const isPlanar = (boxType === 'planar');
   const isFreeAir = (boxType === 'free-air');
   const portRouting = (!isBp && boxType === 'bass-reflex') ? (opts.portRouting || 'straight') : 'straight';

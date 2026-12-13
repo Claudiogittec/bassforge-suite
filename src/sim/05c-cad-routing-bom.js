@@ -541,11 +541,12 @@ function updateWoodlock() {
   const frontW = isSharedSlotVert
     ? slotAbaffle
     : (isSlotFrontReduced ? (slotOrient === 'horizontal' ? A : slotAbaffle) : ((isPlanar ? planarSubW : (isTriFrontEmbedded ? A : F_ext))));
+  const isPlanarSealedMode = !!(isPlanar && planarGeom && planarGeom.rearMode === 'sealed');
   const frontH = isSharedSlotVert
     ? B
     : (isSlotFrontReduced
         ? (slotOrient === 'horizontal' ? slotC4 : B)
-        : (isPlanar ? (planarGeom.style === 'square' ? planarGeom.C4 : B) : (isFreeAir ? E_ext : B)));
+        : (isPlanar ? (isPlanarSealedMode ? B : (planarGeom.style === 'square' ? planarGeom.C4 : B)) : (isFreeAir ? E_ext : B)));
   const frontQty = (isSharedSlotVert || (isPlanar && hasCenterDiv)) ? 2 : 1;
   const bpSlotPortW = slotH * 10.0;
   const isBpDualSlot = !!(isBpSlot && bpChambers && bpChambers.dualDiv);
@@ -580,9 +581,11 @@ function updateWoodlock() {
             ? `Baffle reduzido embutido (A=${A.toFixed(0)} × C4=${slotC4.toFixed(0)} mm) — abre boca do duto régua horizontal na base`
             : `Baffle reduzido embutido (${slotAbaffle.toFixed(0)} × B=${B.toFixed(0)} mm) — abre boca do duto régua vertical à esquerda`)
         : (isPlanar
-            ? (planarGeom.style === 'square'
-                ? `Baffle Planar recuado G=${planarGeom.recuoG} mm (A=${A.toFixed(0)} × C4=${planarGeom.C4} mm) — forma garganta da boca quadrada`
-                : `Baffle Octogonal Planar recuado G=${planarGeom.recuoG} mm — chanfrar os 4 cantos em 45° (cateto=${planarGeom.Z_leg} mm, lado S=${planarGeom.S} mm)`)
+            ? (isPlanarSealedMode
+                ? `Baffle Planar Selado recuado G=${planarGeom.recuoG} mm (A=${A.toFixed(0)} × B=${B.toFixed(0)} mm) — câmara traseira hermética (sem dutos)`
+                : (planarGeom.style === 'square'
+                    ? `Baffle Planar recuado G=${planarGeom.recuoG} mm (A=${A.toFixed(0)} × C4=${planarGeom.C4} mm) — forma garganta da boca quadrada`
+                    : `Baffle Octogonal Planar recuado G=${planarGeom.recuoG} mm — chanfrar os 4 cantos em 45° (cateto=${planarGeom.Z_leg} mm, lado S=${planarGeom.S} mm)`))
             : (isBp
                 ? (isBpSlot ? `Painel frontal fechado (duto quadrado sai pelo tampo superior F2=${topW.toFixed(0)} mm)` : `Painel frontal fechado sobre as câmaras (furar apenas os dutos conforme gabarito)`)
                 : `Corte reto 90° — furar conforme gabarito abaixo${mountMode === 'inverted' ? ' (Montagem Invertida: ímã p/ fora)' : ''}`)));
@@ -598,13 +601,13 @@ function updateWoodlock() {
     : [
         { kind: 'mdf', orient: 'CIMA', name: isBpSlot ? (isBpDualSlot ? "Tampo Superior Duplo [2× F2]" : "Tampo Superior Reduzido [F2]") : "Tampo Superior [CIMA]", qty: topQty, w: topW, h: C_ext_top, t, bev: bev, area: (topQty * topW * C_ext_top) / 1e6, note: isBpSlot ? `Tampo reduzido F2=${topW.toFixed(0)} mm para abertura de duto quadrado no topo` : (isPlanar ? `Cobre câmara + boca planar (F × CG_ext=${C_ext_top.toFixed(0)} mm)` : "Sobrepõe laterais, frente e trás (F × C_ext)") },
         { kind: 'mdf', orient: 'BASE', name: "Base Inferior [BASE]", qty: 1, w: F_ext, h: D_ext_bot, t, bev: bev, area: (F_ext * D_ext_bot) / 1e6, note: isPlanar ? `Base completa câmara + boca planar (F × DG_ext=${D_ext_bot.toFixed(0)} mm)` : "Base estrutural completa (F × D_ext)" },
-        { kind: 'mdf', orient: 'FRENTE', name: isSharedSlotVert ? "Baffles Frontais Duplos [2× A2×B]" : (isSlotFrontReduced ? "Painel Frontal Reduzido [Baffle A×C4]" : (isPlanar ? (planarGeom.style === 'triangle' ? "Baffle Octogonal Planar [4×45°]" : "Baffle Planar Recuado [A×C4]") : "Painel Frontal [FRENTE / Baffle]")), qty: frontQty, w: frontW, h: frontH, t, bev: (isPlanar && planarGeom.style === 'triangle') ? 45.0 : 0.0, area: (frontQty * frontW * frontH) / 1e6, note: frontNote },
+        { kind: 'mdf', orient: 'FRENTE', name: isSharedSlotVert ? "Baffles Frontais Duplos [2× A2×B]" : (isSlotFrontReduced ? "Painel Frontal Reduzido [Baffle A×C4]" : (isPlanar ? (isPlanarSealedMode ? "Baffle Planar Selado [A×B]" : (planarGeom.style === 'triangle' ? "Baffle Octogonal Planar [4×45°]" : "Baffle Planar Recuado [A×C4]")) : "Painel Frontal [FRENTE / Baffle]")), qty: frontQty, w: frontW, h: frontH, t, bev: (isPlanar && !isPlanarSealedMode && planarGeom.style === 'triangle') ? 45.0 : 0.0, area: (frontQty * frontW * frontH) / 1e6, note: frontNote },
         { kind: 'mdf', orient: 'TRÁS', name: "Painel Traseiro [TRÁS]", qty: 1, w: F_ext, h: rearH, t, bev: bev, area: (F_ext * rearH) / 1e6, note: isTrap ? "Inclinado com chanfro superior/inferior" : `Corte reto 90° (F × B = ${F_ext.toFixed(0)} × ${rearH.toFixed(0)} mm)` },
         { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: B, h: (isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5*(depthForShellTop + depthForShellBot) + t) : (0.5*(depthForShellTop + depthForShellBot)), t, bev: bev, area: 2.0 * (B * ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? (0.5 * (depthForShellTop + depthForShellBot) + t) : (0.5 * (depthForShellTop + depthForShellBot)))) / 1e6, note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar)` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm) fechando as quinas para baffle embutido/recuado` : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/D=${D_bot.toFixed(0)} mm)`) }
       ];
 
-  // Em Planar Horn: adiciona peças exclusivas da boca (Divisória A4×R no Quadrado ou 4×/8× Paredes Triangulares V×Z no Triângulo)
-  if (isPlanar && planarGeom) {
+  // Em Planar Horn (apenas modo ventilado): adiciona peças exclusivas da boca (Divisória A4×R no Quadrado ou 4×/8× Paredes Triangulares V×Z no Triângulo)
+  if (isPlanar && planarGeom && !isPlanarSealedMode) {
     if (planarGeom.style === 'square') {
       const pDivQty = hasCenterDiv ? 2 : 1;
       const pDivW = hasCenterDiv ? planarSubW : A;
@@ -750,8 +753,9 @@ function updateWoodlock() {
     const lvCmStr = lvCmCanon.toFixed(1);
     if (portGeom.isTri) {
       const hypMm = portGeom.hypCm * 10.0;
+      const isFullTrap = (boxType === 'bass-reflex' && triCount === 4);
       const pLine = {
-        kind: 'port', orient: 'DUTO', name: `Parede Duto Triângulo (${triA}×${triB} cm)`,
+        kind: 'port', orient: 'DUTO', name: isFullTrap ? `Paredes Duto Full Trap (4× Triângulos ${triA}×${triB} cm)` : `Parede Duto Triângulo (${triA}×${triB} cm)`,
         qty: triCount, w: hypMm, h: lvMm, t, bev: 45.0, area: (triCount * hypMm * lvMm) / 1e6,
         note: `MDF ${t}mm em 45° nos cantos — comprimento cortado Lv = ${lvMm} mm (${lvCmStr} cm)`
       };
@@ -964,6 +968,7 @@ function updateWoodlock() {
       isSharedCenterPort,
       isDualVertSlot,
       isBpSlot,
+      isFullTrap: !!(boxType === 'bass-reflex' && portGeom && portGeom.isTri && triCount === 4),
       bpChambers,
       planarGeom,
       activeBraces: finalBraces.map(b => b.code),
@@ -1093,8 +1098,8 @@ function updateWoodlock() {
   toggleFieldGroup('wlPlanarStyle', isPlanar);
   toggleFieldGroup('wlPlanarRearMode', isPlanar);
   toggleFieldGroup('wlPlanarRecuoG', isPlanar);
-  toggleFieldGroup('wlPlanarC4', isPlanar && planarStyle === 'square');
-  toggleFieldGroup('wlPlanarZLeg', isPlanar && planarStyle === 'triangle');
+  toggleFieldGroup('wlPlanarC4', isPlanar && planarStyle === 'square' && planarRearMode !== 'sealed');
+  toggleFieldGroup('wlPlanarZLeg', isPlanar && planarStyle === 'triangle' && planarRearMode !== 'sealed');
   toggleFieldGroup('planarTargetPeakHz', isPlanar);
   toggleFieldGroup('wlAngle', shape === 'trapezoidal');
   toggleFieldGroup('wlSlotOrient', isSlotType && !isPlanar && !isFreeAir);

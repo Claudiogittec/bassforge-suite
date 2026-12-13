@@ -288,7 +288,7 @@ function computeWizardPlan() {
     const spMinM2 = Math.max(0.8 * Fb * Sd * (Xmax / 1000.0), (5.36 * Math.sqrt(no_frac * Pe)) / (cfg.vel * Fb));
     const spMinCm2 = spMinM2 * 10000.0;
 
-    if (portPref === 'triangle') {
+    if (portPref === 'triangle' && boxType === 'bass-reflex') {
       portType = 'triangle';
       triCount = 2;
       const side = Math.max(8, Math.ceil(Math.sqrt(spMinCm2)));
