@@ -247,7 +247,8 @@ function runScenario({ ctx, elements }, s) {
       curvesOk: !!(c && Object.values(c).filter(Array.isArray).length >= 10 && Object.values(c).filter(Array.isArray).every(arr => arr.every(Number.isFinite))),
       exp,
       layout: document.getElementById('wlDriverLayout')?.value || '',
-      effPortType: document.getElementById('portType')?.value || ''
+      effPortType: document.getElementById('portType')?.value || '',
+      topoAudit: (typeof auditTopologyPack === 'function') ? auditTopologyPack(p) : []
     };
   })()`, ctx);
 }
@@ -417,6 +418,11 @@ function checkInvariants(s, res) {
   const crits = ((p.validation && p.validation.issues) || []).filter(i => i.severity === 'critical');
   for (const c of crits) {
     add('INV-10', `[${c.code}] ${c.msg}`);
+  }
+
+  // INV-11: Topology module contract audit (Fase 2)
+  if (typeof res.topoAudit === 'object' && Array.isArray(res.topoAudit) && res.topoAudit.length > 0) {
+    add('INV-11', res.topoAudit.join(' ; '));
   }
 
   return v;

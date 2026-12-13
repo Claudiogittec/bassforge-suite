@@ -2265,7 +2265,9 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
   for (const area of ['sim', 'db']) {
     const dir = path.join(ROOT, 'src', area);
     for (const file of fs.readdirSync(dir)) {
-      const content = fs.readFileSync(path.join(dir, file), 'utf8');
+      const fullP = path.join(dir, file);
+      if (!fs.statSync(fullP).isFile()) continue;
+      const content = fs.readFileSync(fullP, 'utf8');
       const emojiHits = content.match(emojiRe) || [];
       assert.strictEqual(emojiHits.length, 0, `src/${area}/${file} ainda contém emoji decorativo: ${[...new Set(emojiHits)].join(' ')}`);
       const stripComments = file.endsWith('.js')
@@ -3945,6 +3947,15 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   assert.strictEqual(ft2.qty, 8, `42.12: 2SUB Full Trap deve gerar qty=8 na BOM (obtido ${ft2.qty})`);
   assert.strictEqual(ft2.itemsLen, 8, `42.12: 2SUB Full Trap triMeta.items deve ter 8 entradas (obtido ${ft2.itemsLen})`);
   assert.strictEqual(ft2.chCount, 2, `42.12: 2SUB Full Trap deve distribuir triângulos em 2 câmaras (obtido ${ft2.chCount})`);
+
+  // 42.13: Fase 2 — Registro canônico de 6 topologias + auditTopologyPack
+  const topoReg = vm.runInContext(`(() => {
+    const specs = listTopologySpecs();
+    return { count: specs.length, ids: specs.map(x => x.id), errs: auditTopologyPack(lastBuildPack) };
+  })()`, s42Ctx);
+  assert.strictEqual(topoReg.count, 6, `42.13: listTopologySpecs deve retornar 6 topologias (obtido ${topoReg.count})`);
+  assert.strictEqual(JSON.stringify(topoReg.ids), JSON.stringify(['free-air', 'sealed', 'bass-reflex', 'bp4', 'bp6', 'planar']), '42.13: Ordem canônica das 6 topologias');
+  assert.strictEqual(topoReg.errs.length, 0, `42.13: auditTopologyPack deve retornar 0 erros (obtido ${JSON.stringify(topoReg.errs)})`);
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

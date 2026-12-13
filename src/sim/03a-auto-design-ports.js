@@ -307,7 +307,15 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const uMaxT = (bCT + Math.sqrt(bCT * bCT + 4.0 * aCT * (maxSafeLv / 100.0))) / (2.0 * aCT);
     const spMaxTriCm2 = Math.max(20.0, uMaxT * uMaxT * 10000.0);
     const spTriTarget = Math.min(spMaxTriCm2, Math.max(20.0, spMinLaminarM2 * 10000.0));
-    const leg = Math.max(3.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
+    let leg = Math.max(3.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
+    const brSpec = (typeof getTopologySpec === 'function') ? getTopologySpec('bass-reflex') : null;
+    if (brSpec && typeof brSpec.maxTriangleLegCm === 'function') {
+      const aCurMm = Math.max(parseFloat(document.getElementById('wlWidthA')?.value) || 0, estAcm * 10);
+      const bCurMm = Math.max(parseFloat(document.getElementById('wlHeightB')?.value) || 0, estBcm * 10);
+      const tCurMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
+      const capLeg = brSpec.maxTriangleLegCm({ A_mm: aCurMm, B_mm: bCurMm, t_mm: tCurMm, nDrivers, flangeOD_mm: diaInPort * 25.4 + 28 });
+      leg = Math.min(leg, capLeg);
+    }
     aEl.value = leg.toFixed(1);
     bEl.value = leg.toFixed(1);
   }
@@ -684,8 +692,8 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
       const minLvSlotCm = Math.max(2.0, ((parseFloat(document.getElementById('wlThickness')?.value) || 18) / 10.0) + 0.2);
       if (resetCount || pgF.LvCm < minLvSlotCm || pgF.LvCm > maxSafeLv || (pgR && (pgR.LvCm < minLvSlotCm || pgR.LvCm > maxSafeLv)) || velF > 19.5 || velR > 19.5) {
         const sl = solveBpSlot(pType);
-        if (!sl.lvOk && topo === 'bp6' && pEl) {
-          // Régua única em BP6 não satisfaz Lv > t simultaneamente em VF e VR: promove para dutos independentes flared
+        if (!sl.lvOk && (topo === 'bp4' || topo === 'bp6') && pEl) {
+          // Régua única em BP não satisfaz Lv > t: promove para dutos independentes flared
           pEl.value = 'flared';
           autoSizeBandPassPorts(topo, true, false);
           return;
@@ -704,6 +712,7 @@ function selectTopology(topo) {
   const prevTopo = lastActiveTopology || (el ? el.value : '');
   lastActiveTopology = topo;
   if (el) el.value = topo;
+  if (typeof sanitizeTopologyState === 'function') sanitizeTopologyState(topo);
   const vbEl = document.getElementById('vbInput');
   const vrEl = document.getElementById('vrInput');
   const fbEl = document.getElementById('fbInput');
@@ -793,6 +802,7 @@ function onSlotOrientChange() {
 
 function onPortTypeChange() {
   const topo = document.getElementById('boxType')?.value || 'bass-reflex';
+  if (typeof sanitizeTopologyState === 'function') sanitizeTopologyState(topo);
   const pType = document.getElementById('portType')?.value || 'round';
   if (pType === 'triangle') {
     const tcEl = document.getElementById('triCount');

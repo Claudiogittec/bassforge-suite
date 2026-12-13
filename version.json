@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Release v1.0.8: Fase 1 de arquitetura (KNOWN_INVARIANTS.md + Matriz Combinatória CAD de 164 cenários), DUTO_L2 para 2SUB vertical em L e auto-dimensionamento de dutos na troca de tipo"
+  "notes": "Release v1.0.9: Fase 2 — 6 módulos dedicados de regras/CAD por topologia (src/sim/topologies/), teto geométrico de triângulos em 2SUB Full Trap e promoção automática de slot_wall em BP4"
 }

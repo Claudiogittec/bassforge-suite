@@ -20,6 +20,13 @@ const DEFAULT_ROOT = path.resolve(__dirname, '..');
 const SIM_MODULES = [
   '01-presets-analysis.js',
   '02-drivers-bridge.js',
+  'topologies/registry.js',
+  'topologies/free-air.js',
+  'topologies/sealed.js',
+  'topologies/bass-reflex.js',
+  'topologies/bp4.js',
+  'topologies/bp6.js',
+  'topologies/planar.js',
   '03a-auto-design-ports.js',
   '03b-physics-bp-planar.js',
   '03c-physics-solver.js',
