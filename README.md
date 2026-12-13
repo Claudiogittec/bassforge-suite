@@ -1,13 +1,26 @@
 # BassForge SUITE — Simulador Eletroacústico, WoodLock CAD & Banco Oficial de Drivers
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Offline First](https://img.shields.io/badge/Offline-file%3A%2F%2F%20HTML5-green.svg)](#como-usar)
+
 Suíte web autônoma (zero instalação / HTML5 + ES6 puro) para engenharia de gabinetes acústicos, extração e auditoria Thiele-Small, marcenaria CAD 3D (PGS v1), análise elétrica carga-amplificador e geração de manufatura.
+
+## Demo Online (GitHub Pages)
+
+- **Simulador Workstation**: https://claudiogittec.github.io/bassforge-suite/
+- **Banco Oficial de Drivers (1.063 transdutores)**: https://claudiogittec.github.io/bassforge-suite/drivers-db.html
+
+> Também funciona **100% offline** abrindo `index.html` ou `drivers-db.html` diretamente via `file://`.
+
+---
 
 ## Arquitetura Modular + Distribuição Offline
 
 O código-fonte vive em módulos focados (`< 105 KB` cada) sob [`src/`](./src) e é compilado pelo montador zero-dependência [`scripts/build.js`](./scripts/build.js) nos dois artefatos portáteis 100% offline (`file://`):
 
 * **[`index.html`](./index.html) — BassForge Workstation** (`src/sim/*`)
-  * **6 Modos / Topologias (`Selada · Dutada · BP4 · BP6 Paralela/Série · Planar Horn · Free-Air`)**: matriz de aptidão por driver via `EBP`, `Qts` e diâmetro, suporte a múltiplos alto-falantes (`1x` a `16x`), **Auto-Design PhD** (`Musical`, `Subgrave`, `SPL`) e compressão térmica (`ΔT`).
+  * **Driver Inicial & Curadoria**: inicia com o driver canônico **`BFRD-01`** (`engineering/bfrd/BFRD-01.json`) e traz menu curado com **6 drivers de referência do catálogo** (1 por topologia) no seletor inicial.
+  * **6 Topologias Fechadas (`Selada · Dutada · BP4 · BP6 Paralela · Planar Horn [Square / Triangle-Euclides] · Free-Air`)**: matriz de aptidão por driver via `EBP`, `Qts` e diâmetro, suporte a múltiplos alto-falantes (`1x` a `16x`), **Auto-Design PhD** (`Musical`, `Subgrave`, `SPL`) e compressão térmica (`ΔT`). *(Nota de produto: `BP6 Série` foi descontinuada e removida.)*
   * **Assistente Inteligente (`F6`)** e **Filtros Complexos HPF/LPF** (Butterworth, Linkwitz-Riley, Bessel de 6 a 48 dB/oitava com fase e Group Delay exatos).
   * **Aerodinâmica avançada de dutos**: cilíndrico padrão (`k=0.732`), Flared/Aeroport (`k=0.850`), **régua livre**, **régua em parede** (`k=1.343`) e **triângulo de canto** (`1–4` cantos), com ressonância de tubo de órgão (`f₁`), `j·ω·Le` na impedância complexa e roteamento **Reto / Duto em L (90°) / Side-Firing**.
   * **15 Séries Logarítmicas (`5 Hz – 20 kHz` em 900 pontos)**: perfis **Sala / Estúdio** (incl. Room Gain Waterhouse e SPL in Room) e **Automotivo** (Cabin Gain acoplado), **Comparador A/B** (`Δ = B − A`), sobreposições e exportação PNG (`1280×720`).
@@ -17,20 +30,40 @@ O código-fonte vive em módulos focados (`< 105 KB` cada) sob [`src/`](./src) e
 * **[`drivers-db.html`](./drivers-db.html) — Driver Database PRO** (`src/db/*` + `src/data/drivers-catalog.json`)
   * Catálogo oficial embutido com **1.063 transdutores**, auditoria cruzada ISO 9613-1 @ 20 °C, filtros paramétricos combinados, importação/exportação `TSV / CSV / JSON`, relatório PDF A4 e ponte direta para o simulador (`localStorage` + `#driver=`).
 
-## Comandos Principais
+* **[`tools/bfrd-reference/`](./tools/bfrd-reference) — Solver Independente BFRD-01 & Projetos Canônicos**
+  * Solver físico independente em Node puro (zero imports de `src/`), validando as **6 topologias fechadas** contra modelos analíticos e passividade (`Re(Z) >= 0`).
+  * **7 Projetos Canônicos** em [`engineering/bfrd/reference-projects/`](./engineering/bfrd/reference-projects) (`SEALED-001`, `SEALED-002`, `BR-001`, `BP4-001`, `BP6-P-001`, `PLANAR-SQ-001`, `PLANAR-TRI-001`) e relatório consolidado [`comparison-report.json`](./engineering/bfrd/reference-projects/validation/comparison-report.json).
+
+---
+
+## Reprodutibilidade & Verificação (Clone Limpo)
 
 ```bash
-# Compilar index.html e drivers-db.html + espelhar em ../bassforge-pro-x/
-node scripts/build.js --mirror
-
-# Verificar integridade byte-a-byte entre src/ e os HTMLs compilados
+# 1. Verificar integridade byte-a-byte entre src/ e os HTMLs compilados
 node scripts/build.js --check
 
-# Rodar todas as 32 suítes do BassForge Engineering Guardian
+# 2. Validar contrato físico BFRD-01 e solver independente (6 topologias + 7 projetos canônicos)
+node tests/bfrd-reference.test.js
+node tests/bfrd-reference-solver.test.js
+node tools/bfrd-reference/generate-report.js
+
+# 3. Rodar todas as 42 suítes do BassForge Engineering Guardian (+ 3 sub-suítes BFRD-01)
 node tests/guardian.test.js
 ```
 
+Para recompilar e espelhar em `../bassforge-pro-x/`:
+
+```bash
+node scripts/build.js --mirror
+```
+
+---
+
 ## Como Usar
 
-1. Abra [`index.html`](./index.html) ou [`drivers-db.html`](./drivers-db.html) diretamente no navegador (`file://` funciona 100% offline).
-2. Para editar código, altere apenas os módulos em [`src/`](./src) e execute `node scripts/build.js --mirror` + `node tests/guardian.test.js` antes de commitar. Consulte [`AGENTS.md`](./AGENTS.md) e [`engineering/ARCHITECTURE.md`](./engineering/ARCHITECTURE.md).
+1. Acesse a demo online ou abra [`index.html`](./index.html) / [`drivers-db.html`](./drivers-db.html) diretamente no navegador (`file://` funciona 100% offline).
+2. Para contribuir ou editar código, altere apenas os módulos em [`src/`](./src) e execute `node scripts/build.js --mirror` + `node tests/guardian.test.js` antes de commitar. Consulte [`AGENTS.md`](./AGENTS.md) e [`engineering/ARCHITECTURE.md`](./engineering/ARCHITECTURE.md).
+
+## Licença
+
+Distribuído sob a licença **MIT**. Veja [`LICENSE`](./LICENSE) para mais detalhes.
