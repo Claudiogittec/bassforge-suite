@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Release v1.0.12: oclusão ambiental (AO) interna suave na vista 3D opaca montada (escurecimento natural do interior visto pelos furos do falante e dos dutos)"
+  "notes": "Release v1.0.13: correção de layer nas faces internas do casco 3D opaco (0%) para não ocultar baffle recuado da Planar, divisórias ou dutos internos"
 }

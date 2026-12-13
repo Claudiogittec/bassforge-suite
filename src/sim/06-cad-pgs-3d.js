@@ -1184,12 +1184,13 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       if (!xray && rnz < -0.02 && !(q.cutoutFace && er > 0.01)) return;
       const avgZ = (pts[q.idxs[0]].z + pts[q.idxs[1]].z + pts[q.idxs[2]].z + pts[q.idxs[3]].z) * 0.25;
       const isEdge = !xray && Math.min(q.u, q.v) <= t + 2 && Math.max(q.u, q.v) > t * 2.5;
+      const isIntShell = isShellP && isIntShellFace(partId, q.n, x0);
       let fRgb = isEdge ? [Math.round(baseRgb[0] * 0.80), Math.round(baseRgb[1] * 0.78), Math.round(baseRgb[2] * 0.75)] : baseRgb;
       if (aoBlend > 0) {
-        if (isShellP && isIntShellFace(partId, q.n, x0)) fRgb = aoRgb(fRgb, 1 - 0.44 * aoBlend);
+        if (isIntShell) fRgb = aoRgb(fRgb, 1 - 0.44 * aoBlend);
         else if (!isShellP && !(isEdge && q.n[2] > 0.5)) fRgb = aoRgb(fRgb, 1 - 0.28 * aoBlend);
       }
-      const layer = !opaqueAssembled ? 0 : (isShellP ? (rnz > 0.02 ? 2 : 0) : 1);
+      const layer = !opaqueAssembled ? 0 : (isShellP ? (isIntShell ? 0 : (rnz > 0.02 ? 2 : 0)) : 1);
       faces.push({
         layer,
         depth: avgZ,
@@ -1239,14 +1240,15 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       const rnz = q.n[1] * sp + (q.n[0] * sy + q.n[2] * cy) * cp;
       if (!xray && rnz < -0.02) return;
       const avgZ = (pts[q.idxs[0]].z + pts[q.idxs[1]].z + pts[q.idxs[2]].z + pts[q.idxs[3]].z) * 0.25;
+      const isIntTrap = isShellPartId(partId) && isIntShellFace(partId, q.n, x0);
       let tRgb = baseRgb;
       if (aoBlend > 0) {
-        if (isShellPartId(partId) && isIntShellFace(partId, q.n, x0)) tRgb = aoRgb(tRgb, 1 - 0.44 * aoBlend);
+        if (isIntTrap) tRgb = aoRgb(tRgb, 1 - 0.44 * aoBlend);
         else if (!isShellPartId(partId)) tRgb = aoRgb(tRgb, 1 - 0.28 * aoBlend);
       }
       faces.push({
         depth: avgZ,
-        layer: trapLayer,
+        layer: !opaqueAssembled ? 0 : (isShellPartId(partId) ? (isIntTrap ? 0 : 2) : 1),
         pts: q.idxs.map(i => pts[i]),
         fill: shadeRgb(tRgb, q.n[0], q.n[1], q.n[2], alpha),
         stroke: strokeCol,
