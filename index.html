@@ -1144,12 +1144,12 @@
       <select id="driverPreset" aria-label="Selecionar Driver" onchange="loadPreset({ autoDesign: true })" style="width:100%; height:28px; background:var(--bg-input); border:1px solid var(--border); border-radius:4px; color:var(--text-main); font-size:11.5px; padding:3px 7px;">
         <optgroup label="Drivers de Referência">
           <option value="bfrd01" selected>BFRD-01 Referência BassForge (300W)</option>
-          <option value="oversound">Oversound 18 SUB 800 XT (18" · 800W)</option>
-          <option value="alumapro">Alumapro Alchemy 12-8 (12" · 300W)</option>
-          <option value="kicker">Kicker Comp 12 (12" · 300W)</option>
-          <option value="jbl">JBL 15SWT2200 (15" · 1100W)</option>
-          <option value="eighteen">18 Sound 18W1300 (18" · 600W)</option>
-          <option value="dayton">Dayton Audio UMII12-22 (12" · 800W)</option>
+          <option value="ref_freeair">Dayton Audio PCS12-4 (12" · 360W · Free-Air)</option>
+          <option value="ref_sealed">Dayton Audio RSS315HF-4 (12" · 400W · Selada)</option>
+          <option value="ref_br">FaitalPRO 18XL1600 (18" · 1600W · Dutada)</option>
+          <option value="ref_bp4">JBL W15GTi-MkII (15" · 800W · BP4)</option>
+          <option value="ref_bp6">B&amp;C Speakers 18SW115 (18" · 1700W · BP6)</option>
+          <option value="ref_planar">Eighteen Sound 18iD (18" · 1800W · Planar)</option>
         </optgroup>
         <optgroup id="customDriversGroup" label="Banco de Drivers (DB)"></optgroup>
       </select>
@@ -2406,6 +2406,49 @@ const PRESETS = {
     Fs: 31.0, Qms: 2.75, Qes: 0.71, Re: 4.2, Sd: 505, Vas: 42,
     Xmax: 19.0, Pe: 800, Vsub: 3.8, type: "bass-reflex", Vb: 70, Fb: 30.0,
     numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
+  },
+  // 6 drivers reais do catálogo ideais por topologia (menu inicial Drivers de Referência)
+  ref_freeair: {
+    name: "Dayton Audio PCS12-4", dia: 12,
+    Fs: 30.0, Qms: 6.4, Qes: 0.75, Re: 3.5, Sd: 487, Vas: 88.9,
+    Xmax: 7.0, Pe: 360, Le: 2.1, Znom: 4, Vsub: 2.5,
+    type: "free-air", preferredTopology: "free-air", Vb: 0, Fb: 30.0,
+    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
+  },
+  ref_sealed: {
+    name: "Dayton Audio RSS315HF-4", dia: 12,
+    Fs: 25.0, Qms: 3.12, Qes: 0.58, Re: 3.3, Sd: 514.7, Vas: 85.1,
+    Xmax: 14.3, Pe: 400, Le: 1.04, Znom: 4, Vsub: 3.0,
+    type: "sealed", preferredTopology: "sealed", Vb: 78.0, Fb: 25.0,
+    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 20.0
+  },
+  ref_br: {
+    name: "FaitalPRO 18XL1600", dia: 18,
+    Fs: 32.0, Qms: 9.3, Qes: 0.37, Re: 5.4, Sd: 1124, Vas: 184.7,
+    Xmax: 12.92, Pe: 1600, Le: 1.45, Znom: 8, Vsub: 9.0,
+    type: "bass-reflex", preferredTopology: "bass-reflex", Vb: 160.0, Fb: 35.0,
+    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 28.0
+  },
+  ref_bp4: {
+    name: "JBL W15GTi-MkII", dia: 15,
+    Fs: 25.2, Qms: 7.2, Qes: 0.51, Re: 2.95, Sd: 780, Vas: 132.2,
+    Xmax: 20.32, Pe: 800, Le: 1.0, Znom: 4, Vsub: 6.5,
+    type: "bp4", preferredTopology: "bp4", Vb: 65.0, Fb: 55.0,
+    numDucts: 2, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
+  },
+  ref_bp6: {
+    name: "B&C Speakers 18SW115", dia: 18,
+    Fs: 32.0, Qms: 5.6, Qes: 0.32, Re: 5.3, Sd: 1210, Vas: 187.0,
+    Xmax: 14.0, Pe: 1700, Le: 1.9, Znom: 8, Vsub: 9.5,
+    type: "bp6", preferredTopology: "bp6", Vb: 75.0, Fb: 65.0,
+    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 28.0
+  },
+  ref_planar: {
+    name: "Eighteen Sound 18iD", dia: 18,
+    Fs: 39.0, Qms: 6.0, Qes: 0.26, Re: 1.4, Sd: 1130, Vas: 69.0,
+    Xmax: 14.0, Pe: 1800, Le: 1.22, Znom: 2, Vsub: 9.5,
+    type: "planar", preferredTopology: "planar", Vb: 90.0, Fb: 45.0,
+    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 32.0
   },
   // BFRD-01: projetado do registro canônico por scripts/build.js.
   bfrd01: BFRD01_PRESET
@@ -3885,6 +3928,9 @@ function loadPreset(opts = {}) {
       sd: p.Sd, vas: p.Vas, xmax: p.Xmax, pe: p.Pe,
       vsub: p.Vsub, le: p.Le || 1.5, znom: p.Znom || 4
     });
+    if (p.preferredTopology && document.getElementById('boxType')?.value !== p.preferredTopology && typeof selectTopology === 'function') {
+      selectTopology(p.preferredTopology);
+    }
     return;
   }
   activeDbDriverName = '';

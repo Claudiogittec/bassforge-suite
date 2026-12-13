@@ -47,6 +47,49 @@ const PRESETS = {
     Xmax: 19.0, Pe: 800, Vsub: 3.8, type: "bass-reflex", Vb: 70, Fb: 30.0,
     numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
   },
+  // 6 drivers reais do catálogo ideais por topologia (menu inicial Drivers de Referência)
+  ref_freeair: {
+    name: "Dayton Audio PCS12-4", dia: 12,
+    Fs: 30.0, Qms: 6.4, Qes: 0.75, Re: 3.5, Sd: 487, Vas: 88.9,
+    Xmax: 7.0, Pe: 360, Le: 2.1, Znom: 4, Vsub: 2.5,
+    type: "free-air", preferredTopology: "free-air", Vb: 0, Fb: 30.0,
+    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
+  },
+  ref_sealed: {
+    name: "Dayton Audio RSS315HF-4", dia: 12,
+    Fs: 25.0, Qms: 3.12, Qes: 0.58, Re: 3.3, Sd: 514.7, Vas: 85.1,
+    Xmax: 14.3, Pe: 400, Le: 1.04, Znom: 4, Vsub: 3.0,
+    type: "sealed", preferredTopology: "sealed", Vb: 78.0, Fb: 25.0,
+    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 20.0
+  },
+  ref_br: {
+    name: "FaitalPRO 18XL1600", dia: 18,
+    Fs: 32.0, Qms: 9.3, Qes: 0.37, Re: 5.4, Sd: 1124, Vas: 184.7,
+    Xmax: 12.92, Pe: 1600, Le: 1.45, Znom: 8, Vsub: 9.0,
+    type: "bass-reflex", preferredTopology: "bass-reflex", Vb: 160.0, Fb: 35.0,
+    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 28.0
+  },
+  ref_bp4: {
+    name: "JBL W15GTi-MkII", dia: 15,
+    Fs: 25.2, Qms: 7.2, Qes: 0.51, Re: 2.95, Sd: 780, Vas: 132.2,
+    Xmax: 20.32, Pe: 800, Le: 1.0, Znom: 4, Vsub: 6.5,
+    type: "bp4", preferredTopology: "bp4", Vb: 65.0, Fb: 55.0,
+    numDucts: 2, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
+  },
+  ref_bp6: {
+    name: "B&C Speakers 18SW115", dia: 18,
+    Fs: 32.0, Qms: 5.6, Qes: 0.32, Re: 5.3, Sd: 1210, Vas: 187.0,
+    Xmax: 14.0, Pe: 1700, Le: 1.9, Znom: 8, Vsub: 9.5,
+    type: "bp6", preferredTopology: "bp6", Vb: 75.0, Fb: 65.0,
+    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 28.0
+  },
+  ref_planar: {
+    name: "Eighteen Sound 18iD", dia: 18,
+    Fs: 39.0, Qms: 6.0, Qes: 0.26, Re: 1.4, Sd: 1130, Vas: 69.0,
+    Xmax: 14.0, Pe: 1800, Le: 1.22, Znom: 2, Vsub: 9.5,
+    type: "planar", preferredTopology: "planar", Vb: 90.0, Fb: 45.0,
+    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 32.0
+  },
   // BFRD-01: projetado do registro canônico por scripts/build.js.
   bfrd01: BFRD01_PRESET
 };

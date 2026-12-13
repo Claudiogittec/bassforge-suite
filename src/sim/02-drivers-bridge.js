@@ -370,6 +370,9 @@ function loadPreset(opts = {}) {
       sd: p.Sd, vas: p.Vas, xmax: p.Xmax, pe: p.Pe,
       vsub: p.Vsub, le: p.Le || 1.5, znom: p.Znom || 4
     });
+    if (p.preferredTopology && document.getElementById('boxType')?.value !== p.preferredTopology && typeof selectTopology === 'function') {
+      selectTopology(p.preferredTopology);
+    }
     return;
   }
   activeDbDriverName = '';
