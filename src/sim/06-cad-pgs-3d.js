@@ -1190,7 +1190,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
         if (isIntShell) fRgb = aoRgb(fRgb, 1 - 0.44 * aoBlend);
         else if (!isShellP && !(isEdge && q.n[2] > 0.5)) fRgb = aoRgb(fRgb, 1 - 0.28 * aoBlend);
       }
-      const layer = !opaqueAssembled ? 0 : (isShellP ? (isIntShell ? 0 : (rnz > 0.02 ? 2 : 0)) : 1);
+      const layer = !opaqueAssembled ? 0 : (isShellP ? (isIntShell ? 0 : 2) : 1);
       faces.push({
         layer,
         depth: avgZ,
@@ -1328,8 +1328,10 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
     const pF = quadXY.map(([x, y]) => project(x, y, z1));
     const pRgb = aoBlend > 0 ? aoRgb(baseRgb, 1 - 0.26 * aoBlend) : baseRgb;
     const pushQ = (pts, nx, ny, nz) => {
+      const rnz = ny * sp + (nx * sy + nz * cy) * cp;
+      if (!xray && rnz < -0.02) return;
       const avgZ = (pts[0].z + pts[1].z + pts[2].z + pts[3].z) * 0.25;
-      faces.push({ depth: avgZ, pts, fill: shadeRgb(pRgb, nx, ny, nz, alpha), stroke: strokeCol });
+      faces.push({ layer: opaqueAssembled ? 1 : 0, depth: avgZ, pts, fill: shadeRgb(pRgb, nx, ny, nz, alpha), stroke: strokeCol });
     };
     pushQ([pB[0], pB[1], pB[2], pB[3]], 0, 0, -1);
     pushQ([pF[0], pF[3], pF[2], pF[1]], 0, 0, 1);

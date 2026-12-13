@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Release v1.0.13: correção de layer nas faces internas do casco 3D opaco (0%) para não ocultar baffle recuado da Planar, divisórias ou dutos internos"
+  "notes": "Release v1.0.14: eliminação de popping em ângulos rasantes na vista 3D opaca (layer estável em pushBoxFaces e layer/culling em pushPrismFaces para chanfros Planar e Full Trap)"
 }
