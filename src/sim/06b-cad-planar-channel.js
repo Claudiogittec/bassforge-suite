@@ -369,3 +369,38 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
   });
   ctx.textAlign = 'left';
 }
+
+// Helpers de renderização 3D opaca (iluminação 2 pontos + sombra de contato no piso)
+function bfShadeFace3D(base, nx, ny, nz, cy, sy, cp, sp, alpha, isOpaque) {
+  const rnx = nx * cy - nz * sy;
+  const rnz1 = nx * sy + nz * cy;
+  const rny = ny * cp - rnz1 * sp;
+  const rnz = ny * sp + rnz1 * cp;
+  if (!isOpaque) {
+    const dot = Math.max(0, Math.min(1, rnx * 0.45 + rny * 0.72 + rnz * 0.53));
+    const lum = 0.44 + 0.56 * dot;
+    return `rgba(${Math.round(base[0] * lum)},${Math.round(base[1] * lum)},${Math.round(base[2] * lum)},${alpha})`;
+  }
+  const key = Math.max(0, rnx * 0.48 + rny * 0.76 + rnz * 0.44);
+  const fill = Math.max(0, rnx * -0.55 + rny * 0.25 + rnz * 0.40);
+  const hemi = 0.5 + 0.5 * ny;
+  const lum = Math.max(0.38, Math.min(1.06, 0.36 + 0.46 * key + 0.16 * fill + 0.14 * hemi));
+  return `rgb(${Math.min(255, Math.round(base[0] * lum))},${Math.min(255, Math.round(base[1] * lum))},${Math.min(255, Math.round(base[2] * lum))})`;
+}
+
+function bfDrawGroundShadow3D(ctx, project, F, D, active) {
+  if (!active) return;
+  const pads = [
+    { p: 18, a: 0.30 },
+    { p: 6, a: 0.24 }
+  ];
+  pads.forEach(({ p, a }) => {
+    const pts = [project(-p, -2, -p), project(F + p, -2, -p), project(F + p, -2, D + p), project(-p, -2, D + p)];
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(0,0,0,${a})`;
+    ctx.fill();
+  });
+}

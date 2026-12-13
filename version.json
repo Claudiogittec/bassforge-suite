@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Release v1.0.10: Fase 3 — correção de limites por câmara no Full Trap 2SUB e 164/164 cenários na matriz combinatória CAD sem falhas fatais"
+  "notes": "Release v1.0.11: melhoria da vista 3D opaca de MDF (iluminação 2 pontos + hemisfério, backface culling, contraste nas bordas de 18mm, sombra de contato e paleta natural de MDF)"
 }

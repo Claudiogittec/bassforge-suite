@@ -1142,18 +1142,10 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
     return { x: ox + rx * sc, y: oy - ry * sc, z: rz };
   };
 
-  // Iluminação direcional difusa (estilo SketchUp)
-  const L = [0.45, 0.72, 0.53];
-  const shadeRgb = (base, nx, ny, nz, alpha) => {
-    // Rotaciona normal para o espaço da câmera para sombreamento suave
-    const rnx = nx * cy - nz * sy;
-    const rnz1 = nx * sy + nz * cy;
-    const rny = ny * cp - rnz1 * sp;
-    const rnz = ny * sp + rnz1 * cp;
-    const dot = Math.max(0, Math.min(1, rnx * L[0] + rny * L[1] + rnz * L[2]));
-    const lum = 0.44 + 0.56 * dot;
-    return `rgba(${Math.round(base[0] * lum)},${Math.round(base[1] * lum)},${Math.round(base[2] * lum)},${alpha})`;
-  };
+  // Iluminação 2 pontos + hemisfério no modo opaco (06b-cad-planar-channel.js)
+  const shadeRgb = (base, nx, ny, nz, alpha) => (typeof bfShadeFace3D === 'function')
+    ? bfShadeFace3D(base, nx, ny, nz, cy, sy, cp, sp, alpha, !xray)
+    : `rgba(${base[0]},${base[1]},${base[2]},${alpha})`;
 
   const faces = [];
   const opaqueAssembled = !xray && er < 0.01;
@@ -1173,22 +1165,25 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
     const isDivP = !!(partId && partId.startsWith('P_BP_DIVIDER'));
     const isShellP = isShellPartId(partId);
     const quads = [
-      { idxs: [0, 1, 2, 3], n: [0, -1, 0], cutoutFace: isTopP ? 'top' : null, cutoutCoord: y0 }, // base
-      { idxs: [4, 7, 6, 5], n: [0, 1, 0], cutoutFace: isTopP ? 'top' : null, cutoutCoord: y0 + dy }, // topo
-      { idxs: [0, 4, 5, 1], n: [0, 0, -1], cutoutFace: isFrontP ? 'front' : null, cutoutCoord: z0 }, // tras
-      { idxs: [3, 2, 6, 7], n: [0, 0, 1], cutoutFace: isFrontP ? 'front' : null, cutoutCoord: z0 + dz }, // frente
-      { idxs: [0, 3, 7, 4], n: [-1, 0, 0], cutoutFace: isDivP ? 'divider' : null, cutoutCoord: x0 }, // esq
-      { idxs: [1, 5, 6, 2], n: [1, 0, 0], cutoutFace: isDivP ? 'divider' : null, cutoutCoord: x0 + dx } // dir
+      { idxs: [0, 1, 2, 3], n: [0, -1, 0], u: dx, v: dz, cutoutFace: isTopP ? 'top' : null, cutoutCoord: y0 },
+      { idxs: [4, 7, 6, 5], n: [0, 1, 0], u: dx, v: dz, cutoutFace: isTopP ? 'top' : null, cutoutCoord: y0 + dy },
+      { idxs: [0, 4, 5, 1], n: [0, 0, -1], u: dx, v: dy, cutoutFace: isFrontP ? 'front' : null, cutoutCoord: z0 },
+      { idxs: [3, 2, 6, 7], n: [0, 0, 1], u: dx, v: dy, cutoutFace: isFrontP ? 'front' : null, cutoutCoord: z0 + dz },
+      { idxs: [0, 3, 7, 4], n: [-1, 0, 0], u: dy, v: dz, cutoutFace: isDivP ? 'divider' : null, cutoutCoord: x0 },
+      { idxs: [1, 5, 6, 2], n: [1, 0, 0], u: dy, v: dz, cutoutFace: isDivP ? 'divider' : null, cutoutCoord: x0 + dx }
     ];
     quads.forEach(q => {
-      const avgZ = (pts[q.idxs[0]].z + pts[q.idxs[1]].z + pts[q.idxs[2]].z + pts[q.idxs[3]].z) * 0.25;
       const rnz = q.n[1] * sp + (q.n[0] * sy + q.n[2] * cy) * cp;
+      if (!xray && rnz < -0.02 && !(q.cutoutFace && er > 0.01)) return;
+      const avgZ = (pts[q.idxs[0]].z + pts[q.idxs[1]].z + pts[q.idxs[2]].z + pts[q.idxs[3]].z) * 0.25;
+      const isEdge = !xray && Math.min(q.u, q.v) <= t + 2 && Math.max(q.u, q.v) > t * 2.5;
+      const fRgb = isEdge ? [Math.round(baseRgb[0] * 0.80), Math.round(baseRgb[1] * 0.78), Math.round(baseRgb[2] * 0.75)] : baseRgb;
       const layer = !opaqueAssembled ? 0 : (isShellP ? (rnz > 0.02 ? 2 : 0) : 1);
       faces.push({
         layer,
         depth: avgZ,
         pts: q.idxs.map(i => pts[i]),
-        fill: shadeRgb(baseRgb, q.n[0], q.n[1], q.n[2], alpha),
+        fill: shadeRgb(fRgb, q.n[0], q.n[1], q.n[2], alpha),
         stroke: strokeCol,
         partId,
         cutoutFace: q.cutoutFace,
@@ -1200,10 +1195,16 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   };
 
   const partColors = p => {
+    if (!xray) {
+      if (p.kind === 'divider') return [[182, 150, 108], '#4a3520'];
+      if (p.kind === 'port') return [[214, 128, 48], '#6b3410'];
+      if (p.kind === 'batten') return [[164, 136, 98], '#3f2d1b'];
+      return [[214, 182, 138], '#4a3520']; // MDF natural sólido com aresta madeira escura
+    }
     if (p.kind === 'divider') return [[167, 139, 250], '#c4b5fd'];
     if (p.kind === 'port') return [[251, 146, 60], '#fdba74'];
     if (p.kind === 'batten') return [[96, 165, 250], '#93c5fd'];
-    return [[203, 174, 134], '#38bdf8']; // MDF madeira natural clara com aresta ciano
+    return [[203, 174, 134], '#38bdf8'];
   };
 
   const isTrap3d = (env.shape === 'trapezoidal' && Math.abs((env.D || 0) - (env.C || 0)) > 0.5);
@@ -1224,6 +1225,8 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       { idxs: [1, 5, 6, 2], n: [1, 0, 0], cutoutFace: isDivP ? 'divider' : null, cutoutCoord: x0 + thick }
     ];
     quads.forEach(q => {
+      const rnz = q.n[1] * sp + (q.n[0] * sy + q.n[2] * cy) * cp;
+      if (!xray && rnz < -0.02) return;
       const avgZ = (pts[q.idxs[0]].z + pts[q.idxs[1]].z + pts[q.idxs[2]].z + pts[q.idxs[3]].z) * 0.25;
       faces.push({
         depth: avgZ,
@@ -1532,6 +1535,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   });
 
   // Painter's Algorithm: desenha do fundo para a frente com furos vazados reais (evenodd)
+  if (typeof bfDrawGroundShadow3D === 'function') bfDrawGroundShadow3D(ctx, project, F, D, !xray && er < 0.05);
   faces.sort((a, b) => ((a.layer || 0) - (b.layer || 0)) || (a.depth - b.depth));
   const getFaceCutoutLoops = fc => {
     const loops = [];
@@ -1640,8 +1644,8 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
         ctx.moveTo(lp.pts[0].x, lp.pts[0].y);
         for (let i = 1; i < lp.pts.length; i++) ctx.lineTo(lp.pts[i].x, lp.pts[i].y);
         ctx.closePath();
-        ctx.strokeStyle = lp.stroke;
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = !xray ? '#3b2816' : lp.stroke;
+        ctx.lineWidth = !xray ? 1.8 : 1.5;
         ctx.stroke();
       });
     } else {
