@@ -374,7 +374,9 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
   if (maxRawSub <= subCeiling) {
     return { hpfHz: fallback, needed: false, xSubPeak: maxRawSub, xNotch, xPassPeak };
   }
-  const fHiSearch = Math.min(85, Math.max(fallback + 6, Math.round(fRef * 0.88)));
+  const fHiSearch = (boxType === 'free-air')
+    ? Math.min(120, Math.max(fallback + 20, Math.round(fRef * 2.5)))
+    : Math.min(85, Math.max(fallback + 6, Math.round(fRef * 0.88)));
   for (let fTry = 16; fTry <= fHiSearch; fTry += 1) {
     let peak = 0;
     for (let i = 0; i < freqs.length; i++) {

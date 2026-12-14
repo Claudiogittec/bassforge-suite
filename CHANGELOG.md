@@ -5,6 +5,14 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.2.6] — 2026-12-14
+
+### Corrigido (QA Ao Vivo no Navegador)
+- **Reset de Estado em `loadPreset()` (`02-drivers-bridge.js`)**: Campos opcionais de presets como `bfrd01` / `jbl_opt_c` (`qlInput = 7`, `tempInput = 25`, `wlSlotOrient = vertical`, `wlPortRouting = L_port`, `wlThickness`, `hpfType = BW24`) agora são restaurados para os padrões (`QL = 15`, `T = 20°C`, `horizontal`, `straight`, `18 mm`, `LR24`) ao trocar para qualquer outro preset que não os declare explicitamente, eliminando vazamento de estado que inflava `Xpk` no navegador ao vivo.
+- **Teto de Varredura HPF em `free-air` (`03a-auto-design-ports.js`)**: `computeOptimalHpfHz()` agora permite buscar cortes até `min(120, max(fallback + 20, round(2.5 * fRef)))` quando `boxType === 'free-air'`, permitindo ao Auto-Design encontrar proteção subsônica `<= 92% Xmax` em potência nominal (`Pe`).
+
+---
+
 ## [1.2.5] — 2026-12-14
 
 ### Calibrado & Adicionado (Super Teste dos 6 Drivers de Referência)

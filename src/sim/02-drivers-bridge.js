@@ -388,8 +388,8 @@ function loadPreset(opts = {}) {
   document.getElementById('ductDia').value = p.ductDia;
   document.getElementById('ductThick').value = p.ductThick;
   document.getElementById('hpfCutoff').value = p.hpf;
-  if (p.ql != null) document.getElementById('qlInput').value = p.ql;
-  if (p.temp != null) document.getElementById('tempInput').value = p.temp;
+  document.getElementById('qlInput').value = (p.ql != null) ? p.ql : 15;
+  document.getElementById('tempInput').value = (p.temp != null) ? p.temp : 20;
 
   document.getElementById('tsFs').value = p.Fs;
   document.getElementById('tsQes').value = p.Qes;
@@ -412,12 +412,12 @@ function loadPreset(opts = {}) {
   if (p.planarG != null) setVal('wlPlanarRecuoG', p.planarG);
   if (p.slotW != null) setVal('slotW', p.slotW);
   if (p.slotH != null) setVal('slotH', p.slotH);
-  if (p.slotOrient) setVal('wlSlotOrient', p.slotOrient);
-  if (p.portRouting) setVal('wlPortRouting', p.portRouting);
-  if (p.wlThickness != null) setVal('wlThickness', p.wlThickness);
+  setVal('wlSlotOrient', p.slotOrient || 'horizontal');
+  setVal('wlPortRouting', p.portRouting || 'straight');
+  setVal('wlThickness', (p.wlThickness != null) ? p.wlThickness : 18);
   if (p.wlWidthA != null) setVal('wlWidthA', p.wlWidthA);
   if (p.wlHeightB != null) setVal('wlHeightB', p.wlHeightB);
-  if (p.hpfType) setVal('hpfType', p.hpfType);
+  setVal('hpfType', p.hpfType || 'LR24');
   if (typeof p.hpfEnabled === 'boolean' && typeof setHpfEnabled === 'function') {
     setHpfEnabled(p.hpfEnabled, false);
   }
