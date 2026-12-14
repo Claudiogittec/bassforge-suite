@@ -298,7 +298,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   <div class="wrap nav-in">
     <a href="#topo" class="brand" data-testid="nav-brand-logo" aria-label="BassForge SUITE — início">
       <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l2-6 3 12 3-15 3 15 2-6h4" fill="none" stroke="#38a3d1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.1.1</span>
+      BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.1.2</span>
     </a>
     <nav class="nav-links" aria-label="Seções da página">
       <a href="#modulos" data-testid="nav-link-modules">Módulos</a>
@@ -439,18 +439,18 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
     <div class="sandbox">
       <div class="sb-ctrl">
         <div class="sb-driver" data-testid="sandbox-driver-card">
-          <strong>Oversound 18 SUB 800 XT</strong>
-          <div class="ts"><span>Fs <b>40.0</b></span><span>Qts <b>0.420</b></span><span>Vas <b>185 L</b></span><span>Qes <b>0.446</b></span><span>Qms <b>7.20</b></span><span>QL <b>15</b></span></div>
+          <strong>BFRD-01 Referência BassForge</strong>
+          <div class="ts"><span>Fs <b>30.0</b></span><span>Qts <b>0.380</b></span><span>Vas <b>28.98 L</b></span><span>Qes <b>0.420</b></span><span>Qms <b>4.00</b></span><span>QL <b>7</b></span></div>
         </div>
         <div class="field">
-          <label for="sbVb">Volume líquido Vb <output id="sbVbOut" data-testid="sandbox-vb-value">130<small>L</small></output></label>
-          <input type="range" id="sbVb" min="40" max="350" step="1" value="130" data-testid="sandbox-vb-slider" aria-label="Volume líquido Vb em litros">
-          <div class="range-ends"><span>40 L</span><span>350 L</span></div>
+          <label for="sbVb">Volume líquido Vb <output id="sbVbOut" data-testid="sandbox-vb-value">30.0<small>L</small></output></label>
+          <input type="range" id="sbVb" min="10" max="80" step="0.5" value="30" data-testid="sandbox-vb-slider" aria-label="Volume líquido Vb em litros">
+          <div class="range-ends"><span>10 L</span><span>80 L</span></div>
         </div>
         <div class="field">
-          <label for="sbFb">Sintonia do duto Fb <output id="sbFbOut" data-testid="sandbox-fb-value">44.62<small>Hz</small></output></label>
-          <input type="range" id="sbFb" min="20" max="80" step="0.01" value="44.62" data-testid="sandbox-fb-slider" aria-label="Sintonia do duto Fb em hertz">
-          <div class="range-ends"><span>20 Hz</span><span>80 Hz</span></div>
+          <label for="sbFb">Sintonia do duto Fb <output id="sbFbOut" data-testid="sandbox-fb-value">30.00<small>Hz</small></output></label>
+          <input type="range" id="sbFb" min="20" max="60" step="0.01" value="30.00" data-testid="sandbox-fb-slider" aria-label="Sintonia do duto Fb em hertz">
+          <div class="range-ends"><span>20 Hz</span><span>60 Hz</span></div>
         </div>
         <div class="sb-actions">
           <button type="button" class="btn btn-ghost" id="sbAuto" data-testid="sandbox-btn-auto-tune">Sintonia automática</button>
@@ -467,7 +467,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         </div>
         <div class="sb-canvas"><canvas id="sbCanvas" data-testid="sandbox-curve-canvas" role="img" aria-label="Resposta em frequência bass-reflex calculada"></canvas></div>
         <div class="sb-foot">
-          <div class="legend"><span><i></i>Projeto atual</span><span><i class="ref"></i>Golden Master 130 L / 44.62 Hz</span></div>
+          <div class="legend"><span><i></i>Projeto atual</span><span><i class="ref"></i>Golden Master 30 L / 30.00 Hz (BR-001)</span></div>
           <span class="gm-status" id="gmStatus" data-testid="sandbox-golden-status">—</span>
         </div>
       </div>
@@ -481,28 +481,27 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
     <div class="guard-copy">
       <p class="overline">Engineering Guardian</p>
       <h2 id="g-title">A física tem contrato. E é testada a cada commit.</h2>
-      <p>42 suítes automatizadas cobrem conservação de energia, imunidade a NaN nas 5 topologias, integridade do build modular, colisões CAD, higiene de exportação, segurança anti-XSS e acessibilidade.</p>
-      <span class="badge badge-green" style="margin-top:22px;" data-testid="guardian-status-badge"><span class="dot"></span>42 passed · 0 failed</span>
+      <p>42 suítes automatizadas + 4 sub-suítes BFRD-01 + matriz CAD de 164 cenários cobrem conservação de energia, imunidade a NaN nas 6 topologias, integridade do build modular, colisões CAD, higiene de exportação, segurança anti-XSS e acessibilidade.</p>
+      <span class="badge badge-green" style="margin-top:22px;" data-testid="guardian-status-badge"><span class="dot"></span>42 passed · CAD 0 fatal · GM 24/24</span>
       <div class="gm-card" data-testid="guardian-golden-master-card">
-        <h4>Golden Master · Oversound 18 SUB 800 XT</h4>
+        <h4>Golden Master · BFRD-01 (GM-BFRD-01-v1)</h4>
         <div class="gm-rows">
-          <div><span>Vb</span><b>130 L</b></div>
-          <div><span>Fb auto</span><b>44.62 Hz ± 0.02</b></div>
-          <div><span>Vtot bruto</span><b>148.73 L ± 0.05</b></div>
-          <div><span>F3 real</span><b>42.90 Hz ± 0.20</b></div>
-          <div><span>Pico</span><b>+1.46 dB ≈ 70 Hz</b></div>
-          <div><span>Dutos</span><b>2× 6" round</b></div>
+          <div><span>BR-001 (ref)</span><b>30 L @ 30.00 Hz</b></div>
+          <div><span>Topologias</span><b>6 (9 projetos)</b></div>
+          <div><span>Selo analítico</span><b>SHA-256 · 24/24 PASS</b></div>
+          <div><span>Matriz CAD</span><b>150/164 · 0 fatais</b></div>
+          <div><span>Fixture 18"</span><b>Oversound 150.81 L</b></div>
+          <div><span>Duto BR-001</span><b>1× Ø 100 mm</b></div>
         </div>
       </div>
     </div>
     <div class="term" data-testid="guardian-terminal">
       <div class="term-bar"><i></i><i></i><i></i><em>bassforge — guardian</em></div>
       <pre><span class="c">$</span> <span class="w">node scripts/build.js --check</span>
-build --check: index.html=<span class="g">MATCH</span> | drivers-db.html=<span class="g">MATCH</span>
+build --check: index.html=<span class="g">MATCH</span> | drivers-db.html=<span class="g">MATCH</span> | sw.js=<span class="g">MATCH</span>
 <span class="c">$</span> <span class="w">node tests/guardian.test.js</span>
-<span class="g">[PASS]</span> 01. Golden Master: Fb, Vtot, F3 e pico
-<span class="g">[PASS]</span> 02. Conservação de energia G2 / G10
-<span class="g">[PASS]</span> 05. Imunidade NaN em 5 topologias
+<span class="g">[PASS]</span> 01–04. Contrato, IP Hygiene &amp; Fixture Oversound (150.81 L)
+<span class="g">[PASS]</span> 05–06. Conservação G2/G10 &amp; Imunidade NaN (6 topologias)
 <span class="o"> ...</span>
 <span class="g">[PASS]</span> 33. Ergonomia contextual e acessibilidade
 <span class="g">[PASS]</span> 34. Metrologia avançada: FRD/ZMA, RoomGain
@@ -513,9 +512,9 @@ build --check: index.html=<span class="g">MATCH</span> | drivers-db.html=<span c
 <span class="g">[PASS]</span> 39. Planar v1: Volumes, Convergência, Passividade &amp; EPDR
 <span class="g">[PASS]</span> 40. Isolamento Planar Rear Vent vs Duto Convencional
 <span class="g">[PASS]</span> 41. Canal Acústico Planar (PGS/DXF) &amp; 3 Níveis de Validação
-<span class="g">[PASS]</span> 42. Preset load contract (manualTune preserva geometria)
-<span class="g">[PASS]</span> BFRD-01: Catálogo canônico + Fase 3 + Fase 4 solver
-RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
+<span class="g">[PASS]</span> 42. Preset load contract &amp; versão SSoT (42.14)
+<span class="g">[PASS]</span> BFRD-01: Catálogo + Fase 3 + Fase 4 + GM-BFRD-01-v1 (24/24)
+RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class="g">0 fatal</span></pre>
     </div>
   </div>
 </section>
@@ -579,9 +578,9 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
   const C = { accent: '#38a3d1', gold: '#d4942a', green: '#2ea070', grid: '#1e2633', gridMajor: '#2a3545', text: '#7d8b9c', fill: 'rgba(56,163,209,0.10)' };
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- Golden Master driver (oversound) ---------- */
-  const GM = { brand: 'Oversound', model: '18 SUB 800 XT', diameter_in: 18, fs: 40.0, qms: 7.2, qes: 0.446, re: 5.1, sd: 1186, vas: 185, xmax: 9.8, pe: 800 };
-  const QL = 15;
+  /* ---------- Golden Master driver (BFRD-01) ---------- */
+  const GM = { brand: 'BassForge', model: 'Reference Driver 01 (BFRD-01)', diameter_in: 10, fs: 30.0, qms: 4.0, qes: 0.420, re: 5.8, sd: 330, vas: 28.98, xmax: 10.0, pe: 300, le: 0.33, znom: 8, reference_id: 'BFRD-01' };
+  const QL = 7;
   const QT = GM.qes * GM.qms / (GM.qes + GM.qms);
 
   /* Small (1973) 4th-order vented-box response, dB relative to passband */
@@ -605,7 +604,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
 
   const TOPO = {
     selada: { label: 'Selada · 2ª ordem', fn: f => db(hp2(f, 52, 0.707)) },
-    dutada: { label: 'Dutada · 4ª ordem', fn: f => ventedDb(f, GM.fs, GM.vas, 130, 44.62) },
+    dutada: { label: 'Dutada · 4ª ordem', fn: f => ventedDb(f, GM.fs, GM.vas, 30, 30.00) },
     bp4: { label: 'Bandpass 4ª ordem', fn: f => db(hp2(f, 42, 0.75) * lp2(f, 115, 0.7)) + 3 },
     bp6: { label: 'Bandpass 6ª ordem (Paralela)', fn: f => db(hp2(f, 38, 1.05) * hp1(f, 30) * lp2(f, 92, 1.0) * lp1(f, 140)) + 5 },
     horn: { label: 'Planar Horn', fn: f => db(hp2(f, 58, 0.62) * lp2(f, 260, 0.6)) + 7 + 0.9 * Math.sin(Math.log(f) * 9) * Math.min(1, f / 120) }
@@ -719,7 +718,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
   const sbCv = document.getElementById('sbCanvas');
   const vbEl = document.getElementById('sbVb'), fbEl = document.getElementById('sbFb');
   const SF = logSpace(10, 200, 400);
-  const refPts = SF.map(f => [f, ventedDb(f, GM.fs, GM.vas, 130, 44.62)]);
+  const refPts = SF.map(f => [f, ventedDb(f, GM.fs, GM.vas, 30, 30.00)]);
   const fmt = (v, d) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d);
 
   function metrics(Vb, Fb) {
@@ -745,6 +744,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
     return { f3, pk, pkF };
   }
 
+  const gmRef = metrics(30, 30.00);
   function setFill(el) { const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty('--p', p + '%'); }
 
   function drawSandbox() {
@@ -774,7 +774,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
   function updateSandbox() {
     const Vb = parseFloat(vbEl.value), Fb = parseFloat(fbEl.value);
     setFill(vbEl); setFill(fbEl);
-    document.getElementById('sbVbOut').innerHTML = fmt(Vb, 0) + '<small>L</small>';
+    document.getElementById('sbVbOut').innerHTML = fmt(Vb, 1) + '<small>L</small>';
     document.getElementById('sbFbOut').innerHTML = fmt(Fb, 2) + '<small>Hz</small>';
     const m = drawSandbox();
     const kF3 = document.getElementById('kF3'), kPk = document.getElementById('kPk');
@@ -783,10 +783,10 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
     kPk.className = 'kpi-v ' + (m.pk > 3 ? 'warn' : m.pk <= 1.5 ? 'ok' : '');
     document.getElementById('kH').textContent = fmt(Fb / GM.fs, 3);
     document.getElementById('kA').textContent = fmt(GM.vas / Vb, 3);
-    const isGm = Math.abs(Vb - 130) < 0.5 && Math.abs(Fb - 44.62) < 0.02;
+    const isGm = Math.abs(Vb - 30) < 0.25 && Math.abs(Fb - 30.00) < 0.02;
     const st = document.getElementById('gmStatus');
     if (isGm) { st.textContent = 'Golden Master conferido: F3 ' + fmt(m.f3, 2) + ' Hz · pico +' + fmt(m.pk, 2) + ' dB'; st.style.color = C.green; }
-    else { st.textContent = 'Δ F3 vs Golden Master: ' + ((m.f3 - 42.90) >= 0 ? '+' : '') + fmt(m.f3 - 42.90, 2) + ' Hz'; st.style.color = C.text; }
+    else { st.textContent = 'Δ F3 vs Golden Master: ' + ((m.f3 - gmRef.f3) >= 0 ? '+' : '') + fmt(m.f3 - gmRef.f3, 2) + ' Hz'; st.style.color = C.text; }
   }
 
   let raf = 0;
@@ -795,10 +795,10 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
   fbEl.addEventListener('input', schedule);
   document.getElementById('sbAuto').addEventListener('click', () => {
     const fb = GM.fs * Math.pow(GM.vas / parseFloat(vbEl.value), 0.31);
-    fbEl.value = String(Math.max(20, Math.min(80, Math.round(fb * 100) / 100)));
+    fbEl.value = String(Math.max(20, Math.min(60, Math.round(fb * 100) / 100)));
     schedule();
   });
-  document.getElementById('sbReset').addEventListener('click', () => { vbEl.value = '130'; fbEl.value = '44.62'; schedule(); });
+  document.getElementById('sbReset').addEventListener('click', () => { vbEl.value = '30'; fbEl.value = '30.00'; schedule(); });
 
   /* Ponte #driver=<base64url> (consumida por checkIncomingDriverLink no Simulador) */
   function b64url(obj) {
@@ -846,7 +846,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.1.1';
+  const BF_APP_VERSION = '1.1.2';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

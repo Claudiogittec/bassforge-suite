@@ -966,8 +966,11 @@ function updateWoodlock() {
   });
 
   // Congela snapshot de construção (bassforge-buildpack/v1)
+  const appVerSnap = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : 'dev';
   lastBuildPack = {
     schema: 'bassforge-buildpack/v1',
+    appVersion: appVerSnap,
+    generator: `BassForge SUITE v${appVerSnap}`,
     generatedAt: new Date().toISOString(),
     driver: {
       name: driverName,

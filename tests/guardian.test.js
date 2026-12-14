@@ -3968,6 +3968,21 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   assert(landingSrc.includes(`>v${appVer}</span>`) && landingSrc.includes(`const BF_APP_VERSION = '${appVer}';`), `42.14: landing.html deve bater com v${appVer}`);
   assert(indexHtml.includes(`v${appVer}`), `42.14: index.html deve conter v${appVer}`);
   assert(dbHtmlSrc.includes(`v${appVer}`), `42.14: drivers-db.html deve conter v${appVer}`);
+  const expVer = vm.runInContext(`(() => ({
+    packVer: lastBuildPack && lastBuildPack.appVersion,
+    html: buildPackHtmlString(lastBuildPack),
+    dxf2d: buildPgsDxfString(lastBuildPack),
+    dxf3d: buildPgs3dDxfString(lastBuildPack, 0),
+    obj: buildPgsObjString(lastBuildPack, 0),
+    fc: buildFreeCadMacroString(lastBuildPack, 0)
+  }))()`, s42Ctx);
+  const verTag = `BassForge SUITE v${appVer}`;
+  assert.strictEqual(expVer.packVer, appVer, `42.14: BuildPack JSON appVersion=${expVer.packVer} != ${appVer}`);
+  assert(expVer.html.includes(verTag), `42.14: Dossiê HTML deve conter "${verTag}"`);
+  assert(expVer.dxf2d.includes(verTag), `42.14: DXF 2D deve conter "${verTag}"`);
+  assert(expVer.dxf3d.includes(verTag), `42.14: DXF 3D deve conter "${verTag}"`);
+  assert(expVer.obj.includes(verTag), `42.14: OBJ 3D deve conter "${verTag}"`);
+  assert(expVer.fc.includes(verTag), `42.14: Macro FreeCAD deve conter "${verTag}"`);
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

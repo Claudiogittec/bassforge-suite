@@ -5,6 +5,15 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.1.2] — 2026-12-14
+
+### Alterado
+
+- **`landing.html`**: Sandbox Acústico, curva de referência e card do Guardian migrados integralmente do fixture secundário Oversound 18" para o Golden Master primário **`BFRD-01`** (`BR-001`: `30 L @ 30.00 Hz`, `GM-BFRD-01-v1`).
+- **Carimbo de versão nos exportadores**: `scripts/build.js` injeta `BF_APP_VERSION` no simulador e todos os artefatos exportados (`BassForge_Obra_*.html`, `BassForge_BuildPack_*.json`, `BassForge_CAD_2D_*.dxf`, `BassForge_CAD_3D_*.dxf`, `BassForge_3D_*.obj` e `BassForge_*.FCMacro`) passam a registrar explicitamente `BassForge SUITE v1.1.2`, validado na Suíte `42.14` do Guardian.
+
+---
+
 ## [1.1.1] — 2026-12-14
 
 ### Corrigido

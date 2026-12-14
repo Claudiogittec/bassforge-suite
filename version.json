@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.1.1: reconciliação do CHANGELOG.md (v1.1.0 publicada com matriz CAD 0-fatal em CI), remoção de menção residual a BP6 Série na landing.html e paridade da contagem 1.064 (1.063 comerciais + BFRD-01)"
+  "notes": "Release v1.1.2: landing.html migrada para BFRD-01 (GM-BFRD-01-v1) no Sandbox e card Guardian; carimbo BassForge SUITE v1.1.2 em todos os exportadores (Dossiê HTML, BuildPack JSON, DXF 2D/3D, OBJ e FreeCAD)"
 }

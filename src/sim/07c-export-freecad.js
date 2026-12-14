@@ -13,8 +13,9 @@ function buildFreeCadMacroString(pack, explodeRatio = 0.0) {
   const jsonPayload = JSON.stringify(pack, (k, v) => (typeof v === 'number' && !Number.isFinite(v)) ? 0 : v)
     .replace(/'''/g, "\\u0027\\u0027\\u0027");
   const expVal = Math.max(0, Math.min(1, Number(explodeRatio) || 0)).toFixed(2);
+  const appVerFc = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
   return `"""
-BassForge SUITE — Macro Autocontida FreeCAD 1.1+ (PGS bassforge-pgs/v1)
+BassForge SUITE v${appVerFc} — Macro Autocontida FreeCAD 1.1+ (PGS bassforge-pgs/v1)
 Projeto: ${safeTitle} | Topologia: ${safeTopo}
 """
 import json

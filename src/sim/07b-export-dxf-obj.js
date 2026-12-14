@@ -79,6 +79,8 @@ function buildPgsDxfString(pack) {
   };
 
   // HEADER (R12 AC1009, mm + estilo de cota em mm)
+  const appVerDxf = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
+  push(999, `BassForge SUITE v${appVerDxf} — DXF 2D R12 (mm)`);
   push(
     0, 'SECTION', 2, 'HEADER',
     9, '$ACADVER', 1, 'AC1009',
@@ -460,6 +462,8 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
   };
 
   // HEADER (AC1009, mm)
+  const appVerDxf3d = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
+  push(999, `BassForge SUITE v${appVerDxf3d} — DXF 3D R12 (mm)`);
   push(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$MEASUREMENT', 70, 1, 0, 'ENDSEC');
 
   // TABLES: LAYER + VPORT (*ACTIVE em vista isométrica 3D)
@@ -740,8 +744,9 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
   const env = geom.envelope;
   const F = env.F, t = geom.material.thickness;
   const er = Math.max(0, Math.min(1, Number.isFinite(explodeRatio) ? explodeRatio : 0.0));
+  const appVerObj = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
   const out = [
-    '# BassForge SUITE — Wavefront OBJ 3D Solido (unidades: mm, Y-up)',
+    `# BassForge SUITE v${appVerObj} — Wavefront OBJ 3D Solido (unidades: mm, Y-up)`,
     `# Driver: ${pack.driver.name} | Topologia: ${pack.acoustics.boxType.toUpperCase()} | Explosao: ${Math.round(er * 100)}%`,
     `# Externo: F=${env.F} x E=${env.E} x D_ext=${env.D_ext} mm | MDF ${t} mm`,
     ''

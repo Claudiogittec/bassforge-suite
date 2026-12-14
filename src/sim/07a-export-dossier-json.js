@@ -156,11 +156,12 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     ? `<div class="crit-box"><b>[ATENÇÃO — ERROS CRÍTICOS ATIVOS NO PROJETO]</b><ul>${elecCritHtml}${hasCritConstraint ? constraints.filter(c => c.severity === 'critical').map(c => `<li><b>[CRÍTICO FÍSICO]</b> ${escapeHtmlStr(c.message)}</li>`).join('') : ''}</ul></div>`
     : '';
 
+  const appVer = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>BassForge — Pacote de Construção: ${escapeHtmlStr(d.name)}</title>
+<title>BassForge SUITE v${escapeHtmlStr(appVer)} — Pacote de Construção: ${escapeHtmlStr(d.name)}</title>
 <style>
   @page { size: A4 portrait; margin: 12mm 12mm 14mm 12mm; }
   * { box-sizing: border-box; }
@@ -252,12 +253,12 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   <div class="title-block">
     <div class="tb-top">
       <div>
-        <h1>BassForge — Pacote de Construção (Dossiê Técnico A4)</h1>
+        <h1>BassForge SUITE v${escapeHtmlStr(appVer)} — Pacote de Construção (Dossiê Técnico A4)</h1>
         <div class="tb-sub">PROJETO ELETROACÚSTICO, PLANO DE CORTE CNC/MARCENARIA, FURAÇÃO E DSP</div>
       </div>
       <div style="text-align:right; font-family:'JetBrains Mono',Consolas,monospace; font-size:10px;">
         <div><b>${escapeHtmlStr(docCode)}</b></div>
-        <div style="color:#94a3b8;">${escapeHtmlStr(dateBr)}</div>
+        <div style="color:#94a3b8;">BassForge SUITE v${escapeHtmlStr(appVer)} · ${escapeHtmlStr(dateBr)}</div>
       </div>
     </div>
     <div class="tb-grid">
@@ -352,7 +353,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   </div>
 
   <div class="doc-foot">
-    <span>BassForge · Engenharia Eletroacústica</span>
+    <span>BassForge SUITE v${escapeHtmlStr(appVer)} · Engenharia Eletroacústica</span>
     <span>Código: ${escapeHtmlStr(docCode)} · Gerado em ${escapeHtmlStr(dateBr)}</span>
   </div>
 </body>
