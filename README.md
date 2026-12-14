@@ -8,7 +8,7 @@ Suíte web autônoma (zero instalação / HTML5 + ES6 puro) para engenharia de g
 ## Demo Online (GitHub Pages)
 
 - **Simulador Workstation**: https://claudiogittec.github.io/bassforge-suite/
-- **Banco Oficial de Drivers (1.063 transdutores)**: https://claudiogittec.github.io/bassforge-suite/drivers-db.html
+- **Banco Oficial de Drivers (1.064 transdutores: 1.063 comerciais + BFRD-01)**: https://claudiogittec.github.io/bassforge-suite/drivers-db.html
 
 > Também funciona **100% offline** abrindo `index.html` ou `drivers-db.html` diretamente via `file://`.
 
@@ -28,7 +28,7 @@ O código-fonte vive em módulos focados (`< 105 KB` cada) sob [`src/`](./src) e
   * **Engenharia Elétrica & DSP**: associação de bobinas/subs sincronizada (`1–16`), EPDR (AES), estresse SOA, bitola de cabos DC (loop `2×L`, ampacidade, fusível ANL), cabo de áudio (`DF_eff`), ganho RMS / Limiter / Crossover 12 dB / Zobel e temperatura estimada da bobina por multímetro.
 
 * **[`drivers-db.html`](./drivers-db.html) — Driver Database PRO** (`src/db/*` + `src/data/drivers-catalog.json`)
-  * Catálogo oficial embutido com **1.063 transdutores**, auditoria cruzada ISO 9613-1 @ 20 °C, filtros paramétricos combinados, importação/exportação `TSV / CSV / JSON`, relatório PDF A4 e ponte direta para o simulador (`localStorage` + `#driver=`).
+  * Catálogo oficial embutido com **1.064 transdutores (1.063 comerciais + BFRD-01)**, auditoria cruzada ISO 9613-1 @ 20 °C, filtros paramétricos combinados, importação/exportação `TSV / CSV / JSON`, relatório PDF A4 e ponte direta para o simulador (`localStorage` + `#driver=`).
 
 * **[`tools/bfrd-reference/`](./tools/bfrd-reference) — Solver Independente BFRD-01 & Projetos Canônicos**
   * Solver físico independente em Node puro (zero imports de `src/`), validando as **6 topologias fechadas** contra modelos analíticos e passividade (`Re(Z) >= 0`).

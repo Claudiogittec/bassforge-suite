@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.1.0: Golden Master analítico BFRD-01 (GM-BFRD-01-v1) nas 6 topologias, matriz CAD 0-fatal em CI (164 cenários), Single Source of Truth de versão (version.json -> sw.js/landing/HTML) e reconciliação de documentação"
+  "notes": "Release v1.1.1: reconciliação do CHANGELOG.md (v1.1.0 publicada com matriz CAD 0-fatal em CI), remoção de menção residual a BP6 Série na landing.html e paridade da contagem 1.064 (1.063 comerciais + BFRD-01)"
 }

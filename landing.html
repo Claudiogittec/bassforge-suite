@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>BassForge SUITE — Engenharia Eletroacústica Offline</title>
-<meta name="description" content="BassForge SUITE: simulador eletroacústico, WoodLock CAD 3D e Banco Oficial com 1.063 drivers Thiele-Small. 100% offline, zero dependências.">
+<meta name="description" content="BassForge SUITE: simulador eletroacústico, WoodLock CAD 3D e Banco Oficial com 1.064 transdutores Thiele-Small (1.063 comerciais + BFRD-01). 100% offline, zero dependências.">
 <meta name="theme-color" content="#0b0e13">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -298,7 +298,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   <div class="wrap nav-in">
     <a href="#topo" class="brand" data-testid="nav-brand-logo" aria-label="BassForge SUITE — início">
       <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l2-6 3 12 3-15 3 15 2-6h4" fill="none" stroke="#38a3d1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.1.0</span>
+      BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.1.1</span>
     </a>
     <nav class="nav-links" aria-label="Seções da página">
       <a href="#modulos" data-testid="nav-link-modules">Módulos</a>
@@ -348,7 +348,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         <button type="button" data-topo="selada" data-testid="hero-topology-selector-selada" aria-pressed="false">Selada</button>
         <button type="button" data-topo="dutada" data-testid="hero-topology-selector-dutada" aria-pressed="true">Dutada</button>
         <button type="button" data-topo="bp4" data-testid="hero-topology-selector-bp4" aria-pressed="false">BP4</button>
-        <button type="button" data-topo="bp6" data-testid="hero-topology-selector-bp6" aria-pressed="false">BP6</button>
+        <button type="button" data-topo="bp6" data-testid="hero-topology-selector-bp6" aria-pressed="false">BP6 Paralela</button>
         <button type="button" data-topo="horn" data-testid="hero-topology-selector-horn" aria-pressed="false">Planar Horn</button>
       </div>
       <p class="an-note">A curva Dutada é o Golden Master real (Small, Eq. 19). As demais são assinaturas ilustrativas de cada topologia.</p>
@@ -397,7 +397,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         <span class="file">index.html</span>
         <p>Da sintonia ao plano de corte: modelagem acústica, dutos, marcenaria CAD 3D, elétrica e DSP em uma única estação de trabalho.</p>
         <ul class="feat">
-          <li><b>Topologias</b><span>Selada, Dutada, BP4, BP6 Paralela/Série, Planar Horn e Free-Air; de 1x a 16x drivers</span></li>
+          <li><b>Topologias</b><span>Selada, Dutada, BP4, BP6 Paralela, Planar Horn e Free-Air; de 1x a 16x drivers</span></li>
           <li><b>Auto-Design</b><span>Alinhamentos Musical, Subgrave e SPL com compressão térmica</span></li>
           <li><b>Filtros</b><span>HPF/LPF Butterworth, Linkwitz-Riley e Bessel de 6 a 48 dB/oit</span></li>
           <li><b>Dutos</b><span>Cilíndrico, flared, régua, parede e canto; em L e side-firing</span></li>
@@ -525,7 +525,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
   <div class="wrap">
     <div class="sec-head">
       <p class="overline">Arquitetura</p>
-      <h2 id="off-title">Software autônomo. Funciona daqui a dez anos.</h2>
+      <h2 id="off-title">Software autônomo. Projetado para durar.</h2>
     </div>
     <div class="off">
       <div class="off-card" data-testid="offline-card-architecture"><span class="ico"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span><h4>Abre direto do disco</h4><p>HTML5 e ES6 puros compilados por um montador sem dependências. Funciona por <code>file://</code>, sem npm, sem CDN e sem servidor.</p></div>
@@ -607,7 +607,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
     selada: { label: 'Selada · 2ª ordem', fn: f => db(hp2(f, 52, 0.707)) },
     dutada: { label: 'Dutada · 4ª ordem', fn: f => ventedDb(f, GM.fs, GM.vas, 130, 44.62) },
     bp4: { label: 'Bandpass 4ª ordem', fn: f => db(hp2(f, 42, 0.75) * lp2(f, 115, 0.7)) + 3 },
-    bp6: { label: 'Bandpass 6ª ordem', fn: f => db(hp2(f, 38, 1.05) * hp1(f, 30) * lp2(f, 92, 1.0) * lp1(f, 140)) + 5 },
+    bp6: { label: 'Bandpass 6ª ordem (Paralela)', fn: f => db(hp2(f, 38, 1.05) * hp1(f, 30) * lp2(f, 92, 1.0) * lp1(f, 140)) + 5 },
     horn: { label: 'Planar Horn', fn: f => db(hp2(f, 58, 0.62) * lp2(f, 260, 0.6)) + 7 + 0.9 * Math.sin(Math.log(f) * 9) * Math.min(1, f / 120) }
   };
 
@@ -846,7 +846,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed</pre>
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.1.0';
+  const BF_APP_VERSION = '1.1.1';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

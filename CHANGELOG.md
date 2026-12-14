@@ -5,10 +5,18 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
-## [1.1.0] — em preparação (2026-12-14)
+## [1.1.1] — 2026-12-14
 
-Trilha 1 do pacote de release: **Golden Master analítico**. A âncora numérica deixa de ser um
-driver comercial de 18" e passa a ser o `BFRD-01`, sintético e autoral.
+### Corrigido
+
+- **`CHANGELOG.md`**: reconciliada a entrada da `v1.1.0` com o estado real publicado (`1c5f872`), refletindo a matriz CAD bloqueante no CI com `0` violações fatais.
+- **`landing.html`**: removida a menção residual a `BP6 Série`, explicitado `BP6 Paralela`, suavizada a cópia de longevidade (*"Projetado para durar."*) e alinhada a contagem do catálogo para `1.064` (`1.063` comerciais + `BFRD-01`) em `landing.html`, `README.md` e `AGENTS.md`.
+
+---
+
+## [1.1.0] — 2026-12-14
+
+Pacote de release unificado: **Golden Master analítico `BFRD-01`** nas 6 topologias, **Matriz CAD 0-fatal em CI** e **Single Source of Truth de versão**. A âncora numérica principal deixa de ser um driver comercial de 18" e passa a ser o `BFRD-01`, sintético e autoral.
 
 ### Adicionado
 
@@ -47,18 +55,16 @@ driver comercial de 18" e passa a ser o `BFRD-01`, sintético e autoral.
 
 ### Infraestrutura (pós-`v1.0.15`)
 
-- Governança e CI endurecidos: `CODEOWNERS`, `dependabot.yml`, `SECURITY.md` e workflow do Guardian
-  com permissões mínimas.
-- `AGENTS.md` e `engineering/KNOWN_INVARIANTS.md` atualizados: 6 topologias suportadas e a
-  divergência histórica de volume bruto corrigida para `150.81 L` (ISO 20 °C, `c = 343.37 m/s`).
+- Governança e CI endurecidos: `CODEOWNERS`, `dependabot.yml`, `SECURITY.md`, workflow do Guardian com permissões mínimas (`persist-credentials: false`, `timeout-minutes: 10`) e job bloqueante `cad-matrix` (`.github/workflows/guardian.yml`).
+- **`tests/cad-matrix.test.js`**: **150/164** cenários 100% limpos, **0** violações fatais (`INV-02`) após correção das 8 colisões `2SUB BFRD-01`, e **14** avisos físicos documentados em `ALLOWED_PHYS_WARNINGS` explícita (`PORT_DRIVER_3D_COLLISION` em `side_firing` round e `CHANNEL_OBSTRUCTION` em `planar + brace6`).
+- **Single Source of Truth de versão**: `version.json` sincroniza automaticamente `sw.js`, `landing.html`, `index.html` e `drivers-db.html` via `scripts/build.js` e guarda na Suíte `42.14` do Guardian.
+- `AGENTS.md`, `engineering/KNOWN_INVARIANTS.md` e `engineering/ARCHITECTURE.md` atualizados: 6 topologias suportadas e volume bruto do fixture secundário Oversound reconciliado para `150.81 L ± 0.08 L` (ISO 20 °C, `c = 343.37 m/s`).
 
 ### Aberto / conhecido
 
-- `tests/cad-matrix.test.js`: **142/164** cenários limpos, com 8 violações fatais (`G08`) em
-  configurações de 2 alto-falantes. Ainda **não** é job bloqueante no CI.
 - O registro canônico `BFRD-01.json` ainda declara o ambiente v1.0 (`rho0 = 1.2041`,
   `c0 = 343.2`); o `GM-BFRD-01-v1` fixa `1.204 / 343.37` (delta de +0.091% em `rho0·c0²`).
-  A convergência exige rebuild do app e é item da próxima trilha.
+  A convergência exige rebuild controlado do app e fica planejada para versão futura.
 
 ---
 
