@@ -4,10 +4,19 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main, fix/cons-01-runtime-primary-validation ]
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guardian-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   guardian:
+    name: guardian
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
