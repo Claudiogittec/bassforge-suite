@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "BassForge SUITE — Engenharia Eletroacústica",
+  "name": "BassForge",
   "short_name": "BassForge",
-  "description": "Simulador eletroacústico, WoodLock CAD 3D (PGS) e Banco Oficial com 1.063 transdutores Thiele-Small.",
+  "description": "Simulador eletroacústico, WoodLock CAD 3D (PGS) e Banco Oficial com 1.064 transdutores Thiele-Small (1.063 comerciais + BFRD-01).",
   "lang": "pt-BR",
   "start_url": "./landing.html",
   "scope": "./",
@@ -43,7 +43,7 @@
     {
       "name": "Banco de Drivers PRO",
       "short_name": "Banco DB",
-      "description": "Consultar catálogo de 1.063 drivers e auditoria T/S",
+      "description": "Consultar catálogo de 1.064 transdutores e auditoria T/S",
       "url": "./drivers-db.html",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },

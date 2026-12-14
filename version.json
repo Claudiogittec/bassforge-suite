@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.2.0: evolução Planar Horn (UI em 2 blocos Câmara Traseira + Duto + Canhão G, opção Régua Base/Topo, dobra em L R+R1 na Planar Quadrada e opção Duto Redondo/Aeroport)"
+  "notes": "Release v1.2.1: nome curto 'BassForge' no ícone PWA/desktop em manifest.webmanifest"
 }
