@@ -1,6 +1,6 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "channel": "stable",
   "released": "2026-12-14",
   "notes": "Release v1.2.4: correção do dimensionamento automático (Planar Selada via Small 1972 + Planar Redondo, eliminação do degrau Bass-Reflex em Qts=0.38 e piso BP4 SPL)"

@@ -1070,7 +1070,7 @@
       <circle cx="14" cy="14" r="3" fill="#38a3d1" fill-opacity="0.25" stroke="#38a3d1" stroke-width="1.3"/>
     </svg>
     <div style="display:flex; flex-direction:column; line-height:1.15;">
-      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.2.4</span></span>
+      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.2.5</span></span>
       <span class="brand-sub">ENGENHARIA ELETROACÚSTICA</span>
     </div>
     <span class="brand-sep"></span>
@@ -2369,7 +2369,7 @@
 
 <script>
 "use strict";
-const BF_APP_VERSION = "1.2.4";
+const BF_APP_VERSION = "1.2.5";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
 
@@ -2427,42 +2427,51 @@ const PRESETS = {
     Fs: 30.0, Qms: 6.4, Qes: 0.75, Re: 3.5, Sd: 487, Vas: 88.9,
     Xmax: 7.0, Pe: 360, Le: 2.1, Znom: 4, Vsub: 2.5,
     type: "free-air", preferredTopology: "free-air", Vb: 0, Fb: 30.0,
-    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
+    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 50.0, hpfEnabled: true,
+    manualTune: true
   },
   ref_sealed: {
     name: "Dayton Audio RSS315HF-4", dia: 12,
     Fs: 25.0, Qms: 3.12, Qes: 0.58, Re: 3.3, Sd: 514.7, Vas: 85.1,
     Xmax: 14.3, Pe: 400, Le: 1.04, Znom: 4, Vsub: 3.0,
     type: "sealed", preferredTopology: "sealed", Vb: 78.0, Fb: 25.0,
-    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 20.0
+    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 25.0, hpfEnabled: true,
+    manualTune: true
   },
   ref_br: {
     name: "FaitalPRO 18XL1600", dia: 18,
     Fs: 32.0, Qms: 9.3, Qes: 0.37, Re: 5.4, Sd: 1124, Vas: 184.7,
     Xmax: 12.92, Pe: 1600, Le: 1.45, Znom: 8, Vsub: 9.0,
-    type: "bass-reflex", preferredTopology: "bass-reflex", Vb: 160.0, Fb: 35.0,
-    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 28.0
+    type: "bass-reflex", preferredTopology: "bass-reflex", Vb: 135.0, Fb: 39.0,
+    portType: "flared", numDucts: 2, ductDia: 5.5, ductThick: 1.5, hpf: 30.0, hpfEnabled: true,
+    manualTune: true
   },
   ref_bp4: {
     name: "JBL W15GTi-MkII", dia: 15,
     Fs: 25.2, Qms: 7.2, Qes: 0.51, Re: 2.95, Sd: 780, Vas: 132.2,
     Xmax: 20.32, Pe: 800, Le: 1.0, Znom: 4, Vsub: 6.5,
-    type: "bp4", preferredTopology: "bp4", Vb: 65.0, Fb: 55.0,
-    numDucts: 2, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
+    type: "bp4", preferredTopology: "bp4", Vb: 60.0, Vr: 105.0, Fb: 37.5,
+    portType: "slot_wall", slotW: 38.0, slotH: 7.0,
+    numDucts: 2, ductDia: 4.0, ductThick: 1.5, hpf: 25.0, hpfEnabled: true,
+    manualTune: true
   },
   ref_bp6: {
     name: "B&C Speakers 18SW115", dia: 18,
     Fs: 32.0, Qms: 5.6, Qes: 0.32, Re: 5.3, Sd: 1210, Vas: 187.0,
     Xmax: 14.0, Pe: 1700, Le: 1.9, Znom: 8, Vsub: 9.5,
-    type: "bp6", preferredTopology: "bp6", Vb: 75.0, Fb: 65.0,
-    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 28.0
+    type: "bp6", preferredTopology: "bp6", Vb: 82.0, Vr: 160.0, Fb: 56.0, FbVr: 30.5,
+    portType: "flared", numDucts: 2, ductDia: 6.0, numDuctsVr: 2, ductDiaVr: 6.0,
+    ductThick: 1.5, hpf: 25.0, hpfEnabled: true,
+    manualTune: true
   },
   ref_planar: {
     name: "Eighteen Sound 18iD", dia: 18,
     Fs: 39.0, Qms: 6.0, Qes: 0.26, Re: 1.4, Sd: 1130, Vas: 69.0,
     Xmax: 14.0, Pe: 1800, Le: 1.22, Znom: 2, Vsub: 9.5,
-    type: "planar", preferredTopology: "planar", Vb: 90.0, Fb: 45.0,
-    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 32.0
+    type: "planar", preferredTopology: "planar", Vb: 90.0, Fb: 44.0,
+    planarStyle: "square", planarRearMode: "vented", planarC4: 0, planarG: 0,
+    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 33.0, hpfEnabled: true,
+    manualTune: true
   },
   // BFRD-01: projetado do registro canônico por scripts/build.js.
   bfrd01: BFRD01_PRESET
@@ -3974,6 +3983,14 @@ function loadPreset(opts = {}) {
   document.getElementById('tsXmax').value = p.Xmax;
   document.getElementById('tsVsub').value = p.Vsub;
   const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  if (p.Vr != null) setVal('vrInput', p.Vr);
+  if (p.FbVr != null) setVal('fbVrInput', p.FbVr);
+  if (p.numDuctsVr != null) setVal('numDuctsVr', p.numDuctsVr);
+  if (p.ductDiaVr != null) setVal('ductDiaVr', p.ductDiaVr);
+  if (p.planarStyle) setVal('wlPlanarStyle', p.planarStyle);
+  if (p.planarRearMode) setVal('wlPlanarRearMode', p.planarRearMode);
+  if (p.planarC4 != null) setVal('wlPlanarC4', p.planarC4);
+  if (p.planarG != null) setVal('wlPlanarRecuoG', p.planarG);
   if (p.slotW != null) setVal('slotW', p.slotW);
   if (p.slotH != null) setVal('slotH', p.slotH);
   if (p.slotOrient) setVal('wlSlotOrient', p.slotOrient);
@@ -4686,7 +4703,7 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
   // Alvo de simetria "Camelo Equilibrado": pico subsônico <= 92% Xmax e equilibrado (~88%) com o pico da banda útil
   const subCeiling = isVentedHpf
     ? Math.min(Xmax_mm * 0.92, xPassPeak > 0.5 ? Math.max(Xmax_mm * 0.55, xPassPeak * 0.88) : Xmax_mm * 0.92)
-    : Xmax_mm * 0.95;
+    : Xmax_mm * 0.92;
 
   if (maxRawSub <= subCeiling) {
     return { hpfHz: fallback, needed: false, xSubPeak: maxRawSub, xNotch, xPassPeak };
@@ -4825,14 +4842,14 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   const hpfPlan = computeOptimalHpfHz(boxType, plan.Fb, plan.FbVr, currentCurves?.meta?.fc || Fs, Xmax_mm);
   const hpfEl = document.getElementById('hpfCutoff');
   if (hpfEl) hpfEl.value = String(hpfPlan.hpfHz);
-  if (opts.enableHpfIfNeeded && hpfPlan.needed && boxType !== 'sealed' && boxType !== 'free-air') {
+  if (opts.enableHpfIfNeeded && hpfPlan.needed && boxType !== 'sealed') {
     if (typeof setHpfEnabled === 'function') setHpfEnabled(true, false);
   }
   recalculate();
 
   // Etapa 4: telemetria somente leitura do teto mecânico (95% Xmax) — NUNCA mutar #tsPe nominal do driver
   let peLimitMech = null;
-  if (opts.enableHpfIfNeeded && boxType !== 'free-air' && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
+  if (opts.enableHpfIfNeeded && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
     let maxXpk = 0;
     for (let i = 0; i < currentCurves.frequencies.length; i++) {
       const f = currentCurves.frequencies[i];
@@ -4864,11 +4881,11 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
     const velTxt = (boxType === 'bass-reflex' || boxType === 'planar' || boxType === 'bp4' || boxType === 'bp6')
       ? ` · Ar ${(currentCurves?.meta?.airVel || 0).toFixed(1)} m/s`
       : '';
-    const hpfTxt = (boxType !== 'free-air') ? ` · HPF ${hpfPlan.hpfHz}Hz` : '';
+    const hpfTxt = ` · HPF ${hpfPlan.hpfHz}Hz`;
     const finalMaxX = (currentCurves && Array.isArray(currentCurves.G8_ConeExcursion))
       ? Math.max(...currentCurves.G8_ConeExcursion) : 0;
     const xPct = Xmax_mm > 0 ? Math.round((finalMaxX / Xmax_mm) * 100) : 0;
-    const xTxt = (finalMaxX > 0 && boxType !== 'free-air') ? ` · Xpk ${finalMaxX.toFixed(1)}/${Xmax_mm}mm (${xPct}%)` : '';
+    const xTxt = (finalMaxX > 0) ? ` · Xpk ${finalMaxX.toFixed(1)}/${Xmax_mm}mm (${xPct}%)` : '';
     const peTxt = (peLimitMech !== null) ? ` · <span style="color:#facc15;">P_lim Xmax: ${peLimitMech}W</span>` : '';
     const fbNote = (source === 'db_sealed_fallback') ? ' (micro-caixa)' : '';
     adSt.innerHTML = `<span style="color:var(--success);">${plan.alignTag}${fbNote}</span>${velTxt}${hpfTxt}${xTxt}${peTxt}`;
@@ -6655,7 +6672,7 @@ function recalculate() {
   const rawLe = parseFloat(document.getElementById('tsLe')?.value);
   const isPosFin = v => Number.isFinite(v) && v > 0;
   if (
-    !isPosFin(Vb) ||
+    (!isFreeAir ? !isPosFin(Vb) : (!Number.isFinite(Vb) || Vb < 0)) ||
     !isPosFin(Fs) ||
     !isPosFin(Qes_nom) ||
     !isPosFin(Qms) ||
@@ -6762,7 +6779,7 @@ function recalculate() {
   const spl_1w = 112.4 + 10.0 * Math.log10(no_frac);
   const spl_rated = spl_1w + 10.0 * Math.log10(Pe);
 
-  let alpha = Vas / Vb;
+  let alpha = isFreeAir ? 0.0 : (Vas / Vb);
   let Fb, F3, FH = 0, Vtot, LvCm = 0, DeqIn = 0, airVel = 0, airVelVr = 0, machPct = 0, qtc, fc, fgmax, fxmax, ripple = 0, alignName = '', alignSub = '', alignLabel = 'Alinhamento 4ª Ordem', alignColor = '#38bdf8', kpi2SubTxt = '';
   let fPipe1 = 0, velLimit = 17.0, portGeom = null, portGeomVr = null, bpEval = null, planarEval = null, brEvalRef = null;
 
@@ -18603,7 +18620,7 @@ function initBassForgePwaShell() {
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.2.4';
+  const BF_APP_VERSION = '1.2.5';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

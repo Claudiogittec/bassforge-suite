@@ -369,7 +369,7 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
   // Alvo de simetria "Camelo Equilibrado": pico subsônico <= 92% Xmax e equilibrado (~88%) com o pico da banda útil
   const subCeiling = isVentedHpf
     ? Math.min(Xmax_mm * 0.92, xPassPeak > 0.5 ? Math.max(Xmax_mm * 0.55, xPassPeak * 0.88) : Xmax_mm * 0.92)
-    : Xmax_mm * 0.95;
+    : Xmax_mm * 0.92;
 
   if (maxRawSub <= subCeiling) {
     return { hpfHz: fallback, needed: false, xSubPeak: maxRawSub, xNotch, xPassPeak };
@@ -508,14 +508,14 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   const hpfPlan = computeOptimalHpfHz(boxType, plan.Fb, plan.FbVr, currentCurves?.meta?.fc || Fs, Xmax_mm);
   const hpfEl = document.getElementById('hpfCutoff');
   if (hpfEl) hpfEl.value = String(hpfPlan.hpfHz);
-  if (opts.enableHpfIfNeeded && hpfPlan.needed && boxType !== 'sealed' && boxType !== 'free-air') {
+  if (opts.enableHpfIfNeeded && hpfPlan.needed && boxType !== 'sealed') {
     if (typeof setHpfEnabled === 'function') setHpfEnabled(true, false);
   }
   recalculate();
 
   // Etapa 4: telemetria somente leitura do teto mecânico (95% Xmax) — NUNCA mutar #tsPe nominal do driver
   let peLimitMech = null;
-  if (opts.enableHpfIfNeeded && boxType !== 'free-air' && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
+  if (opts.enableHpfIfNeeded && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
     let maxXpk = 0;
     for (let i = 0; i < currentCurves.frequencies.length; i++) {
       const f = currentCurves.frequencies[i];
@@ -547,11 +547,11 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
     const velTxt = (boxType === 'bass-reflex' || boxType === 'planar' || boxType === 'bp4' || boxType === 'bp6')
       ? ` · Ar ${(currentCurves?.meta?.airVel || 0).toFixed(1)} m/s`
       : '';
-    const hpfTxt = (boxType !== 'free-air') ? ` · HPF ${hpfPlan.hpfHz}Hz` : '';
+    const hpfTxt = ` · HPF ${hpfPlan.hpfHz}Hz`;
     const finalMaxX = (currentCurves && Array.isArray(currentCurves.G8_ConeExcursion))
       ? Math.max(...currentCurves.G8_ConeExcursion) : 0;
     const xPct = Xmax_mm > 0 ? Math.round((finalMaxX / Xmax_mm) * 100) : 0;
-    const xTxt = (finalMaxX > 0 && boxType !== 'free-air') ? ` · Xpk ${finalMaxX.toFixed(1)}/${Xmax_mm}mm (${xPct}%)` : '';
+    const xTxt = (finalMaxX > 0) ? ` · Xpk ${finalMaxX.toFixed(1)}/${Xmax_mm}mm (${xPct}%)` : '';
     const peTxt = (peLimitMech !== null) ? ` · <span style="color:#facc15;">P_lim Xmax: ${peLimitMech}W</span>` : '';
     const fbNote = (source === 'db_sealed_fallback') ? ' (micro-caixa)' : '';
     adSt.innerHTML = `<span style="color:var(--success);">${plan.alignTag}${fbNote}</span>${velTxt}${hpfTxt}${xTxt}${peTxt}`;

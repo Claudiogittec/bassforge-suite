@@ -492,7 +492,7 @@ function recalculate() {
   const rawLe = parseFloat(document.getElementById('tsLe')?.value);
   const isPosFin = v => Number.isFinite(v) && v > 0;
   if (
-    !isPosFin(Vb) ||
+    (!isFreeAir ? !isPosFin(Vb) : (!Number.isFinite(Vb) || Vb < 0)) ||
     !isPosFin(Fs) ||
     !isPosFin(Qes_nom) ||
     !isPosFin(Qms) ||
@@ -599,7 +599,7 @@ function recalculate() {
   const spl_1w = 112.4 + 10.0 * Math.log10(no_frac);
   const spl_rated = spl_1w + 10.0 * Math.log10(Pe);
 
-  let alpha = Vas / Vb;
+  let alpha = isFreeAir ? 0.0 : (Vas / Vb);
   let Fb, F3, FH = 0, Vtot, LvCm = 0, DeqIn = 0, airVel = 0, airVelVr = 0, machPct = 0, qtc, fc, fgmax, fxmax, ripple = 0, alignName = '', alignSub = '', alignLabel = 'Alinhamento 4ª Ordem', alignColor = '#38bdf8', kpi2SubTxt = '';
   let fPipe1 = 0, velLimit = 17.0, portGeom = null, portGeomVr = null, bpEval = null, planarEval = null, brEvalRef = null;
 

@@ -5,6 +5,21 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.2.5] — 2026-12-14
+
+### Calibrado & Adicionado (Super Teste dos 6 Drivers de Referência)
+- **Proteção Mecânica Free-Air (`03a-auto-design-ports.js` & `03c-physics-solver.js`)**: Habilitado HPF automático, cálculo de `peLimitMech` e telemetria `Xpk`/`HPF` no Auto-Design para `free-air`, unificando o teto de alvo subsônico selado/free-air em `92% Xmax`, e permitido `Vb = 0` no solver apenas quando `isFreeAir` (`alpha = 0`).
+- **Ponte Completa de Presets (`02-drivers-bridge.js`)**: `loadPreset()` agora aplica `Vr`, `FbVr`, `numDuctsVr`, `ductDiaVr`, `wlPlanarStyle`, `wlPlanarRearMode`, `wlPlanarC4` e `wlPlanarRecuoG` quando declarados no preset.
+- **6 Presets de Referência Calibrados (`01-presets-analysis.js`)**:
+  - `ref_freeair` (*Dayton Audio PCS12-4*): `free-air`, `HPF 50 Hz`, `hpfEnabled: true`, `manualTune: true`.
+  - `ref_sealed` (*Dayton Audio RSS315HF-4*): `sealed`, `Vb 78 L`, `HPF 25 Hz`, `hpfEnabled: true`, `manualTune: true`.
+  - `ref_br` (*FaitalPRO 18XL1600*): `bass-reflex`, `Vb 135 L`, `Fb 39 Hz`, `2× Ø5.5" flared`, `HPF 30 Hz`, `hpfEnabled: true`, `manualTune: true`.
+  - `ref_bp4` (*JBL W15GTi-MkII*): `bp4`, `Vb 60 L / Vr 105 L`, `Fb 37.5 Hz`, `slot_wall 38×7 cm`, `HPF 25 Hz`, `hpfEnabled: true`, `manualTune: true`.
+  - `ref_bp6` (*B&C Speakers 18SW115*): `bp6`, `Vb 82 L / Vr 160 L`, `Fb 56 Hz / FbVr 30.5 Hz`, `2× Ø6" flared` por câmara, `HPF 25 Hz`, `hpfEnabled: true`, `manualTune: true`.
+  - `ref_planar` (*Eighteen Sound 18iD*): `planar`, `Vb 90 L`, `Fb 44 Hz`, `square / vented`, `HPF 33 Hz`, `hpfEnabled: true`, `manualTune: true`.
+
+---
+
 ## [1.2.4] — 2026-12-14
 
 ### Corrigido

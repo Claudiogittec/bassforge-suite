@@ -402,6 +402,14 @@ function loadPreset(opts = {}) {
   document.getElementById('tsXmax').value = p.Xmax;
   document.getElementById('tsVsub').value = p.Vsub;
   const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
+  if (p.Vr != null) setVal('vrInput', p.Vr);
+  if (p.FbVr != null) setVal('fbVrInput', p.FbVr);
+  if (p.numDuctsVr != null) setVal('numDuctsVr', p.numDuctsVr);
+  if (p.ductDiaVr != null) setVal('ductDiaVr', p.ductDiaVr);
+  if (p.planarStyle) setVal('wlPlanarStyle', p.planarStyle);
+  if (p.planarRearMode) setVal('wlPlanarRearMode', p.planarRearMode);
+  if (p.planarC4 != null) setVal('wlPlanarC4', p.planarC4);
+  if (p.planarG != null) setVal('wlPlanarRecuoG', p.planarG);
   if (p.slotW != null) setVal('slotW', p.slotW);
   if (p.slotH != null) setVal('slotH', p.slotH);
   if (p.slotOrient) setVal('wlSlotOrient', p.slotOrient);
