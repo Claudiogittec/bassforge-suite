@@ -541,4 +541,6 @@
     @media (max-width: 640px) {
       .brand-sub, .brand-sep { display: none; }
       .suite-pill { padding: 3px 7px; font-size: 10.5px; }
+      .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      input[type="number"], input[type="text"], input[type="search"], select { font-size: 16px; }
     }

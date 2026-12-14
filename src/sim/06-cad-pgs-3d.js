@@ -1089,6 +1089,14 @@ function bindWoodlock3dOrbit() {
   cv.addEventListener('dblclick', () => {
     if (wlViewMode === 'exploded') resetWoodlockCam();
   });
+  if (typeof bfBindTouchOrbit3D === 'function') {
+    bfBindTouchOrbit3D(
+      cv,
+      () => ({ active: wlViewMode === 'exploded', yaw: wlCamYaw, pitch: wlCamPitch, zoom: wlCamZoom }),
+      st => { wlCamYaw = st.yaw; wlCamPitch = st.pitch; wlCamZoom = st.zoom; renderActiveWoodlockCanvas(); },
+      resetWoodlockCam
+    );
+  }
 }
 
 /**

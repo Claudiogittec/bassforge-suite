@@ -409,3 +409,50 @@ function bfDrawGroundShadow3D(ctx, project, F, D, active) {
     ctx.fill();
   });
 }
+
+// Orbit 3D por toque (1 dedo = girar, 2 dedos = pinça/zoom, toque duplo = reset)
+function bfBindTouchOrbit3D(cv, getState, onChange, onReset) {
+  if (!cv || typeof cv.addEventListener !== 'function') return;
+  if (cv.style) cv.style.touchAction = 'none';
+  let lx = 0, ly = 0, pinchDist = 0, lastTap = 0;
+  cv.addEventListener('touchstart', e => {
+    const st = getState();
+    if (!st || !st.active) return;
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      const now = Date.now();
+      if (now - lastTap < 300 && typeof onReset === 'function') onReset();
+      lastTap = now;
+      lx = e.touches[0].clientX; ly = e.touches[0].clientY; pinchDist = 0;
+    } else if (e.touches.length === 2) {
+      pinchDist = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+    }
+  }, { passive: false });
+  cv.addEventListener('touchmove', e => {
+    const st = getState();
+    if (!st || !st.active) return;
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      const dx = e.touches[0].clientX - lx, dy = e.touches[0].clientY - ly;
+      lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+      onChange({
+        yaw: st.yaw + dx * 0.0095,
+        pitch: Math.max(-1.35, Math.min(1.35, st.pitch + dy * 0.0095)),
+        zoom: st.zoom
+      });
+    } else if (e.touches.length === 2 && pinchDist > 5) {
+      const d = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+      const z = Math.max(0.55, Math.min(2.5, st.zoom * (d / pinchDist)));
+      pinchDist = d;
+      onChange({ yaw: st.yaw, pitch: st.pitch, zoom: z });
+    }
+  }, { passive: false });
+  const endTouch = e => {
+    pinchDist = 0;
+    if (e.touches && e.touches.length === 1) {
+      lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+    }
+  };
+  cv.addEventListener('touchend', endTouch);
+  cv.addEventListener('touchcancel', endTouch);
+}

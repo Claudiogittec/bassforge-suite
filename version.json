@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.0.14",
+  "version": "1.0.15",
   "channel": "stable",
   "released": "2026-12-13",
-  "notes": "Release v1.0.14: eliminação de popping em ângulos rasantes na vista 3D opaca (layer estável em pushBoxFaces e layer/culling em pushPrismFaces para chanfros Planar e Full Trap)"
+  "notes": "Release v1.0.15: compatibilidade total mobile/tablet (orbit 3D por toque 1 dedo, zoom pinça 2 dedos, toque duplo para reset, grids 2 colunas/1 coluna em <640px e prevenção de zoom automático no iOS)"
 }

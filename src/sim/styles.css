@@ -803,9 +803,10 @@
   /* GRIDS DE GRÁFICOS */
   .charts-grid-12 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 8px;
   }
+  #woodlockCanvas { touch-action: none; }
   .chart-box {
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -1036,4 +1037,9 @@
     .brand-sub, .brand-sep { display: none; }
     .suite-pill { padding: 3px 7px; font-size: 10.5px; }
     .tb-btn { padding: 2px 7px; font-size: 10.5px; }
+    .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .wiz-goal-grid, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    #woodlockCanvas { min-height: 280px; }
+    .chart-header { flex-wrap: wrap; gap: 6px; }
+    input[type="number"], input[type="text"], select { font-size: 16px; }
   }
