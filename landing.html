@@ -220,6 +220,22 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 .foot-grid a { color: var(--muted); transition: color .15s ease; }
 .foot-grid a:hover { color: var(--accent); }
 .foot-base { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 40px; padding-top: 22px; border-top: 1px solid #161c24; font-family: var(--mono); font-size: 12px; }
+/* ---------- Presets Showcase ---------- */
+.presets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 34px; }
+.preset-card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 22px; display: flex; flex-direction: column; gap: 14px; transition: border-color .2s ease, background-color .2s ease; }
+.preset-card:hover { border-color: var(--border-2); background: var(--card-active); }
+.preset-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.preset-topo { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 600; }
+.preset-card h4 { font-size: 16px; margin: 4px 0 2px; }
+.preset-sub { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.preset-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; font-family: var(--mono); font-size: 12px; padding: 12px 0; border-top: 1px dashed var(--border-2); border-bottom: 1px dashed var(--border-2); }
+.preset-metrics div { display: flex; flex-direction: column; gap: 2px; }
+.preset-metrics span { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+.preset-metrics strong { color: var(--text); font-weight: 600; }
+.preset-note { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 0; flex: 1; }
+.preset-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.badge-amber { color: var(--gold); border-color: rgba(245, 158, 11, .35); background: rgba(245, 158, 11, .08); }
+.presets-disclaimer { margin-top: 20px; font-size: 12px; color: var(--dim); font-family: var(--mono); line-height: 1.6; }
 /* ---------- Responsive ---------- */
 @media (max-width: 1080px) {
   .spec-grid { grid-template-columns: repeat(3, 1fr); }
@@ -229,6 +245,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 }
 @media (max-width: 960px) {
   .nav-links { display: none; }
+  .presets-grid { grid-template-columns: 1fr 1fr; }
   .hero-grid, .modules, .guard { grid-template-columns: 1fr; }
   .sandbox { grid-template-columns: 1fr; }
   .sb-ctrl { border-right: 0; border-bottom: 1px solid var(--border); }
@@ -242,6 +259,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 @media (max-width: 620px) {
   .wrap { width: calc(100% - 32px); }
   .nav-cta { gap: 6px; }
+  .presets-grid { grid-template-columns: 1fr; }
   .nav-cta .btn-ghost { padding: 8px 10px; font-size: 12px; white-space: nowrap; }
   .hide-sm { display: none; }
   .brand small { display: none; }
@@ -298,12 +316,13 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   <div class="wrap nav-in">
     <a href="#topo" class="brand" data-testid="nav-brand-logo" aria-label="BassForge SUITE — início">
       <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l2-6 3 12 3-15 3 15 2-6h4" fill="none" stroke="#38a3d1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.2.7</span>
+      BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.2.8</span>
     </a>
     <nav class="nav-links" aria-label="Seções da página">
       <a href="#modulos" data-testid="nav-link-modules">Módulos</a>
       <a href="#fluxo" data-testid="nav-link-workflow">Fluxo</a>
       <a href="#sandbox" data-testid="nav-link-sandbox">Sandbox</a>
+      <a href="#presets" data-testid="nav-link-presets">Presets</a>
       <a href="#guardian" data-testid="nav-link-guardian">Guardian</a>
       <a href="#offline" data-testid="nav-link-architecture">Arquitetura</a>
     </nav>
@@ -472,6 +491,177 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ================= PRESETS CALIBRADOS ================= -->
+<section class="sec" id="presets" aria-labelledby="presets-title" style="border-top:1px solid var(--border);">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="overline">7 Projetos Calibrados</p>
+      <h2 id="presets-title">Da caixa pura a 1 W ao sistema protegido com DSP.</h2>
+      <p>Cada topologia conta com um projeto de referência auditado na v1.2.7: excursão controlada (Xpk ≤ 92% Xmax), velocidade de ar dentro do limite físico e 12/12 gates geométricos no Marcenaria CAD.</p>
+    </div>
+
+    <div class="presets-grid" data-testid="presets-showcase-grid">
+      <!-- 1. BFRD-01 -->
+      <article class="preset-card" data-preset="bfrd01">
+        <div class="preset-head">
+          <div>
+            <span class="preset-topo">Bass-Reflex · 15"</span>
+            <h4>BFRD-01 Referência</h4>
+            <div class="preset-sub">300 W · Vb 30 L @ Fb 30.5 Hz</div>
+          </div>
+          <span class="badge badge-green"><span class="dot"></span>PGS 12/12</span>
+        </div>
+        <div class="preset-metrics">
+          <div><span>F3 Caixa (sem DSP)</span><strong>29.43 Hz</strong></div>
+          <div><span>F3 Sistema (BW24 26Hz)</span><strong>30.98 Hz</strong></div>
+          <div><span>Xpk / Xmax</span><strong>8.83 / 10 mm (88.3%)</strong></div>
+          <div><span>Vel. Ar (Slot L)</span><strong>15.6 m/s (&lt; 17)</strong></div>
+        </div>
+        <p class="preset-note">Referência sintética (300 W projeto). Régua vertical 28.4×2.5 cm (AR 11.4:1 — arredondar bordas reduz perda de ~2–3% no Fb).</p>
+        <div class="preset-foot">
+          <a class="btn btn-primary" href="index.html?preset=bfrd01" data-testid="preset-open-bfrd01">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+      </article>
+
+      <!-- 2. Sealed -->
+      <article class="preset-card" data-preset="ref_sealed">
+        <div class="preset-head">
+          <div>
+            <span class="preset-topo">Selada · 12"</span>
+            <h4>Dayton Audio RSS315HF-4</h4>
+            <div class="preset-sub">400 W · Vb 78 L (Qtc ≈ 0.707)</div>
+          </div>
+          <span class="badge badge-green"><span class="dot"></span>PGS 12/12</span>
+        </div>
+        <div class="preset-metrics">
+          <div><span>F3 Caixa (sem DSP)</span><strong>36.14 Hz</strong></div>
+          <div><span>F3 Sistema (LR24 25Hz)</span><strong>41.69 Hz</strong></div>
+          <div><span>Xpk / Xmax</span><strong>12.35 / 14.3 mm (86.4%)</strong></div>
+          <div><span>Regime</span><strong>Selada (sem duto)</strong></div>
+        </div>
+        <p class="preset-note">Alinhamento Butterworth clássico sem ressonância de duto; resposta transitória limpa e folga mecânica a 400 W.</p>
+        <div class="preset-foot">
+          <a class="btn btn-primary" href="index.html?preset=ref_sealed" data-testid="preset-open-ref_sealed">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+      </article>
+
+      <!-- 3. Free-Air -->
+      <article class="preset-card" data-preset="ref_freeair">
+        <div class="preset-head">
+          <div>
+            <span class="preset-topo">Free-Air · 12"</span>
+            <h4>Dayton Audio PCS12-4</h4>
+            <div class="preset-sub">360 W · Baffle Infinito (Vb → ∞)</div>
+          </div>
+          <span class="badge badge-green"><span class="dot"></span>PGS 12/12</span>
+        </div>
+        <div class="preset-metrics">
+          <div><span>F3 Caixa (sem DSP)</span><strong>31.68 Hz</strong></div>
+          <div><span>F3 Sistema (LR24 50Hz)</span><strong>64.93 Hz</strong></div>
+          <div><span>Xpk / Xmax</span><strong>6.05 / 7.0 mm (86.4%)</strong></div>
+          <div><span>Regime</span><strong>Free-Air (sem caixa)</strong></div>
+        </div>
+        <p class="preset-note">Sem carga pneumática de caixa: HPF 50 Hz LR24 é obrigatório para conter Xmax em 360 W (F3 efetivo sobe para ~65 Hz).</p>
+        <div class="preset-foot">
+          <a class="btn btn-primary" href="index.html?preset=ref_freeair" data-testid="preset-open-ref_freeair">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+      </article>
+
+      <!-- 4. Bass-Reflex -->
+      <article class="preset-card" data-preset="ref_br">
+        <div class="preset-head">
+          <div>
+            <span class="preset-topo">Bass-Reflex · 18"</span>
+            <h4>FaitalPRO 18XL1600</h4>
+            <div class="preset-sub">1600 W · Vb 135 L @ Fb 39 Hz</div>
+          </div>
+          <span class="badge badge-green"><span class="dot"></span>PGS 12/12</span>
+        </div>
+        <div class="preset-metrics">
+          <div><span>F3 Caixa (sem DSP)</span><strong>35.63 Hz</strong></div>
+          <div><span>F3 Sistema (LR24 33Hz)</span><strong>40.58 Hz</strong></div>
+          <div><span>Xpk / Xmax</span><strong>11.45 / 12.92 mm (88.6%)</strong></div>
+          <div><span>Vel. Ar (2× Ø6" flared)</span><strong>15.0 m/s (&lt; 24)</strong></div>
+        </div>
+        <p class="preset-note">Dois dutos flared de 6" mantêm fluxo laminar com ampla folga aerodinâmica e excursão controlada a 1600 W.</p>
+        <div class="preset-foot">
+          <a class="btn btn-primary" href="index.html?preset=ref_br" data-testid="preset-open-ref_br">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+      </article>
+
+      <!-- 5. Planar Horn -->
+      <article class="preset-card" data-preset="ref_planar">
+        <div class="preset-head">
+          <div>
+            <span class="preset-topo">Planar Horn · 18"</span>
+            <h4>Eighteen Sound 18iD</h4>
+            <div class="preset-sub">1800 W · Vb 90 L @ Fb 44 Hz</div>
+          </div>
+          <span class="badge badge-green"><span class="dot"></span>PGS 12/12</span>
+        </div>
+        <div class="preset-metrics">
+          <div><span>F3 Caixa (sem DSP)</span><strong>39.47 Hz</strong></div>
+          <div><span>F3 Sistema (LR24 33Hz)</span><strong>42.07 Hz</strong></div>
+          <div><span>Xpk / Xmax</span><strong>6.75 / 14.0 mm (48.2%)</strong></div>
+          <div><span>Vel. Ar (Vented)</span><strong>10.3 m/s</strong></div>
+        </div>
+        <p class="preset-note">Guia frontal quadrada com recuo G derivado automaticamente (Auto-G) e acoplamento TMM + WoodLock CAD.</p>
+        <div class="preset-foot">
+          <a class="btn btn-primary" href="index.html?preset=ref_planar" data-testid="preset-open-ref_planar">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+      </article>
+
+      <!-- 6. BP4 -->
+      <article class="preset-card" data-preset="ref_bp4">
+        <div class="preset-head">
+          <div>
+            <span class="preset-topo">Band-Pass 4ª · 15"</span>
+            <h4>JBL W15GTi-MkII</h4>
+            <div class="preset-sub">800 W · Vb 60 L / Vr 105 L @ 37.5 Hz</div>
+          </div>
+          <span class="badge badge-amber" title="Velocidade do ar a 98.8% do teto de 17 m/s"><span class="dot"></span>Ar no limite (98.8%)</span>
+        </div>
+        <div class="preset-metrics">
+          <div><span>Banda Caixa (F3 – FH)</span><strong>23.60 – 62.15 Hz</strong></div>
+          <div><span>F3 Sistema (LR24 25Hz)</span><strong>28.98 Hz</strong></div>
+          <div><span>Xpk / Xmax</span><strong>11.24 / 20.32 mm (55.3%)</strong></div>
+          <div><span>Vel. Ar (Slot 42×11 cm)</span><strong>16.8 m/s (teto 17)</strong></div>
+        </div>
+        <p class="preset-note">Banda passante concentrada (23.6–62.2 Hz). Ar no limite para duto reto (98.8%); recomenda-se arredondar bordas do slot. PGS 12/12.</p>
+        <div class="preset-foot">
+          <a class="btn btn-primary" href="index.html?preset=ref_bp4" data-testid="preset-open-ref_bp4">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+      </article>
+
+      <!-- 7. BP6 -->
+      <article class="preset-card" data-preset="ref_bp6">
+        <div class="preset-head">
+          <div>
+            <span class="preset-topo">Band-Pass 6ª · 18"</span>
+            <h4>B&amp;C Speakers 18SW115</h4>
+            <div class="preset-sub">1700 W · 82/160 L @ 56 / 30.5 Hz</div>
+          </div>
+          <span class="badge badge-amber" title="Velocidade G9 a 95.4% do teto flared de 24 m/s"><span class="dot"></span>Ar no limite (95.4%)</span>
+        </div>
+        <div class="preset-metrics">
+          <div><span>Banda Caixa (F3 – FH)</span><strong>33.30 – 67.16 Hz</strong></div>
+          <div><span>F3 Sistema (LR24 25Hz)</span><strong>35.80 Hz</strong></div>
+          <div><span>Xpk / Xmax</span><strong>12.35 / 14.0 mm (88.2%)</strong></div>
+          <div><span>Vel. Ar (G9 · 3×/câm.)</span><strong>22.9 m/s (teto 24)</strong></div>
+        </div>
+        <p class="preset-note">3× Ø5.5" frontal e 3× Ø6" traseiro flared. Alta pressão em banda passante (33.3–67.2 Hz) com PGS 12/12.</p>
+        <div class="preset-foot">
+          <a class="btn btn-primary" href="index.html?preset=ref_bp6" data-testid="preset-open-ref_bp6">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+      </article>
+    </div>
+
+    <p class="presets-disclaimer">
+      Nota técnica: Resultados de simulação computacional. Não representam certificação experimental, térmica ou mecânica do conjunto; a precisão depende da qualidade dos parâmetros T/S cadastrados. PGS 12/12 valida a consistência geométrica do modelo CAD (sujeito a tolerâncias de ±5% na marcenaria real).
+    </p>
   </div>
 </section>
 
@@ -846,7 +1036,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.2.7';
+  const BF_APP_VERSION = '1.2.8';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

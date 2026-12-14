@@ -346,6 +346,13 @@ function initUI() {
   buildChartGridForEnv();
   loadDriversFromStorage();
   if (!checkIncomingDriverLink()) {
+    try {
+      const urlPreset = new URLSearchParams(window.location.search).get('preset');
+      const sel = document.getElementById('driverPreset');
+      if (urlPreset && typeof PRESETS !== 'undefined' && PRESETS[urlPreset] && sel) {
+        sel.value = urlPreset;
+      }
+    } catch (e) { console.warn('[BassForge] Parâmetro ?preset= inválido:', e); }
     loadPreset({ autoDesign: false });
   }
 }

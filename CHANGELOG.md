@@ -5,6 +5,14 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.2.8] — 2026-12-14
+
+### Adicionado (Vitrine dos 7 Presets Calibrados na Landing + Deep-Link)
+- **Suporte a `?preset=<key>` (`02-drivers-bridge.js`)**: `initUI()` agora lê `?preset=` da URL (com `try/catch` seguro) e carrega diretamente o preset correspondente no simulador.
+- **Vitrine dos 7 Projetos Calibrados (`landing.html`)**: Nova seção `#presets` exibindo os 7 presets auditados (`bfrd01`, `ref_sealed`, `ref_freeair`, `ref_br`, `ref_planar`, `ref_bp4`, `ref_bp6`) com `F3 Caixa (sem DSP)`, `F3 Sistema (com DSP)`, `Xpk (%)`, `Vel. Ar (m/s)`, badges de folga aerodinâmica/PGS `12/12`, notas técnicas transparentes e botões `Abrir no Simulador` (`index.html?preset=...`).
+
+---
+
 ## [1.2.7] — 2026-12-14
 
 ### Adicionado & Calibrado (Auditoria da Equipe + Curva Fantasma "Caixa Pura" em G4)
