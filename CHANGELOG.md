@@ -5,6 +5,18 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.2.9] — 2026-12-14
+
+### Adicionado & Higienizado (Skills Anti-AI-Slop & Contratos Suite 33)
+- **3 Skills Locais Enxutas (`.agents/skills/`)**:
+  - `anti-ai-slop-product-design` (estética técnica CAD/laboratório + copy ancorada em unidades/limites)
+  - `surgical-code-discipline` (escopo mínimo, zero boilerplate e loop determinístico + *ablation*)
+  - `adversarial-review-loop` (revisão crítica independente por `git diff`, contratos e severidade)
+- **Limpeza de Copy Técnica & Coerência (`landing.html`, `README.md`, `version.json`)**: Removidos termos sem evidência (`fluxo laminar`, `prontas para CNC`, `Auto-Design PhD`, `Assistente Inteligente`, `resposta transitória limpa`, `7 Projetos Calibrados`), unificado badge âmbar de margem reduzida (`91.8%`) no card `BFRD-01` e atualizado `notes` em `version.json`.
+- **Expansão da Suite 33 (`tests/guardian.test.js`)**: Novos gates automáticos `33.2` (copy anti-slop em `landing.html`/`README.md`), `33.3` (paridade dos 7 presets entre `landing.html` e `PRESETS`), `33.4` (presença e frontmatter das 3 skills locais) e `33.5` (coerência entre `version` e `notes` em `version.json`).
+
+---
+
 ## [1.2.8] — 2026-12-14
 
 ### Adicionado (Vitrine dos 7 Presets Calibrados na Landing + Deep-Link)

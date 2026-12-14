@@ -2368,6 +2368,39 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
   assert.strictEqual(mkDbEl33('btn-load-driver').disabled, true, 'Empty state deve desabilitar #btn-load-driver');
   assert.strictEqual(mkDbEl33('btn-send-sim').disabled, true, 'Empty state deve desabilitar #btn-send-sim');
   assert.strictEqual(mkDbEl33('btn-del-driver').disabled, true, 'Empty state deve desabilitar #btn-del-driver');
+
+  // 33.2 Anti-Slop Technical Copy Gate (landing.html & README.md)
+  const landingHtml33 = fs.readFileSync(path.join(ROOT, 'landing.html'), 'utf8');
+  const readme33 = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const bannedCopyRe33 = /fluxo laminar|prontas para CNC|Auto-Design PhD|Assistente Inteligente|revolucion[aá]rio/i;
+  assert.strictEqual(bannedCopyRe33.test(landingHtml33), false, '33.2: landing.html contém termo técnico sem evidência / slop');
+  assert.strictEqual(bannedCopyRe33.test(readme33), false, '33.2: README.md contém termo de marketing sem evidência / slop');
+
+  // 33.3 Paridade dos 7 Presets na landing.html vs PRESETS
+  const presetsSrc33 = fs.readFileSync(path.join(ROOT, 'src', 'sim', '01-presets-analysis.js'), 'utf8');
+  const showcaseKeys33 = ['bfrd01', 'ref_sealed', 'ref_freeair', 'ref_br', 'ref_planar', 'ref_bp4', 'ref_bp6'];
+  for (const k of showcaseKeys33) {
+    assert(new RegExp(`\\b${k}\\s*:`).test(presetsSrc33), `33.3: preset ${k} ausente em 01-presets-analysis.js`);
+    const cardHits = landingHtml33.match(new RegExp(`data-preset="${k}"`, 'g')) || [];
+    const linkHits = landingHtml33.match(new RegExp(`index\\.html\\?preset=${k}`, 'g')) || [];
+    assert.strictEqual(cardHits.length, 1, `33.3: landing.html deve ter exatamente 1 card data-preset="${k}"`);
+    assert.strictEqual(linkHits.length, 1, `33.3: landing.html deve ter exatamente 1 link ?preset=${k}`);
+  }
+
+  // 33.4 Presença & Frontmatter das 3 Skills Locais Anti-AI-Slop (.agents/skills/)
+  for (const sk of ['anti-ai-slop-product-design', 'surgical-code-discipline', 'adversarial-review-loop']) {
+    const skPath = path.join(ROOT, '.agents', 'skills', sk, 'SKILL.md');
+    assert(fs.existsSync(skPath), `33.4: skill local ausente: .agents/skills/${sk}/SKILL.md`);
+    const skTxt = fs.readFileSync(skPath, 'utf8');
+    assert(/^---\r?\n[\s\S]*?\bname:\s*\S+[\s\S]*?\bdescription:\s*\S+[\s\S]*?\r?\n---/.test(skTxt), `33.4: frontmatter inválido em ${sk}/SKILL.md`);
+  }
+
+  // 33.5 Coerência version.json (version vs notes)
+  const verJson33 = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
+  const noteVerMatch33 = String(verJson33.notes || '').match(/\bv(\d+\.\d+\.\d+)\b/);
+  if (noteVerMatch33) {
+    assert.strictEqual(noteVerMatch33[1], verJson33.version, `33.5: version.json notes cita v${noteVerMatch33[1]} mas version é ${verJson33.version}`);
+  }
 });
 
 // =========================================================================

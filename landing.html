@@ -316,7 +316,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   <div class="wrap nav-in">
     <a href="#topo" class="brand" data-testid="nav-brand-logo" aria-label="BassForge SUITE — início">
       <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l2-6 3 12 3-15 3 15 2-6h4" fill="none" stroke="#38a3d1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.2.8</span>
+      BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.2.9</span>
     </a>
     <nav class="nav-links" aria-label="Seções da página">
       <a href="#modulos" data-testid="nav-link-modules">Módulos</a>
@@ -498,9 +498,9 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 <section class="sec" id="presets" aria-labelledby="presets-title" style="border-top:1px solid var(--border);">
   <div class="wrap">
     <div class="sec-head">
-      <p class="overline">7 Projetos Calibrados</p>
+      <p class="overline">7 Presets de Referência</p>
       <h2 id="presets-title">Da caixa pura a 1 W ao sistema protegido com DSP.</h2>
-      <p>Cada topologia conta com um projeto de referência auditado na v1.2.7: excursão controlada (Xpk ≤ 92% Xmax), velocidade de ar dentro do limite físico e 12/12 gates geométricos no Marcenaria CAD.</p>
+      <p>Cada topologia conta com um preset de referência computacional (<code>manualTune</code>): excursão controlada (Xpk ≤ 92% Xmax), velocidade de ar dentro do limite físico e 12/12 gates geométricos no Marcenaria CAD.</p>
     </div>
 
     <div class="presets-grid" data-testid="presets-showcase-grid">
@@ -512,7 +512,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
             <h4>BFRD-01 Referência</h4>
             <div class="preset-sub">300 W · Vb 30 L @ Fb 30.5 Hz</div>
           </div>
-          <span class="badge badge-green"><span class="dot"></span>PGS 12/12</span>
+          <span class="badge badge-amber" title="Velocidade do ar a 91.8% do teto de 17 m/s"><span class="dot"></span>Ar no limite (91.8%)</span>
         </div>
         <div class="preset-metrics">
           <div><span>F3 Caixa (sem DSP)</span><strong>29.43 Hz</strong></div>
@@ -520,7 +520,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
           <div><span>Xpk / Xmax</span><strong>8.83 / 10 mm (88.3%)</strong></div>
           <div><span>Vel. Ar (Slot L)</span><strong>15.6 m/s (&lt; 17)</strong></div>
         </div>
-        <p class="preset-note">Referência sintética (300 W projeto). Régua vertical 28.4×2.5 cm (AR 11.4:1 — arredondar bordas reduz perda de ~2–3% no Fb).</p>
+        <p class="preset-note">Referência sintética (300 W projeto). Régua vertical 28.4×2.5 cm (AR 11.4:1 — arredondar bordas reduz perda de ~2–3% no Fb). PGS 12/12.</p>
         <div class="preset-foot">
           <a class="btn btn-primary" href="index.html?preset=bfrd01" data-testid="preset-open-bfrd01">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
@@ -542,7 +542,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
           <div><span>Xpk / Xmax</span><strong>12.35 / 14.3 mm (86.4%)</strong></div>
           <div><span>Regime</span><strong>Selada (sem duto)</strong></div>
         </div>
-        <p class="preset-note">Alinhamento Butterworth clássico sem ressonância de duto; resposta transitória limpa e folga mecânica a 400 W.</p>
+        <p class="preset-note">Alinhamento Butterworth (Qtc ≈ 0.707) sem ressonância de duto; Xpk em 86.4% do Xmax declarado a 400 W (simulação linear).</p>
         <div class="preset-foot">
           <a class="btn btn-primary" href="index.html?preset=ref_sealed" data-testid="preset-open-ref_sealed">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
@@ -586,7 +586,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
           <div><span>Xpk / Xmax</span><strong>11.45 / 12.92 mm (88.6%)</strong></div>
           <div><span>Vel. Ar (2× Ø6" flared)</span><strong>15.0 m/s (&lt; 24)</strong></div>
         </div>
-        <p class="preset-note">Dois dutos flared de 6" mantêm fluxo laminar com ampla folga aerodinâmica e excursão controlada a 1600 W.</p>
+        <p class="preset-note">Dois dutos flared de 6" mantêm velocidade de pico em 15.0 m/s (62.5% do teto de 24 m/s) e Xpk em 88.6% do Xmax declarado a 1600 W.</p>
         <div class="preset-foot">
           <a class="btn btn-primary" href="index.html?preset=ref_br" data-testid="preset-open-ref_br">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
@@ -719,7 +719,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
     <div class="off">
       <div class="off-card" data-testid="offline-card-architecture"><span class="ico"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span><h4>Abre direto do disco</h4><p>HTML5 e ES6 puros compilados por um montador sem dependências. Funciona por <code>file://</code>, sem npm, sem CDN e sem servidor.</p></div>
       <div class="off-card" data-testid="offline-card-privacy"><span class="ico"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><h4>Seus projetos são seus</h4><p>Zero telemetria. Drivers e projetos ficam no <code>localStorage</code> do seu navegador.</p></div>
-      <div class="off-card" data-testid="offline-card-durability"><span class="ico"><svg aria-hidden="true"><use href="#i-file"/></svg></span><h4>Formatos abertos</h4><p>Saídas em DXF R12, OBJ, JSON e macro <code>.FCMacro</code>, prontas para CNC e CAD externos.</p></div>
+      <div class="off-card" data-testid="offline-card-durability"><span class="ico"><svg aria-hidden="true"><use href="#i-file"/></svg></span><h4>Formatos abertos</h4><p>Saídas em DXF R12, OBJ, JSON e macro <code>.FCMacro</code>, compatíveis com fluxos CAD/CAM externos (sujeito a revisão de escala e ferramenta antes da usinagem).</p></div>
     </div>
   </div>
 </section>
@@ -1036,7 +1036,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.2.8';
+  const BF_APP_VERSION = '1.2.9';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });
