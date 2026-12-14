@@ -69,7 +69,7 @@ const PRESETS = {
     Fs: 32.0, Qms: 9.3, Qes: 0.37, Re: 5.4, Sd: 1124, Vas: 184.7,
     Xmax: 12.92, Pe: 1600, Le: 1.45, Znom: 8, Vsub: 9.0,
     type: "bass-reflex", preferredTopology: "bass-reflex", Vb: 135.0, Fb: 39.0,
-    portType: "flared", numDucts: 2, ductDia: 5.5, ductThick: 1.5, hpf: 30.0, hpfEnabled: true,
+    portType: "flared", numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 33.0, hpfEnabled: true,
     manualTune: true
   },
   ref_bp4: {
@@ -77,7 +77,7 @@ const PRESETS = {
     Fs: 25.2, Qms: 7.2, Qes: 0.51, Re: 2.95, Sd: 780, Vas: 132.2,
     Xmax: 20.32, Pe: 800, Le: 1.0, Znom: 4, Vsub: 6.5,
     type: "bp4", preferredTopology: "bp4", Vb: 60.0, Vr: 105.0, Fb: 37.5,
-    portType: "slot_wall", slotW: 38.0, slotH: 7.0,
+    portType: "slot_wall", slotW: 42.0, slotH: 11.0,
     numDucts: 2, ductDia: 4.0, ductThick: 1.5, hpf: 25.0, hpfEnabled: true,
     manualTune: true
   },
@@ -86,7 +86,7 @@ const PRESETS = {
     Fs: 32.0, Qms: 5.6, Qes: 0.32, Re: 5.3, Sd: 1210, Vas: 187.0,
     Xmax: 14.0, Pe: 1700, Le: 1.9, Znom: 8, Vsub: 9.5,
     type: "bp6", preferredTopology: "bp6", Vb: 82.0, Vr: 160.0, Fb: 56.0, FbVr: 30.5,
-    portType: "flared", numDucts: 2, ductDia: 6.0, numDuctsVr: 2, ductDiaVr: 6.0,
+    portType: "flared", numDucts: 3, ductDia: 5.5, numDuctsVr: 3, ductDiaVr: 6.0,
     ductThick: 1.5, hpf: 25.0, hpfEnabled: true,
     manualTune: true
   },

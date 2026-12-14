@@ -5,6 +5,18 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.2.7] — 2026-12-14
+
+### Adicionado & Calibrado (Auditoria da Equipe + Curva Fantasma "Caixa Pura" em G4)
+- **Curva Fantasma "Caixa Pura (sem DSP, 1W)" em `G4_NormAmp` (`03c-physics-solver.js` & `04-charts-canvas.js`)**: Sempre que HPF, LPF, Linkwitz ou Shelving estiverem ativos, o gráfico `#4 Normalized Amplitude` exibe simultaneamente a curva sólida **Sistema (Caixa + DSP)** e a curva tracejada **Caixa Pura (sem DSP, 1W)**, preservando a referência acústica linear original.
+- **Dupla Leitura `F3` Natural vs. `F3 sist.` (`03c-physics-solver.js`)**: `currentCurves.meta.F3_sys` calcula o corte `-3 dB` real pós-DSP e exibe `F3 sist. XX.X Hz` em `#kpi2Sub` quando o filtro desloca o corte em `>= 0.5 Hz`.
+- **Calibração Final dos 3 Presets Auditados (`01-presets-analysis.js`)**:
+  - `ref_br` (*FaitalPRO 18XL1600*): `2× Ø6" flared`, `HPF 33 Hz` (`Ar 15.0 m/s`, `Xpk 88.6% Xmax`).
+  - `ref_bp4` (*JBL W15GTi-MkII*): `slot_wall 42×11 cm` (`Ar 16.8 m/s < 17 m/s`, `Xpk 55.3% Xmax`).
+  - `ref_bp6` (*B&C Speakers 18SW115*): `3× Ø5.5"` frontal / `3× Ø6"` traseiro `flared` (`Ar 22.9 m/s < 24 m/s`, `Xpk 88.2% Xmax`).
+
+---
+
 ## [1.2.6] — 2026-12-14
 
 ### Corrigido (QA Ao Vivo no Navegador)

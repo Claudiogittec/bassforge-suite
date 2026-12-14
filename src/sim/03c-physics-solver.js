@@ -1127,6 +1127,13 @@ function recalculate() {
     planarMetrics: planarEval
   });
 
+  if (currentCurves?.meta?.hasDspFilter && Number.isFinite(currentCurves.meta.F3_sys) && Math.abs(currentCurves.meta.F3_sys - currentCurves.meta.F3) >= 0.5) {
+    const kpi2SubEl = document.getElementById('kpi2Sub');
+    if (kpi2SubEl) {
+      kpi2SubEl.textContent = `F3 sist. ${currentCurves.meta.F3_sys.toFixed(1)} Hz · ` + (kpi2SubEl.textContent || '');
+    }
+  }
+
   if (isVented && currentCurves?.meta) {
     const ptBoxSt = document.getElementById('portTelemetryBox');
     if (ptBoxSt && Number.isFinite(currentCurves.meta.minStrouhal) && currentCurves.meta.minStrouhal < 1e6) {
@@ -1198,7 +1205,7 @@ function generateSimulationData(p) {
     freqs.push(Math.pow(10, logMin + (i/(N-1))*(logMax-logMin)));
   }
 
-  const G1 = [], G2 = [], G2_front = [], G2_rear = [], G3 = [], G4 = [], G5 = [], G6 = [];
+  const G1 = [], G2 = [], G2_front = [], G2_rear = [], G3 = [], G4 = [], G4_raw = [], G5 = [], G6 = [];
   const G3_re = [], G3_im = [], G3_imAbs = [], G3_phaseDeg = [];
   const G7 = [], G8 = [], G9 = [], G9_front = [], G9_rear = [], G10 = [];
   const G11 = [], G11_phaseDeg = [], G11_re = [], G11_im = [], G11_imAbs = [], G11_noZobel = [];
@@ -1440,6 +1447,7 @@ function generateSimulationData(p) {
         rawSumPhi = -Math.atan2(den_im, den_re);
       }
       G4.push(g_mag_db);
+      G4_raw.push(g_mag_db - tot_db);
 
       // G6: SPL Thermic & G7: Cabin Gain (G4 + T_cabin) & G5: SPL in Car (G6 + T_cabin)
       const spl_th = p.spl_rated + g_mag_db;
@@ -1519,6 +1527,7 @@ function generateSimulationData(p) {
       const bpMag = Math.max(1e-6, Math.hypot(hReTot, hImTot));
       const g_mag_db = 20.0 * Math.log10(bpMag) + tot_db;
       G4.push(g_mag_db);
+      G4_raw.push(g_mag_db - tot_db);
       const spl_th = p.spl_rated + g_mag_db;
       G6.push(spl_th);
       G7.push(g_mag_db + t_cabin_db);
@@ -1570,6 +1579,7 @@ function generateSimulationData(p) {
       const plMag = Math.max(1e-6, Math.hypot(ev.H_re, ev.H_im));
       const g_mag_db = 20.0 * Math.log10(plMag) + tot_db;
       G4.push(g_mag_db);
+      G4_raw.push(g_mag_db - tot_db);
 
       const spl_th = p.spl_rated + g_mag_db;
       G6.push(spl_th);
@@ -1630,6 +1640,7 @@ function generateSimulationData(p) {
       const den_mag2 = den_re_s*den_re_s + den_im_s*den_im_s;
       const g_mag_db = 10.0 * Math.log10(Math.pow(rel_fc, 4) / den_mag2) + tot_db;
       G4.push(g_mag_db);
+      G4_raw.push(g_mag_db - tot_db);
 
       const spl_th = p.spl_rated + g_mag_db;
       const c_gain = g_mag_db + t_cabin_db;
@@ -1779,6 +1790,35 @@ function generateSimulationData(p) {
     G15_splRoom[i] = G6[i] + rg;
   }
 
+  let maxDspDeltaDb = 0;
+  for (let i = 0; i < G4.length; i++) {
+    const d = Math.abs(G4[i] - G4_raw[i]);
+    if (d > maxDspDeltaDb) maxDspDeltaDb = d;
+  }
+  const hasDspFilter = maxDspDeltaDb > 0.05;
+  let F3_sys = p.F3;
+  if (hasDspFilter && G4.length === freqs.length) {
+    const isBpSys = (p.boxType === 'bp4' || p.boxType === 'bp6');
+    let refDb = 0.0;
+    if (isBpSys) {
+      refDb = -1e9;
+      for (let i = 0; i < freqs.length; i++) {
+        if (freqs[i] >= 15 && freqs[i] <= 250 && G4[i] > refDb) refDb = G4[i];
+      }
+      if (!Number.isFinite(refDb) || refDb < -100) refDb = 0.0;
+    }
+    const targetDb = refDb - 3.0;
+    for (let i = 1; i < freqs.length; i++) {
+      if (freqs[i] > 250) break;
+      if (G4[i - 1] < targetDb && G4[i] >= targetDb) {
+        const span = G4[i] - G4[i - 1];
+        const frac = span > 1e-9 ? (targetDb - G4[i - 1]) / span : 0;
+        F3_sys = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
+        break;
+      }
+    }
+  }
+
   currentCurves = {
     frequencies: freqs,
     G1_MaxPower: G1,
@@ -1791,6 +1831,7 @@ function generateSimulationData(p) {
     G3_ImAbs: G3_imAbs,
     G3_PhaseDeg: G3_phaseDeg,
     G4_NormAmp: G4,
+    G4_RawAcoustic: G4_raw,
     G5_SPLinCar: G5,
     G6_SPLThermic: G6,
     G6_SPLMaxReal: G6_maxReal,
@@ -1818,6 +1859,8 @@ function generateSimulationData(p) {
       FbVr: p.FbVr,
       fc: p.fc,
       F3: p.F3,
+      F3_sys: F3_sys,
+      hasDspFilter: hasDspFilter,
       FH: p.FH,
       hpfHz: p.hpfHz,
       hpfType: hpfType,

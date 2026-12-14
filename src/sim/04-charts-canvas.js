@@ -806,6 +806,12 @@ function bindInteractiveChart(canvas, drawFn, getReadout, onLeave) {
 
 function getBp6DualPortVelSeries(cfg) {
   if (!cfg || !currentCurves || !currentCurves.meta) return null;
+  if (cfg.id === 'G4' && currentCurves.meta.hasDspFilter && Array.isArray(currentCurves.G4_RawAcoustic) && Array.isArray(currentCurves.G4_NormAmp)) {
+    return [
+      { shortLabel: 'Sistema (DSP)', label: 'Sistema (Caixa + DSP)', unit: cfg.unit, color: cfg.color, values: currentCurves.G4_NormAmp, primary: true },
+      { shortLabel: 'Caixa Pura', label: 'Caixa Pura (sem DSP, 1W)', unit: cfg.unit, color: '#94a3b8', dash: [5, 3], values: currentCurves.G4_RawAcoustic, primary: false }
+    ];
+  }
   if (cfg.id === 'G6' && Array.isArray(currentCurves.G6_SPLMaxReal) && Array.isArray(currentCurves.G6_SPLThermic)) {
     return [
       { shortLabel: 'SPL Real', label: 'SPL Máx Real (Xmax+Pe)', unit: cfg.unit, color: '#ef4444', values: currentCurves.G6_SPLMaxReal, primary: true },
