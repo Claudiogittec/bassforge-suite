@@ -13,3 +13,7 @@ Use esta skill ao escrever ou revisar textos em `landing.html`, `src/sim/`, `src
 
 ## 2. Coerência Documental & Fonte Única
 - Manter `version.json` (`version` e `notes`), `landing.html`, `README.md` e `01-presets-analysis.js` (`PRESETS`) sincronizados, respeitando os gates automáticos da Suite 33 do `guardian.test.js`.
+
+## 3. Higiene de Prosa & Docs (Zero Tiques de IA)
+- **Zero tiques de texto de IA:** evitar clichês binários repetitivos ("Não é X, é Y"), aberturas de chat vazadas ("Certamente", "Aqui está"), empilhamento de ressalvas, vocabulário inflado e excesso de travessões (`—`) em prosa de interface ou documentação.
+- **Documentação objetiva:** frases curtas, diretas e verificáveis em `README.md`, `CHANGELOG.md` e `landing.html`, sem placeholders (`href="#"`, `Lorem ipsum`).

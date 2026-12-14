@@ -21,6 +21,7 @@ Use esta skill ao editar `landing.html`, `drivers-db.html`, `src/sim/template.ht
 - Evitar sobreposição de legendas/rótulos; manter contraste entre curva principal e overlays tracejados (ex.: `Caixa Pura` em `G4`).
 - Validar vista opaca (MDF) e Raio-X sem faces ocultas indevidas nem recorte de peças na rotação.
 
-## 4. Acessibilidade (A11y) & QA Visual
+## 4. Acessibilidade (A11y), Acabamento & QA Visual
 - Todo `<label>` deve ter `for="..."` ou envolver o controle; botões icônicos exigem `aria-label`.
-- Toda mudança de layout/estilo deve ser verificada ao vivo no navegador (0 erros JS no console).
+- Garantir estados interativos explícitos (`:hover`, `:focus-visible`, `:disabled`), alinhamento óptico e contraste WCAG AA (`>= 4.5:1` texto normal; `>= 3:1` controles e ícones).
+- Toda mudança de layout/estilo deve ser verificada ao vivo no navegador em desktop e mobile (`0` erros JS no console, `0` overflow horizontal).

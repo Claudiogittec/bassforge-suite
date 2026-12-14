@@ -2409,6 +2409,27 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
   assert.strictEqual(/Enviar ao Simulador|>Carregar</.test(dbTpl33), false, '33.6: src/db/template.html mantém rótulo conflitante antigo');
   assert(/id="btn-send-sim"[^>]*>Abrir no Simulador</.test(dbTpl33), '33.6: #btn-send-sim deve usar rótulo único "Abrir no Simulador"');
   assert(/id="btn-load-driver"[^>]*>Editar no Formulário</.test(dbTpl33), '33.6: #btn-load-driver deve usar rótulo "Editar no Formulário"');
+
+  // 33.7 Anti-Slop Code & Docs Gate (zero placeholder links, chat leaks ou stubs inacabados)
+  const changelog33 = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+  assert.strictEqual(/href\s*=\s*["']#["']/.test(landingHtml33), false, '33.7: landing.html contém link morto href="#"');
+  assert.strictEqual(/\]\(#\)/.test(readme33), false, '33.7: README.md contém link morto ](#)');
+  const chatLeakRe33 = /\b(?:As an AI(?: language model)?|Certainly,?\s+here is|Lorem ipsum)\b/i;
+  for (const [label, txt] of [['landing.html', landingHtml33], ['README.md', readme33], ['CHANGELOG.md', changelog33]]) {
+    assert.strictEqual(chatLeakRe33.test(txt), false, `33.7: ${label} contém vazamento de chat/placeholder de IA`);
+  }
+  const simDir33 = path.join(ROOT, 'src', 'sim');
+  const dbDir33 = path.join(ROOT, 'src', 'db');
+  const codeFiles33 = [
+    ...fs.readdirSync(simDir33).filter(f => f.endsWith('.js')).map(f => path.join(simDir33, f)),
+    ...fs.readdirSync(dbDir33).filter(f => f.endsWith('.js')).map(f => path.join(dbDir33, f)),
+  ];
+  const codeSlopRe33 = /\/\/\s*(?:TODO:\s*implement|FIXME:\s*placeholder)|throw new Error\(['"]Not implemented['"]\)/i;
+  for (const fp of codeFiles33) {
+    const srcTxt = fs.readFileSync(fp, 'utf8');
+    assert.strictEqual(chatLeakRe33.test(srcTxt), false, `33.7: ${path.basename(fp)} contém vazamento de chat/placeholder de IA`);
+    assert.strictEqual(codeSlopRe33.test(srcTxt), false, `33.7: ${path.basename(fp)} contém stub/placeholder de código inacabado`);
+  }
 });
 
 // =========================================================================

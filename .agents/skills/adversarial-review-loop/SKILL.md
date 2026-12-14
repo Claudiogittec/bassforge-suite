@@ -22,3 +22,6 @@ Reporte achados apenas com evidência direta, ordenados por impacto:
 
 ## 3. Zero Bajulação
 - Se um critério falhou ou faltou evidência (ex.: `Xpk` não medido, versão desatualizada em `notes`), aponte diretamente **NO-GO** ou **AJUSTAR** com o valor/arquivo exato a corrigir.
+
+## 4. Modo Diagnóstico (Somente-Leitura)
+- Ao revisar prosa, documentação ou texto autoral do usuário, listar primeiro `arquivo:linha`, trecho problemático e motivo **sem reescrever automaticamente** até aprovação explícita.
