@@ -1,0 +1,3 @@
+# Repository owner reviews changes by default.
+# This does not itself require an approval; configure that separately in branch rules.
+* @Claudiogittec
