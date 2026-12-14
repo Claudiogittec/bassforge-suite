@@ -316,7 +316,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   <div class="wrap nav-in">
     <a href="#topo" class="brand" data-testid="nav-brand-logo" aria-label="BassForge SUITE — início">
       <span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l2-6 3 12 3-15 3 15 2-6h4" fill="none" stroke="#38a3d1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.2.10</span>
+      BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.2.11</span>
     </a>
     <nav class="nav-links" aria-label="Seções da página">
       <a href="#modulos" data-testid="nav-link-modules">Módulos</a>
@@ -348,8 +348,8 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
       <h1 id="hero-title" class="reveal d2" data-testid="hero-main-title">Do parâmetro <span style="white-space:nowrap">Thiele-Small</span><br>ao <em>gabinete pronto</em><br>para cortar.</h1>
       <p class="hero-sub reveal d3" data-testid="hero-subtitle">Simulação eletroacústica, aerodinâmica de dutos, WoodLock CAD 3D, engenharia elétrica e metrologia ZMA em uma suíte que abre direto no navegador, sem instalação, sem servidor e sem nuvem.</p>
       <div class="hero-ctas reveal d4">
-        <a class="btn btn-primary" href="drivers-db.html" data-testid="hero-cta-drivers-db"><svg aria-hidden="true"><use href="#i-db"/></svg>Explorar Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        <a class="btn btn-secondary" href="index.html" data-testid="hero-cta-simulator"><svg aria-hidden="true"><use href="#i-wave"/></svg>Abrir Simulador Workstation<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-primary" href="drivers-db.html" data-testid="hero-cta-drivers-db"><svg aria-hidden="true"><use href="#i-db"/></svg>Abrir Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-secondary" href="index.html" data-testid="hero-cta-simulator"><svg aria-hidden="true"><use href="#i-wave"/></svg>Abrir Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <div class="hero-foot reveal d5">
         <span><svg aria-hidden="true"><use href="#i-check"/></svg>1.064 transdutores auditados</span>
@@ -475,7 +475,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
           <button type="button" class="btn btn-ghost" id="sbAuto" data-testid="sandbox-btn-auto-tune">Sintonia automática</button>
           <button type="button" class="btn btn-ghost" id="sbReset" data-testid="sandbox-btn-reset">Golden Master</button>
         </div>
-        <a class="btn btn-primary" id="sbTransfer" href="index.html" data-testid="sandbox-btn-transfer-to-sim">Carregar driver no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-primary" id="sbTransfer" href="index.html" data-testid="sandbox-btn-transfer-to-sim">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <div class="sb-main">
         <div class="sb-kpis">
@@ -729,7 +729,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
     <h2 id="final-title">Escolha o driver. <em>Projete o gabinete.</em></h2>
     <div class="hero-ctas" style="margin-top:0;">
       <a class="btn btn-primary" href="drivers-db.html" data-testid="final-cta-drivers-db">Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      <a class="btn btn-secondary" href="index.html" data-testid="final-cta-simulator">Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-secondary" href="index.html" data-testid="final-cta-simulator">Abrir Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </div>
   </div>
 </section>
@@ -1036,7 +1036,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.2.10';
+  const BF_APP_VERSION = '1.2.11';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

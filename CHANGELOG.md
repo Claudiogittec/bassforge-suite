@@ -5,6 +5,15 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.2.11] — 2026-12-14
+
+### Refatorado (Higiene de Front-End & Vocabulário Único de CTAs)
+- **Vocabulário Unificado (`landing.html`, `src/db/template.html`)**: Padronizados os botões de navegação e transferência para **`Abrir Simulador`**, **`Abrir Banco de Drivers`**, **`Abrir no Simulador`** (ação única contextual/transferência, substituindo `Carregar driver no Simulador` e `Enviar ao Simulador`) e **`Editar no Formulário`** (no lugar do ambíguo `Carregar` em `#btn-load-driver`), mantendo todos os IDs e contratos intactos.
+- **Limpeza da Barra de Menus (`src/sim/template.html`)**: Renomeados os atalhos rápidos de `.menubar-right` para `Abrir Projeto` / `Salvar Projeto` e removido o botão redundante `Driver (F2)` (já acessível via `T/S (F2) ▸` no painel lateral e `Projeto`).
+- **Contrato Automático (`tests/guardian.test.js`)**: Adicionada verificação `33.6` impedindo regressão para os rótulos fragmentados antigos.
+
+---
+
 ## [1.2.10] — 2026-12-14
 
 ### Adicionado

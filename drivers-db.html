@@ -572,7 +572,7 @@
         <circle cx="14" cy="14" r="3" fill="#38a3d1" fill-opacity="0.25" stroke="#38a3d1" stroke-width="1.3"/>
       </svg>
       <div style="display:flex; flex-direction:column; line-height:1.15;">
-        <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.2.10</span></span>
+        <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.2.11</span></span>
         <span class="brand-sub">ENGENHARIA ELETROACÚSTICA</span>
       </div>
       <span class="brand-sep"></span>
@@ -836,8 +836,8 @@
           </div>
 
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; flex:1; justify-content:flex-end;">
-            <button type="button" class="btn btn-primary" id="btn-load-driver" disabled onclick="carregarLinhaSelecionada()" title="Carregar driver selecionado no formulário (ou duplo clique na linha)">Carregar</button>
-            <button type="button" class="btn btn-success" id="btn-send-sim" disabled onclick="enviarLinhaParaSimulador()" title="Enviar driver selecionado direto ao Simulador">Enviar ao Simulador</button>
+            <button type="button" class="btn btn-primary" id="btn-load-driver" disabled onclick="carregarLinhaSelecionada()" title="Editar driver selecionado no formulário (ou duplo clique na linha)">Editar no Formulário</button>
+            <button type="button" class="btn btn-success" id="btn-send-sim" disabled onclick="enviarLinhaParaSimulador()" title="Abrir driver selecionado diretamente no Simulador">Abrir no Simulador</button>
             <button type="button" class="btn" id="btn-del-driver" disabled onclick="excluirSelecionado()">Excluir</button>
             <button type="button" class="btn" onclick="restaurarCatalogoFabrica()" title="Restaurar o catálogo padrão de fábrica">Restaurar</button>
             <span style="width:1px; height:16px; background:var(--bdr); margin:0 4px;"></span>
@@ -24474,7 +24474,7 @@
           window.location.reload();
         });
       }
-      const BF_APP_VERSION = '1.2.10';
+      const BF_APP_VERSION = '1.2.11';
       const fetchRemoteVersion = async () => {
         try {
           const r = await fetch('./version.json', { cache: 'no-store' });

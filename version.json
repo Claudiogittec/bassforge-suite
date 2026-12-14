@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.2.10",
+  "version": "1.2.11",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.2.10: skill dedicada cad-instrument-ui para interface/UX e ablation da skill de copy técnica"
+  "notes": "Release v1.2.11: vocabulário único de CTAs (Abrir no Simulador), limpeza da barra de menus e contrato Suite 33.6"
 }

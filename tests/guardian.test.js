@@ -2401,6 +2401,14 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
   if (noteVerMatch33) {
     assert.strictEqual(noteVerMatch33[1], verJson33.version, `33.5: version.json notes cita v${noteVerMatch33[1]} mas version é ${verJson33.version}`);
   }
+
+  // 33.6 Vocabulário Único de CTAs (landing.html & src/db/template.html)
+  const dbTpl33 = fs.readFileSync(path.join(ROOT, 'src', 'db', 'template.html'), 'utf8');
+  const bannedLandingCtas33 = /Explorar Banco de Drivers|Abrir Simulador Workstation|Carregar driver no Simulador/;
+  assert.strictEqual(bannedLandingCtas33.test(landingHtml33), false, '33.6: landing.html mantém CTA fragmentado antigo');
+  assert.strictEqual(/Enviar ao Simulador|>Carregar</.test(dbTpl33), false, '33.6: src/db/template.html mantém rótulo conflitante antigo');
+  assert(/id="btn-send-sim"[^>]*>Abrir no Simulador</.test(dbTpl33), '33.6: #btn-send-sim deve usar rótulo único "Abrir no Simulador"');
+  assert(/id="btn-load-driver"[^>]*>Editar no Formulário</.test(dbTpl33), '33.6: #btn-load-driver deve usar rótulo "Editar no Formulário"');
 });
 
 // =========================================================================
