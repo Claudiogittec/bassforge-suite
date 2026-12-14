@@ -263,7 +263,7 @@ function updateWoodlock() {
   const slotWallThick = parseFloat(document.getElementById('slotWallThick')?.value) || 18.0;
   const triCount = parseInt(document.getElementById('triCount')?.value) || 4;
   const triA = parseFloat(document.getElementById('triA')?.value) || 14.0;
-  const triB = parseFloat(document.getElementById('triB')?.value) || 14.0;
+  const triB = triA;
   const Fb = parseFloat(document.getElementById('fbInput').value) || 44.62;
   const fbVr = parseFloat(document.getElementById('fbVrInput')?.value) || 35.0;
 

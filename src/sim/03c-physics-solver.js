@@ -553,7 +553,11 @@ function recalculate() {
   const slotWallThick = parseFloat(document.getElementById('slotWallThick')?.value) || 18.0;
   const triCount = parseInt(document.getElementById('triCount')?.value) || 4;
   const triA = parseFloat(document.getElementById('triA')?.value) || 14.0;
-  const triB = parseFloat(document.getElementById('triB')?.value) || 14.0;
+  const triB = triA;
+  const triBEl = document.getElementById('triB');
+  if (triBEl) triBEl.value = String(triA);
+  const triHypEl = document.getElementById('triHypOut');
+  if (triHypEl) triHypEl.value = (triA * Math.SQRT2).toFixed(2);
 
   const Qts = (Qms * Qes) / (Qms + Qes);
   const c = 20.0547605 * Math.sqrt(273.15 + tempC);

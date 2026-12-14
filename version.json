@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.2.1: nome curto 'BassForge' no ícone PWA/desktop em manifest.webmanifest"
+  "notes": "Release v1.2.2: duto triângulo com catetos simétricos obrigatórios (A=B) e exibição ao vivo da hipotenusa (cm)"
 }
