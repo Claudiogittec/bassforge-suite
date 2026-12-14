@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.2.11",
+  "version": "1.2.12",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.2.11: vocabulário único de CTAs (Abrir no Simulador), limpeza da barra de menus e contrato Suite 33.6"
+  "notes": "Release v1.2.12: zero violações na matriz CAD (172/172), F3_sys generalizado com LPF/shelving e paridade :focus-visible A11y"
 }

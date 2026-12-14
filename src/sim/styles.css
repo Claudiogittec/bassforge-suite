@@ -34,7 +34,7 @@
   input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
   ::placeholder { color: #7e8d9f; opacity: 1; }
   :focus:not(:focus-visible) { outline: none; }
-  :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 1px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 3px rgba(56, 163, 209, 0.22); }
   button:disabled, input:disabled, select:disabled {
     opacity: 0.48;
     cursor: not-allowed !important;

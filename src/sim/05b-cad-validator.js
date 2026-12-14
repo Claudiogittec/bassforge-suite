@@ -379,11 +379,17 @@ function validateBuildGeometry(opts) {
       });
     } else if (isSideFiring) {
       // CAD-04: Duto(s) Cilíndrico(s) Side-Firing na face lateral direita (xInt = prof. Z [0..C_min], yInt = alt. Y [0..B])
+      const rPortSide = ductHoleDia / 2;
+      const xRearMin = Math.min(C_min - edgeMargin - rPortSide, edgeMargin + rPortSide);
+      const xInt = Math.max(rPortSide + 6, xRearMin);
+      const magDepthSide = Math.min(220, Math.max(80, cutoutDia * 0.55));
+      const reachesMagZ = (xInt + rPortSide) > (C_min - magDepthSide - 8);
       for (let i = 0; i < numDucts; i++) {
-        const xInt = C_min / 2;
         let yInt;
         if (numDucts === 1) {
-          yInt = B / 2;
+          yInt = (reachesMagZ && (edgeMargin + rPortSide) < B * 0.38)
+            ? (edgeMargin + rPortSide)
+            : (B / 2);
         } else {
           const yMin = edgeMargin + ductHoleDia / 2;
           const yMax = Math.max(yMin + 10, B - edgeMargin - ductHoleDia / 2);

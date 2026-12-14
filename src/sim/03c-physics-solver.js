@@ -1791,30 +1791,45 @@ function generateSimulationData(p) {
   }
 
   let maxDspDeltaDb = 0;
+  let maxHiDeltaDb = 0;
   for (let i = 0; i < G4.length; i++) {
     const d = Math.abs(G4[i] - G4_raw[i]);
     if (d > maxDspDeltaDb) maxDspDeltaDb = d;
+    if (freqs[i] >= 120 && freqs[i] <= 250 && d > maxHiDeltaDb) maxHiDeltaDb = d;
   }
   const hasDspFilter = maxDspDeltaDb > 0.05;
   let F3_sys = p.F3;
   if (hasDspFilter && G4.length === freqs.length) {
     const isBpSys = (p.boxType === 'bp4' || p.boxType === 'bp6');
+    const needsPassbandRef = isBpSys || lpfOn || ltActive || maxHiDeltaDb > 0.35;
     let refDb = 0.0;
-    if (isBpSys) {
+    let peakIdx = freqs.length - 1;
+    if (needsPassbandRef) {
       refDb = -1e9;
       for (let i = 0; i < freqs.length; i++) {
-        if (freqs[i] >= 15 && freqs[i] <= 250 && G4[i] > refDb) refDb = G4[i];
+        if (freqs[i] >= 15 && freqs[i] <= 250 && G4[i] > refDb) {
+          refDb = G4[i];
+          peakIdx = i;
+        }
       }
       if (!Number.isFinite(refDb) || refDb < -100) refDb = 0.0;
+    } else {
+      for (let i = 0; i < freqs.length; i++) {
+        if (freqs[i] <= 250) peakIdx = i;
+      }
     }
     const targetDb = refDb - 3.0;
-    for (let i = 1; i < freqs.length; i++) {
-      if (freqs[i] > 250) break;
-      if (G4[i - 1] < targetDb && G4[i] >= targetDb) {
-        const span = G4[i] - G4[i - 1];
-        const frac = span > 1e-9 ? (targetDb - G4[i - 1]) / span : 0;
-        F3_sys = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
-        break;
+    if (G4[0] >= targetDb) {
+      F3_sys = freqs[0];
+    } else {
+      F3_sys = NaN;
+      for (let i = 1; i <= peakIdx; i++) {
+        if (G4[i - 1] < targetDb && G4[i] >= targetDb) {
+          const span = G4[i] - G4[i - 1];
+          const frac = span > 1e-9 ? (targetDb - G4[i - 1]) / span : 0;
+          F3_sys = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
+          break;
+        }
       }
     }
   }

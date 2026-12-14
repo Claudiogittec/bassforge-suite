@@ -570,6 +570,15 @@ function buildPgsGeometryModel(pack) {
       const portFrontList = (pack.baffleHoles || []).filter(hl => hl.kind === 'port' && (!hl.panel || hl.panel === 'frontal'));
       const maxDrvDiaPgs = drvFrontList.reduce((mx, d) => Math.max(mx, d.dia || 0), 0);
       const maxPortLvPgs = portFrontList.reduce((mx, d) => Math.max(mx, d.lvMm || 0), 0);
+      const pgV = (ac.planarGeom && ac.planarGeom.rearMode === 'vented') ? ac.planarGeom : null;
+      const pgVTop = !!(pgV && pgV.slotPos === 'top');
+      const pgSlotH = (pgV && pgV.ventTopology === 'bottomSlot') ? Math.max(15, B - (Number(pgV.C4) || Math.round(B * 0.8)) - t) : 0;
+      const pgZl = (pgV && pgV.ventTopology === 'corner4') ? Math.max(20, Number(pgV.Z_leg) || 60) : 0;
+      const clampHy = yc => {
+        if (pgSlotH > 0) return pgVTop ? Math.min(yc, E - t - pgSlotH - 56) : Math.max(yc, t + pgSlotH + 6);
+        if (pgZl > 0) return Math.max(t + pgZl + 4, Math.min(yc, E - t - pgZl - 54));
+        return yc;
+      };
       if (bCode === 'CROSS') {
         let cxPgs = F * 0.5 - t / 2;
         drvFrontList.forEach(dc => {
@@ -588,15 +597,23 @@ function buildPgsGeometryModel(pack) {
             else if (pcx + rClr + t <= F - t - 25) cxPgs = pcx + rClr;
           }
         });
-        origin = [+cxPgs.toFixed(1), t, t];
+        const yCross = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
+        const hCross = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
+        if (pgZl > 0 && F > 2 * (t + pgZl + 4) + t) {
+          cxPgs = Math.max(t + pgZl + 4, Math.min(cxPgs, F - t - pgZl - t - 4));
+        }
+        origin = [+cxPgs.toFixed(1), yCross, t];
         const crossDepth = ac.planarGeom ? +(D).toFixed(1) : +(D_ext - 2 * t).toFixed(1);
-        size = [t, B, crossDepth];
+        size = [t, hCross, crossDepth];
         explodeDir = [0, 0.5, 0];
         if (isTrapModel) extraMeta.trapezoid = { cTop: C, dBot: D, angleDeg: dm.angle || 0 };
         extraMeta.braceMeta = { code: 'CROSS', axis: 'YZ', isWindow: true, holesCount: bi ? bi.holesCount : (isTrapModel ? 5 : 6), holeDiaMm: bi ? bi.holeDiaMm : 80, holesAreaMm2: bi ? bi.holesAreaMm2 : 0 };
       } else if (bCode === 'TB') {
-        origin = [+(t + A * 0.22 - 25).toFixed(1), t, t];
-        size = [50, B, t];
+        const xTb = pgZl > 0 ? Math.max(t + pgZl + 4, Math.min(t + A * 0.22 - 25, F - t - pgZl - 54)) : (t + A * 0.22 - 25);
+        const yTb = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
+        const hTb = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
+        origin = [+xTb.toFixed(1), yTb, t];
+        size = [50, hTb, t];
         explodeDir = [0, 0.5, 0];
         extraMeta.braceMeta = { code: 'TB', axis: 'Y', isWindow: false, holesAreaMm2: 0 };
       } else if (bCode === 'LR') {
@@ -624,7 +641,7 @@ function buildPgsGeometryModel(pack) {
             }
           }
         }
-        origin = [t, +yLr.toFixed(1), +zLr.toFixed(1)];
+        origin = [t, +clampHy(yLr).toFixed(1), +zLr.toFixed(1)];
         size = [A, 50, t];
         explodeDir = [0, 0.4, 0.3];
         extraMeta.braceMeta = { code: 'LR', axis: 'X', isWindow: false, holesAreaMm2: 0 };
@@ -644,23 +661,26 @@ function buildPgsGeometryModel(pack) {
           const clearX = xCands.find(xc => xc >= t + 10 && xc + 50 <= F - t - 10 && !hitsPortFf(xc));
           if (Number.isFinite(clearX)) xFf = clearX;
         }
-        // SUÍTE 41: FF (faixa inferior junto ao baffle) não pode cruzar o canal corner4 inferior direito
-        if (ac.planarGeom && ac.planarGeom.rearMode === 'vented' && ac.planarGeom.ventTopology === 'corner4' && Number(ac.planarGeom.Z_leg) > 0) {
-          const xSafeMax41 = F - t - Number(ac.planarGeom.Z_leg);
-          if (xFf + 50 > xSafeMax41) xFf = Math.max(t + 8, xSafeMax41 - 50);
+        if (pgZl > 0) {
+          xFf = Math.max(t + pgZl + 4, Math.min(xFf, F - t - pgZl - 54));
         }
-        origin = [+xFf.toFixed(1), +(t + 20).toFixed(1), +(t + t).toFixed(1)];
+        const yFf = (pgSlotH > 0 && !pgVTop) ? Math.max(t + 20, t + pgSlotH + 8) : (t + 20);
+        origin = [+xFf.toFixed(1), +yFf.toFixed(1), +(t + t).toFixed(1)];
         size = [50, t, Math.max(40, +(D_ext - 3 * t).toFixed(1))];
         explodeDir = [0, 0.3, 0.5];
         extraMeta.braceMeta = { code: 'FF', axis: 'Z', isWindow: false, holesAreaMm2: 0 };
       } else if (bCode === 'BAFFLE') {
-        origin = [+(t + A * 0.22 - 25).toFixed(1), t, +(D_ext - 2 * t).toFixed(1)];
-        size = [50, B, t];
+        const xBf = pgZl > 0 ? Math.max(t + pgZl + 4, Math.min(t + A * 0.22 - 25, F - t - pgZl - 54)) : (t + A * 0.22 - 25);
+        const yBf = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
+        const hBf = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
+        origin = [+xBf.toFixed(1), yBf, +(D_ext - 2 * t).toFixed(1)];
+        size = [50, hBf, t];
         explodeDir = [0, 0.3, 0.6];
         extraMeta.braceMeta = { code: 'BAFFLE', axis: 'Y', isWindow: false, holesAreaMm2: 0 };
       } else if (bCode === 'REAR') {
         const zRearBrace = isTrapModel ? (t + (D - C) * 0.22 + t) : (t + t);
-        origin = [t, +(t + B * 0.22 - 25).toFixed(1), +zRearBrace.toFixed(1)];
+        const yRear = clampHy(t + B * 0.22 - 25);
+        origin = [t, +yRear.toFixed(1), +zRearBrace.toFixed(1)];
         size = [A, 50, t];
         explodeDir = [0, 0.3, -0.5];
         extraMeta.braceMeta = { code: 'REAR', axis: 'X', isWindow: false, holesAreaMm2: 0 };

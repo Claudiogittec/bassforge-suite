@@ -49,7 +49,7 @@
   input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
   ::placeholder { color: #7e8d9f; opacity: 1; }
   :focus:not(:focus-visible) { outline: none; }
-  :focus-visible { outline: 1.5px solid var(--accent); outline-offset: 1px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 3px rgba(56, 163, 209, 0.22); }
   button:disabled, input:disabled, select:disabled {
     opacity: 0.48;
     cursor: not-allowed !important;
@@ -1070,7 +1070,7 @@
       <circle cx="14" cy="14" r="3" fill="#38a3d1" fill-opacity="0.25" stroke="#38a3d1" stroke-width="1.3"/>
     </svg>
     <div style="display:flex; flex-direction:column; line-height:1.15;">
-      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.2.11</span></span>
+      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.2.12</span></span>
       <span class="brand-sub">ENGENHARIA ELETROACÚSTICA</span>
     </div>
     <span class="brand-sep"></span>
@@ -2367,7 +2367,7 @@
 
 <script>
 "use strict";
-const BF_APP_VERSION = "1.2.11";
+const BF_APP_VERSION = "1.2.12";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
 
@@ -7978,30 +7978,45 @@ function generateSimulationData(p) {
   }
 
   let maxDspDeltaDb = 0;
+  let maxHiDeltaDb = 0;
   for (let i = 0; i < G4.length; i++) {
     const d = Math.abs(G4[i] - G4_raw[i]);
     if (d > maxDspDeltaDb) maxDspDeltaDb = d;
+    if (freqs[i] >= 120 && freqs[i] <= 250 && d > maxHiDeltaDb) maxHiDeltaDb = d;
   }
   const hasDspFilter = maxDspDeltaDb > 0.05;
   let F3_sys = p.F3;
   if (hasDspFilter && G4.length === freqs.length) {
     const isBpSys = (p.boxType === 'bp4' || p.boxType === 'bp6');
+    const needsPassbandRef = isBpSys || lpfOn || ltActive || maxHiDeltaDb > 0.35;
     let refDb = 0.0;
-    if (isBpSys) {
+    let peakIdx = freqs.length - 1;
+    if (needsPassbandRef) {
       refDb = -1e9;
       for (let i = 0; i < freqs.length; i++) {
-        if (freqs[i] >= 15 && freqs[i] <= 250 && G4[i] > refDb) refDb = G4[i];
+        if (freqs[i] >= 15 && freqs[i] <= 250 && G4[i] > refDb) {
+          refDb = G4[i];
+          peakIdx = i;
+        }
       }
       if (!Number.isFinite(refDb) || refDb < -100) refDb = 0.0;
+    } else {
+      for (let i = 0; i < freqs.length; i++) {
+        if (freqs[i] <= 250) peakIdx = i;
+      }
     }
     const targetDb = refDb - 3.0;
-    for (let i = 1; i < freqs.length; i++) {
-      if (freqs[i] > 250) break;
-      if (G4[i - 1] < targetDb && G4[i] >= targetDb) {
-        const span = G4[i] - G4[i - 1];
-        const frac = span > 1e-9 ? (targetDb - G4[i - 1]) / span : 0;
-        F3_sys = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
-        break;
+    if (G4[0] >= targetDb) {
+      F3_sys = freqs[0];
+    } else {
+      F3_sys = NaN;
+      for (let i = 1; i <= peakIdx; i++) {
+        if (G4[i - 1] < targetDb && G4[i] >= targetDb) {
+          const span = G4[i] - G4[i - 1];
+          const frac = span > 1e-9 ? (targetDb - G4[i - 1]) / span : 0;
+          F3_sys = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
+          break;
+        }
       }
     }
   }
@@ -10363,11 +10378,17 @@ function validateBuildGeometry(opts) {
       });
     } else if (isSideFiring) {
       // CAD-04: Duto(s) Cilíndrico(s) Side-Firing na face lateral direita (xInt = prof. Z [0..C_min], yInt = alt. Y [0..B])
+      const rPortSide = ductHoleDia / 2;
+      const xRearMin = Math.min(C_min - edgeMargin - rPortSide, edgeMargin + rPortSide);
+      const xInt = Math.max(rPortSide + 6, xRearMin);
+      const magDepthSide = Math.min(220, Math.max(80, cutoutDia * 0.55));
+      const reachesMagZ = (xInt + rPortSide) > (C_min - magDepthSide - 8);
       for (let i = 0; i < numDucts; i++) {
-        const xInt = C_min / 2;
         let yInt;
         if (numDucts === 1) {
-          yInt = B / 2;
+          yInt = (reachesMagZ && (edgeMargin + rPortSide) < B * 0.38)
+            ? (edgeMargin + rPortSide)
+            : (B / 2);
         } else {
           const yMin = edgeMargin + ductHoleDia / 2;
           const yMax = Math.max(yMin + 10, B - edgeMargin - ductHoleDia / 2);
@@ -12877,6 +12898,15 @@ function buildPgsGeometryModel(pack) {
       const portFrontList = (pack.baffleHoles || []).filter(hl => hl.kind === 'port' && (!hl.panel || hl.panel === 'frontal'));
       const maxDrvDiaPgs = drvFrontList.reduce((mx, d) => Math.max(mx, d.dia || 0), 0);
       const maxPortLvPgs = portFrontList.reduce((mx, d) => Math.max(mx, d.lvMm || 0), 0);
+      const pgV = (ac.planarGeom && ac.planarGeom.rearMode === 'vented') ? ac.planarGeom : null;
+      const pgVTop = !!(pgV && pgV.slotPos === 'top');
+      const pgSlotH = (pgV && pgV.ventTopology === 'bottomSlot') ? Math.max(15, B - (Number(pgV.C4) || Math.round(B * 0.8)) - t) : 0;
+      const pgZl = (pgV && pgV.ventTopology === 'corner4') ? Math.max(20, Number(pgV.Z_leg) || 60) : 0;
+      const clampHy = yc => {
+        if (pgSlotH > 0) return pgVTop ? Math.min(yc, E - t - pgSlotH - 56) : Math.max(yc, t + pgSlotH + 6);
+        if (pgZl > 0) return Math.max(t + pgZl + 4, Math.min(yc, E - t - pgZl - 54));
+        return yc;
+      };
       if (bCode === 'CROSS') {
         let cxPgs = F * 0.5 - t / 2;
         drvFrontList.forEach(dc => {
@@ -12895,15 +12925,23 @@ function buildPgsGeometryModel(pack) {
             else if (pcx + rClr + t <= F - t - 25) cxPgs = pcx + rClr;
           }
         });
-        origin = [+cxPgs.toFixed(1), t, t];
+        const yCross = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
+        const hCross = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
+        if (pgZl > 0 && F > 2 * (t + pgZl + 4) + t) {
+          cxPgs = Math.max(t + pgZl + 4, Math.min(cxPgs, F - t - pgZl - t - 4));
+        }
+        origin = [+cxPgs.toFixed(1), yCross, t];
         const crossDepth = ac.planarGeom ? +(D).toFixed(1) : +(D_ext - 2 * t).toFixed(1);
-        size = [t, B, crossDepth];
+        size = [t, hCross, crossDepth];
         explodeDir = [0, 0.5, 0];
         if (isTrapModel) extraMeta.trapezoid = { cTop: C, dBot: D, angleDeg: dm.angle || 0 };
         extraMeta.braceMeta = { code: 'CROSS', axis: 'YZ', isWindow: true, holesCount: bi ? bi.holesCount : (isTrapModel ? 5 : 6), holeDiaMm: bi ? bi.holeDiaMm : 80, holesAreaMm2: bi ? bi.holesAreaMm2 : 0 };
       } else if (bCode === 'TB') {
-        origin = [+(t + A * 0.22 - 25).toFixed(1), t, t];
-        size = [50, B, t];
+        const xTb = pgZl > 0 ? Math.max(t + pgZl + 4, Math.min(t + A * 0.22 - 25, F - t - pgZl - 54)) : (t + A * 0.22 - 25);
+        const yTb = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
+        const hTb = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
+        origin = [+xTb.toFixed(1), yTb, t];
+        size = [50, hTb, t];
         explodeDir = [0, 0.5, 0];
         extraMeta.braceMeta = { code: 'TB', axis: 'Y', isWindow: false, holesAreaMm2: 0 };
       } else if (bCode === 'LR') {
@@ -12931,7 +12969,7 @@ function buildPgsGeometryModel(pack) {
             }
           }
         }
-        origin = [t, +yLr.toFixed(1), +zLr.toFixed(1)];
+        origin = [t, +clampHy(yLr).toFixed(1), +zLr.toFixed(1)];
         size = [A, 50, t];
         explodeDir = [0, 0.4, 0.3];
         extraMeta.braceMeta = { code: 'LR', axis: 'X', isWindow: false, holesAreaMm2: 0 };
@@ -12951,23 +12989,26 @@ function buildPgsGeometryModel(pack) {
           const clearX = xCands.find(xc => xc >= t + 10 && xc + 50 <= F - t - 10 && !hitsPortFf(xc));
           if (Number.isFinite(clearX)) xFf = clearX;
         }
-        // SUÍTE 41: FF (faixa inferior junto ao baffle) não pode cruzar o canal corner4 inferior direito
-        if (ac.planarGeom && ac.planarGeom.rearMode === 'vented' && ac.planarGeom.ventTopology === 'corner4' && Number(ac.planarGeom.Z_leg) > 0) {
-          const xSafeMax41 = F - t - Number(ac.planarGeom.Z_leg);
-          if (xFf + 50 > xSafeMax41) xFf = Math.max(t + 8, xSafeMax41 - 50);
+        if (pgZl > 0) {
+          xFf = Math.max(t + pgZl + 4, Math.min(xFf, F - t - pgZl - 54));
         }
-        origin = [+xFf.toFixed(1), +(t + 20).toFixed(1), +(t + t).toFixed(1)];
+        const yFf = (pgSlotH > 0 && !pgVTop) ? Math.max(t + 20, t + pgSlotH + 8) : (t + 20);
+        origin = [+xFf.toFixed(1), +yFf.toFixed(1), +(t + t).toFixed(1)];
         size = [50, t, Math.max(40, +(D_ext - 3 * t).toFixed(1))];
         explodeDir = [0, 0.3, 0.5];
         extraMeta.braceMeta = { code: 'FF', axis: 'Z', isWindow: false, holesAreaMm2: 0 };
       } else if (bCode === 'BAFFLE') {
-        origin = [+(t + A * 0.22 - 25).toFixed(1), t, +(D_ext - 2 * t).toFixed(1)];
-        size = [50, B, t];
+        const xBf = pgZl > 0 ? Math.max(t + pgZl + 4, Math.min(t + A * 0.22 - 25, F - t - pgZl - 54)) : (t + A * 0.22 - 25);
+        const yBf = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
+        const hBf = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
+        origin = [+xBf.toFixed(1), yBf, +(D_ext - 2 * t).toFixed(1)];
+        size = [50, hBf, t];
         explodeDir = [0, 0.3, 0.6];
         extraMeta.braceMeta = { code: 'BAFFLE', axis: 'Y', isWindow: false, holesAreaMm2: 0 };
       } else if (bCode === 'REAR') {
         const zRearBrace = isTrapModel ? (t + (D - C) * 0.22 + t) : (t + t);
-        origin = [t, +(t + B * 0.22 - 25).toFixed(1), +zRearBrace.toFixed(1)];
+        const yRear = clampHy(t + B * 0.22 - 25);
+        origin = [t, +yRear.toFixed(1), +zRearBrace.toFixed(1)];
         size = [A, 50, t];
         explodeDir = [0, 0.3, -0.5];
         extraMeta.braceMeta = { code: 'REAR', axis: 'X', isWindow: false, holesAreaMm2: 0 };
@@ -18676,7 +18717,7 @@ function initBassForgePwaShell() {
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.2.11';
+  const BF_APP_VERSION = '1.2.12';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

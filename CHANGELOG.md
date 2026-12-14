@@ -5,6 +5,15 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.2.12] — 2026-12-14
+
+### Corrigido & Polido (Matriz CAD 172/172, F3_sys & A11y)
+- **Zero Violações na Matriz CAD (`05b-cad-validator.js`, `06-cad-pgs-3d.js`)**: Reposicionado furo cilíndrico `side_firing` próximo à parede traseira (evitando colisão 3D com o conjunto magnético em 7 cenários) e ajustados os travamentos `brace6` em Planar ventilada (`bottomSlot`/`corner4`) para não obstruir o canal traseiro em caixas trapezoidais (`172/172` cenários limpos em `tests/cad-matrix.test.js`).
+- **Generalização de `F3_sys` (`03c-physics-solver.js`, `tests/guardian.test.js`)**: Cálculo do corte inferior `-3 dB` pós-DSP (`F3_sys`) agora referencia o pico real da banda útil quando há LPF, shelving ou Transformada de Linkwitz ativos (mantendo `0 dB` quando há apenas HPF).
+- **Paridade A11y (`src/sim/styles.css`, `src/db/styles.css`)**: Uniformizado anel `:focus-visible` (`2px solid var(--accent)`, `outline-offset: 2px`, halo suave) em paridade com `landing.html`.
+
+---
+
 ## [1.2.11] — 2026-12-14
 
 ### Refatorado (Higiene de Front-End & Vocabulário Único de CTAs)

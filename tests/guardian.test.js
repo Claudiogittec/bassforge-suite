@@ -4117,6 +4117,19 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   s42Els.get('wlPlanarRearMode').value = 'sealed';
   vm.runInContext("recalculate(); updateWoodlock();", s42Ctx);
   assert.strictEqual(s42Els.get('wlPlanarStyle').parentElement?.style?.display ?? 'none', 'none', '42.15: Planar Selada deve ocultar seletor de duto');
+
+  // 42.16: F3_sys generalizado com HPF + LPF ativo
+  s42Els.get('driverPreset').value = 'bfrd01';
+  vm.runInContext('loadPreset({ autoDesign: true });', s42Ctx);
+  const f3HpfOnly = vm.runInContext('currentCurves.meta.F3_sys', s42Ctx);
+  approx(f3HpfOnly, 30.98, 0.25, '42.16: bfrd01 com HPF puro deve manter F3_sys ≈ 30.98 Hz');
+  s42Els.get('lpfCutoff').value = '80';
+  s42Els.get('lpfType').value = 'LR24';
+  vm.runInContext('setLpfEnabled(true, true);', s42Ctx);
+  const f3HpfLpf = vm.runInContext('currentCurves.meta.F3_sys', s42Ctx);
+  assert(Number.isFinite(f3HpfLpf) && f3HpfLpf > 20 && f3HpfLpf < 80,
+    `42.16: bfrd01 com HPF 26 Hz + LPF 80 Hz deve gerar F3_sys finito na banda útil (obtido ${f3HpfLpf})`);
+  vm.runInContext('setLpfEnabled(false, false);', s42Ctx);
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).
