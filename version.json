@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.2.2: duto triângulo com catetos simétricos obrigatórios (A=B) e exibição ao vivo da hipotenusa (cm)"
+  "notes": "Release v1.2.3: propriedades de duto e canhão G da Planar Horn movidas para o painel lateral esquerdo (#portControls)"
 }

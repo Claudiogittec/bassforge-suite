@@ -352,7 +352,7 @@ function recalculate() {
   const isBP = (boxType === 'bp4' || boxType === 'bp6');
   const isFreeAir = (boxType === 'free-air');
   const isSealedOrFree = (boxType === 'sealed' || isFreeAir || (boxType === 'planar' && planarRearMode === 'sealed'));
-  document.getElementById('portControls').style.display = (isVented ? 'block' : 'none');
+  document.getElementById('portControls').style.display = ((isVented || boxType === 'planar') ? 'block' : 'none');
   const ltSec = document.getElementById('linkwitzSection');
   if (ltSec) ltSec.style.display = (boxType === 'sealed') ? 'flex' : 'none';
 
@@ -422,6 +422,10 @@ function recalculate() {
   const slotFields = document.getElementById('portSlotFields');
   const triFields = document.getElementById('portTriFields');
   if (portTypeRow) portTypeRow.style.display = isPlanarBox ? 'none' : 'flex';
+  const planarSideFields = document.getElementById('planarSideFields');
+  if (planarSideFields) planarSideFields.style.display = isPlanarBox ? 'flex' : 'none';
+  const portSum = document.querySelector('#portControls > summary');
+  if (portSum) portSum.textContent = isPlanarBox ? 'Planar (Duto & Canhão G)' : 'Duto (Aerodinâmica)';
   if (planarVentHdr) {
     planarVentHdr.style.display = isPlanarVented ? 'block' : 'none';
     if (isPlanarVented) {

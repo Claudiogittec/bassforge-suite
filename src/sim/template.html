@@ -436,6 +436,15 @@
       <div class="prop-body">
         <div id="portVfHeader" style="display:none; font-size:11px; font-weight:700; color:var(--accent); letter-spacing:0.4px; text-transform:uppercase; padding-bottom:2px; border-bottom:1px dashed var(--border);">Câmara Frontal (VF)</div>
         <div id="planarVentHeader" style="display:none; font-size:11px; font-weight:700; color:var(--accent); letter-spacing:0.4px; text-transform:uppercase; padding-bottom:2px; border-bottom:1px dashed var(--border);">Ventilação Traseira Planar</div>
+        <div id="planarSideFields" style="display:none; flex-direction:column; gap:5px;">
+          <div class="prop-row"><label for="wlPlanarRearMode" title="1. Define se a câmara traseira Vb é dutada (Bass-Reflex) ou selada (+ Canhão λ/4)">Câmara:</label><select id="wlPlanarRearMode" onchange="onPlanarGeomChange()"><option value="vented" selected>Dutada (Bass-Reflex)</option><option value="sealed">Selada (+ Canhão λ/4)</option></select></div>
+          <div class="prop-row"><label for="wlPlanarStyle" title="2. Tipo de duto da câmara traseira (desemboca no canhão frontal)">Duto Planar:</label><select id="wlPlanarStyle" onchange="onPlanarGeomChange()"><option value="square" selected>Régua (Quadrada · A4×R)</option><option value="triangle">4× Triângulo 45° (Z×V)</option><option value="round">Redondo / Aeroport</option></select></div>
+          <div class="prop-row"><label for="wlPlanarSlotPos" title="Posição do duto régua na Planar Quadrada">Posição Régua:</label><select id="wlPlanarSlotPos" onchange="onPlanarGeomChange()"><option value="bottom" selected>Base (Inferior)</option><option value="top">Topo (Superior)</option></select></div>
+          <div class="prop-row"><label for="wlPlanarC4" title="Altura do baffle recuado na Planar Quadrada. 0 = automático">Baffle C4 (mm):</label><input type="number" id="wlPlanarC4" value="0" min="0" max="1400" step="5" onchange="onPlanarGeomChange()"></div>
+          <div class="prop-row"><label for="wlPlanarZLeg" title="Cateto dos 4 chanfros de 45° na Planar Triângulo. 0 = automático">Cateto Z (mm):</label><input type="number" id="wlPlanarZLeg" value="0" min="0" max="600" step="5" onchange="onPlanarGeomChange()"></div>
+          <div class="prop-row"><label for="wlPlanarRecuoG" title="3. Profundidade do canhão frontal λ/4 (mm). 0 = automático">Canhão G (mm):</label><input type="number" id="wlPlanarRecuoG" value="0" min="0" max="600" step="5" onchange="onPlanarGeomChange()"></div>
+          <div class="prop-row" id="grpPlanarPeakSolver"><label for="planarTargetPeakHz" title="Busca numérica ajustando G [80..600 mm] para atingir a frequência-alvo do pico">Pico λ/4 (Hz):</label><div style="display:flex; gap:4px; align-items:center; flex:1;"><input type="number" id="planarTargetPeakHz" value="200" min="80" max="450" step="5" style="min-width:0; flex:1;"><button type="button" class="chart-pill-btn" id="btnPlanarSolvePeak" style="border-color:var(--accent);color:var(--accent);white-space:nowrap;padding:2px 6px;" onclick="applyPlanarTargetPeak()">Sint. G</button></div></div>
+        </div>
         <div class="prop-row" id="portTypeRow">
           <label for="portType">Geometria:</label>
           <select id="portType" onchange="onPortTypeChange()">
@@ -654,47 +663,6 @@
             </div>
           </div>
           <div class="input-row" style="margin-bottom:10px;">
-            <div class="form-group">
-              <label for="wlPlanarRearMode" title="1. Define se a câmara traseira Vb é dutada (Bass-Reflex) ou selada (+ Canhão λ/4)">1. Câmara Traseira Planar</label>
-              <select id="wlPlanarRearMode" onchange="onPlanarGeomChange()">
-                <option value="vented" selected>Dutada (Bass-Reflex + Canhão G)</option>
-                <option value="sealed">Selada (+ Canhão λ/4)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="wlPlanarStyle" title="2. Tipo de duto da câmara traseira (desemboca no canhão frontal)">2. Duto da Câmara Planar</label>
-              <select id="wlPlanarStyle" onchange="onPlanarGeomChange()">
-                <option value="square" selected>Régua (Quadrada · A4×R)</option>
-                <option value="triangle">4× Triângulo 45° (Octogonal · Z×V)</option>
-                <option value="round">Redondo / Aeroport (no baffle)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="wlPlanarSlotPos" title="Posição do duto régua na Planar Quadrada (Base inferior ou Topo superior)">Posição Régua Planar</label>
-              <select id="wlPlanarSlotPos" onchange="onPlanarGeomChange()">
-                <option value="bottom" selected>Base (Inferior)</option>
-                <option value="top">Topo (Superior)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="wlPlanarRecuoG" title="3. Profundidade do canhão frontal λ/4 (recuo do baffle). 0 = automático (~42% de B)">3. Canhão Frontal G (mm · 0=Auto)</label>
-              <input type="number" id="wlPlanarRecuoG" value="0" min="0" max="600" step="5" onchange="onPlanarGeomChange()">
-            </div>
-            <div class="form-group">
-              <label for="wlPlanarC4" title="Altura do baffle recuado na Planar Quadrada. 0 = automático">Altura Baffle C4 (mm · 0=Auto)</label>
-              <input type="number" id="wlPlanarC4" value="0" min="0" max="1400" step="5" onchange="onPlanarGeomChange()">
-            </div>
-            <div class="form-group">
-              <label for="wlPlanarZLeg" title="Cateto dos 4 chanfros de 45° na Planar Triângulo/Euclides. 0 = automático (~22% de min(A,B))">Cateto Canto Z_leg (mm · 0=Auto)</label>
-              <input type="number" id="wlPlanarZLeg" value="0" min="0" max="600" step="5" onchange="onPlanarGeomChange()">
-            </div>
-            <div class="form-group" id="grpPlanarPeakSolver">
-              <label for="planarTargetPeakHz" title="Busca numérica em evalPlanarFrequency() ajustando G [80..600 mm] para atingir a frequência-alvo do pico acoplado">Pico Alvo Planar (Hz)</label>
-              <div style="display:flex; gap:6px; align-items:center;">
-                <input type="number" id="planarTargetPeakHz" value="200" min="80" max="450" step="5" style="flex:1;">
-                <button type="button" class="chart-pill-btn" id="btnPlanarSolvePeak" style="border-color:var(--accent);color:var(--accent);white-space:nowrap;" onclick="applyPlanarTargetPeak()">Sintonizar G</button>
-              </div>
-            </div>
             <div class="form-group" id="grpWlBracing">
               <span class="field-group-title">Travamento Estrutural (6 Eixos)</span>
               <div style="display:grid; grid-template-columns:repeat(3,auto); justify-content:start; gap:6px 14px; font-size:11px; color:var(--text-main); padding-top:4px;">

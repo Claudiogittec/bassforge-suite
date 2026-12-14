@@ -1165,10 +1165,11 @@ function updateWoodlock() {
   // Ocultação contextual de controles irrelevantes para a topologia ativa (mantendo todos os IDs no DOM)
   const toggleFieldGroup = (elId, show) => {
     const el = document.getElementById(elId);
-    const grp = el && el.closest ? el.closest('.form-group') : null;
+    const grp = el && el.closest ? el.closest('.prop-row, .form-group') : null;
     if (grp) grp.style.display = show ? '' : 'none';
   };
-  toggleFieldGroup('wlPlanarStyle', isPlanar);
+  toggleFieldGroup('wlPlanarStyle', isPlanar && planarRearMode !== 'sealed');
+  toggleFieldGroup('wlPlanarSlotPos', isPlanar && planarStyle === 'square' && planarRearMode !== 'sealed');
   toggleFieldGroup('wlPlanarRearMode', isPlanar);
   toggleFieldGroup('wlPlanarRecuoG', isPlanar);
   toggleFieldGroup('wlPlanarC4', isPlanar && planarStyle === 'square' && planarRearMode !== 'sealed');
