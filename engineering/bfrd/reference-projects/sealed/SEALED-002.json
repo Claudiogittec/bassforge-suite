@@ -1,7 +1,30 @@
 {
   "id": "SEALED-002",
-  "name": "Sealed Bessel (Qtc = 0.577)",
+  "name": "Sealed Bessel B2 (Qtc target = 1/sqrt(3))",
   "category": "sealed",
+  "topology": "sealed",
+  "contract": "GM-BFRD-01-v1",
+  "driver": {
+    "id": "BFRD-01",
+    "spec_version": "1.0.1",
+    "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
+  },
+  "environment": {
+    "P0": { "value": 101325, "unit": "Pa" },
+    "rho0": { "value": 1.204, "unit": "kg/m3" },
+    "c0": { "value": 343.37, "unit": "m/s" },
+    "T": { "value": 20, "unit": "degC" }
+  },
+  "test_case": {
+    "id": "TC-SEALED-002",
+    "excitation": {
+      "type": "voltage",
+      "value": { "value": 2.83, "unit": "V" },
+      "source_impedance": { "value": 0.0, "unit": "ohm" }
+    },
+    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
+    "reference_frequencies_hz": [20, 30, 40, 80, 200]
+  },
   "architecture": {
     "type": "sealed",
     "schema_version": "1.0",
@@ -9,5 +32,31 @@
       "Vb": { "value": 0.0222148, "unit": "m3" }
     }
   },
-  "notes": "Alinhamento Bessel (Qtc = 0.577, Fc ≈ 45.54 Hz) com resposta transitória maximamente plana para o driver canônico BFRD-01."
+  "derivation": {
+    "alignment": "Bessel B2 (maximally flat group delay, Qtc = 1/sqrt(3) = 0.57735027)",
+    "closed_form": "alpha = Vas/Vb; Fc = Fs*sqrt(1+alpha); Qtc = Qts*sqrt(1+alpha); f3 = Fc*sqrt(u2) with u2 = ((2 - 1/Qtc^2) + sqrt((1/Qtc^2 - 2)^2 + 4))/2",
+    "references": [
+      "Small 1972 — Closed-Box Loudspeaker Systems, Part I (Bessel alignment)",
+      "Thiele 1971 — alignment notation"
+    ],
+    "notes": "Vb congelado do alinhamento v1.0. Sob REF_ENV o Qtc resulta 0.577150 (+0.034% do alvo). O f3 e estritamente maior que o Fc porque Qtc < 1/sqrt(2) — este caso existe justamente para provar que o f3 nao e copiado do Fc."
+  },
+  "expected": {
+    "vas_m3": 0.02900584743991654,
+    "qts": 0.38009049773755654,
+    "alpha": 1.3056992383418504,
+    "fc_hz": 45.55358728473165,
+    "qtc": 0.577149522159496,
+    "f3_hz": 35.79530798856853
+  },
+  "tolerance": {
+    "vas_m3": { "rel_pct": 0.01 },
+    "qts": { "rel_pct": 0.01 },
+    "alpha": { "rel_pct": 0.01 },
+    "fc_hz": { "rel_pct": 0.05 },
+    "qtc": { "rel_pct": 0.1 },
+    "f3_hz": { "rel_pct": 0.1 }
+  },
+  "expected_hash": "30a742a4dc3993864f899a702b5a82b86baf29676b0f08aa19df421258c2984d",
+  "notes": "Alinhamento Bessel selado do contrato GM-BFRD-01-v1. f3 (35.80 Hz) distinto de Fc (45.55 Hz): caso discriminante contra a hipotese errada f3 = Fc."
 }

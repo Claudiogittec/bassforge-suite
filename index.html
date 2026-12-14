@@ -1070,7 +1070,7 @@
       <circle cx="14" cy="14" r="3" fill="#38a3d1" fill-opacity="0.25" stroke="#38a3d1" stroke-width="1.3"/>
     </svg>
     <div style="display:flex; flex-direction:column; line-height:1.15;">
-      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.0.15</span></span>
+      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.1.0</span></span>
       <span class="brand-sub">ENGENHARIA ELETROACÚSTICA</span>
     </div>
     <span class="brand-sep"></span>
@@ -4646,7 +4646,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const uMaxT = (bCT + Math.sqrt(bCT * bCT + 4.0 * aCT * (maxSafeLv / 100.0))) / (2.0 * aCT);
     const spMaxTriCm2 = Math.max(20.0, uMaxT * uMaxT * 10000.0);
     const spTriTarget = Math.min(spMaxTriCm2, Math.max(20.0, spMinLaminarM2 * 10000.0));
-    let leg = Math.max(3.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
+    let leg = Math.max(1.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
     const brSpec = (typeof getTopologySpec === 'function') ? getTopologySpec('bass-reflex') : null;
     if (brSpec && typeof brSpec.maxTriangleLegCm === 'function') {
       const aCurMm = Math.max(parseFloat(document.getElementById('wlWidthA')?.value) || 0, estAcm * 10);
@@ -5178,8 +5178,8 @@ function computePortGeometry(opts) {
 
   if (isTri) {
     const nTri = Math.max(1, Math.min(8, parseInt(opts.triCount) || 4));
-    const aCm = Math.max(2.0, parseFloat(opts.triA) || 14.0);
-    const bCm = Math.max(2.0, parseFloat(opts.triB) || 14.0);
+    const aCm = Math.max(1.5, parseFloat(opts.triA) || 14.0);
+    const bCm = Math.max(1.5, parseFloat(opts.triB) || 14.0);
     hypCm = Math.sqrt(aCm * aCm + bCm * bCm);
     const areaOneCm2 = 0.5 * aCm * bCm;
     Sp = (nTri * areaOneCm2) / 10000.0;
@@ -5223,8 +5223,8 @@ function computePortGeometry(opts) {
   let vDuto = 0;
   if (isTri) {
     const nTri = Math.max(1, Math.min(8, parseInt(opts.triCount) || 4));
-    const aCm = Math.max(2.0, parseFloat(opts.triA) || 14.0);
-    const bCm = Math.max(2.0, parseFloat(opts.triB) || 14.0);
+    const aCm = Math.max(1.5, parseFloat(opts.triA) || 14.0);
+    const bCm = Math.max(1.5, parseFloat(opts.triB) || 14.0);
     const tCm = 1.8;
     const extAreaCm2 = nTri * (0.5 * aCm * bCm + hypCm * tCm);
     vDuto = (extAreaCm2 * Math.max(1.0, LvCm)) / 1000.0;
@@ -9662,6 +9662,29 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
           }
         }
       }
+    } else if (!isBpActive && hasPortDepthErr() && pTypeNow === 'triangle') {
+      const taEl = document.getElementById('triA');
+      const tbEl = document.getElementById('triB');
+      if (taEl && tbEl) {
+        const origTri = parseFloat(taEl.value) || 3.5;
+        for (let triTry = Math.round((origTri - 0.2) * 10) / 10; triTry >= 1.5; triTry = Math.round((triTry - 0.2) * 10) / 10) {
+          taEl.value = triTry.toFixed(1);
+          tbEl.value = triTry.toFixed(1);
+          recalculate();
+          updateWoodlock();
+          if ((lastBuildPack?.acoustics?.lvMm || 0) <= (lastBuildPack?.dimensions?.t || 18)) {
+            taEl.value = origTri.toFixed(1);
+            tbEl.value = origTri.toFixed(1);
+            recalculate();
+            updateWoodlock();
+            break;
+          }
+          if (!hasPortDepthErr()) {
+            changes.push(`Triângulo cateto ${origTri.toFixed(1)}→${triTry.toFixed(1)} cm (folga C)`);
+            break;
+          }
+        }
+      }
     }
     // Se ainda houver PORT_DEPTH_COLLISION em duto frontal reto, tenta dobra automática em L (l_bend)
     const prEl = document.getElementById('wlPortRouting');
@@ -9677,6 +9700,36 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
           prEl.value = 'straight';
           recalculate();
           updateWoodlock();
+        }
+      }
+    }
+    // 3b. Duto régua em L: resolve zona morta (l2 < 10 mm -> DUCT_3D_COLLISION) ou colisão L2 × driver (PORT_DRIVER_3D_COLLISION)
+    const g08Issue = () => (lastBuildPack?.geometry?.validation || []).find(c => c.code === 'G08' && !c.pass);
+    if (!isBpActive && (pTypeNow === 'slot' || pTypeNow === 'slot_wall') && (prEl?.value || 'straight') === 'l_bend') {
+      const shElL = document.getElementById('slotH');
+      const g08Now = g08Issue();
+      if (shElL && g08Now) {
+        const curShL = parseFloat(shElL.value) || 2;
+        if (/DUCT_3D_COLLISION/.test(g08Now.detail || '') && (lastBuildPack?.acoustics?.portRoutePlan?.l2Mm || 0) < 10) {
+          for (let shTry = Math.round((curShL + 0.2) * 10) / 10; shTry <= 2.4; shTry = Math.round((shTry + 0.2) * 10) / 10) {
+            shElL.value = shTry.toFixed(1);
+            recalculate();
+            updateWoodlock();
+            if (!g08Issue() && (lastBuildPack?.acoustics?.portRoutePlan?.l2Mm || 0) >= 10) {
+              changes.push(`Régua H ${curShL.toFixed(1)}→${shTry.toFixed(1)} cm (dobra L ativa)`);
+              break;
+            }
+          }
+        } else if (/PORT_DRIVER_3D_COLLISION/.test(g08Now.detail || '') && curShL > 1.0) {
+          for (let shTry = Math.round((curShL - 0.2) * 10) / 10; shTry >= 1.0; shTry = Math.round((shTry - 0.2) * 10) / 10) {
+            shElL.value = shTry.toFixed(1);
+            recalculate();
+            updateWoodlock();
+            if (!g08Issue()) {
+              changes.push(`Régua H ${curShL.toFixed(1)}→${shTry.toFixed(1)} cm (folga ímã L2)`);
+              break;
+            }
+          }
         }
       }
     }
@@ -10530,9 +10583,23 @@ function validateBuildGeometry(opts) {
     : Math.max(40, 0.50 * mouthDimMm);
   const warnPortClearanceMm = Math.max(minPortClearanceMm + 5, 1.0 * mouthDimMm);
 
-  const depthForHorizSlot = (boxType === 'bass-reflex' && isSlot && slotOrient === 'horizontal' && portRouting !== 'side_firing') ? Math.max(C_min, opts.D_bot || C_min) : C_min;
+  const dBotOpt = Number(opts.D_bot) || C_min;
+  let portLocalDepthMm = C_min;
+  if (!isBp && portRouting !== 'side_firing' && dBotOpt > C_min + 0.5) {
+    if (isSlot && slotOrient === 'horizontal') {
+      portLocalDepthMm = dBotOpt;
+    } else {
+      const frontPorts = holes.filter(h => h.kind === 'port' && Number.isFinite(h.yInt));
+      if (frontPorts.length > 0) {
+        portLocalDepthMm = Math.min(...frontPorts.map(h => {
+          const fracBottom = Math.max(0, Math.min(1, 1 - h.yInt / Math.max(1, B)));
+          return C_min + fracBottom * (dBotOpt - C_min);
+        }));
+      }
+    }
+  }
   const routePlan = computePortRoutingPlan({
-    portRouting, portType, slotOrient, A, B, C_min: depthForHorizSlot, t,
+    portRouting, portType, slotOrient, A, B, C_min: portLocalDepthMm, t,
     lvMm: lvInternalCheck, slotHmm, slotWallThick: slotWallThick || t,
     odMm: ductHoleDia, numDucts, hasCenterDiv, minClearanceMm: minPortClearanceMm
   });
@@ -10725,7 +10792,7 @@ function computePortRoutingPlan(opts) {
   const C_min = Math.max(80, Number(opts.C_min) || 350);
   const t = Math.max(6, Number(opts.t) || 18);
   const lvMm = Math.max(0, Number(opts.lvMm) || 0);
-  const slotHmm = Math.max(15, Number(opts.slotHmm) || 60);
+  const slotHmm = Math.max(10, Number(opts.slotHmm) || 60);
   const slotWallThick = Math.max(6, Number(opts.slotWallThick) || t);
   const odMm = Math.max(25, Number(opts.odMm) || 104.6);
   const numDucts = Math.max(1, parseInt(opts.numDucts) || 1);
@@ -18390,7 +18457,7 @@ function initBassForgePwaShell() {
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.0.15';
+  const BF_APP_VERSION = '1.1.0';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

@@ -307,7 +307,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const uMaxT = (bCT + Math.sqrt(bCT * bCT + 4.0 * aCT * (maxSafeLv / 100.0))) / (2.0 * aCT);
     const spMaxTriCm2 = Math.max(20.0, uMaxT * uMaxT * 10000.0);
     const spTriTarget = Math.min(spMaxTriCm2, Math.max(20.0, spMinLaminarM2 * 10000.0));
-    let leg = Math.max(3.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
+    let leg = Math.max(1.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
     const brSpec = (typeof getTopologySpec === 'function') ? getTopologySpec('bass-reflex') : null;
     if (brSpec && typeof brSpec.maxTriangleLegCm === 'function') {
       const aCurMm = Math.max(parseFloat(document.getElementById('wlWidthA')?.value) || 0, estAcm * 10);
@@ -839,8 +839,8 @@ function computePortGeometry(opts) {
 
   if (isTri) {
     const nTri = Math.max(1, Math.min(8, parseInt(opts.triCount) || 4));
-    const aCm = Math.max(2.0, parseFloat(opts.triA) || 14.0);
-    const bCm = Math.max(2.0, parseFloat(opts.triB) || 14.0);
+    const aCm = Math.max(1.5, parseFloat(opts.triA) || 14.0);
+    const bCm = Math.max(1.5, parseFloat(opts.triB) || 14.0);
     hypCm = Math.sqrt(aCm * aCm + bCm * bCm);
     const areaOneCm2 = 0.5 * aCm * bCm;
     Sp = (nTri * areaOneCm2) / 10000.0;
@@ -884,8 +884,8 @@ function computePortGeometry(opts) {
   let vDuto = 0;
   if (isTri) {
     const nTri = Math.max(1, Math.min(8, parseInt(opts.triCount) || 4));
-    const aCm = Math.max(2.0, parseFloat(opts.triA) || 14.0);
-    const bCm = Math.max(2.0, parseFloat(opts.triB) || 14.0);
+    const aCm = Math.max(1.5, parseFloat(opts.triA) || 14.0);
+    const bCm = Math.max(1.5, parseFloat(opts.triB) || 14.0);
     const tCm = 1.8;
     const extAreaCm2 = nTri * (0.5 * aCm * bCm + hypCm * tCm);
     vDuto = (extAreaCm2 * Math.max(1.0, LvCm)) / 1000.0;

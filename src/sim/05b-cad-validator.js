@@ -726,9 +726,23 @@ function validateBuildGeometry(opts) {
     : Math.max(40, 0.50 * mouthDimMm);
   const warnPortClearanceMm = Math.max(minPortClearanceMm + 5, 1.0 * mouthDimMm);
 
-  const depthForHorizSlot = (boxType === 'bass-reflex' && isSlot && slotOrient === 'horizontal' && portRouting !== 'side_firing') ? Math.max(C_min, opts.D_bot || C_min) : C_min;
+  const dBotOpt = Number(opts.D_bot) || C_min;
+  let portLocalDepthMm = C_min;
+  if (!isBp && portRouting !== 'side_firing' && dBotOpt > C_min + 0.5) {
+    if (isSlot && slotOrient === 'horizontal') {
+      portLocalDepthMm = dBotOpt;
+    } else {
+      const frontPorts = holes.filter(h => h.kind === 'port' && Number.isFinite(h.yInt));
+      if (frontPorts.length > 0) {
+        portLocalDepthMm = Math.min(...frontPorts.map(h => {
+          const fracBottom = Math.max(0, Math.min(1, 1 - h.yInt / Math.max(1, B)));
+          return C_min + fracBottom * (dBotOpt - C_min);
+        }));
+      }
+    }
+  }
   const routePlan = computePortRoutingPlan({
-    portRouting, portType, slotOrient, A, B, C_min: depthForHorizSlot, t,
+    portRouting, portType, slotOrient, A, B, C_min: portLocalDepthMm, t,
     lvMm: lvInternalCheck, slotHmm, slotWallThick: slotWallThick || t,
     odMm: ductHoleDia, numDucts, hasCenterDiv, minClearanceMm: minPortClearanceMm
   });

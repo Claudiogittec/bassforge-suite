@@ -1,0 +1,184 @@
+# Changelog — BassForge SUITE
+
+Todas as mudanças relevantes do projeto. Formato inspirado em *Keep a Changelog*;
+versionamento semântico. Artefatos são HTML autocontidos, sem dependências de build externas.
+
+---
+
+## [1.1.0] — em preparação (2026-12-14)
+
+Trilha 1 do pacote de release: **Golden Master analítico**. A âncora numérica deixa de ser um
+driver comercial de 18" e passa a ser o `BFRD-01`, sintético e autoral.
+
+### Adicionado
+
+- **Contrato `GM-BFRD-01-v1`** — `engineering/bfrd/GOLDEN_MASTER.md`: 9 casos de referência
+  cobrindo as **6 topologias** suportadas (`free_air`, `sealed`, `vented`, `bp4`, `bp6_parallel`,
+  `planar_horn`), todos ancorados em forma fechada (Small 1972/1973, Helmholtz, quarto de onda).
+- **`free-air/FREE-AIR-001.json`** — topologia Free-Air, que não possuía caso de referência.
+- **`planar/PLANAR-SEALED-001.json`** — segundo submodo do Planar Horn (`rear_mode: "sealed"`).
+- **`tests/bfrd-golden-master.test.js`** — 24 verificações independentes do app e do solver:
+  schema mínimo, `REF_ENV`, `spec_hash`, `expected_hash`, reprodução da fórmula fechada dentro da
+  tolerância, auto-consistência da sintonia, cobertura das 6 topologias, submodos do Planar,
+  ausência da topologia descontinuada e higiene de IP.
+- Blocos `driver`, `environment`, `test_case`, `derivation`, `expected`, `tolerance` e
+  `expected_hash` em **todos** os casos de `engineering/bfrd/reference-projects/`.
+
+### Alterado
+
+- **Âncora numérica movida** do fixture comercial de 18" para o `BFRD-01` (sintético, `SPEC v1.0.1`).
+  O driver comercial permanece no repositório apenas como fixture secundário de regressão de
+  UI/Build-Pack e de geometria grande.
+- **Planar com flare real**: `PLANAR-SQ-001` e `PLANAR-TRI-001` tinham `throat_area == mouth_area`
+  (expansão nula — um duto reto). Agora **2.5:1** (0.08 → 0.20 m², 300 mm) e **2:1**
+  (0.09 → 0.18 m², 280 mm), com sintonia traseira distinta (45 Hz / 43 Hz) para que a variante
+  triangular não seja clone acústico da quadrada.
+- **Sintonia fechada por construção**: o comprimento de duto de `BR-001`, `BP4-001` e `BP6-P-001`
+  passou a ser resolvido pela **inversa de Helmholtz**, de modo que `Fb` declarada = `Fb` física.
+  Em `BR-001` isso elimina a divergência histórica de 30 Hz declarados contra 32.6 Hz físicos
+  (duto: 250 mm → 307.446 mm).
+
+### Removido
+
+- **Variante BP6 Série** do contrato BFRD-01: união de tipos, §5.6, tabela de compatibilidade,
+  changelog e evidências de validação. A topologia não pode reaparecer em UI, solver, física, CAD,
+  presets, dados de referência ou testes sem decisão de arquitetura documentada e aprovada.
+- **Menções a ferramenta externa** nos dados de referência, para conformidade com a higiene de IP.
+
+### Infraestrutura (pós-`v1.0.15`)
+
+- Governança e CI endurecidos: `CODEOWNERS`, `dependabot.yml`, `SECURITY.md` e workflow do Guardian
+  com permissões mínimas.
+- `AGENTS.md` e `engineering/KNOWN_INVARIANTS.md` atualizados: 6 topologias suportadas e a
+  divergência histórica de volume bruto corrigida para `150.81 L` (ISO 20 °C, `c = 343.37 m/s`).
+
+### Aberto / conhecido
+
+- `tests/cad-matrix.test.js`: **142/164** cenários limpos, com 8 violações fatais (`G08`) em
+  configurações de 2 alto-falantes. Ainda **não** é job bloqueante no CI.
+- O registro canônico `BFRD-01.json` ainda declara o ambiente v1.0 (`rho0 = 1.2041`,
+  `c0 = 343.2`); o `GM-BFRD-01-v1` fixa `1.204 / 343.37` (delta de +0.091% em `rho0·c0²`).
+  A convergência exige rebuild do app e é item da próxima trilha.
+
+---
+
+## [1.0.15] — 2026-12-14
+
+### Adicionado
+
+- Suporte completo a mobile/tablet: órbita 3D por toque de um dedo, zoom por pinça de dois dedos,
+  toque duplo para reset.
+- Grades responsivas (2 colunas e 1 coluna abaixo de 640 px) e prevenção de zoom automático no iOS.
+
+## [1.0.14] — 2026-12-14
+
+### Corrigido
+
+- Eliminação do *popping* de faces em ângulos rasantes; camadas e *culling* aplicados às faces
+  de prisma.
+
+## [1.0.13] — 2026-12-14
+
+### Corrigido
+
+- Faces internas da carcaça renderizadas na camada 0, tornando baffle do Planar e divisórias
+  internas visíveis a 0% de montagem.
+
+## [1.0.12] — 2026-12-14
+
+### Adicionado
+
+- Oclusão ambiente (AO) suave nas faces internas na vista 3D de MDF.
+
+## [1.0.11] — 2026-12-14
+
+### Adicionado
+
+- Render 3D de MDF opaco: iluminação de estúdio em dois pontos + hemisférica, *backface culling*,
+  contraste de arestas de chapa de 18 mm e sombra de solo.
+
+## [1.0.10] — 2026-12-13
+
+### Corrigido
+
+- Limites de colisão *per-chamber* do Full Trap (Fase 3) e matriz CAD com **82/82** cenários sem
+  falha fatal.
+
+## [1.0.9] — 2026-12-13
+
+### Adicionado
+
+- Fase 2 da arquitetura: **6 módulos de topologia** em `src/sim/topologies/`.
+- Auto-promoção de `slot_wall` no BP4 e limite de pernas do Full Trap para 2 alto-falantes.
+
+## [1.0.8] — 2026-12-13
+
+### Adicionado
+
+- Fase 1 do *CAD Matrix Fuzzer* e catálogo `engineering/KNOWN_INVARIANTS.md`.
+
+### Corrigido
+
+- L-bend vertical em 2 alto-falantes e auto-dimensionamento de duto no bass-reflex.
+
+## [1.0.7] — 2026-12-13
+
+### Corrigido
+
+- Full Trap com 4 triângulos por câmara (4 em 1 alto-falante, 8 em 2 alto-falantes com divisória).
+
+## [1.0.6] — 2026-12-13
+
+### Corrigido
+
+- Auditoria CAD das 8 famílias (lotes CAD-A/B/C): trapézio `D_bot` e 3D, colisões e *baffle*
+  mount de BP, divisória central e L-bend em 2 alto-falantes, travamento em 6 eixos, Free-Air e
+  plano de corte 2D.
+
+## [1.0.5] — 2026-12-13
+
+### Corrigido
+
+- Duto triangular bloqueado em BP4/BP6; nomenclatura do Full Trap; baffle `A x B` sem duto no
+  Planar selado.
+
+## [1.0.4] — 2026-12-13
+
+### Corrigido
+
+- Duto régua (L-bend) em área constante, sincronização das notas esquerda/direita, sincronização
+  do preset de amplificador, `slotW = 28.4` e nomes completos de arquivo.
+
+## [1.0.3] — 2026-12-13
+
+### Adicionado
+
+- Preset de boot `BFRD-01` pronto para fabricação (30 L @ 30.5 Hz, slot vertical em L, HPF 26 Hz).
+
+## [1.0.2] — 2026-12-13
+
+### Corrigido
+
+- Coordenadas locais dos furos das peças de corte no plano 2D e no dossiê HTML, via origem PGS.
+
+## [1.0.1] — 2026-12-13
+
+### Corrigido
+
+- Hotfix do duto régua: `W <= A_interno`, gabarito local, selo crítico elétrico/físico e higiene
+  do artefato.
+
+## [1.0.0] — 2026-12-13
+
+Primeira versão estável.
+
+- Auditoria B-Rep **7/7** topologias com 0 colisões volumétricas, exportadores `.FCMacro`,
+  DXF 2D/3D e OBJ validados.
+- Guardian **42/42**, `bfrd-reference` **11/11**, `bfrd-reference-solver` sem falhas.
+- Licença MIT e vitrine GitHub publicada.
+
+### Pré-releases
+
+- **`v1.0.0-rc1`** — gate de release P0 validado.
+- **`v1.0.0-rc2`** — PWA em tela cheia, botão Atualizar, CAD Lotes 1–2 e auditoria B-Rep.
+- **`v1.0.0-rc3`** — Lote 3 de CAD e auditoria B-Rep das 7 topologias com 0 colisões.

@@ -207,11 +207,40 @@ function buildDbHtml(root = DEFAULT_ROOT) {
   );
 }
 
+function syncVersionFiles(root = DEFAULT_ROOT) {
+  const appVersion = loadAppVersion(root);
+  const swPath = path.join(root, 'sw.js');
+  const landingPath = path.join(root, 'landing.html');
+
+  const swEol = detectEol(swPath);
+  const swRaw = readUtf8LF(swPath);
+  const swRe = /const CACHE_NAME = 'bassforge-pwa-v[^']+';/;
+  if (!swRe.test(swRaw)) throw new Error('sw.js missing CACHE_NAME = \'bassforge-pwa-v...\'');
+  const swNext = swRaw.replace(swRe, () => `const CACHE_NAME = 'bassforge-pwa-v${appVersion}';`);
+  if (swNext !== swRaw) fs.writeFileSync(swPath, applyEol(swNext, swEol), 'utf8');
+
+  const landingEol = detectEol(landingPath);
+  const landingRaw = readUtf8LF(landingPath);
+  const badgeRe = /<span class="app-ver"[^>]*>v[^<]+<\/span>/;
+  const constRe = /const BF_APP_VERSION = '[^']+';/;
+  if (!badgeRe.test(landingRaw)) throw new Error('landing.html missing <span class="app-ver">v...</span>');
+  if (!constRe.test(landingRaw)) throw new Error('landing.html missing const BF_APP_VERSION = \'...\'');
+  const landingNext = landingRaw
+    .replace(badgeRe, () => `<span class="app-ver" title="Versão instalada">v${appVersion}</span>`)
+    .replace(constRe, () => `const BF_APP_VERSION = '${appVersion}';`);
+  if (landingNext !== landingRaw) fs.writeFileSync(landingPath, applyEol(landingNext, landingEol), 'utf8');
+
+  return appVersion;
+}
+
 function verifyBuild(root = DEFAULT_ROOT) {
+  const appVersion = loadAppVersion(root);
   const builtIndex = buildSimHtml(root);
   const builtDb = buildDbHtml(root);
   const diskIndex = readUtf8LF(path.join(root, 'index.html'));
   const diskDb = readUtf8LF(path.join(root, 'drivers-db.html'));
+  const diskSw = readUtf8LF(path.join(root, 'sw.js'));
+  const diskLanding = readUtf8LF(path.join(root, 'landing.html'));
 
   const indexBuiltHash = sha256(builtIndex);
   const indexDiskHash = sha256(diskIndex);
@@ -220,11 +249,17 @@ function verifyBuild(root = DEFAULT_ROOT) {
 
   const indexMatch = indexBuiltHash === indexDiskHash;
   const dbMatch = dbBuiltHash === dbDiskHash;
+  const swMatch = diskSw.includes(`const CACHE_NAME = 'bassforge-pwa-v${appVersion}';`);
+  const landingMatch = diskLanding.includes(`>v${appVersion}</span>`)
+    && diskLanding.includes(`const BF_APP_VERSION = '${appVersion}';`);
 
   return {
-    ok: indexMatch && dbMatch,
+    ok: indexMatch && dbMatch && swMatch && landingMatch,
+    appVersion,
     indexMatch,
     dbMatch,
+    swMatch,
+    landingMatch,
     indexHash: indexBuiltHash,
     indexDiskHash,
     dbHash: dbBuiltHash,
@@ -246,6 +281,7 @@ function runBuild(options = {}) {
   const root = options.root || DEFAULT_ROOT;
   const mirror = Boolean(options.mirror);
 
+  syncVersionFiles(root);
   const builtIndexLF = buildSimHtml(root);
   const builtDbLF = buildDbHtml(root);
 
@@ -287,7 +323,7 @@ if (require.main === module) {
   const args = new Set(process.argv.slice(2));
   if (args.has('--check')) {
     const res = verifyBuild(DEFAULT_ROOT);
-    console.log(`build --check: index.html=${res.indexMatch ? 'MATCH' : 'MISMATCH'} (${res.indexHash.slice(0, 12)}) | drivers-db.html=${res.dbMatch ? 'MATCH' : 'MISMATCH'} (${res.dbHash.slice(0, 12)})`);
+    console.log(`build --check (v${res.appVersion}): index.html=${res.indexMatch ? 'MATCH' : 'MISMATCH'} (${res.indexHash.slice(0, 12)}) | drivers-db.html=${res.dbMatch ? 'MATCH' : 'MISMATCH'} (${res.dbHash.slice(0, 12)}) | sw.js=${res.swMatch ? 'MATCH' : 'MISMATCH'} | landing.html=${res.landingMatch ? 'MATCH' : 'MISMATCH'}`);
     process.exit(res.ok ? 0 : 1);
   } else {
     const mirror = args.has('--mirror');
@@ -298,6 +334,8 @@ if (require.main === module) {
 
 module.exports = {
   SIM_MODULES,
+  loadAppVersion,
+  syncVersionFiles,
   loadBfrd01Record,
   deriveBfrdVasL,
   buildBfrdCatalogEntry,

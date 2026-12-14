@@ -1,0 +1,70 @@
+{
+  "id": "PLANAR-SEALED-001",
+  "name": "Planar Horn Square, SEALED rear 40 L (conical, 2.5:1 flare)",
+  "category": "planar-euclides",
+  "topology": "planar_horn",
+  "contract": "GM-BFRD-01-v1",
+  "driver": {
+    "id": "BFRD-01",
+    "spec_version": "1.0.1",
+    "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
+  },
+  "environment": {
+    "P0": { "value": 101325, "unit": "Pa" },
+    "rho0": { "value": 1.204, "unit": "kg/m3" },
+    "c0": { "value": 343.37, "unit": "m/s" },
+    "T": { "value": 20, "unit": "degC" }
+  },
+  "test_case": {
+    "id": "TC-PLANAR-SEALED-001",
+    "excitation": {
+      "type": "voltage",
+      "value": { "value": 2.83, "unit": "V" },
+      "source_impedance": { "value": 0.0, "unit": "ohm" }
+    },
+    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
+    "reference_frequencies_hz": [20, 40, 60, 100, 200, 300]
+  },
+  "architecture": {
+    "type": "planar_horn",
+    "schema_version": "1.0",
+    "geometry": {
+      "V_rear": { "value": 0.04, "unit": "m3" },
+      "throat_area": { "value": 0.08, "unit": "m2" },
+      "mouth_area": { "value": 0.20, "unit": "m2" },
+      "length": { "value": 0.30, "unit": "m" },
+      "flare_type": "conical",
+      "planar_style": "square",
+      "rear_mode": "sealed",
+      "Ql": { "value": 7, "unit": "1" },
+      "rear_vent": {}
+    }
+  },
+  "derivation": {
+    "alignment": "Planar guide 1D (conical) over a SEALED rear chamber (second sub-mode of planar_horn)",
+    "closed_form": "f_qw = c0/(4*(L + (8/(3*pi))*sqrt(S_throat/pi))); alpha_rear = Vas/V_rear; Fc_rear = Fs*sqrt(1+alpha_rear); Qtc_rear = Qts*sqrt(1+alpha_rear); expansion_ratio = mouth_area/throat_area",
+    "references": [
+      "Beranek 1954 — Acoustics (end correction of an unflanged duct)",
+      "Small 1972 — closed-box rear chamber term"
+    ],
+    "notes": "Segundo submodo do planar_horn (rear_mode = sealed), que nao possuia caso de referencia: com rear_vent vazio o solver resolve a camara traseira como caixa fechada. Mesma geometria de guia do caso quadrado dutado, para isolar o efeito do modo traseiro."
+  },
+  "expected": {
+    "vas_m3": 0.02900584743991654,
+    "alpha_rear": 0.7251461859979135,
+    "fc_rear_hz": 39.4034461360694,
+    "qtc_rear": 0.49922918181445386,
+    "f_qw_hz": 197.13374866939304,
+    "expansion_ratio": 2.5
+  },
+  "tolerance": {
+    "vas_m3": { "rel_pct": 0.01 },
+    "alpha_rear": { "rel_pct": 0.01 },
+    "fc_rear_hz": { "rel_pct": 0.05 },
+    "qtc_rear": { "rel_pct": 0.1 },
+    "f_qw_hz": { "rel_pct": 2.0 },
+    "expansion_ratio": { "rel_pct": 0.01 }
+  },
+  "expected_hash": "b085621214528ed14a24ef089bf0c158957df24680267952c096b48b283621ab",
+  "notes": "Planar Horn com camara traseira SELADA do contrato GM-BFRD-01-v1 (submodo sealed). Qtc_rear = 0.4992 — abaixo de 1/sqrt(2), portanto sem pico de resposta."
+}

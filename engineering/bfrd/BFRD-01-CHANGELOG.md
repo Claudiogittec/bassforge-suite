@@ -36,7 +36,8 @@
 - Tolerâncias de consistência e de validação definidas.
 - Testes T3.1–T3.10 especificados.
 - 7 topologias cobertas no contrato: free_air, sealed, vented, bp4,
-  bp6_parallel, bp6_series, planar_horn.
+  bp6_parallel, a variante BP6 Série (então prevista; descontinuada e
+  removida na v1.1.0) e planar_horn.
 - Fora do escopo v1.0: térmico, não linear, Xmax_mech, potência de pico,
   múltiplos drivers, Room/Cabin Gain, filtros, EPDR/SOA, WoodLock.
 

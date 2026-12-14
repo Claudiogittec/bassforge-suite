@@ -515,6 +515,29 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
           }
         }
       }
+    } else if (!isBpActive && hasPortDepthErr() && pTypeNow === 'triangle') {
+      const taEl = document.getElementById('triA');
+      const tbEl = document.getElementById('triB');
+      if (taEl && tbEl) {
+        const origTri = parseFloat(taEl.value) || 3.5;
+        for (let triTry = Math.round((origTri - 0.2) * 10) / 10; triTry >= 1.5; triTry = Math.round((triTry - 0.2) * 10) / 10) {
+          taEl.value = triTry.toFixed(1);
+          tbEl.value = triTry.toFixed(1);
+          recalculate();
+          updateWoodlock();
+          if ((lastBuildPack?.acoustics?.lvMm || 0) <= (lastBuildPack?.dimensions?.t || 18)) {
+            taEl.value = origTri.toFixed(1);
+            tbEl.value = origTri.toFixed(1);
+            recalculate();
+            updateWoodlock();
+            break;
+          }
+          if (!hasPortDepthErr()) {
+            changes.push(`Triângulo cateto ${origTri.toFixed(1)}→${triTry.toFixed(1)} cm (folga C)`);
+            break;
+          }
+        }
+      }
     }
     // Se ainda houver PORT_DEPTH_COLLISION em duto frontal reto, tenta dobra automática em L (l_bend)
     const prEl = document.getElementById('wlPortRouting');
@@ -530,6 +553,36 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
           prEl.value = 'straight';
           recalculate();
           updateWoodlock();
+        }
+      }
+    }
+    // 3b. Duto régua em L: resolve zona morta (l2 < 10 mm -> DUCT_3D_COLLISION) ou colisão L2 × driver (PORT_DRIVER_3D_COLLISION)
+    const g08Issue = () => (lastBuildPack?.geometry?.validation || []).find(c => c.code === 'G08' && !c.pass);
+    if (!isBpActive && (pTypeNow === 'slot' || pTypeNow === 'slot_wall') && (prEl?.value || 'straight') === 'l_bend') {
+      const shElL = document.getElementById('slotH');
+      const g08Now = g08Issue();
+      if (shElL && g08Now) {
+        const curShL = parseFloat(shElL.value) || 2;
+        if (/DUCT_3D_COLLISION/.test(g08Now.detail || '') && (lastBuildPack?.acoustics?.portRoutePlan?.l2Mm || 0) < 10) {
+          for (let shTry = Math.round((curShL + 0.2) * 10) / 10; shTry <= 2.4; shTry = Math.round((shTry + 0.2) * 10) / 10) {
+            shElL.value = shTry.toFixed(1);
+            recalculate();
+            updateWoodlock();
+            if (!g08Issue() && (lastBuildPack?.acoustics?.portRoutePlan?.l2Mm || 0) >= 10) {
+              changes.push(`Régua H ${curShL.toFixed(1)}→${shTry.toFixed(1)} cm (dobra L ativa)`);
+              break;
+            }
+          }
+        } else if (/PORT_DRIVER_3D_COLLISION/.test(g08Now.detail || '') && curShL > 1.0) {
+          for (let shTry = Math.round((curShL - 0.2) * 10) / 10; shTry >= 1.0; shTry = Math.round((shTry - 0.2) * 10) / 10) {
+            shElL.value = shTry.toFixed(1);
+            recalculate();
+            updateWoodlock();
+            if (!g08Issue()) {
+              changes.push(`Régua H ${curShL.toFixed(1)}→${shTry.toFixed(1)} cm (folga ímã L2)`);
+              break;
+            }
+          }
         }
       }
     }

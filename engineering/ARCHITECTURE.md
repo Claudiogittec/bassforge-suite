@@ -1,7 +1,7 @@
 # BassForge SUITE — Mapa Arquitetural, Contratos e Módulos
 
 > **Arquitetura**: Fontes modulares SRP em [`src/`](../src) compiladas pelo montador zero-dependência [`scripts/build.js`](../scripts/build.js) nos artefatos standalone 100% offline [`index.html`](../index.html) (`file://`) e [`drivers-db.html`](../drivers-db.html).  
-> **Gate de Qualidade**: 32 suítes automatizadas no [`tests/guardian.test.js`](../tests/guardian.test.js) executadas localmente e em CI ([`.github/workflows/guardian.yml`](../.github/workflows/guardian.yml)).
+> **Gate de Qualidade**: 42+ suítes automatizadas no [`tests/guardian.test.js`](../tests/guardian.test.js), sub-suítes `BFRD-01` e matriz combinatória [`tests/cad-matrix.test.js`](../tests/cad-matrix.test.js) executadas localmente e em CI ([`.github/workflows/guardian.yml`](../.github/workflows/guardian.yml)).
 
 ---
 
@@ -17,6 +17,7 @@ BassForge_Kit_Oficial/
 │   │   ├── styles.css                 # Folha de estilo dark-lab
 │   │   ├── 01-presets-analysis.js     # Presets, CHART_REGISTRY, ENV_PROFILES, restrições, DSP
 │   │   ├── 02-drivers-bridge.js       # Ponte localStorage/#driver=, UI init, tabs
+│   │   ├── topologies/                # Módulos dedicados por topologia (registry, free-air, sealed, bass-reflex, bp4, bp6, planar)
 │   │   ├── 03a-auto-design-ports.js   # Auto-Design PhD, aptidão, dimensionamento & computePortGeometry
 │   │   ├── 03b-physics-bp-planar.js   # Modelos acoplados BP4/BP6 e Planar TMM/ABCD 1D
 │   │   ├── 03c-physics-solver.js      # analyzeTransferAlignment, recalculate, 900 pts (5–20k Hz)
@@ -30,6 +31,7 @@ BassForge_Kit_Oficial/
 │   │   ├── 07b-export-dxf-obj.js      # Exportadores DXF 2D R12, DXF 3D & OBJ 3D (CAD-04/14)
 │   │   ├── 07c-export-freecad.js      # Gerador paramétrico B-Rep FreeCAD (.FCMacro)
 │   │   ├── 08-electrical-dsp.js       # Associações, EPDR SOA, cabos DC/Áudio, Ganho/Zobel & Vol. Reverso
+│   │   ├── 08b-zma-metrology.js       # Metrologia ZMA/FRD e extração Thiele-Small
 │   │   └── 09-shell-wizard.js         # Menus desktop, modais, barra de status, Wizard F6 & menu contexto
 │   └── db/                            # Driver Database PRO -> drivers-db.html
 │       ├── template.html              # Shell + {{INLINE_CSS}} + {{CATALOG_JSON}} + {{INLINE_JS}}
@@ -38,7 +40,9 @@ BassForge_Kit_Oficial/
 ├── docs/historico/                    # Documentos de especificação e auditoria histórica
 ├── engineering/ARCHITECTURE.md        # Este documento
 ├── tools/                             # Macros FreeCAD ao vivo (.FCMacro / .py) e geradores CLI
-├── tests/guardian.test.js             # 32 Suítes de contrato, física, CAD PGS e Blacklist P0/P1
+├── tests/guardian.test.js             # 42+ Suítes de contrato, física, CAD PGS e Blacklist P0/P1
+├── tests/cad-matrix.test.js           # Matriz combinatória CAD (164 cenários, INV-01..INV-11)
+├── tests/bfrd-golden-master.test.js   # Contrato analítico BFRD-01 nas 6 topologias (GM-BFRD-01-v1)
 ├── index.html                         # Build offline compilado
 └── drivers-db.html                    # Build offline compilado
 ```
@@ -47,12 +51,13 @@ BassForge_Kit_Oficial/
 
 ## 2. Contratos Físicos e de Dados (Inegociáveis)
 
-1. **Golden Master (`Oversound 18 SUB 800 XT`, `Vb = 130 L`, `QL = 15`, `2×6" round`)**:
-   - `Fb = Fs · α^0.31 = 44.62 Hz` (`± 0.02 Hz`), `Vtot = 148.73 L` (`± 0.05 L`), `F3 real = 42.90 Hz` (`± 0.20 Hz`).
+1. **Golden Master Primário (`BFRD-01`, `GM-BFRD-01-v1`) & Fixture Secundário (`Oversound 18 SUB 800 XT`, `Vb = 130 L`, `QL = 15`, `2×6" round`)**:
+   - `BFRD-01` cobre analiticamente as 6 topologias em `engineering/bfrd/GOLDEN_MASTER.md`.
+   - `Oversound 18 SUB 800 XT` (regressão): `Fb = Fs · α^0.31 = 44.62 Hz` (`± 0.02 Hz`), `Vtot = 150.81 L` (`± 0.08 L`, ISO 20°C `c = 343.37 m/s`, correção por duto), `F3 real = 42.90 Hz` (`± 0.20 Hz`).
 2. **Passividade e Conservação de Energia**:
    - `G2_VentSPL` inclui $h^2$; `G10_ConeSPL` aplica atenuação HPF; impedância inclui $+ j\omega L_e$ e é verificada pós-varredura quanto à passividade ($|Z(f)| \ge R_e(T)$).
 3. **6 Modos Acústicos & Varredura `5 Hz – 20 kHz` (900 pts)**:
-   - `sealed`, `bass-reflex`, `bp4`, `bp6` (Paralela/Série), `planar` (Quadrada/Triângulo TMM) e `free-air`, com `0 NaN` e `0 Infinity`.
+   - `sealed`, `bass-reflex`, `bp4`, `bp6` (Paralela; BP6 Série descontinuada), `planar` (Quadrada/Triângulo TMM) e `free-air`, com `0 NaN` e `0 Infinity`.
 4. **PGS `G01–G12`, Gate Aerodinâmico `CAD-06` & Lista Negra P0/P1**:
    - Colisões 3D (`CAD-03`), roteamento lateral real (`CAD-04`), bloqueio com confirmação explícita em sopro crítico (`CAD-06`), paridade 3D nos 7 exportadores (`CAD-14`), anti-XSS (`escapeHtmlStr`) e zero blocos `catch` vazios.
 5. **Chaves de Ponte (`localStorage` + Hash URL)**:

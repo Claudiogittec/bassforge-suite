@@ -1,23 +1,69 @@
 {
   "id": "BR-001",
-  "name": "Bass-Reflex Reference 70L @ 30 Hz",
+  "name": "Bass-Reflex 70 L @ 30 Hz (Helmholtz-consistent, 1 x 100 mm)",
   "category": "bass-reflex",
+  "topology": "vented",
+  "contract": "GM-BFRD-01-v1",
+  "driver": {
+    "id": "BFRD-01",
+    "spec_version": "1.0.1",
+    "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
+  },
+  "environment": {
+    "P0": { "value": 101325, "unit": "Pa" },
+    "rho0": { "value": 1.204, "unit": "kg/m3" },
+    "c0": { "value": 343.37, "unit": "m/s" },
+    "T": { "value": 20, "unit": "degC" }
+  },
+  "test_case": {
+    "id": "TC-BR-001",
+    "excitation": {
+      "type": "voltage",
+      "value": { "value": 2.83, "unit": "V" },
+      "source_impedance": { "value": 0.0, "unit": "ohm" }
+    },
+    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
+    "reference_frequencies_hz": [20, 30, 40, 80, 200]
+  },
   "architecture": {
     "type": "vented",
     "schema_version": "1.0",
     "geometry": {
       "Vb": { "value": 0.07, "unit": "m3" },
       "Fb": { "value": 30, "unit": "Hz" },
+      "Ql": { "value": 7, "unit": "1" },
       "port": {
         "shape": "cylindrical",
         "count": 1,
         "diameter": { "value": 0.10, "unit": "m" },
-        "length": { "value": 0.25, "unit": "m" },
+        "length": { "value": 0.3074464111954632, "unit": "m" },
         "k_factor": 0.732,
         "routing": "straight",
         "wall_proximity": "free"
       }
     }
   },
-  "notes": "Gabinete dutado canônico da Fase 5.0 (70 L, duto cilíndrico 100 mm x 250 mm, sintonia física Map*Cab ≈ 32.6 Hz)."
+  "derivation": {
+    "alignment": "Helmholtz-consistent tuning, h = Fb/Fs = 1.000 (alpha = 0.4144, EBS-style under-stuffed volume)",
+    "closed_form": "Sp_each = pi*(d/2)^2; Sp = Sp_each*count; Lp_eff = L + k*sqrt(Sp_each); Map = rho0*Lp_eff/Sp; Cab = Vb/(rho0*c0^2); Fb = 1/(2*pi*sqrt(Map*Cab)); alpha = Vas/Vb",
+    "references": [
+      "Small 1973 — Vented-Box Loudspeaker Systems, Part I (Helmholtz tuning, Eq. for Fb)",
+      "Thiele 1971 — Loudspeakers in Vented Boxes"
+    ],
+    "notes": "O comprimento do duto e resolvido pela inversa de Helmholtz para que a sintonia declarada (30 Hz) seja identica a sintonia fisica do conjunto. A versao anterior declarava Fb = 30 Hz com 250 mm de duto, o que resultava em 32.6 Hz fisicos: a divergencia foi eliminada na construcao do caso, nao escondida por tolerancia."
+  },
+  "expected": {
+    "vas_m3": 0.02900584743991654,
+    "alpha": 0.4143692491416648,
+    "h_tuning": 1,
+    "fb_helmholtz_hz": 30
+  },
+  "tolerance": {
+    "vas_m3": { "rel_pct": 0.01 },
+    "alpha": { "rel_pct": 0.01 },
+    "h_tuning": { "rel_pct": 0.01 },
+    "fb_helmholtz_hz": { "rel_pct": 0.05 }
+  },
+  "expected_hash": "3bd88bd049f27cb720d4cab6f73446ef65487fb722a9c9d48b24abecae0e5f53",
+  "notes": "Caso dutado canonico do contrato GM-BFRD-01-v1: h = 1 (Fb = Fs), duto cilindrico simples, Ql = 7."
 }

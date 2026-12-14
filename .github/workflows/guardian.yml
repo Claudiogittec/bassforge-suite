@@ -18,9 +18,12 @@ jobs:
   guardian:
     name: guardian
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -32,3 +35,21 @@ jobs:
 
       - name: Run BassForge Engineering Guardian Gate
         run: node tests/guardian.test.js
+
+  cad-matrix:
+    name: cad-matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run BassForge Combinatorial CAD Matrix
+        run: node tests/cad-matrix.test.js

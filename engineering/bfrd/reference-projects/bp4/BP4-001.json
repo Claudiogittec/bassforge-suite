@@ -1,7 +1,30 @@
 {
   "id": "BP4-001",
-  "name": "Bandpass 4th Order Reference 40L/20L",
+  "name": "Bandpass 4th Order 40 L / 20 L (rear sealed 40 L, front vented 20 L @ 60 Hz)",
   "category": "bp4",
+  "topology": "bp4",
+  "contract": "GM-BFRD-01-v1",
+  "driver": {
+    "id": "BFRD-01",
+    "spec_version": "1.0.1",
+    "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
+  },
+  "environment": {
+    "P0": { "value": 101325, "unit": "Pa" },
+    "rho0": { "value": 1.204, "unit": "kg/m3" },
+    "c0": { "value": 343.37, "unit": "m/s" },
+    "T": { "value": 20, "unit": "degC" }
+  },
+  "test_case": {
+    "id": "TC-BP4-001",
+    "excitation": {
+      "type": "voltage",
+      "value": { "value": 2.83, "unit": "V" },
+      "source_impedance": { "value": 0.0, "unit": "ohm" }
+    },
+    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
+    "reference_frequencies_hz": [20, 40, 60, 80, 120, 200]
+  },
   "architecture": {
     "type": "bp4",
     "schema_version": "1.0",
@@ -14,12 +37,36 @@
         "shape": "cylindrical",
         "count": 1,
         "diameter": { "value": 0.08, "unit": "m" },
-        "length": { "value": 0.15, "unit": "m" },
+        "length": { "value": 0.15660075564310527, "unit": "m" },
         "k_factor": 0.732,
         "routing": "straight",
         "wall_proximity": "free"
       }
     }
   },
-  "notes": "Gabinete passa-banda de 4a ordem canônico da Fase 5.1 (câmara traseira selada 40 L, câmara frontal dutada 20 L)."
+  "derivation": {
+    "alignment": "BP4 = sealed rear chamber (2nd order) cascaded with vented front chamber (2nd order)",
+    "closed_form": "alpha_rear = Vas/V_rear; Fc_rear = Fs*sqrt(1+alpha_rear); alpha_front = Vas/V_front; Sp_each = pi*(d/2)^2; Lp_eff = L + k*sqrt(Sp_each); Map = rho0*Lp_eff/Sp; Cab_front = V_front/(rho0*c0^2); Fb_front = 1/(2*pi*sqrt(Map*Cab_front))",
+    "references": [
+      "Small 1973 — Vented-Box Loudspeaker Systems (rear chamber as closed box)",
+      "Thiele 1971 — bandpass alignment decomposition"
+    ],
+    "notes": "As duas metades tem forma fechada: a camara traseira selada fornece Fc_rear e a frontal fornece a sintonia de Helmholtz. O comprimento do duto e resolvido pela inversa de Helmholtz para Fb = 60 Hz exatos."
+  },
+  "expected": {
+    "vas_m3": 0.02900584743991654,
+    "alpha_rear": 0.7251461859979135,
+    "alpha_front": 1.450292371995827,
+    "fc_rear_hz": 39.4034461360694,
+    "fb_front_hz": 60
+  },
+  "tolerance": {
+    "vas_m3": { "rel_pct": 0.01 },
+    "alpha_rear": { "rel_pct": 0.01 },
+    "alpha_front": { "rel_pct": 0.01 },
+    "fc_rear_hz": { "rel_pct": 0.05 },
+    "fb_front_hz": { "rel_pct": 0.05 }
+  },
+  "expected_hash": "46b07b75133f9e35247b51a2b55c05bb84c0f5bfbe394b319899e94ce39057a6",
+  "notes": "Caso passa-banda de 4a ordem do contrato GM-BFRD-01-v1, com camaras assimetricas (40 L / 20 L) de proposito."
 }

@@ -1,7 +1,30 @@
 {
   "id": "SEALED-001",
-  "name": "Sealed Butterworth (Qtc = 0.707)",
+  "name": "Sealed Butterworth B2 (Qtc target = 1/sqrt(2))",
   "category": "sealed",
+  "topology": "sealed",
+  "contract": "GM-BFRD-01-v1",
+  "driver": {
+    "id": "BFRD-01",
+    "spec_version": "1.0.1",
+    "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
+  },
+  "environment": {
+    "P0": { "value": 101325, "unit": "Pa" },
+    "rho0": { "value": 1.204, "unit": "kg/m3" },
+    "c0": { "value": 343.37, "unit": "m/s" },
+    "T": { "value": 20, "unit": "degC" }
+  },
+  "test_case": {
+    "id": "TC-SEALED-001",
+    "excitation": {
+      "type": "voltage",
+      "value": { "value": 2.83, "unit": "V" },
+      "source_impedance": { "value": 0.0, "unit": "ohm" }
+    },
+    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
+    "reference_frequencies_hz": [20, 30, 40, 80, 200]
+  },
   "architecture": {
     "type": "sealed",
     "schema_version": "1.0",
@@ -9,5 +32,31 @@
       "Vb": { "value": 0.0117807, "unit": "m3" }
     }
   },
-  "notes": "Alinhamento Butterworth B2 (Qtc = 0.707, Fc ≈ 55.80 Hz) para o driver canônico BFRD-01 (Vas = 0.02898 m3, Fs = 30 Hz, Qts = 0.380)."
+  "derivation": {
+    "alignment": "Butterworth B2 (Qtc = 1/sqrt(2) = 0.70710678)",
+    "closed_form": "alpha = Vas/Vb; Fc = Fs*sqrt(1+alpha); Qtc = Qts*sqrt(1+alpha); f3 = Fc*sqrt(u2) with u2 = ((2 - 1/Qtc^2) + sqrt((1/Qtc^2 - 2)^2 + 4))/2 (exact |H| = 1/sqrt(2) root of the 2nd-order magnitude)",
+    "references": [
+      "Small 1972 — Closed-Box Loudspeaker Systems, Part I (Eqs. for alpha / Fc / Qtc)",
+      "Thiele 1971 — Loudspeakers in Vented Boxes (alignment notation)"
+    ],
+    "notes": "Vb congelado do alinhamento v1.0 (back-solve de Qtc = 1/sqrt(2) sob o ambiente v1.0). Recalculado sob REF_ENV (rho0 1.204, c0 343.37) o Qtc resulta 0.707229 (+0.017% do alvo) — o desvio e herdado da geometria congelada, nao um relaxamento de tolerancia."
+  },
+  "expected": {
+    "vas_m3": 0.02900584743991654,
+    "qts": 0.38009049773755654,
+    "alpha": 2.4621497398216183,
+    "fc_hz": 55.820558630664536,
+    "qtc": 0.7072287971305914,
+    "f3_hz": 55.83018917453278
+  },
+  "tolerance": {
+    "vas_m3": { "rel_pct": 0.01 },
+    "qts": { "rel_pct": 0.01 },
+    "alpha": { "rel_pct": 0.01 },
+    "fc_hz": { "rel_pct": 0.05 },
+    "qtc": { "rel_pct": 0.1 },
+    "f3_hz": { "rel_pct": 0.1 }
+  },
+  "expected_hash": "7dfcb57688e526191800f0471f998d36c25ef310003c045e839d992b9b2096cc",
+  "notes": "Alinhamento Butterworth selado do contrato GM-BFRD-01-v1. Para Qtc = 1/sqrt(2) exato, f3 = Fc; o f3 armazenado e o resultado exato da raiz de |H| = 1/sqrt(2)."
 }

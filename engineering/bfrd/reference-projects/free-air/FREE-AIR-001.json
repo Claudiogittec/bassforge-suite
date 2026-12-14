@@ -1,0 +1,54 @@
+{
+  "id": "FREE-AIR-001",
+  "name": "Free-Air Reference (infinite baffle, no enclosure stiffness)",
+  "category": "free-air",
+  "topology": "free_air",
+  "contract": "GM-BFRD-01-v1",
+  "driver": {
+    "id": "BFRD-01",
+    "spec_version": "1.0.1",
+    "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
+  },
+  "environment": {
+    "P0": { "value": 101325, "unit": "Pa" },
+    "rho0": { "value": 1.204, "unit": "kg/m3" },
+    "c0": { "value": 343.37, "unit": "m/s" },
+    "T": { "value": 20, "unit": "degC" }
+  },
+  "test_case": {
+    "id": "TC-FREE-AIR-001",
+    "excitation": {
+      "type": "voltage",
+      "value": { "value": 2.83, "unit": "V" },
+      "source_impedance": { "value": 0.0, "unit": "ohm" }
+    },
+    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
+    "reference_frequencies_hz": [20, 30, 40, 80, 200]
+  },
+  "architecture": {
+    "type": "free_air",
+    "schema_version": "1.0",
+    "geometry": {}
+  },
+  "derivation": {
+    "alignment": "Free-air / infinite baffle (Vb -> infinity)",
+    "closed_form": "Cms = 1/((2*pi*Fs)^2*Mms); Vas = rho0*c0^2*Cms*Sd^2; Qts = Qes*Qms/(Qes+Qms); Fc = Fs (Vb -> infinity limit of Fs*sqrt(1+Vas/Vb))",
+    "references": [
+      "Small 1972 — Closed-Box Loudspeaker Systems, Part I (Vb -> infinity limit)",
+      "Beranek 1954 — Acoustics"
+    ],
+    "notes": "Caso de menor restricao possivel: nao existe termo de rigidez do gabinete, apenas Cms. Ancora a derivacao Fs/Qts/Vas usada por todas as outras topologias."
+  },
+  "expected": {
+    "vas_m3": 0.02900584743991654,
+    "qts": 0.38009049773755654,
+    "fc_hz": 30
+  },
+  "tolerance": {
+    "vas_m3": { "rel_pct": 0.01 },
+    "qts": { "rel_pct": 0.01 },
+    "fc_hz": { "rel_pct": 0.05 }
+  },
+  "expected_hash": "f61d5e607c8dcbe3e2a5423c0703677c088cd8712ce5839d94d5507e42c11287",
+  "notes": "Topologia Free-Air do contrato GM-BFRD-01-v1. Sem gabinete, sem duto: o unico valor de sintonia e o proprio Fs."
+}

@@ -57,7 +57,7 @@ Auditoria geométrica executada após as correções CAD (Lotes 1, 2 e 3: auto-C
 ## 3. Higiene da Vitrine GitHub
 
 - Adicionado [`LICENSE`](../../../../LICENSE) (**MIT**).
-- Atualizado [`README.md`](../../../../README.md) (6 topologias reais sem `bp6_series`, driver padrão `BFRD-01` + 6 drivers curados, contagem real `42 suítes + 3 sub-suítes BFRD-01`, link GitHub Pages e instruções de reprodutibilidade).
+- Atualizado [`README.md`](../../../../README.md) (6 topologias reais sem a variante BP6 Série, driver padrão `BFRD-01` + 6 drivers curados, contagem real `42 suítes + 3 sub-suítes BFRD-01`, link GitHub Pages e instruções de reprodutibilidade).
 - Arquivado `BRIEF_AGENTE_PACOTE_CONSTRUCAO.md` em `docs/historico/BRIEF_AGENTE_PACOTE_CONSTRUCAO_ROOT.md`.
 - Resolvidos e encerrados os 2 PRs abertos (`#1` e `#2`), ambos já incorporados/superados em `main` (`0` PRs abertos restantes).
 

@@ -92,7 +92,7 @@ Cabeçalho comum:
 ```json
 {
   "architecture": {
-    "type": "sealed | vented | bp4 | bp6_parallel | bp6_series | planar_horn | free_air",
+    "type": "sealed | vented | bp4 | bp6_parallel | planar_horn | free_air",
     "schema_version": "1.0",
     "geometry": { }
   }
@@ -156,7 +156,11 @@ Cabeçalho comum:
 }
 ```
 
-### 5.6 `bp6_parallel` / `bp6_series`
+### 5.6 `bp6_parallel`
+
+> A variante **BP6 Série** foi descontinuada na v1.1.0 e removida deste contrato.
+> Não deve reaparecer em UI, solver, física, CAD, presets, dados de referência ou testes
+> sem uma decisão de arquitetura documentada e aprovada. O `type` série é erro explícito.
 
 ```json
 {
@@ -319,7 +323,6 @@ O solver executa T3.1–T3.10 internamente antes de simular.
 | Dutada | Sim | `architecture.type = "vented"` |
 | BP4 | Sim | `architecture.type = "bp4"` |
 | BP6 Paralela | Sim | `architecture.type = "bp6_parallel"` |
-| BP6 Série | Sim | `architecture.type = "bp6_series"` |
 | Planar Horn | Sim | `architecture.type = "planar_horn"` |
 | Free-Air | Sim | `architecture.type = "free_air"` |
 | Múltiplos drivers (1x–16x) | v1.1 | Fora do escopo v1.0 |
@@ -337,7 +340,7 @@ O solver executa T3.1–T3.10 internamente antes de simular.
 
 - [x] Schema de `driver` confirmado;
 - [x] Schema de `environment` confirmado;
-- [x] Schemas de `architecture` (7 topologias) confirmados;
+- [x] Schemas de `architecture` (7 topologias na v1.0; 6 a partir da v1.1.0) confirmados;
 - [x] Schema de `test_case` confirmado;
 - [x] Formato de `results` confirmado;
 - [x] Formato de `diagnostics` confirmado;

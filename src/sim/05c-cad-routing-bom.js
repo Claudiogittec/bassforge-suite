@@ -35,7 +35,7 @@ function computePortRoutingPlan(opts) {
   const C_min = Math.max(80, Number(opts.C_min) || 350);
   const t = Math.max(6, Number(opts.t) || 18);
   const lvMm = Math.max(0, Number(opts.lvMm) || 0);
-  const slotHmm = Math.max(15, Number(opts.slotHmm) || 60);
+  const slotHmm = Math.max(10, Number(opts.slotHmm) || 60);
   const slotWallThick = Math.max(6, Number(opts.slotWallThick) || t);
   const odMm = Math.max(25, Number(opts.odMm) || 104.6);
   const numDucts = Math.max(1, parseInt(opts.numDucts) || 1);

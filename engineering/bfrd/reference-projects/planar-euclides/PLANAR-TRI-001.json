@@ -1,25 +1,75 @@
 {
   "id": "PLANAR-TRI-001",
-  "name": "Planar Horn Triangle (Euclides) Vented 40L @ 45 Hz",
+  "name": "Planar Horn Triangle (Euclides), vented rear 40 L @ 43 Hz (conical, 2:1 flare)",
   "category": "planar-euclides",
+  "topology": "planar_horn",
+  "contract": "GM-BFRD-01-v1",
+  "driver": {
+    "id": "BFRD-01",
+    "spec_version": "1.0.1",
+    "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
+  },
+  "environment": {
+    "P0": { "value": 101325, "unit": "Pa" },
+    "rho0": { "value": 1.204, "unit": "kg/m3" },
+    "c0": { "value": 343.37, "unit": "m/s" },
+    "T": { "value": 20, "unit": "degC" }
+  },
+  "test_case": {
+    "id": "TC-PLANAR-TRI-001",
+    "excitation": {
+      "type": "voltage",
+      "value": { "value": 2.83, "unit": "V" },
+      "source_impedance": { "value": 0.0, "unit": "ohm" }
+    },
+    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
+    "reference_frequencies_hz": [20, 43, 60, 100, 200, 300]
+  },
   "architecture": {
     "type": "planar_horn",
     "schema_version": "1.0",
     "geometry": {
       "V_rear": { "value": 0.04, "unit": "m3" },
-      "throat_area": { "value": 0.12, "unit": "m2" },
-      "mouth_area": { "value": 0.12, "unit": "m2" },
-      "length": { "value": 0.25, "unit": "m" },
+      "throat_area": { "value": 0.09, "unit": "m2" },
+      "mouth_area": { "value": 0.18, "unit": "m2" },
+      "length": { "value": 0.28, "unit": "m" },
       "flare_type": "conical",
       "planar_style": "triangle",
       "rear_mode": "vented",
+      "Fb_rear": { "value": 43, "unit": "Hz" },
       "Ql": { "value": 7, "unit": "1" },
       "rear_vent": {
         "area": { "value": 0.008, "unit": "m2" },
-        "length": { "value": 0.229201, "unit": "m" },
+        "length": { "value": 0.2575692262126281, "unit": "m" },
         "k_factor": 0.732
       }
     }
   },
-  "notes": "Corneta planar triangular (estilo Euclides) com câmara traseira ventilada (40 L, Fb ≈ 45 Hz em REF_ENV) da Fase 5.5."
+  "derivation": {
+    "alignment": "Planar guide 1D triangular (Euclides) over a vented rear chamber; quarter-wave resonance of the guide",
+    "closed_form": "f_qw = c0/(4*(L + (8/(3*pi))*sqrt(S_throat/pi))); alpha_rear = Vas/V_rear; Fc_rear = Fs*sqrt(1+alpha_rear); rear vent (area form): Lp_eff = L + k*sqrt(Sp); Map = rho0*Lp_eff/Sp; Cab = V_rear/(rho0*c0^2); Fb_rear = 1/(2*pi*sqrt(Map*Cab)); expansion_ratio = mouth_area/throat_area",
+    "references": [
+      "Beranek 1954 — Acoustics (end correction of an unflanged duct)",
+      "Small 1973 — closed-box rear chamber term"
+    ],
+    "notes": "Geometria deliberadamente distinta do caso quadrado (2:1 em 280 mm, sintonia traseira 43 Hz) para que a variante triangular nao seja um clone acustico do quadrado. A versao anterior repetia 0.12/0.12 m2 (flare nulo) e a mesma sintonia, o que nao adicionava cobertura."
+  },
+  "expected": {
+    "vas_m3": 0.02900584743991654,
+    "alpha_rear": 0.7251461859979135,
+    "fc_rear_hz": 39.4034461360694,
+    "fb_rear_hz": 43,
+    "f_qw_hz": 202.61656773187013,
+    "expansion_ratio": 2
+  },
+  "tolerance": {
+    "vas_m3": { "rel_pct": 0.01 },
+    "alpha_rear": { "rel_pct": 0.01 },
+    "fc_rear_hz": { "rel_pct": 0.05 },
+    "fb_rear_hz": { "rel_pct": 0.05 },
+    "f_qw_hz": { "rel_pct": 2.0 },
+    "expansion_ratio": { "rel_pct": 0.01 }
+  },
+  "expected_hash": "61c881a6607d556c87423a3db80fc8d7fad3d3ce88496e2348b7a023bcf98a14",
+  "notes": "Planar Horn triangular (Euclides) do contrato GM-BFRD-01-v1, camara traseira dutada (43 Hz), flare 2:1."
 }

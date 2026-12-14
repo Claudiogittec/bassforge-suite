@@ -279,12 +279,27 @@ function checkInvariants(s, res) {
     }
   }
 
-  // INV-02: PGS 12/12 (separa avisos físicos esperados de violações estruturais)
+  // INV-02: PGS 12/12 (allowlist explícita de avisos físicos documentados; qualquer outro G08 é fatal)
+  const ALLOWED_PHYS_WARNINGS = new Map([
+    ['bfrd01 | bass-reflex | 1SUB | rect | round | side_firing', 'G08:PORT_DRIVER_3D_COLLISION'],
+    ['bfrd01 | bass-reflex | 1SUB | trap15 | round | side_firing', 'G08:PORT_DRIVER_3D_COLLISION'],
+    ['bfrd01 | planar | 1SUB | trap15 | square:vented | brace6', 'G08:CHANNEL_OBSTRUCTION'],
+    ['bfrd01 | planar | 1SUB | trap15 | triangle:vented | brace6', 'G08:CHANNEL_OBSTRUCTION'],
+    ['bfrd01 | bass-reflex | 2SUB | rect | round | side_firing', 'G08:PORT_DRIVER_3D_COLLISION'],
+    ['bfrd01 | bass-reflex | 2SUB | trap15 | round | side_firing', 'G08:PORT_DRIVER_3D_COLLISION'],
+    ['bfrd01 | planar | 2SUB | trap15 | square:vented | brace6', 'G08:CHANNEL_OBSTRUCTION'],
+    ['bfrd01 | planar | 2SUB | trap15 | triangle:vented | brace6', 'G08:CHANNEL_OBSTRUCTION'],
+    ['oversound | bass-reflex | 1SUB | rect | round | side_firing', 'G08:PORT_DRIVER_3D_COLLISION, PORT_DRIVER_3D_COLLISION'],
+    ['oversound | bass-reflex | 1SUB | trap15 | round | side_firing', 'G08:PORT_DRIVER_3D_COLLISION, PORT_DRIVER_3D_COLLISION'],
+    ['oversound | planar | 1SUB | trap15 | square:vented | brace6', 'G08:CHANNEL_OBSTRUCTION'],
+    ['oversound | planar | 1SUB | trap15 | triangle:vented | brace6', 'G08:CHANNEL_OBSTRUCTION'],
+    ['oversound | bass-reflex | 2SUB | rect | round | side_firing', 'G08:PORT_DRIVER_3D_COLLISION, PORT_DRIVER_3D_COLLISION'],
+    ['oversound | planar | 2SUB | trap15 | square:vented | brace6', 'G08:CHANNEL_OBSTRUCTION']
+  ]);
   const pgFails = (p.geometry.validation || []).filter(c => !c.pass);
   if (pgFails.length > 0) {
     const detail = pgFails.map(f => `${f.code}:${f.detail || f.label || ''}`).join(' ; ');
-    const isPhysWarn = (s.routing === 'side_firing' && /^G08:PORT_DRIVER_3D_COLLISION/.test(detail))
-      || (s.topo === 'planar' && s.bracing && /^G08:CHANNEL_OBSTRUCTION/.test(detail));
+    const isPhysWarn = ALLOWED_PHYS_WARNINGS.get(sc) === detail;
     add(isPhysWarn ? 'INV-02-PHYS' : 'INV-02', detail);
   }
 

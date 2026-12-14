@@ -3956,6 +3956,18 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   assert.strictEqual(topoReg.count, 6, `42.13: listTopologySpecs deve retornar 6 topologias (obtido ${topoReg.count})`);
   assert.strictEqual(JSON.stringify(topoReg.ids), JSON.stringify(['free-air', 'sealed', 'bass-reflex', 'bp4', 'bp6', 'planar']), '42.13: Ordem canônica das 6 topologias');
   assert.strictEqual(topoReg.errs.length, 0, `42.13: auditTopologyPack deve retornar 0 erros (obtido ${JSON.stringify(topoReg.errs)})`);
+
+  // 42.14: Single Source of Truth de versão (version.json == sw.js == landing.html == index.html == drivers-db.html)
+  const verObj = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8'));
+  const appVer = String(verObj.version || '').trim();
+  assert(appVer.length > 0, '42.14: version.json deve definir version não-vazia');
+  const swSrc = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const landingSrc = fs.readFileSync(path.join(ROOT, 'landing.html'), 'utf8');
+  const dbHtmlSrc = fs.readFileSync(path.join(ROOT, 'drivers-db.html'), 'utf8');
+  assert(swSrc.includes(`const CACHE_NAME = 'bassforge-pwa-v${appVer}';`), `42.14: sw.js CACHE_NAME deve bater com v${appVer}`);
+  assert(landingSrc.includes(`>v${appVer}</span>`) && landingSrc.includes(`const BF_APP_VERSION = '${appVer}';`), `42.14: landing.html deve bater com v${appVer}`);
+  assert(indexHtml.includes(`v${appVer}`), `42.14: index.html deve conter v${appVer}`);
+  assert(dbHtmlSrc.includes(`v${appVer}`), `42.14: drivers-db.html deve conter v${appVer}`);
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).
@@ -4005,6 +4017,22 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   const ok = !threw && !buf.includes('[FAIL]') && buf.includes('failed=0');
   if (ok) process.exitCode = 0; // main() do harness só seta exitCode=1 em falha
   console.log(`  [${ok ? 'PASS' : 'FAIL'}] BFRD-01 (sub-suíte externa) Fase 4 solver`);
+  if (!ok) { failed++; console.error(buf); }
+}
+
+// BFRD-01 Golden Master Analítico 6 topologias (GM-BFRD-01-v1, sub-suíte externa):
+{
+  const gm = require('./bfrd-golden-master.test.js');
+  const origLog = console.log;
+  let buf = '';
+  console.log = (...a) => { buf += a.join(' ') + '\n'; };
+  let threw = false;
+  try { gm.main(); } catch (e) { threw = true; buf += String(e); }
+  finally { console.log = origLog; }
+
+  const ok = !threw && !buf.includes('[FAIL]') && buf.includes('status=ok') && buf.includes('failed=0');
+  if (ok) process.exitCode = 0;
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] BFRD-01 Golden Master Analítico (GM-BFRD-01-v1)`);
   if (!ok) { failed++; console.error(buf); }
 }
 

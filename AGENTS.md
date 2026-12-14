@@ -17,9 +17,11 @@ Este arquivo define os **contratos obrigatórios** para qualquer humano ou agent
 
 ## 2. Contratos Físicos e Matemáticos (Inegociáveis)
 
-1. **Golden Master (`Oversound 18 SUB 800 XT`, `Vb = 130 L`, `QL = 15`, `2×6" round`)**:
+1. **Golden Master Analítico Primário (`BFRD-01`, contrato `GM-BFRD-01-v1`)**:
+   - Referência sintética 100% fechada matematicamente nas 6 topologias suportadas (`engineering/bfrd/GOLDEN_MASTER.md` e `tests/bfrd-golden-master.test.js`).
+2. **Fixture Secundário de Regressão (`Oversound 18 SUB 800 XT`, `Vb = 130 L`, `QL = 15`, `2×6" round`)**:
    - Sintonia automática: `Fb = Fs · α^0.31 = 44.62 Hz` (`± 0.02 Hz`)
-   - Volume bruto total: `Vtot = 148.73 L` (`± 0.05 L`)
+   - Volume bruto total: `Vtot = 150.81 L` (`± 0.08 L`, ISO 20°C `c = 343.37 m/s`, correção de extremidade por duto)
    - Polinômio Small (1973, Eq. 19): `F3 real (-3 dB em G4) = 42.90 Hz` (`± 0.20 Hz`), pico `+1.46 dB` (`± 0.10 dB`) próximo de `70 Hz`.
 2. **Conservação de Energia em Bass-Reflex (`G2` e `G10`)**:
    - `G2_VentSPL` deve incluir o fator `h²` (`|H_vent|² = h² · ω_n⁴ / |D(s_n)|²`).
