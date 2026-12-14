@@ -4134,7 +4134,7 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   // 42.17: Motor WebGL 3D (06c-cad-webgl-3d.js) — malha finita + fallback headless seguro
   assert.strictEqual(vm.runInContext("typeof bfBuildWebglMeshData === 'function' && typeof bfRenderWoodlockWebGL === 'function'", s42Ctx), true,
     '42.17: funções WebGL 3D devem existir no escopo');
-  for (const wPreset of ['bfrd01', 'ref_planar', 'ref_bp4']) {
+  for (const wPreset of ['bfrd01', 'ref_br', 'ref_planar', 'ref_bp4']) {
     s42Els.get('driverPreset').value = wPreset;
     vm.runInContext('loadPreset({ autoDesign: true });', s42Ctx);
     const wStats = vm.runInContext(`(() => {
@@ -4149,6 +4149,36 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
       assert(wStats.triCount >= 180, `42.17: bfrd01 deve incluir malha perfurada com parede 18mm (triCount=${wStats.triCount})`);
     }
   }
+  // Multi-furo (1x 18" + 3x dutos Ø6" empilhados): conservação de área no baffle frontal
+  s42Els.get('driverPreset').value = 'ref_br';
+  vm.runInContext('loadPreset({ autoDesign: true });', s42Ctx);
+  s42Els.get('numDucts').value = '3';
+  s42Els.get('ductDia').value = '6';
+  vm.runInContext('recalculate(); updateWoodlock();', s42Ctx);
+  const multiHoleCheck = vm.runInContext(`(() => {
+    const p = lastBuildPack, g = p.geometry;
+    const m = bfBuildWebglMeshData(p, g, 0);
+    const D = g.envelope.D_ext;
+    const fp = g.parts.find(x => x.id === 'P_FRONT_BAFFLE');
+    const y0 = fp.origin[1] + 0.1, y1 = fp.origin[1] + fp.size[1] - 0.1;
+    let frontTriArea = 0;
+    for (let i = 0; i < m.triPos.length; i += 9) {
+      if (m.triMeta[i + 2] > 0.5) continue;
+      const nz = m.triNorm[i + 2];
+      const z0 = m.triPos[i + 2], z1 = m.triPos[i + 5], z2 = m.triPos[i + 8];
+      const yc = (m.triPos[i + 1] + m.triPos[i + 4] + m.triPos[i + 7]) / 3;
+      if (nz > 0.95 && yc >= y0 && yc <= y1 && Math.abs(z0 - D) < 0.2 && Math.abs(z1 - D) < 0.2 && Math.abs(z2 - D) < 0.2) {
+        const ax = m.triPos[i + 3] - m.triPos[i], ay = m.triPos[i + 4] - m.triPos[i + 1];
+        const bx = m.triPos[i + 6] - m.triPos[i], by = m.triPos[i + 7] - m.triPos[i + 1];
+        frontTriArea += Math.abs(ax * by - ay * bx) * 0.5;
+      }
+    }
+    const holesArea = (g.cutouts || []).filter(c => (!c.partId || c.partId === 'P_FRONT_BAFFLE') && c.dia).reduce((s, c) => s + Math.PI * (c.dia * 0.5) ** 2, 0);
+    const expectedArea = fp.size[0] * fp.size[1] - holesArea;
+    return { frontTriArea, expectedArea, ratio: frontTriArea / Math.max(1, expectedArea) };
+  })()`, s42Ctx);
+  assert(multiHoleCheck.ratio >= 0.96 && multiHoleCheck.ratio <= 1.04,
+    `42.17: baffle 18" + 3x Ø6" deve conservar área frontal (obtido ${multiHoleCheck.frontTriArea.toFixed(0)} vs esperado ${multiHoleCheck.expectedArea.toFixed(0)}, razão=${multiHoleCheck.ratio.toFixed(3)})`);
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

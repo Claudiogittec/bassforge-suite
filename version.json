@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.3.0: motor WebGL 3D nativo zero-dependência com Z-buffer, espessura 18mm nos recortes e materiais MDF/Naval/PU"
+  "notes": "Release v1.3.1: correção de triangulação multi-furo (Eberly ray-bridge) no baffle WebGL 3D"
 }

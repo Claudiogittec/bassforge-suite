@@ -5,6 +5,14 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.3.1] — 2026-12-14
+
+### Corrigido
+- **Triangulação Multi-Furo no Baffle WebGL 3D (`src/sim/06c-cad-webgl-3d.js`)**: Substituída a ponte heurística de furos pelo algoritmo horizontal *ray-bridge* de Eberly (com detecção de vértices reflexos e limpeza de colinearidades no *ear-clipping*), eliminando perda de área em baffles com 1× driver grande + 2–3× dutos cilíndricos empilhados.
+- **Regressão Automática (`tests/guardian.test.js` `42.17`)**: Adicionada verificação de conservação de área frontal no cenário `18" + 3× Ø6"`.
+
+---
+
 ## [1.3.0] — 2026-12-14
 
 ### Adicionado (Motor WebGL 3D Nativo Zero-Dependência)
