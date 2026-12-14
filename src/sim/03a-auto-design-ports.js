@@ -64,6 +64,7 @@ function synthesizeOptimalEnclosure(params) {
   const QL = Math.max(3.0, params.QL || 15.0);
   const nDrivers = Math.max(1, params.nDrivers || 1);
   const boxType = params.boxType || 'bass-reflex';
+  const planarRearMode = params.planarRearMode === 'sealed' ? 'sealed' : 'vented';
   const profile = params.profile || 'musical';
 
   const velTarget = profile === 'subgrave' ? 15.0 : (profile === 'spl' ? 19.0 : 17.0);
@@ -77,14 +78,16 @@ function synthesizeOptimalEnclosure(params) {
     return { Vb: Math.max(10, Vas), Vr: 0, Fb: Fs, FbVr: 0, velTarget, alignTag: 'Baffle Infinito (Free-Air)' };
   }
 
-  if (boxType === 'sealed') {
+  if (boxType === 'sealed' || (boxType === 'planar' && planarRearMode === 'sealed')) {
     const qBase = (profile === 'subgrave') ? 0.62 : (profile === 'spl' ? 0.88 : 0.7071);
     const qTarget = (Qts >= qBase * 0.92) ? Math.min(1.15, Math.max(qBase, Qts * 1.15)) : qBase;
     const alpha = Math.max(0.28, Math.min(5.0, Math.pow(qTarget / Qts, 2) - 1.0));
     Vb = Math.max(2.0 * nDrivers, Math.min(340.0 * nDrivers, Vas / alpha));
     const fc = Fs * Math.sqrt(1.0 + Vas / Vb);
     const qActual = Qts * Math.sqrt(1.0 + Vas / Vb);
-    alignTag = `Selada Qtc=${qActual.toFixed(2)} · Fc=${fc.toFixed(0)}Hz`;
+    alignTag = (boxType === 'planar')
+      ? `Planar Selada + λ/4 (Qtc=${qActual.toFixed(2)} · Fc=${fc.toFixed(0)}Hz)`
+      : `Selada Qtc=${qActual.toFixed(2)} · Fc=${fc.toFixed(0)}Hz`;
     return { Vb: Math.round(Vb * 10) / 10, Vr: 0, Fb: Math.round(fc * 10) / 10, FbVr: 0, velTarget, alignTag };
   }
 
@@ -99,7 +102,8 @@ function synthesizeOptimalEnclosure(params) {
     const Bcoef = Math.pow(10.0, -cfg.Pa / 40.0);
     const qtcTarget = Math.max(Qts * 1.12, 1.0 / (2.0 * cfg.S * Bcoef));
     const vrRaw = Vas / Math.max(0.18, Math.pow(qtcTarget / Qts, 2) - 1.0);
-    Vr = Math.max(minVfBp * 1.25, Math.min(340.0 * nDrivers, vrRaw));
+    const minVrBp = (profile === 'spl') ? (minVfBp * 0.85) : (minVfBp * 1.15);
+    Vr = Math.max(minVrBp, Math.min(340.0 * nDrivers, vrRaw));
     Fb = Fs * Math.sqrt(1.0 + Vas / Vr);
     return {
       Vb: Math.round(Vb * 10) / 10,
@@ -153,8 +157,13 @@ function synthesizeOptimalEnclosure(params) {
     fbSeed = 0.42 * Math.pow(qc, -0.9) * Fs;
     baseFamily = 'QB3';
   } else if (qc <= 0.42) {
-    vbSeed = 0.707 * Vas * Math.pow(qc / 0.39, 2.5);
-    fbSeed = Fs * Math.pow(0.39 / qc, 0.7);
+    const u = (qc - 0.38) / 0.04;
+    const vbK = 15.0 * Math.pow(qc, 2.87) * Vas;
+    const fbK = 0.42 * Math.pow(qc, -0.9) * Fs;
+    const vbB = 0.707 * Vas * Math.pow(qc / 0.39, 2.5);
+    const fbB = Fs * Math.pow(0.39 / qc, 0.7);
+    vbSeed = vbK * (1.0 - u) + vbB * u;
+    fbSeed = fbK * (1.0 - u) + fbB * u;
     baseFamily = 'B4';
   } else {
     vbSeed = Math.min(2.2 * Vas, 20.0 * Math.pow(qc, 2.87) * Vas);
@@ -400,7 +409,9 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   autoDesignNominalPe = peNominal;
 
   const dia = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
-  const plan = synthesizeOptimalEnclosure({ Fs, Qes, Qms, Qts, Vas, QL, nDrivers, dia, boxType, profile });
+  const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
+  const isPlanarSealedAuto = (boxType === 'planar' && planarRearMode === 'sealed');
+  const plan = synthesizeOptimalEnclosure({ Fs, Qes, Qms, Qts, Vas, QL, nDrivers, dia, boxType, planarRearMode, profile });
 
   const vbEl = document.getElementById('vbInput');
   const vrEl = document.getElementById('vrInput');
@@ -415,7 +426,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
     vrEl.value = plan.Vr.toFixed(1);
     syncSliderRange('vrRange', plan.Vr, 5);
   }
-  if (fbEl && (boxType === 'bass-reflex' || boxType === 'planar' || boxType === 'bp4' || boxType === 'bp6')) {
+  if (fbEl && (boxType === 'bass-reflex' || (boxType === 'planar' && !isPlanarSealedAuto) || boxType === 'bp4' || boxType === 'bp6')) {
     fbEl.value = plan.Fb.toFixed(2);
     syncSliderRange('fbRange', plan.Fb, 15);
   }
@@ -424,14 +435,14 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
     syncSliderRange('fbVrRange', plan.FbVr, 15);
   }
 
-  autoDesignExactFb = (boxType === 'bass-reflex' || boxType === 'planar') ? plan.Fb : null;
-  autoDesignVbRef = (boxType === 'bass-reflex' || boxType === 'planar') ? plan.Vb : null;
+  autoDesignExactFb = (boxType === 'bass-reflex' || (boxType === 'planar' && !isPlanarSealedAuto)) ? plan.Fb : null;
+  autoDesignVbRef = (boxType === 'bass-reflex' || (boxType === 'planar' && !isPlanarSealedAuto)) ? plan.Vb : null;
   isAutoTune = true;
   recalculate();
 
   // Etapa 2.5 (Refino Mecânico de Excursão na Banda Útil — "Camelo Equilibrado"):
   // Se o pico direito (acima de Fb) excede 95% de Xmax em Pe nominal, ajusta levemente (Vb, Fb) antes de cortar Pe
-  if (opts.enableHpfIfNeeded && (boxType === 'bass-reflex' || boxType === 'planar') && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
+  if (opts.enableHpfIfNeeded && (boxType === 'bass-reflex' || (boxType === 'planar' && !isPlanarSealedAuto)) && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
     const getPassPeak = () => {
       let pk = 0;
       const fMinP = Math.max(15, (currentCurves.meta?.Fb || plan.Fb) * 1.05);
@@ -481,6 +492,13 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   const allowPortUpgrade = (source === 'db' || source === 'manual' || source === 'profile' || source === 'db_sealed_fallback');
   if (boxType === 'bass-reflex') {
     autoSizeBassReflexPort(plan.velTarget, allowPortUpgrade);
+    recalculate();
+  } else if (boxType === 'planar' && !isPlanarSealedAuto && (document.getElementById('wlPlanarStyle')?.value || 'square') === 'round') {
+    const ptElPl = document.getElementById('portType');
+    const prevPtPl = ptElPl ? ptElPl.value : 'round';
+    if (ptElPl) ptElPl.value = 'round';
+    autoSizeBassReflexPort(plan.velTarget, false);
+    if (ptElPl) ptElPl.value = prevPtPl;
     recalculate();
   } else if (boxType === 'bp4' || boxType === 'bp6') {
     autoSizeBandPassPorts(boxType, true, allowPortUpgrade);

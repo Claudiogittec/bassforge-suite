@@ -5,6 +5,17 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.2.4] — 2026-12-14
+
+### Corrigido
+
+- **Dimensionamento Automático (`03a-auto-design-ports.js`)**:
+  - **Planar Selada**: passa a usar a síntese fechada de Small (1972, `Qtc = 0.62 / 0.707 / 0.88`) com rótulo `Planar Selada + λ/4` em vez de cair na síntese Bass-Reflex; **Planar Redondo** passa a dimensionar o duto automaticamente.
+  - **Bass-Reflex (`Qts = 0.38`)**: removida a descontinuidade entre `15·Qts^2.87·Vas` e `0.707·Vas` em `0.38 < Qts ≤ 0.42`, unificando Keele/Bullock continuamente até `B4`.
+  - **BP4 SPL**: piso traseiro `minVrBp` diferenciado em `0.85×minVfBp` para `spl`, evitando colar com `musical` em drivers de 10".
+
+---
+
 ## [1.2.0] — 2026-12-14
 
 ### Adicionado
