@@ -2387,8 +2387,8 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
     assert.strictEqual(linkHits.length, 1, `33.3: landing.html deve ter exatamente 1 link ?preset=${k}`);
   }
 
-  // 33.4 Presença & Frontmatter das 3 Skills Locais Anti-AI-Slop (.agents/skills/)
-  for (const sk of ['anti-ai-slop-product-design', 'surgical-code-discipline', 'adversarial-review-loop']) {
+  // 33.4 Presença & Frontmatter das 4 Skills Locais Anti-AI-Slop (.agents/skills/)
+  for (const sk of ['cad-instrument-ui', 'anti-ai-slop-product-design', 'surgical-code-discipline', 'adversarial-review-loop']) {
     const skPath = path.join(ROOT, '.agents', 'skills', sk, 'SKILL.md');
     assert(fs.existsSync(skPath), `33.4: skill local ausente: .agents/skills/${sk}/SKILL.md`);
     const skTxt = fs.readFileSync(skPath, 'utf8');

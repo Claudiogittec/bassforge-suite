@@ -5,6 +5,14 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.2.10] — 2026-12-14
+
+### Adicionado
+- **Skill Dedicada de Interface (`.agents/skills/cad-instrument-ui/SKILL.md`)**: Regras específicas para interface de instrumento técnico/CAD, ergonomia contextual por topologia, responsividade sem overflow, gráficos 2D/3D, A11y e QA visual no navegador.
+- **Ablation & Coerência (`anti-ai-slop-product-design` & `Suite 33.4`)**: Removida duplicação visual de `anti-ai-slop-product-design` (focada em copy técnica/evidência) e incluída `cad-instrument-ui` na validação automática da Suite 33.4 em `tests/guardian.test.js`.
+
+---
+
 ## [1.2.9] — 2026-12-14
 
 ### Adicionado & Higienizado (Skills Anti-AI-Slop & Contratos Suite 33)

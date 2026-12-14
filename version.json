@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.2.9",
+  "version": "1.2.10",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.2.9: skills locais anti-AI-slop (.agents/skills/), limpeza de copy técnica/versões e expansão da Suite 33 no Guardian"
+  "notes": "Release v1.2.10: skill dedicada cad-instrument-ui para interface/UX e ablation da skill de copy técnica"
 }
