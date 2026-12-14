@@ -22,14 +22,10 @@ Este arquivo define os **contratos obrigatórios** para qualquer humano ou agent
    - Volume bruto total: `Vtot = 148.73 L` (`± 0.05 L`)
    - Polinômio Small (1973, Eq. 19): `F3 real (-3 dB em G4) = 42.90 Hz` (`± 0.20 Hz`), pico `+1.46 dB` (`± 0.10 dB`) próximo de `70 Hz`.
 2. **Conservação de Energia em Bass-Reflex (`G2` e `G10`)**:
-   - `G2_VentSPL` deve incluir o fator $h^2$ ($|H_{\text{vent}}|^2 = h^2 \omega_n^4 / |D(s_n)|^2$).
+   - `G2_VentSPL` deve incluir o fator `h²` (`|H_vent|² = h² · ω_n⁴ / |D(s_n)|²`).
    - `G10_ConeSPL` deve aplicar a atenuação do filtro subsônico (`+ hpf_db`) de forma consistente com `G2`, `G4` e `G6`.
-3. **5 Topologias Suportadas**:
-   - `bass-reflex`, `sealed`, `bp4`, `bp6` (Paralela e Série), `planar`.
-   - Todas devem produzir 13 curvas finitas (`0 NaN`, `0 Infinity`).
-4. **Imunidade `NaN`**:
-   - `hpfCutoff <= 0` deve operar em bypass limpo (`hpf_lin = 1.0`, `hpf_db = 0.0`).
-   - Entradas vazias ou zeradas (`Vb`, `Fb`, `QL`, `Fs`, `Qts`) nunca podem corromper os gráficos ou KPIs com `NaN`.
+3. **Topologias documentadas e suportadas**: Bass-Reflex, Selada, BP4, BP6 Paralela, Planar Horn (Square/Triangle-Euclides) e Free-Air, conforme o contrato de produto do `README.md`. **BP6 Série está descontinuada e removida**; não deve reaparecer em UI, solver, física, CAD, presets ou testes sem uma decisão de arquitetura documentada e aprovada.
+4. **Integridade numérica**: os contratos de saída e os testes do Guardian devem impedir curvas/KPIs inválidos (`NaN` ou `Infinity`). Entradas vazias, zeradas ou fora do domínio devem ser tratadas explicitamente, sem contaminar os resultados.
 
 ---
 
@@ -58,4 +54,6 @@ node scripts/build.js --check
 node tests/guardian.test.js
 ```
 
-Nenhuma alteração pode ser considerada concluída se `--check` falhar ou se qualquer uma das suítes do Guardian falhar. Consulte [engineering/ARCHITECTURE.md](engineering/ARCHITECTURE.md) para o mapa completo de módulos e [engineering/KNOWN_INVARIANTS.md](engineering/KNOWN_INVARIANTS.md) para o catálogo canônico de invariantes físicas e CAD.
+Em Pull Requests para `main`, o workflow **BassForge Engineering Guardian** deve executar `node scripts/build.js --check` e `node tests/guardian.test.js`. Nenhuma alteração pode ser considerada concluída se `--check` falhar ou se qualquer uma das suítes do Guardian falhar.
+
+Consulte [engineering/ARCHITECTURE.md](engineering/ARCHITECTURE.md) para o mapa completo de módulos e [engineering/KNOWN_INVARIANTS.md](engineering/KNOWN_INVARIANTS.md) para o catálogo canônico de invariantes físicas e CAD.
