@@ -654,21 +654,29 @@
           </div>
           <div class="input-row" style="margin-bottom:10px;">
             <div class="form-group">
-              <label for="wlPlanarStyle">Geometria Planar Horn</label>
-              <select id="wlPlanarStyle" onchange="onPlanarGeomChange()">
-                <option value="square" selected>Planar Quadrado (CG · A×C4)</option>
-                <option value="triangle">Planar Triângulo (Octogonal 45°)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="wlPlanarRearMode" title="Define se a câmara traseira Vb é ventilada (Planar Bass-Reflex) ou selada (Planar Selada + Guia λ/4)">Submodo Câmara Planar</label>
+              <label for="wlPlanarRearMode" title="1. Define se a câmara traseira Vb é dutada (Bass-Reflex) ou selada (+ Canhão λ/4)">1. Câmara Traseira Planar</label>
               <select id="wlPlanarRearMode" onchange="onPlanarGeomChange()">
-                <option value="vented" selected>Planar Bass-Reflex (Ventilada + Guia G)</option>
-                <option value="sealed">Planar Selada + Guia λ/4</option>
+                <option value="vented" selected>Dutada (Bass-Reflex + Canhão G)</option>
+                <option value="sealed">Selada (+ Canhão λ/4)</option>
               </select>
             </div>
             <div class="form-group">
-              <label for="wlPlanarRecuoG" title="Profundidade do túnel frontal λ/4 (recuo do baffle). 0 = automático (~42% de B)">Recuo Túnel G (mm · 0=Auto)</label>
+              <label for="wlPlanarStyle" title="2. Tipo de duto da câmara traseira (desemboca no canhão frontal)">2. Duto da Câmara Planar</label>
+              <select id="wlPlanarStyle" onchange="onPlanarGeomChange()">
+                <option value="square" selected>Régua (Quadrada · A4×R)</option>
+                <option value="triangle">4× Triângulo 45° (Octogonal · Z×V)</option>
+                <option value="round">Redondo / Aeroport (no baffle)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="wlPlanarSlotPos" title="Posição do duto régua na Planar Quadrada (Base inferior ou Topo superior)">Posição Régua Planar</label>
+              <select id="wlPlanarSlotPos" onchange="onPlanarGeomChange()">
+                <option value="bottom" selected>Base (Inferior)</option>
+                <option value="top">Topo (Superior)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="wlPlanarRecuoG" title="3. Profundidade do canhão frontal λ/4 (recuo do baffle). 0 = automático (~42% de B)">3. Canhão Frontal G (mm · 0=Auto)</label>
               <input type="number" id="wlPlanarRecuoG" value="0" min="0" max="600" step="5" onchange="onPlanarGeomChange()">
             </div>
             <div class="form-group">

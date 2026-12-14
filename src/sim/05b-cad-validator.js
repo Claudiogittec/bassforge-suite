@@ -143,9 +143,12 @@ function validateBuildGeometry(opts) {
   // 4. Posicionamento real dos furos no baffle (coordenadas internas [0..A, 0..B], origem canto inferior-esquerdo)
   const holes = [];
   const portType = opts.portType || 'round';
-  const isSlot = (portType === 'slot' || portType === 'slot_wall');
   const isBp = (boxType === 'bp4' || boxType === 'bp6');
-  const isTri = (!isBp && portType === 'triangle');
+  const planarGeomOpt = opts.planarGeom || null;
+  const isPlanar = (boxType === 'planar');
+  const isPlanarRound = !!(isPlanar && planarGeomOpt && planarGeomOpt.rearMode === 'vented' && planarGeomOpt.style === 'round');
+  const isSlot = !isPlanarRound && (portType === 'slot' || portType === 'slot_wall');
+  const isTri = !isPlanarRound && (!isBp && portType === 'triangle');
   const numDucts = Math.max(1, parseInt(opts.numDucts) || 1);
   const ductHoleDia = (parseFloat(opts.ductDia) || 4.0) * 25.4 + 2.0 * (parseFloat(opts.ductThick) || 1.5);
   const numDuctsVr = Math.max(1, parseInt(opts.numDuctsVr) || 1);
@@ -156,7 +159,6 @@ function validateBuildGeometry(opts) {
   const slotOrient = opts.slotOrient || 'horizontal';
   const portLayout = opts.portLayout || 'standard';
   const planarStyle = opts.planarStyle || 'square';
-  const isPlanar = (boxType === 'planar');
   const isFreeAir = (boxType === 'free-air');
   const portRouting = (!isBp && boxType === 'bass-reflex') ? (opts.portRouting || 'straight') : 'straight';
   const isSideFiring = (portRouting === 'side_firing' && !isTri);
@@ -168,16 +170,15 @@ function validateBuildGeometry(opts) {
   const triCount = Math.max(1, Math.min(4, parseInt(opts.triCount) || 4));
   const triAmm = (parseFloat(opts.triA) || 14.0) * 10.0;
   const triBmm = (parseFloat(opts.triB) || 14.0) * 10.0;
-  const lvMm = isVented ? ((opts.LvCm || 0) * 10.0) : 0;
+  const lvMm = (isVented || isPlanarRound) ? ((opts.LvCm || 0) * 10.0) : 0;
 
   // Reserva de área para duto (quando 1+ driver + dutos redondos ou régua H/V no frontal; side_firing fura lateral_dir)
-  const planarGeomOpt = opts.planarGeom || null;
   let portReserveLeft = 0;
   let portReserveRight = 0;
   let portReserveBottom = 0;
   let portReserveTop = 0;
-  if (isVented && !isTri && !isBp && !isSharedCenterPort && !isSideFiring) {
-    if (isSlot) {
+  if ((isVented || isPlanarRound) && !isTri && !isBp && !isSharedCenterPort && !isSideFiring) {
+    if (isSlot && !isPlanarRound) {
       if (slotOrient === 'horizontal') portReserveBottom = slotHmm + slotWallThick;
       else if (isDualVertSlot) {
         portReserveLeft = slotHmm + slotWallThick;
@@ -191,7 +192,8 @@ function validateBuildGeometry(opts) {
       portReserveBottom = ductHoleDia + edgeMargin + minGap;
     }
   } else if (boxType === 'planar' && planarGeomOpt && planarGeomOpt.style === 'square' && planarGeomOpt.C4) {
-    portReserveBottom = Math.max(0, B - planarGeomOpt.C4);
+    if (planarGeomOpt.slotPos === 'top') portReserveTop = Math.max(0, B - planarGeomOpt.C4);
+    else portReserveBottom = Math.max(0, B - planarGeomOpt.C4);
   }
 
   const drvZoneW = Math.max(flangeOD, A - portReserveLeft - portReserveRight);
@@ -237,8 +239,8 @@ function validateBuildGeometry(opts) {
     });
   }
 
-  // Posiciona dutos se caixa dutada / band-pass
-  if (isVented) {
+  // Posiciona dutos se caixa dutada / band-pass / planar duto redondo
+  if (isVented || isPlanarRound) {
     if (isBpSlot) {
       // BP4 / BP6 Paralelo com Duto Quadrado de Topo (não fura o painel frontal)
       const vfSlotX = (bpChambers && bpChambers.dualDiv)
@@ -592,8 +594,10 @@ function validateBuildGeometry(opts) {
     if (h.shape === 'round') {
       // CAD-09: duto redondo exige margem de borda >= 15 mm (driver usa flangeOD)
       const rCheck = (h.kind === 'driver') ? (h.flangeDia / 2) : (h.dia / 2 + minEdgeMdf);
-      const minYBound = (h.kind === 'driver' && boxType === 'planar' && planarGeomOpt && planarGeomOpt.style === 'square' && planarGeomOpt.C4) ? Math.max(0, B - planarGeomOpt.C4) : 0;
-      if (h.xInt - rCheck < -0.5 || h.xInt + rCheck > A + 0.5 || h.yInt - rCheck < minYBound - 0.5 || h.yInt + rCheck > B + 0.5) {
+      const isPlanarSqDrv = (h.kind === 'driver' && boxType === 'planar' && planarGeomOpt && planarGeomOpt.style === 'square' && planarGeomOpt.C4);
+      const minYBound = (isPlanarSqDrv && planarGeomOpt.slotPos !== 'top') ? Math.max(0, B - planarGeomOpt.C4) : 0;
+      const maxYBound = (isPlanarSqDrv && planarGeomOpt.slotPos === 'top') ? planarGeomOpt.C4 : B;
+      if (h.xInt - rCheck < -0.5 || h.xInt + rCheck > A + 0.5 || h.yInt - rCheck < minYBound - 0.5 || h.yInt + rCheck > maxYBound + 0.5) {
         h.collision = true;
         hasBorderError = true;
       }
@@ -746,10 +750,10 @@ function validateBuildGeometry(opts) {
     lvMm: lvInternalCheck, slotHmm, slotWallThick: slotWallThick || t,
     odMm: ductHoleDia, numDucts, hasCenterDiv, minClearanceMm: minPortClearanceMm
   });
-  const clearanceMm = isVented
+  const clearanceMm = (isVented || isPlanarRound)
     ? (isBp ? (B - lvInternalCheck) : routePlan.clearanceMm)
     : C_min;
-  if (isVented) {
+  if (isVented || isPlanarRound) {
     if (lvMm <= 0) {
       issues.push({
         level: 'critical',
@@ -834,7 +838,9 @@ function validateBuildGeometry(opts) {
       msg: `Altura útil C4 (${planarGeomOpt.C4} mm) do baffle Planar está abaixo de flange + 2×margem de borda (${flangeOD + 2 * edgeMargin} mm = ${flangeOD} + 2×${edgeMargin}). Considere ampliar B ou acionar Autofix CAD.`
     });
   }
-  if (boxType === 'planar' && planarGeomOpt && planarGeomOpt.rearMode === 'vented' && planarGeomOpt.Lv_vent_mm > Math.max(40, (planarGeomOpt.C_chamber || C_min) - 40)) {
+  if (boxType === 'planar' && planarGeomOpt && planarGeomOpt.rearMode === 'vented' && planarGeomOpt.style !== 'round'
+      && !(planarGeomOpt.lBend && planarGeomOpt.lBend.active)
+      && planarGeomOpt.Lv_vent_mm > Math.max(40, (planarGeomOpt.C_chamber || C_min) - 40)) {
     issues.push({
       level: 'warn',
       code: 'PLANAR_REAR_VENT_EXCESS',

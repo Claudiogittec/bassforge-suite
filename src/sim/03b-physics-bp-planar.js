@@ -218,12 +218,13 @@ function evalBandPassFrequency(m, f) {
 // guia de onda frontal 1D com atenuação visco-térmica e impedância de radiação
 // de Beranek em semi-espaço 2pi, diferenciando Planar Quadrado vs Triângulo/Euclides.
 // =========================================================================
-function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInput, c4Input, zLegInput, planarRearMode }) {
+function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlotPos, recuoGInput, c4Input, zLegInput, planarRearMode }) {
   const A_mm = Math.max(150, parseFloat(A) || 550);
   const B_mm = Math.max(150, parseFloat(B) || 480);
   const t_mm = Math.max(6, parseFloat(t) || 18);
   const nDrv = Math.max(1, parseInt(nDrivers, 10) || 1);
-  const style = (planarStyle === 'triangle') ? 'triangle' : 'square';
+  const style = (planarStyle === 'triangle' || planarStyle === 'round') ? planarStyle : 'square';
+  const slotPos = (planarSlotPos === 'top') ? 'top' : 'bottom';
   const rearMode = (planarRearMode === 'sealed') ? 'sealed' : 'vented';
   const rawG = parseFloat(recuoGInput);
   const isAutoG = !Number.isFinite(rawG) || rawG <= 0;
@@ -238,11 +239,14 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInp
   let isAutoC4 = true, isAutoZLeg = true;
   let St_bay_m2, Pt_bay_m;
 
-  if (rearMode === 'sealed') {
+  if (rearMode === 'sealed' || style === 'round') {
     if (style === 'triangle') {
       Z_leg = 0;
       S_side = Math.round(B_mm);
       Z_hyp = 0;
+    } else if (style === 'round') {
+      C4 = Math.round(B_mm);
+      Z_leg = 0;
     } else {
       C4 = Math.round(B_mm);
     }
@@ -290,10 +294,10 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, recuoGInp
   const Lt_m = recuoG / 1000.0;
   const Leff_m = Lt_m + dEnd_m;
   const Vguia_L = +(St_total_m2 * Lt_m * 1000.0).toFixed(2);
-  const ventTopology = (rearMode === 'sealed') ? 'none' : (style === 'triangle' ? 'corner4' : 'bottomSlot');
+  const ventTopology = (rearMode === 'sealed') ? 'none' : (style === 'triangle' ? 'corner4' : (style === 'round' ? 'round' : 'bottomSlot'));
 
   return {
-    style, rearMode, ventTopology, recuoG, isAutoG, C4, isAutoC4, Z_leg, isAutoZLeg, S_side, Z_hyp,
+    style, slotPos, rearMode, ventTopology, recuoG, isAutoG, C4, isAutoC4, Z_leg, isAutoZLeg, S_side, Z_hyp,
     nBays, St_m2: St_total_m2, Pt_m: Pt_bay_m * nBays, rh_m, aMouth_m, dEnd_m, Lt_m, Leff_m, Vguia_L
   };
 }
@@ -328,7 +332,7 @@ function buildPlanarAcousticModel(p) {
   const bl2OverSd2 = Rae * Re;
   const Pg_pk = Math.sqrt(2.0 * Pe * Rae);
 
-  const planarStyle = (p.planarStyle === 'triangle') ? 'triangle' : 'square';
+  const planarStyle = (p.planarStyle === 'triangle' || p.planarStyle === 'round') ? p.planarStyle : 'square';
   const planarRearMode = (p.planarRearMode === 'sealed') ? 'sealed' : 'vented';
   const Cab = (Vb / 1000.0) / rhoC2;
   const wb = 2.0 * Math.PI * Fb;
@@ -456,8 +460,8 @@ function evalPlanarFrequency(m, f) {
     rMouthConeIm = tuIm;
     rMouthPortRe = 0.0;
     rMouthPortIm = 0.0;
-  } else if (m.planarStyle === 'triangle') {
-    // Triângulo / Euclides: duto acoplado na garganta do túnel octogonal (z = 0)
+  } else if (m.planarStyle === 'triangle' || m.planarStyle === 'round') {
+    // Triângulo / Euclides / Redondo: duto acoplado na garganta do túnel (z = 0)
     const yPZthRe = yPRe * zThRe - yPIm * zThIm;
     const yPZthIm = yPRe * zThIm + yPIm * zThRe;
     const dCoupRe = 1.0 + (zrCbRe * yPZthRe - zrCbIm * yPZthIm);
@@ -650,6 +654,7 @@ function applyPlanarTargetPeak() {
   const B = parseFloat(document.getElementById('wlHeightB')?.value) || 480;
   const t = parseFloat(document.getElementById('wlThickness')?.value) || 18;
   const planarStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
+  const planarSlotPos = (document.getElementById('wlPlanarSlotPos')?.value === 'top') ? 'top' : 'bottom';
   const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
   const c4Input = document.getElementById('wlPlanarC4')?.value;
   const zLegInput = document.getElementById('wlPlanarZLeg')?.value;
@@ -658,7 +663,7 @@ function applyPlanarTargetPeak() {
   let SpFront = 0.01;
   if (planarRearMode !== 'sealed' && typeof computePlanarRearVentGeometry === 'function') {
     const tg = resolvePlanarTunnelGeometry({
-      A, B, t, nDrivers, planarStyle,
+      A, B, t, nDrivers, planarStyle, planarSlotPos,
       recuoGInput: 0, c4Input, zLegInput, planarRearMode
     });
     const pg = computePlanarRearVentGeometry({ planarTunnelGeom: tg, A, B, t, nDrivers, Fb, Vb, c });
@@ -677,8 +682,18 @@ function applyPlanarTargetPeak() {
 }
 
 function onPlanarGeomChange() {
-  if (document.getElementById('boxType')?.value === 'planar') recalculate();
-  else updateWoodlock();
+  if (document.getElementById('boxType')?.value === 'planar') {
+    const pStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
+    const pRear = document.getElementById('wlPlanarRearMode')?.value || 'vented';
+    if (pStyle === 'round' && pRear !== 'sealed' && typeof autoSizeBassReflexPort === 'function') {
+      const ptEl = document.getElementById('portType');
+      const prevPt = ptEl ? ptEl.value : 'round';
+      if (ptEl) ptEl.value = 'round';
+      autoSizeBassReflexPort(17.0, false);
+      if (ptEl) ptEl.value = prevPt;
+    }
+    recalculate();
+  } else updateWoodlock();
 }
 
 let bpSynthClampNote = '';

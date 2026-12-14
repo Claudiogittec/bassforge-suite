@@ -27,7 +27,10 @@ function buildPlanarAcousticChannels(ac, dr, g) {
   const bayA = (nBays === 2) ? Math.max(120, (A - t) / 2.0) : A;
   const lvMm = Math.round(Number(pg.Lv_vent_mm));
   const z1 = +(D_ext - t).toFixed(1);
-  const z0 = +Math.max(t, z1 - lvMm).toFixed(1);
+  const slotHForZ = Math.max(15, B - (Number(pg.C4) || Math.round(B * 0.8)) - t);
+  const z0 = (pg.lBend && pg.lBend.active)
+    ? +Math.max(t + slotHForZ, z1 - Number(pg.lBend.l1Mm || lvMm)).toFixed(1)
+    : +Math.max(t, z1 - lvMm).toFixed(1);
   const bounds = ids => ids.filter(id => id && !!partById[id]);
   for (let bay = 1; bay <= nBays; bay++) {
     const bx0 = +(bay === 1 ? t : t + bayA + t).toFixed(1);
@@ -56,20 +59,25 @@ function buildPlanarAcousticChannels(ac, dr, g) {
       });
     } else {
       const slotH = Math.max(15, B - (Number(pg.C4) || Math.round(B * 0.8)) - t);
+      const isTopSlot = (pg.slotPos === 'top');
+      const sy0 = isTopSlot ? +(by1 - slotH).toFixed(1) : by0;
+      const sy1 = isTopSlot ? by1 : +(by0 + slotH).toFixed(1);
       const spMm2 = +(bayA * slotH).toFixed(1);
       const dhMm = +(4 * spMm2 / (2 * (bayA + slotH))).toFixed(1);
-      out.push({
-        id: `CH_PLANAR_VENT_bottomSlot_B${bay}`,
+      const chObj = {
+        id: `CH_PLANAR_VENT_${isTopSlot ? 'topSlot' : 'bottomSlot'}_B${bay}`,
         kind: 'planar_rear_vent', topology: 'bottomSlot', source: 'panel_defined', isCutPart: false,
         bayIndex: bay, Lv_mm: lvMm, Sp_mm2: spMm2, Dh_mm: dhMm,
         V_air_mm3: +(spMm2 * lvMm).toFixed(1),
         section: [
-          { x: bx0, y: by0 }, { x: bx1, y: by0 },
-          { x: bx1, y: +(by0 + slotH).toFixed(1) }, { x: bx0, y: +(by0 + slotH).toFixed(1) }
+          { x: bx0, y: sy0 }, { x: bx1, y: sy0 },
+          { x: bx1, y: sy1 }, { x: bx0, y: sy1 }
         ],
         z0_mm: z0, z1_mm: z1,
-        boundaryPartIds: bounds(['P_FRONT_BAFFLE', 'P_BASE', 'P_SIDES', bay === 2 ? 'P_CENTER_DIV' : null])
-      });
+        boundaryPartIds: bounds(['P_FRONT_BAFFLE', isTopSlot ? 'P_TOP' : 'P_BASE', 'P_SIDES', bay === 2 ? 'P_CENTER_DIV' : null])
+      };
+      if (pg.lBend && pg.lBend.active) chObj.lBend = pg.lBend;
+      out.push(chObj);
     }
   }
   return out;
@@ -179,6 +187,10 @@ function planarG09State(model, channels, partMap, t) {
   if (pg.rearMode === 'sealed' || pg.ventTopology === 'none') {
     return { pass: channels.length === 0, detail: 'Planar selada — sem ventilação traseira' };
   }
+  if (pg.ventTopology === 'round') {
+    const roundOk = (Number(pg.Lv_vent_mm) || 0) > t && channels.length === 0;
+    return { pass: roundOk, detail: `Planar ventilada — round: duto redondo no baffle (Lv=${pg.Lv_vent_mm}mm, Sp=${pg.Svent_cm2}cm²)` };
+  }
   const topoOk = (pg.style === 'triangle' && pg.ventTopology === 'corner4') || (pg.style === 'square' && pg.ventTopology === 'bottomSlot');
   const bays = channels.length ? Math.max(...channels.map(c => Number(c.bayIndex) || 1)) : 0;
   const expectedQty = pg.ventTopology === 'corner4' ? 4 * bays : bays;
@@ -191,6 +203,25 @@ function planarG09State(model, channels, partMap, t) {
     pass: !!(topoOk && qtyOk && spOk && lvOk && boundaryOk),
     detail: `Planar ventilada — ${pg.ventTopology}: ${channels.length} canal(is) derivado(s) dos painéis existentes (Lv=${pg.Lv_vent_mm}mm, Sp_total=${spSumCm2.toFixed(1)}cm²)`
   };
+}
+
+function bfResolvePlanarDiv3d(p, ac, dm) {
+  const pg = (ac && ac.planarGeom) || {};
+  const c4Val = pg.C4 ? pg.C4 : (dm.B * 0.80);
+  const isTop = (pg.slotPos === 'top');
+  const divY = isTop ? Math.min(dm.E - 2 * dm.t, dm.t + c4Val) : Math.max(dm.t, dm.E - dm.t - c4Val - dm.t);
+  const planarOff = (Number.isFinite(ac.portOffsetMm) && ac.portOffsetMm < 0) ? ac.portOffsetMm : 0;
+  if (p.orient === 'PLANAR_DIV_R1') {
+    const lb = pg.lBend || {};
+    const slotClear = Math.max(15, lb.clearBackMm || (dm.B - c4Val - dm.t));
+    const zR1 = +Math.max(dm.t + slotClear, dm.D_ext - dm.t - (lb.l1Mm || p.h)).toFixed(1);
+    const l2Y = Math.min(p.h, Math.max(10, dm.B - slotClear - dm.t));
+    const r1Y = isTop ? Math.max(dm.t, divY - l2Y) : +(divY + dm.t).toFixed(1);
+    return { id: 'P_PLANAR_DIV_R1', origin: [dm.t, +r1Y.toFixed(1), zR1], size: [p.w, +l2Y.toFixed(1), dm.t], frontFace: '+Z' };
+  }
+  const divZ = +(dm.t + dm.D + planarOff).toFixed(1);
+  const divLen = Math.max(20, +(dm.D_ext - (dm.t + dm.D)).toFixed(1));
+  return { id: 'P_PLANAR_DIV', origin: [dm.t, +divY.toFixed(1), divZ], size: [p.w, dm.t, divLen], frontFace: isTop ? '-Y' : '+Y' };
 }
 
 /** Desenha o Nesting 2D real das peças na chapa MDF 2750×1830 mm. */

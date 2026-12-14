@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.1.2: landing.html migrada para BFRD-01 (GM-BFRD-01-v1) no Sandbox e card Guardian; carimbo BassForge SUITE v1.1.2 em todos os exportadores (Dossiê HTML, BuildPack JSON, DXF 2D/3D, OBJ e FreeCAD)"
+  "notes": "Release v1.2.0: evolução Planar Horn (UI em 2 blocos Câmara Traseira + Duto + Canhão G, opção Régua Base/Topo, dobra em L R+R1 na Planar Quadrada e opção Duto Redondo/Aeroport)"
 }

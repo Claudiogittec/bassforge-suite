@@ -5,6 +5,18 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.2.0] — 2026-12-14
+
+### Adicionado
+
+- **Planar Horn em 2 blocos (`template.html`, `03c-physics-solver.js`, `topologies/planar.js`)**: separação clara entre **1. Câmara Traseira** (`Dutada` / `Selada`), **2. Duto da Câmara** (`Régua`, `4× Triângulo 45°`, `Redondo / Aeroport`) e **3. Canhão Frontal (`G`)**, ocultando controles de duto no modo selado.
+- **Posição da Régua Base / Topo (`wlPlanarSlotPos`)**: escolha entre `Base (Inferior)` e `Topo (Superior)` na Planar Quadrada com paridade em física, canal acústico, BOM e 3D.
+- **Dobra em "L" (`R + R1`) na Planar Quadrada (`05c-cad-routing-bom.js`, `06b-cad-planar-channel.js`, `06-cad-pgs-3d.js`)**: gera `PLANAR_DIV_R1` (`A4 × R1`) com área constante quando `Lv_vent` excede a profundidade `C` da câmara traseira, evitando colapso para selada.
+- **Planar Dutada com Duto Redondo / Aeroport (`03b-physics-bp-planar.js`, `03a-auto-design-ports.js`, `05b-cad-validator.js`)**: modelo TMM acoplado na garganta (`z = 0`), dimensionamento, furação no baffle recuado, BOM, 3D e exportadores.
+- **Regressão**: Suíte `42.15` no Guardian e novos cenários (`square:vented:top` e `round:vented`) em `tests/cad-matrix.test.js`.
+
+---
+
 ## [1.1.2] — 2026-12-14
 
 ### Alterado

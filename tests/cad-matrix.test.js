@@ -170,13 +170,15 @@ function buildScenarios() {
         }
       }
 
-      // 5. Planar Horn
+      // 5. Planar Horn (Quadrada Base/Topo, Triângulo, Redondo & Selada)
       for (const shape of ['rectangular', 'trapezoidal']) {
-        for (const planarStyle of ['square', 'triangle']) {
+        for (const planarStyle of ['square', 'triangle', 'round']) {
           for (const planarRearMode of ['vented', 'sealed']) {
-            scenarios.push({ driver, topo: 'planar', nDrivers, shape, planarStyle, planarRearMode, bracing: planarRearMode === 'vented' && shape === 'trapezoidal' });
+            if (planarRearMode === 'sealed' && planarStyle !== 'square') continue;
+            scenarios.push({ driver, topo: 'planar', nDrivers, shape, planarStyle, planarRearMode, planarSlotPos: 'bottom', bracing: planarRearMode === 'vented' && shape === 'trapezoidal' && planarStyle !== 'round' });
           }
         }
+        scenarios.push({ driver, topo: 'planar', nDrivers, shape, planarStyle: 'square', planarRearMode: 'vented', planarSlotPos: 'top', bracing: false });
       }
     }
   }
@@ -188,7 +190,7 @@ function labelOf(s) {
   if (s.portType) parts.push(s.portType);
   if (s.slotOrient) parts.push(s.slotOrient);
   if (s.routing && s.routing !== 'straight') parts.push(s.routing);
-  if (s.planarStyle) parts.push(`${s.planarStyle}:${s.planarRearMode}`);
+  if (s.planarStyle) parts.push(`${s.planarStyle}:${s.planarRearMode}${s.planarSlotPos === 'top' ? ':top' : ''}`);
   if (s.bracing) parts.push('brace6');
   return parts.join(' | ');
 }
@@ -210,6 +212,7 @@ function runScenario({ ctx, elements }, s) {
 
   if (s.planarStyle) elements.get('wlPlanarStyle').value = s.planarStyle;
   if (s.planarRearMode) elements.get('wlPlanarRearMode').value = s.planarRearMode;
+  if (elements.get('wlPlanarSlotPos')) elements.get('wlPlanarSlotPos').value = s.planarSlotPos || 'bottom';
 
   vm.runInContext(`selectTopology('${s.topo}');`, ctx);
 
@@ -222,6 +225,8 @@ function runScenario({ ctx, elements }, s) {
 
   if (s.portType) {
     vm.runInContext('if (typeof onPortTypeChange === "function") onPortTypeChange();', ctx);
+  } else if (s.topo === 'planar' && s.planarStyle === 'round') {
+    vm.runInContext('if (typeof onPlanarGeomChange === "function") onPlanarGeomChange();', ctx);
   }
 
   vm.runInContext(`

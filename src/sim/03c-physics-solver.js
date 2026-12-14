@@ -412,6 +412,8 @@ function recalculate() {
   const isSlot = (portType === 'slot' || portType === 'slot_wall');
   const isTri = (portType === 'triangle');
   const isPlanarBox = (boxType === 'planar');
+  const pStyleVis = document.getElementById('wlPlanarStyle')?.value || 'square';
+  const pSlotPosVis = (document.getElementById('wlPlanarSlotPos')?.value === 'top') ? 'top' : 'bottom';
   if (portVrHdr) portVrHdr.textContent = 'Câmara Traseira (VR — Paralela)';
   if (portVrRound) portVrRound.style.display = (boxType === 'bp6' && !isSlot) ? 'flex' : 'none';
   const portTypeRow = document.getElementById('portTypeRow');
@@ -423,15 +425,29 @@ function recalculate() {
   if (planarVentHdr) {
     planarVentHdr.style.display = isPlanarVented ? 'block' : 'none';
     if (isPlanarVented) {
-      const pStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
-      planarVentHdr.textContent = (pStyle === 'triangle')
+      planarVentHdr.textContent = (pStyleVis === 'triangle')
         ? 'Ventilação Traseira Planar (4× Cantos 45°)'
-        : 'Ventilação Traseira Planar (Fenda Inferior)';
+        : (pStyleVis === 'round'
+          ? 'Ventilação Traseira Planar (Duto Redondo / Aeroport)'
+          : (pSlotPosVis === 'top'
+            ? 'Ventilação Traseira Planar (Régua Superior)'
+            : 'Ventilação Traseira Planar (Fenda Inferior)'));
     }
   }
-  if (roundFields) roundFields.style.display = (!isPlanarBox && !isSlot && !isTri) ? 'flex' : 'none';
+  const showRound = (!isPlanarBox && !isSlot && !isTri) || (isPlanarVented && pStyleVis === 'round');
+  if (roundFields) roundFields.style.display = showRound ? 'flex' : 'none';
   if (slotFields) slotFields.style.display = (!isPlanarBox && isSlot) ? 'flex' : 'none';
   if (triFields) triFields.style.display = (!isPlanarBox && isTri) ? 'flex' : 'none';
+  if (isPlanarBox) {
+    const grpStyle = document.getElementById('wlPlanarStyle')?.parentElement;
+    const grpSlotPos = document.getElementById('wlPlanarSlotPos')?.parentElement;
+    const grpC4 = document.getElementById('wlPlanarC4')?.parentElement;
+    const grpZLeg = document.getElementById('wlPlanarZLeg')?.parentElement;
+    if (grpStyle) grpStyle.style.display = isPlanarVented ? '' : 'none';
+    if (grpSlotPos) grpSlotPos.style.display = (isPlanarVented && pStyleVis === 'square') ? '' : 'none';
+    if (grpC4) grpC4.style.display = (isPlanarVented && pStyleVis === 'square') ? '' : 'none';
+    if (grpZLeg) grpZLeg.style.display = (isPlanarVented && pStyleVis === 'triangle') ? '' : 'none';
+  }
 
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
   const deltaT = Math.max(0, parseFloat(document.getElementById('thermalDeltaT')?.value) || 0);
@@ -589,11 +605,12 @@ function recalculate() {
   const wlBMm = parseFloat(document.getElementById('wlHeightB')?.value) || 480;
   const wlTMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
   const planarStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
+  const planarSlotPos = (document.getElementById('wlPlanarSlotPos')?.value === 'top') ? 'top' : 'bottom';
   const planarRecuoInput = document.getElementById('wlPlanarRecuoG')?.value;
   const planarC4Input = document.getElementById('wlPlanarC4')?.value;
   const planarZLegInput = document.getElementById('wlPlanarZLeg')?.value;
   const planarTunnelGeom = resolvePlanarTunnelGeometry({
-    A: wlAMm, B: wlBMm, t: wlTMm, nDrivers, planarStyle,
+    A: wlAMm, B: wlBMm, t: wlTMm, nDrivers, planarStyle, planarSlotPos,
     recuoGInput: planarRecuoInput, c4Input: planarC4Input, zLegInput: planarZLegInput,
     planarRearMode
   });
@@ -641,7 +658,7 @@ function recalculate() {
         : (isAutoTune ? optimalF3 : optimalF3 * Math.sqrt(Fb / optimalFb));
 
       if (boxType === 'planar') {
-        const styleTag = (planarStyle === 'triangle') ? 'Triângulo' : 'Quadrada';
+        const styleTag = (planarStyle === 'triangle') ? 'Triângulo' : (planarStyle === 'round' ? 'Redondo' : 'Quadrada');
         alignName = `Planar ${styleTag}`;
         alignColor = '#14b8a6';
         alignSub = `Fb ${Fb.toFixed(1)}Hz · λ/4 ${fQuarterWave.toFixed(0)}Hz · λ/2 ${fHalfWave.toFixed(0)}Hz (G=${planarTunnelMm}mm)`;
@@ -915,7 +932,7 @@ function recalculate() {
       if (plEval.fHalfWave > 0) fHalfWave = plEval.fHalfWave;
       if (plEval.f3Exact > 0) F3 = plEval.f3Exact;
       ripple = Math.max(0, plEval.peakDb);
-      const styleTag = (planarStyle === 'triangle') ? 'Triângulo' : 'Quadrada';
+      const styleTag = (planarStyle === 'triangle') ? 'Triângulo' : (planarStyle === 'round' ? 'Redondo' : 'Quadrada');
       alignLabel = 'Planar TMM (Selada + λ/4)';
       alignName = `Planar ${styleTag} (Selada)`;
       alignColor = '#14b8a6';

@@ -83,6 +83,7 @@ function computeWoodlockFloors(opts) {
   const isBp6Parallel = (boxType === 'bp6');
   const isBpSlot = (isBp && isSlot);
   const isPlanar = (boxType === 'planar');
+  const isPlanarRound = (isPlanar && planarStyle === 'round' && opts.planarRearMode !== 'sealed');
   const isFreeAir = (boxType === 'free-air');
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || isSlot));
   const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && isSlot && slotOrient === 'vertical');
@@ -112,8 +113,8 @@ function computeWoodlockFloors(opts) {
   let minB = rows * flangeOD + (rows - 1) * minGap + 20;
   let minA = cols * flangeOD + (cols - 1) * minGap + 20 + (hasCenterDiv ? t + 2 * edgeMargin : 0);
 
-  if (isVented && !isTri && !isBp) {
-    if (isSharedCenterPort) {
+  if ((isVented && !isTri && !isBp) || isPlanarRound) {
+    if (isSharedCenterPort && !isPlanarRound) {
       if (isSlot) {
         minA = Math.max(minA, 2 * flangeOD + slotHmm + 2 * slotWallThick + 4 * edgeMargin);
         minB = Math.max(minB, flangeOD + 20);
@@ -121,7 +122,7 @@ function computeWoodlockFloors(opts) {
         minA = Math.max(minA, 2 * flangeOD + ductHoleDia + 2 * minGap + 2 * edgeMargin);
         minB = Math.max(minB, flangeOD + 20, ductHoleDia + 2 * edgeMargin);
       }
-    } else if (isSlot) {
+    } else if (isSlot && !isPlanarRound) {
       if (slotOrient === 'horizontal') {
         minA = Math.max(minA, cols * flangeOD + 20 + (hasCenterDiv ? t + 2 * edgeMargin : 0));
         minB = Math.max(minB, rows * flangeOD + slotHmm + slotWallThick + 2 * edgeMargin);
@@ -621,7 +622,7 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
     // A versão anterior disparava com `Lv > C-40` OU `Lv > 2C`, alcançável em geometria legal
     // (estado herdado de outra topologia) e zerava G9 da Planar dutada (Suíte 25.4).
     if (!c4Manual4 && rearEl4 && pgP4 && pgP4.style === 'square' && pgP4.rearMode === 'vented'
-        && pgP4.isAutoC4 !== false && lvVent4 > 0 && cCh4 > 0
+        && pgP4.isAutoC4 !== false && !(pgP4.lBend && pgP4.lBend.active) && lvVent4 > 0 && cCh4 > 0
         && lvVent4 > cCh4 && vDisp4 > vb4) {
       rearEl4.value = 'sealed';
       changes.push(`Planar Selada (fenda auto inviável: Lv_vent ${lvVent4} mm vs C ${cCh4.toFixed(0)} mm · V_disp ${vDisp4.toFixed(1)} L vs Vb ${vb4.toFixed(1)} L)`);

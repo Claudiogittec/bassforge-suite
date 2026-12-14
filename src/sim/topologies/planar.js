@@ -5,7 +5,7 @@ registerTopologySpec({
   capabilities: {
     hasPorts: false,
     hasRearVent: true,
-    allowedStyles: ['square', 'triangle'],
+    allowedStyles: ['square', 'triangle', 'round'],
     allowedRearModes: ['vented', 'sealed'],
     supportsTrapezoid: true,
     supportsCenterDiv: true,
@@ -13,7 +13,7 @@ registerTopologySpec({
   },
   sanitizeState() {
     const stEl = document.getElementById('wlPlanarStyle');
-    if (stEl && stEl.value !== 'square' && stEl.value !== 'triangle') stEl.value = 'square';
+    if (stEl && stEl.value !== 'square' && stEl.value !== 'triangle' && stEl.value !== 'round') stEl.value = 'square';
     const rmEl = document.getElementById('wlPlanarRearMode');
     if (rmEl && rmEl.value !== 'vented' && rmEl.value !== 'sealed') rmEl.value = 'vented';
   },

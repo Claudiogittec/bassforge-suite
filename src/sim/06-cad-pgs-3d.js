@@ -505,13 +505,10 @@ function buildPgsGeometryModel(pack) {
         }
       }
     } else if (p.kind === 'divider') {
-      if (p.orient === 'PLANAR_DIV') {
-        const c4Val = (ac.planarGeom && ac.planarGeom.C4) ? ac.planarGeom.C4 : (B * 0.80);
-        const divY = Math.max(t, E - t - c4Val - t);
-        const planarOff = (Number.isFinite(ac.portOffsetMm) && ac.portOffsetMm < 0) ? ac.portOffsetMm : 0;
-        const divZ = +(t + D + planarOff).toFixed(1);
-        const divLen = Math.max(20, +(D_ext - (t + D)).toFixed(1));
-        id = 'P_PLANAR_DIV'; origin = [t, +divY.toFixed(1), divZ]; size = [p.w, t, divLen]; explodeDir = [0, -0.35, 0.5]; explodeDist = +(expBase * 0.7).toFixed(1); assemblyOrder = 5; frontFace = '+Y';
+      if (p.orient === 'PLANAR_DIV' || p.orient === 'PLANAR_DIV_R1') {
+        const pl3d = bfResolvePlanarDiv3d(p, ac, { B, D, E, D_ext, t });
+        id = pl3d.id; origin = pl3d.origin; size = pl3d.size; frontFace = pl3d.frontFace;
+        explodeDir = [0, -0.35, 0.5]; explodeDist = +(expBase * 0.7).toFixed(1); assemblyOrder = 5;
         if (p.qty === 2 && ac.hasCenterDiv) {
           extraMeta.splitByCenterDiv = { xLeft: t, xRight: +(t + p.w + t).toFixed(1) };
         }
@@ -839,6 +836,14 @@ function buildPgsGeometryModel(pack) {
         extraMeta.axis = '-X';
         extraMeta.sideFiring = true;
         ductAxis = '-X';
+      } else if (ac.boxType === 'planar' && ac.planarGeom && ac.planarGeom.ventTopology === 'round') {
+        const pHolePl = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'round');
+        const pxPl = pHolePl ? (t + pHolePl.xInt - p.w * 0.5) : (F - t - p.w);
+        const pyPl = pHolePl ? (t + pHolePl.yInt - p.w * 0.5) : (t + 40);
+        const zPl = Math.max(t, (t + D + t) + portOff - p.h);
+        origin = [+pxPl.toFixed(1), +pyPl.toFixed(1), +zPl.toFixed(1)];
+        size = [p.w, p.w, p.h];
+        explodeDir = [0, 0, 0.75];
       } else {
         const px = F - t - p.w;
         origin = [+px.toFixed(1), +(t + 40).toFixed(1), +zStart.toFixed(1)];
@@ -872,7 +877,7 @@ function buildPgsGeometryModel(pack) {
         : (isSlotVert1Front ? +(F - t - p.w).toFixed(1) : +((F - p.w) / 2).toFixed(1));
       const fY = (ac.boxType === 'free-air')
         ? 0
-        : +(E - t - p.h).toFixed(1);
+        : ((ac.planarGeom && ac.planarGeom.slotPos === 'top') ? t : +(E - t - p.h).toFixed(1));
       const fZ = (ac.boxType === 'free-air') ? 0 : (ac.planarGeom ? +(t + D).toFixed(1) : +(D_ext - t).toFixed(1));
       origin = [fX, Math.max(0, fY), fZ];
       size = [p.w, p.h, t];

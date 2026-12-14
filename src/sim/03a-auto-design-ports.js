@@ -980,6 +980,23 @@ function computePlanarRearVentGeometry(opts) {
     };
   }
 
+  if (tg.ventTopology === 'round') {
+    const nRound = Math.max(1, parseInt(opts.numDucts ?? document.getElementById('numDucts')?.value, 10) || 1);
+    const dIn = Math.max(1, parseFloat(opts.ductDia ?? document.getElementById('ductDia')?.value) || 4);
+    const dThick = Math.max(1, parseFloat(opts.ductThick ?? document.getElementById('ductThick')?.value) || 3);
+    const pgR = computePortGeometry({ portType: 'round', numDucts: nRound, ductDia: dIn, ductThick: dThick, Fb, Vb, c: cVal });
+    return {
+      ...pgR,
+      active: true,
+      ventTopology: 'round',
+      portType: 'round',
+      qty: nRound,
+      ductDiaIn: dIn,
+      ductThickMm: dThick,
+      geomLabel: `${nRound}× Ø${dIn}″ (no baffle)`
+    };
+  }
+
   const bayA_mm = (nBays === 2) ? Math.max(120, (A - t) / 2.0) : A;
   const c4Mm = Math.max(50, parseFloat(tg.C4) || Math.round(B * 0.80));
   const slotH_mm = Math.max(15, B - c4Mm - t);
@@ -1008,6 +1025,6 @@ function computePlanarRearVentGeometry(opts) {
     qty: nBays,
     slotW_mm: +bayA_mm.toFixed(1),
     slotH_mm: +slotH_mm.toFixed(1),
-    geomLabel: `${nBays > 1 ? nBays + '× ' : ''}Fenda inferior (${Math.round(bayA_mm)}×${Math.round(slotH_mm)} mm)`
+    geomLabel: `${nBays > 1 ? nBays + '× ' : ''}${tg.slotPos === 'top' ? 'Régua superior' : 'Fenda inferior'} (${Math.round(bayA_mm)}×${Math.round(slotH_mm)} mm)`
   };
 }

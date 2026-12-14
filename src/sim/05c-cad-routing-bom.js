@@ -224,6 +224,7 @@ function updateWoodlock() {
   const portOffsetEl = document.getElementById('wlPortOffset');
   let portOffsetMm = parseFloat(portOffsetEl?.value) || 0;
   const planarStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
+  const planarSlotPos = (document.getElementById('wlPlanarSlotPos')?.value === 'top') ? 'top' : 'bottom';
   const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
   const t = parseFloat(document.getElementById('wlThickness').value) || 18.0;
   const A = parseFloat(document.getElementById('wlWidthA').value) || 800.0;
@@ -287,7 +288,7 @@ function updateWoodlock() {
   }
   const planarTg = isPlanar
     ? resolvePlanarTunnelGeometry({
-        A, B, t, nDrivers, planarStyle,
+        A, B, t, nDrivers, planarStyle, planarSlotPos,
         recuoGInput: planarRecuoGInput,
         c4Input: planarC4EffInput,
         zLegInput: planarZLegInput,
@@ -469,8 +470,25 @@ function updateWoodlock() {
     const lvVentMm = (isPlanarVented && planarVentGeom) ? Math.round(Math.max(0, planarVentGeom.LvCm * 10.0)) : 0;
     const spVentCm2 = (isPlanarVented && planarVentGeom) ? +(planarVentGeom.Sp * 10000.0).toFixed(1) : 0;
     const vDutoVentL = isPlanarVented ? +Vduto.toFixed(2) : 0;
+    let planarLBend = null;
+    if (isPlanarVented && tg.style === 'square' && lvVentMm > 0) {
+      const slotHmmP = Math.max(15, B - tg.C4 - t);
+      const cAvailP = Math.min(C_top, D_bot);
+      const minClearP = Math.max(40, 0.75 * slotHmmP);
+      if (lvVentMm > cAvailP - minClearP) {
+        const l1MaxP = Math.max(40, cAvailP - slotHmmP);
+        const bendArcP = t + 0.5 * slotHmmP;
+        const l2MmP = Math.max(0, lvVentMm - l1MaxP - bendArcP);
+        const maxL2P = Math.max(0, B - slotHmmP - t - 50);
+        if (l2MmP >= 10 && l2MmP <= maxL2P) {
+          planarLBend = { active: true, l1Mm: Math.round(l1MaxP), l2Mm: Math.round(l2MmP), clearBackMm: Math.round(slotHmmP), maxL2Mm: Math.round(maxL2P) };
+        }
+      }
+    }
     planarGeom = {
       style: tg.style,
+      slotPos: tg.slotPos || planarSlotPos,
+      lBend: planarLBend,
       rearMode: tg.rearMode,
       ventTopology: tg.ventTopology,
       recuoG,
@@ -586,8 +604,10 @@ function updateWoodlock() {
             ? (isPlanarSealedMode
                 ? `Baffle Planar Selado recuado G=${planarGeom.recuoG} mm (A=${A.toFixed(0)} × B=${B.toFixed(0)} mm) — câmara traseira hermética (sem dutos)`
                 : (planarGeom.style === 'square'
-                    ? `Baffle Planar recuado G=${planarGeom.recuoG} mm (A=${A.toFixed(0)} × C4=${planarGeom.C4} mm) — forma garganta da boca quadrada`
-                    : `Baffle Octogonal Planar recuado G=${planarGeom.recuoG} mm — chanfrar os 4 cantos em 45° (cateto=${planarGeom.Z_leg} mm, lado S=${planarGeom.S} mm)`))
+                    ? `Baffle Planar recuado G=${planarGeom.recuoG} mm (A=${A.toFixed(0)} × C4=${planarGeom.C4} mm) — forma garganta da boca quadrada (régua ${planarGeom.slotPos === 'top' ? 'superior' : 'inferior'})`
+                    : (planarGeom.style === 'round'
+                        ? `Baffle Planar Redondo recuado G=${planarGeom.recuoG} mm (A=${A.toFixed(0)} × B=${B.toFixed(0)} mm) — duto redondo no baffle`
+                        : `Baffle Octogonal Planar recuado G=${planarGeom.recuoG} mm — chanfrar os 4 cantos em 45° (cateto=${planarGeom.Z_leg} mm, lado S=${planarGeom.S} mm)`)))
             : (isBp
                 ? (isBpSlot ? `Painel frontal fechado (duto quadrado sai pelo tampo superior F2=${topW.toFixed(0)} mm)` : `Painel frontal fechado sobre as câmaras (furar apenas os dutos conforme gabarito)`)
                 : `Corte reto 90° — furar conforme gabarito abaixo${mountMode === 'inverted' ? ' (Montagem Invertida: ímã p/ fora)' : ''}`)));
@@ -617,9 +637,17 @@ function updateWoodlock() {
         kind: 'divider', orient: 'PLANAR_DIV', name: hasCenterDiv ? "Divisória Boca Planar [2× A4×R]" : "Divisória Boca Planar [A4×R]",
         qty: pDivQty, w: pDivW, h: planarGeom.recuoG, t, bev: 0.0,
         area: (pDivQty * pDivW * planarGeom.recuoG) / 1e6,
-        note: `Guia superior acima do baffle (A4=${pDivW.toFixed(0)} × R=${planarGeom.recuoG} mm)`
+        note: `Guia ${planarGeom.slotPos === 'top' ? 'superior (topo)' : 'inferior (base)'} do baffle (A4=${pDivW.toFixed(0)} × R=${planarGeom.recuoG} mm)`
       });
-    } else {
+      if (planarGeom.lBend && planarGeom.lBend.active) {
+        pieces.push({
+          kind: 'divider', orient: 'PLANAR_DIV_R1', name: hasCenterDiv ? "Dobra Duto Planar em L [2× A4×R1]" : "Dobra Duto Planar em L [A4×R1]",
+          qty: pDivQty, w: pDivW, h: planarGeom.lBend.l2Mm, t, bev: 0.0,
+          area: (pDivQty * pDivW * planarGeom.lBend.l2Mm) / 1e6,
+          note: `Dobra 90° em L (A4=${pDivW.toFixed(0)} × R1=${planarGeom.lBend.l2Mm} mm · folga ${planarGeom.lBend.clearBackMm} mm)`
+        });
+      }
+    } else if (planarGeom.style === 'triangle') {
       const chQty = hasCenterDiv ? 8 : 4;
       pieces.push({
         kind: 'divider', orient: 'PLANAR_TRI', name: "Parede Triangular Chanfrada [V×Z]",
@@ -746,16 +774,27 @@ function updateWoodlock() {
   const lvCmCanon = +(lvMmCanon / 10.0).toFixed(1);
   const portBom = [];
   if (isPlanarVented && planarGeom && planarGeom.Lv_vent_mm > 0) {
-    portBom.push({
-      kind: 'planar_vent',
-      name: planarGeom.ventTopology === 'corner4'
-        ? 'Ventilação Traseira Planar (4× cantos 45°)'
-        : 'Ventilação Traseira Planar (Fenda Inferior)',
-      qty: planarGeom.ventTopology === 'corner4' ? 4 : 1,
-      Lv_mm: planarGeom.Lv_vent_mm,
-      Sp_cm2: planarGeom.Svent_cm2,
-      Vduto_L: planarGeom.Vduto_vent_L
-    });
+    if (planarGeom.ventTopology === 'round') {
+      const odMmPl = Math.round(ductDia * 25.4 + 2.0 * ductThick);
+      const pLinePl = {
+        kind: 'port', orient: 'DUTO', name: `Tubo PVC/ABS Planar Ø ${ductDia}″`,
+        qty: numDucts, w: odMmPl, h: planarGeom.Lv_vent_mm, t: ductThick, bev: 0.0, area: 0.0,
+        note: `Ø int ${(ductDia * 25.4).toFixed(0)} mm × Lv = ${planarGeom.Lv_vent_mm} mm (${(planarGeom.Lv_vent_mm / 10).toFixed(1)} cm) — no baffle recuado`
+      };
+      pieces.push(pLinePl);
+      portBom.push(pLinePl);
+    } else {
+      portBom.push({
+        kind: 'planar_vent',
+        name: planarGeom.ventTopology === 'corner4'
+          ? 'Ventilação Traseira Planar (4× cantos 45°)'
+          : (planarGeom.slotPos === 'top' ? 'Ventilação Traseira Planar (Régua Superior)' : 'Ventilação Traseira Planar (Fenda Inferior)'),
+        qty: planarGeom.ventTopology === 'corner4' ? 4 : 1,
+        Lv_mm: planarGeom.Lv_vent_mm,
+        Sp_cm2: planarGeom.Svent_cm2,
+        Vduto_L: planarGeom.Vduto_vent_L
+      });
+    }
   }
   if (isVented && portGeom) {
     const lvMm = lvMmCanon;
@@ -959,7 +998,7 @@ function updateWoodlock() {
     A, B, C_top, D_bot, t, F_ext, E_ext, portGeom, planarGeom,
     portType, numDucts, ductDia, ductThick, numDuctsVr, ductDiaVr, ductThickVr, slotW, slotH, slotWallThick, slotOrient, portLayout,
     bpChambers, triCount, triA, triB, matrixCols, matrixRows,
-    LvCm: lvCmCanon,
+    LvCm: (isPlanarVented && planarGeom && planarGeom.ventTopology === 'round') ? (planarGeom.Lv_vent_mm / 10.0) : lvCmCanon,
     simConstraints,
     airVel: Number.isFinite(meta.airVel) ? meta.airVel : undefined,
     velLimit: Number.isFinite(meta.velLimit) ? meta.velLimit : (portGeom ? portGeom.velLimit : undefined)
@@ -1014,7 +1053,7 @@ function updateWoodlock() {
       band: [chartOpts.fMin || 5, chartOpts.fMax || 1000],
       lvMm: lvMmCanon,
       lvRearMm: lvRearMmCanon,
-      LvCm: lvCmCanon,
+      LvCm: (isPlanarVented && planarGeom && planarGeom.ventTopology === 'round') ? (planarGeom.Lv_vent_mm / 10.0) : lvCmCanon,
       SpCm2: portGeom ? +(portGeom.Sp * 10000).toFixed(1) : (planarGeom ? planarGeom.Svent_cm2 : 0),
       Vsub: +Vsub.toFixed(2),
       Vduto: +(Vduto + VdutoRear).toFixed(2),

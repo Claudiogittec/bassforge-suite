@@ -3983,6 +3983,78 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   assert(expVer.dxf3d.includes(verTag), `42.14: DXF 3D deve conter "${verTag}"`);
   assert(expVer.obj.includes(verTag), `42.14: OBJ 3D deve conter "${verTag}"`);
   assert(expVer.fc.includes(verTag), `42.14: Macro FreeCAD deve conter "${verTag}"`);
+
+  // 42.15: Planar Horn v1.2.0 — UI 2 blocos, Régua Base/Topo, Dobra L (R+R1) & Duto Redondo
+  s42Els.get('driverPreset').value = 'bfrd01';
+  vm.runInContext("loadPreset({ autoDesign: true });", s42Ctx);
+  s42Els.get('wlShape').value = 'rectangular';
+  s42Els.get('simNumDrivers').value = '1';
+  s42Els.get('wlPlanarRearMode').value = 'vented';
+  s42Els.get('wlPlanarStyle').value = 'square';
+  s42Els.get('wlPlanarSlotPos').value = 'top';
+  s42Els.get('wlPlanarC4').value = '0';
+  vm.runInContext("selectTopology('planar'); recalculate(); updateWoodlock();", s42Ctx);
+  const plTop = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const ch = (p.geometry.acousticChannels || [])[0];
+    const fb = p.geometry.parts.find(x => x.id === 'P_FRONT_BAFFLE');
+    return { slotPos: p.acoustics.planarGeom.slotPos, chId: ch && ch.id, chY0: ch && ch.section[0].y, fbY: fb && fb.origin[1], t: p.dimensions.t };
+  })()`, s42Ctx);
+  assert.strictEqual(plTop.slotPos, 'top', '42.15: Planar Quadrada Topo deve registrar slotPos=top');
+  assert(plTop.chId && plTop.chId.includes('topSlot'), `42.15: Canal acústico Topo esperado (obtido ${plTop.chId})`);
+  assert(Math.abs(plTop.fbY - plTop.t) < 0.5, `42.15: Baffle em Topo deve iniciar em y=t (obtido ${plTop.fbY})`);
+
+  // Dobra em L (R + R1) em Planar Quadrada quando Lv_vent excede profundidade C
+  s42Els.get('wlPlanarSlotPos').value = 'bottom';
+  s42Els.get('wlHeightB').value = '290';
+  s42Els.get('wlPlanarC4').value = '252';
+  s42Els.get('vbInput').value = '22';
+  s42Els.get('fbInput').value = '40';
+  vm.runInContext("setTuningMode(false); recalculate(); updateWoodlock();", s42Ctx);
+  const plLBend = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const r1Bom = (p.pieces || []).find(x => x.orient === 'PLANAR_DIV_R1');
+    const r1Part = (p.geometry.parts || []).find(x => x.id === 'P_PLANAR_DIV_R1');
+    return {
+      rearMode: p.acoustics.planarGeom.rearMode,
+      lBend: p.acoustics.planarGeom.lBend,
+      hasR1Bom: !!r1Bom,
+      hasR1Part: !!r1Part,
+      dxfOk: buildPgsDxfString(p).length > 100 && !/\\bNaN\\b/.test(buildPgsDxfString(p)),
+      objOk: buildPgsObjString(p, 0).length > 50 && !/\\bNaN\\b/.test(buildPgsObjString(p, 0))
+    };
+  })()`, s42Ctx);
+  assert.strictEqual(plLBend.rearMode, 'vented', '42.15: Planar L-bend deve permanecer vented (sem colapsar para selada)');
+  assert(plLBend.lBend && plLBend.lBend.active && plLBend.hasR1Bom && plLBend.hasR1Part, `42.15: Planar L-bend deve gerar PLANAR_DIV_R1 na BOM e 3D (${JSON.stringify(plLBend)})`);
+  assert(plLBend.dxfOk && plLBend.objOk, '42.15: Planar L-bend deve exportar DXF e OBJ sem NaN');
+
+  // Planar Dutada com Duto Redondo / Aeroport
+  s42Els.get('wlPlanarStyle').value = 'round';
+  s42Els.get('numDucts').value = '1';
+  s42Els.get('ductDia').value = '3';
+  s42Els.get('vbInput').value = '28';
+  s42Els.get('fbInput').value = '36';
+  vm.runInContext("setTuningMode(false); recalculate(); updateWoodlock();", s42Ctx);
+  const plRound = vm.runInContext(`(() => {
+    const p = lastBuildPack;
+    const dutoBom = (p.pieces || []).find(x => x.orient === 'DUTO');
+    const pHole = (p.baffleHoles || []).find(h => h.kind === 'port' && h.shape === 'round');
+    const finiteCurves = Object.values(currentCurves).filter(Array.isArray).every(a => a.every(Number.isFinite));
+    return {
+      ventTopo: p.acoustics.planarGeom.ventTopology,
+      hasDutoBom: !!dutoBom,
+      hasRoundHole: !!pHole,
+      finiteCurves,
+      fcOk: buildFreeCadMacroString(p, 0).length > 200 && !/\\bNaN\\b/.test(buildFreeCadMacroString(p, 0))
+    };
+  })()`, s42Ctx);
+  assert.strictEqual(plRound.ventTopo, 'round', '42.15: Planar Redondo deve registrar ventTopology=round');
+  assert(plRound.hasDutoBom && plRound.hasRoundHole && plRound.finiteCurves && plRound.fcOk, `42.15: Planar Redondo completo (${JSON.stringify(plRound)})`);
+
+  // Planar Selada oculta controles de duto
+  s42Els.get('wlPlanarRearMode').value = 'sealed';
+  vm.runInContext("recalculate(); updateWoodlock();", s42Ctx);
+  assert.strictEqual(s42Els.get('wlPlanarStyle').parentElement?.style?.display ?? 'none', 'none', '42.15: Planar Selada deve ocultar seletor de duto');
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).
