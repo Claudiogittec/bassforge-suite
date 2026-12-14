@@ -4130,6 +4130,25 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   assert(Number.isFinite(f3HpfLpf) && f3HpfLpf > 20 && f3HpfLpf < 80,
     `42.16: bfrd01 com HPF 26 Hz + LPF 80 Hz deve gerar F3_sys finito na banda útil (obtido ${f3HpfLpf})`);
   vm.runInContext('setLpfEnabled(false, false);', s42Ctx);
+
+  // 42.17: Motor WebGL 3D (06c-cad-webgl-3d.js) — malha finita + fallback headless seguro
+  assert.strictEqual(vm.runInContext("typeof bfBuildWebglMeshData === 'function' && typeof bfRenderWoodlockWebGL === 'function'", s42Ctx), true,
+    '42.17: funções WebGL 3D devem existir no escopo');
+  for (const wPreset of ['bfrd01', 'ref_planar', 'ref_bp4']) {
+    s42Els.get('driverPreset').value = wPreset;
+    vm.runInContext('loadPreset({ autoDesign: true });', s42Ctx);
+    const wStats = vm.runInContext(`(() => {
+      const m = bfBuildWebglMeshData(lastBuildPack, lastBuildPack.geometry, 0);
+      const finiteAll = m && m.triPos.every(Number.isFinite) && m.triNorm.every(Number.isFinite) && m.linePos.every(Number.isFinite);
+      drawWoodlockExploded3D(lastBuildPack, null, 0);
+      return { triCount: m ? m.triPos.length / 9 : 0, lineCount: m ? m.linePos.length / 6 : 0, finiteAll };
+    })()`, s42Ctx);
+    assert(wStats.finiteAll && wStats.triCount > 40 && wStats.lineCount > 20,
+      `42.17: malha WebGL para ${wPreset} deve ser finita e não-vazia (${JSON.stringify(wStats)})`);
+    if (wPreset === 'bfrd01') {
+      assert(wStats.triCount >= 180, `42.17: bfrd01 deve incluir malha perfurada com parede 18mm (triCount=${wStats.triCount})`);
+    }
+  }
 });
 
 // BFRD-01 catálogo canônico (sub-suíte externa).

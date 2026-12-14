@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.2.12",
+  "version": "1.3.0",
   "channel": "stable",
   "released": "2026-12-14",
-  "notes": "Release v1.2.12: zero violações na matriz CAD (172/172), F3_sys generalizado com LPF/shelving e paridade :focus-visible A11y"
+  "notes": "Release v1.3.0: motor WebGL 3D nativo zero-dependência com Z-buffer, espessura 18mm nos recortes e materiais MDF/Naval/PU"
 }

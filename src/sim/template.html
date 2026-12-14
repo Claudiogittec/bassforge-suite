@@ -735,6 +735,11 @@
                 <button type="button" class="tb-btn active" data-wl-exp="0" onclick="setWoodlockExplode(0)">0%</button>
                 <button type="button" class="tb-btn" data-wl-exp="0.5" onclick="setWoodlockExplode(0.5)">50%</button>
                 <button type="button" class="tb-btn" data-wl-exp="1" onclick="setWoodlockExplode(1)">100%</button>
+                <select id="wl3dMat" class="tb-btn" aria-label="Acabamento 3D" title="Acabamento visual do modelo 3D" onchange="setWoodlock3dMaterial(this.value)" style="padding:2px 5px; height:24px;">
+                  <option value="mdf" selected>MDF</option>
+                  <option value="naval">Naval</option>
+                  <option value="pu">PU Preto</option>
+                </select>
                 <button type="button" id="btnWlXray" class="tb-btn active" onclick="toggleWoodlockXray()" title="Alternar transparência Raio-X para ver o interior">Raio-X</button>
                 <button type="button" class="tb-btn" onclick="resetWoodlockCam()" title="Redefinir câmera 3D">Redefinir</button>
               </span>

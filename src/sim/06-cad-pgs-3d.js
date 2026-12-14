@@ -1158,6 +1158,22 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   const zoom = targetCanvas ? 1.0 : wlCamZoom;
   const xray = targetCanvas ? false : wlCamXray;
 
+  if (!xray && typeof bfRenderWoodlockWebGL === 'function' &&
+      bfRenderWoodlockWebGL(pack, geom, setup, { er, yaw, pitch, zoom, dpr: targetCanvas ? 1 : (window.devicePixelRatio || 1) })) {
+    const gPassCountW = (geom.validation || []).filter(v => v.pass).length;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 11px var(--font)';
+    ctx.fillText(`3D INTERATIVO · WebGL (${Math.round(er * 100)}% EXPLOSÃO) — ${ac.boxType.toUpperCase()} · PGS ${gPassCountW}/${geom.validation.length}`, 14, 18);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10.5px var(--font)';
+    ctx.fillText('Arraste: Girar 360° · Scroll: Zoom · Duplo-clique: Redefinir', 14, 33);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '10px var(--mono)';
+    const bpTxtW = (ac.bpChambers && ac.bpChambers.isBp) ? ` | VR(A)=${ac.bpChambers.A_rear.toFixed(0)} · VF(G)=${ac.bpChambers.A_front.toFixed(0)}mm` : '';
+    ctx.fillText(`F=${F.toFixed(0)} · E=${E.toFixed(0)} · A=${env.A.toFixed(0)} · B=${env.B.toFixed(0)} · C=${env.C.toFixed(0)}/${env.D.toFixed(0)} mm · MDF ${t}mm${bpTxtW}`, 14, h - 10);
+    return;
+  }
+
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   const maxD = Math.max(F, E, D, 200);

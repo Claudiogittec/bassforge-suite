@@ -5,6 +5,16 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.3.0] — 2026-12-14
+
+### Adicionado (Motor WebGL 3D Nativo Zero-Dependência)
+- **Novo Módulo `src/sim/06c-cad-webgl-3d.js`**: Renderizador WebGL 1 (GLSL ES 1.00) 100% offline com Z-buffer por pixel, projeção perspectiva (`34°`), iluminação de estúdio 3 pontos, sombra de contato no chão e arestas CAD nítidas (`GL_LINES`), com fallback automático para Canvas 2D quando WebGL não estiver disponível (e mantendo `Raio-X` no Canvas 2D).
+- **Recortes com Espessura Real de 18 mm**: Triangulação com *hole-bridging* e *ear-clipping* para painéis perfurados (`P_FRONT_BAFFLE`, `P_TOP`, `P_BP_DIVIDER`, `P_SIDES`), exibindo as paredes internas de corte nos furos de falante, dutos cilíndricos, réguas e triângulos.
+- **3 Acabamentos Procedurais em GLSL (`#wl3dMat` em `src/sim/template.html`)**: Seletor integrado na barra do 3D para alternar entre **MDF**, **Naval** (compensado laminado) e **PU Preto** texturizado.
+- **Contrato Automático (`tests/guardian.test.js` `42.17`)**: Valida geração de malhas WebGL finitas e fallback headless seguro em `bfrd01`, `ref_planar` e `ref_bp4`.
+
+---
+
 ## [1.2.12] — 2026-12-14
 
 ### Corrigido & Polido (Matriz CAD 172/172, F3_sys & A11y)
