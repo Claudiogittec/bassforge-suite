@@ -101,7 +101,7 @@
 
 ---
 
-## 3. Fila de investigação (`R-101` … `R-123`)
+## 3. Fila de investigação (`R-101` … `R-125`)
 
 Cada linha fecha uma lacuna concreta. **Não implementar nada desta lista antes de obter e ler a fonte** (regra: física antes de código).
 
@@ -126,8 +126,9 @@ Cada linha fecha uma lacuna concreta. **Não implementar nada desta lista antes 
 
 | ID | Referência | Fecha a lacuna | Módulo / EQ | Ação |
 |---|---|---|---|---|
-| **R-111** | WEBSTER, A. G. — *Acoustical Impedance and the Theory of Horns* (PNAS 5, 1919) | Planar horn ancorado só em "Beranek semi-espaço" | `03b-physics-bp-planar.js` | Obter → equação da corneta |
-| **R-112** | MUNJAL, M. L. — *Acoustics of Ducts and Mufflers* (1987; 2ª ed. 2014) | Falta referência canônica de matriz de transferência 1D com descontinuidade de área | planar, BP6, dutos | **Status: 🔴 pendente (bloqueada em 2026-12-15)** — Archive.org 0 resultados, Google Books API HTTP 429, OpenLibrary/OpenAlex só metadados, nenhuma cópia local; ver `docs/AUDITORIA-PLANAR-TMM.md` §5. Sem fonte, não se promove o planar a Classe A |
+| **R-111** | WEBSTER, A. G. — *Acoustical Impedance, and the Theory of Horns and of the Phonograph* (PNAS 5(7), 275–282, 1919) | Planar horn ancorado só em "Beranek semi-espaço" | `03b-physics-bp-planar.js`, `planar-horn.js` | **Status: ✅ local** — `docs/referencias/R-111_Webster_1919_PNAS-5-7-275.pdf` (DOI `10.1073/pnas.5.7.275`, domínio público via JSTOR Early Journal Content / Archive.org `jstor-84052`). Conferidas Eqs. (24)–(25) (matriz 2-portas geral `a,b,c,d`) e Eqs. (29)–(32) (matriz cônica exata $\sigma=\sigma_0 x^2$). |
+| **R-112** | MUNJAL, M. L. — *Acoustics of Ducts and Mufflers* (1987; 2ª ed. 2014) | Falta referência canônica de matriz de transferência 1D com descontinuidade de área | planar, BP6, dutos | **Status: 🔴 pendente (bloqueada — reconfirmada em 2026-12-15)** — obra comercial Wiley sem cópia aberta; Archive.org 0 resultados, Google Books API HTTP 429, Semantic Scholar API HTTP 429, OpenLibrary/OpenAlex só metadados, nenhuma cópia local; `R-125` (review do próprio autor) confirma a derivação em `Munjal (1987a)` p. 60 sem transcrever a matriz 2×2. Ver `docs/AUDITORIA-PLANAR-TMM.md` §5. Sem fonte, não se promove o planar a Classe A. |
+| **R-125** | MUNJAL, M. L. — *Advances in the acoustics of flow ducts and mufflers* (*Sadhana* 15(2), 57–72, 1990) | Revisão aberta do próprio autor que mapeia o escopo de `R-112` | planar, dutos (complementar) | **Status: ✅ local** — `docs/referencias/R-125_Munjal_1990_Sadhana-15-2-57.pdf` (Indian Academy of Sciences, open access). Confirma a derivação de `Munjal (1987a)` para descontinuidades de área (p. 60), mas não reproduz os elementos matriciais — **não substitui `R-112`**. |
 | **R-113** | AUGSPURGER, G. L. — *Loudspeakers on Damped Pipes* (JAES 48(5), 2000) | Sem base para quarter-wave / TL | futuro TL, câmara traseira planar | Obter |
 | **R-114** | VANDERKOOY, J.; LIPSHITZ, S. — trabalhos sobre *baffle step* / difração de gabinete (título exato a confirmar) | `EQ-SYS-05` está em Classe B com fonte duvidosa (`R-34`) | `EQ-SYS-05` | Obter → substituir `R-34` |
 | **R-115** | WATERHOUSE, R. V. — ganho de pressão em campo difuso (JASA, anos 1950; título a confirmar) | Ganho de cabine é Classe C sem fonte | `EQ-SYS-06` | Obter → promover ou manter Classe C documentada |
@@ -190,12 +191,12 @@ Registradas aqui para não se perderem. **Nenhuma delas foi silenciosamente corr
 | D-2 | Autoria inconsistente do método dual added-mass | `EQ-TS-13` diz "Futtrup & Bagby"; o índice diz "Candy & Futtrup" | Resolver com `R-45` e unificar |
 | D-3 | `R-32` (Geddes, bandpass) e `R-39` (Bullock, $Q_L$) têm título/data incompletos | `EQ-SYS-02/03`, `EQ-VB-08` | Completar ou rebaixar a Classe |
 | D-4 | `R-34` (Linkwitz, baffle step) é atribuição provavelmente incorreta | `EQ-SYS-05` | Substituir por `R-114` |
-| D-5 | Citação "Leach (2003)" para preenchimento denso | `09_Empirical_Parameters/01_Auditoria_Parametros_Semi_Empiricos.md` §2 | Verificar existência; se não existir, remover (as obras conhecidas de Leach são 1979 e 2002) |
+| D-5 | ~~Citação "Leach (2003)" para preenchimento denso~~ **(✅ esclarecida em 2026-12-15)** | `09_Empirical_Parameters/01_Auditoria_Parametros_Semi_Empiricos.md` §2 | Confirmada existência: W. M. Leach Jr., *Introduction to Electroacoustics and Audio Amplifier Design*, 3ª ed., Kendall/Hunt, **2003** (ISBN `0-7575-0375-6`), consolidando o paper primário *JAES* 37(7/8), pp. 586–592 (**1989**), *"Electroacoustic-Analogous Circuit Models for Filled Enclosures"*. Citação corrigida no documento de auditoria (permanece `🟡 2ª mão` sem PDF local). |
 | D-6 | `EQ-SYS-06` (ganho de cabine) é Classe C **sem nenhuma fonte** | matriz §2.7 | Ancorar em `R-115`/`R-116` ou declarar explicitamente como heurística de produto |
 | D-7 | Base de pesquisa fora de controle de versão | `BassForge_Research/` está fora do `.git` | Versionar (repo próprio ou mover para `docs/research/`) |
 | D-8 | Golden Master sintético compartilha premissas com a implementação | `engineering/AUDIT_ROADMAP.md` §3 | Incorporar `R-121`/`R-122` e ao menos um dataset medido externo |
 | D-9 | `QtWaveguide` (20 quadrado / 24 triângulo) e `Qp=60` são perdas semi-empíricas **sem fonte**, e dominam a atenuação do guia planar (15× a 74× a perda visco-térmica de parede entre 20 e 500 Hz) | `src/sim/03b-physics-bp-planar.js` L340, L360, L408; `docs/AUDITORIA-PLANAR-TMM.md` §3 (A-1, A-4) | Ancorar em `R-112` e calibrar contra medição (Etapa D); alinhar `Qp` do app com a radiação pura usada no solver de referência |
-| D-10 | "Planar Horn" é modelado como duto uniforme de área constante; a expansão do caso `PLANAR-SQ-001` não entra em matriz cônica de Webster (`R-111`) nem em descontinuidade de área (`R-112`); radiação de boca usa aproximação de Beranek (desvio até −2,1 dB em 300 Hz contra pistão exato) | `docs/AUDITORIA-PLANAR-TMM.md` §3 (A-3, A-5) | Decidir modelagem (corneta de Webster vs. guia de área constante documentado) após `R-111`/`R-112`; opcionalmente trocar radiação de boca pela forma exata Bessel/Struve (`KB-05-EQ-005`) |
+| D-10 | "Planar Horn" no **app** (`03b-physics-bp-planar.js`) modela duto uniforme de área constante — **fiel ao CAD prismático** de paredes paralelas ($S_{\text{throat}}=S_{\text{mouth}}=S_t$); porém no **contrato/solver BFRD-01** (`PLANAR-SQ-001` 2,5:1, `PLANAR-TRI-001` 2:1 e `planar-horn.js`), a expansão cônica declarada é colapsada em $S_t=\sqrt{S_{\text{throat}}S_{\text{mouth}}}$ sem usar a matriz cônica de Webster (`R-111` ✅ local); radiação de boca usa aproximação de Beranek (desvio até −2,1 dB em 300 Hz contra pistão exato) | `docs/AUDITORIA-PLANAR-TMM.md` §3 (A-3, A-5); `src/sim/03b-physics-bp-planar.js` L221–303; `tools/bfrd-reference/physics/planar-horn.js` L55–57 | Documentar o túnel frontal do app como guia prismático de área constante; com `R-111` local, aplicar matriz cônica de Webster (`R-111` Eqs. 30–31) em `planar-horn.js` quando $S_{\text{mouth}} \neq S_{\text{throat}}$ e avaliar troca da radiação de boca para Bessel/Struve (`KB-05-EQ-005`) após aprovação do plano. |
 
 ---
 
