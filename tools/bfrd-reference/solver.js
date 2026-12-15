@@ -215,6 +215,8 @@ function solve(input) {
       spl_rel_db:        sim.results.spl_rel_db,
       spl_abs_db:        sim.results.spl_abs_db,
       excursion_m:       sim.results.excursion_m,
+      excursion_peak_m:  sim.results.excursion_peak_m,
+      velocity_m_s:      sim.results.velocity_m_s,
       impedance:         sim.results.impedance,
       air_velocity_m_s:  sim.results.air_velocity_m_s,
       air_velocity_rear_m_s: sim.results.air_velocity_rear_m_s,

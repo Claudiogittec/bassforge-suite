@@ -390,3 +390,28 @@ Congelado em 2026-12-12. Alterações exigem nova versão.
 `T3.9` verifica numericamente em SI (com tolerância `TOL.DIMENSIONAL = 1e-3`) três identidades adimensionais das relações Thiele-Small:
 $$\omega_s^2 M_{ms} C_{ms} = 1, \qquad \frac{V_{as}}{\rho_0 c_0^2 C_{ms} S_d^2} = 1, \qquad \frac{Q_{es}\,BL^2}{R_e\sqrt{M_{ms}/C_{ms}}} = 1$$
 Este check confirma consistência dimensional e algébrica dos parâmetros T/S em SI; não substitui a validação física independente de cada topologia de caixa.
+
+---
+
+## 14. Adendo v1.2 — Módulo 2: Free-Air e Sealed no Circuito Eletromecânico Completo
+
+**Status:** IMPLEMENTADO (Módulo 2 — satélite `tools/bfrd-reference/`)
+**Escopo:** Atualiza `physics/free-air.js`, `physics/sealed.js` e `solver.js` para resolver o circuito eletromecânico completo conforme o Adendo v1.1 (§13), corrigindo `BF-AUD-001` a `BF-AUD-004` nessas duas topologias. Não altera `src/` nem as demais topologias (`vented.js`, `bp4.js`, `bp6.js`, `planar-horn.js`).
+
+### 14.1 Formulação Eletromecânica Unificada
+
+Para o ramo mecânico efetivo $(M_{ms}, C_{ms,\text{eff}}, R_{ms,\text{eff}})$ (em `free_air`: $C_{ms,\text{eff}}=C_{ms}$, $R_{ms,\text{eff}}=R_{ms}$; em `sealed`: $C_{ms,\text{eff}}=C_{ms}C_{ab}/(C_{ms}+C_{ab})$ e $R_{ms,\text{eff}}=R_{ms}+1/(\omega_{F_s}C_{ab}Q_L)$):
+$$Z_m(\omega) = R_{ms,\text{eff}} + j\left(\omega M_{ms} - \frac{1}{\omega C_{ms,\text{eff}}}\right), \qquad Z_e(\omega) = R_e + j\omega L_e + \frac{BL^2}{Z_m(\omega)}$$
+A excitação (`voltage`, `current` ou `power` + $R_g$) é resolvida por `excitation.resolveExcitationAtFreq(excNorm, Ze, Re)`, fornecendo o fasor de corrente $I(\omega)$ e $P_{\text{elec}}(\omega) = |I(\omega)|^2 \operatorname{Re}\{Z_e(\omega)\}$.
+
+A partir de $I(\omega)$:
+- **Velocidade complexa RMS:** $v(\omega) = \dfrac{BL\,I(\omega)}{Z_m(\omega)}$, publicada em `velocity_m_s` como $|v(\omega)|$.
+- **Deslocamento RMS e de pico (`excursion_kind = "rms_displacement"`):**
+  $$x_{\text{rms}}(\omega) = \frac{|v(\omega)|}{\omega}, \qquad x_{\text{peak}}(\omega) = \sqrt{2}\,x_{\text{rms}}(\omega)$$
+  publicados em `excursion_m` e `excursion_peak_m` (tanto em `results` quanto em `reference_points`).
+- **Pressão acústica e radiação hemisférica compacta $2\pi$ ($r = 1\,\text{m}$):**
+  $$p(\omega) = j\,\frac{\rho_0\,\omega\,S_d}{2\pi r}\,v(\omega), \qquad \text{SPL}_{\text{abs}}(\omega) = 20\log_{10}\!\left(\frac{|p(\omega)|}{20\,\mu\text{Pa}}\right), \qquad \text{SPL}_{\text{rel}}(\omega) = \text{SPL}_{\text{abs}}(\omega) - \text{SPL}_{\text{abs}}(1000\,\text{Hz})$$
+  $$P_{\text{ac}}(\omega) = \frac{\rho_0\,\omega^2\,(S_d\,|v(\omega)|)^2}{2\pi\,c_0}$$
+- **Group delay acústico:** $\tau_g(\omega) = -\dfrac{d\angle p(\omega)}{d\omega}$ (diferença finita central com *unwrap* mínimo), substituindo a fase anterior de $Z_e(\omega)$.
+- **Velocidade de duto (`air_velocity_m_s`):** retorna `null` com diagnóstico único `OUTPUT_UNSUPPORTED` em `free_air` e `sealed`.
+- **Fonte de corrente com $R_g > 0$:** emite o diagnóstico `CURRENT_SOURCE_RG_IGNORED` uma única vez por execução.

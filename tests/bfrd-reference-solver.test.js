@@ -278,17 +278,8 @@ const V283_OVER_VPE = 2.83 / Math.sqrt(300 * 5.8);
 
 function zMag(r) { return Math.hypot(r.impedance.re, r.impedance.im); }
 
-// SPL "físico" reconstruído de free_air/sealed: esses módulos legados
-// retornam excursion_m = amplitude de VELOCIDADE sob I≈V/Re; corrigindo
-// p/ I=V/Ze e p/ pressão ∝ f·v (convenção do vented), obtém-se a forma
-// comparável nos limites Sp→0 e Vb→∞.
-function physSplRel(results, f) {
-  const r = results.reference_points[String(f)];
-  const r0 = results.reference_points['1000'];
-  const v = r.excursion_m * DRIVER.params.Re.value / zMag(r);
-  const v0 = r0.excursion_m * DRIVER.params.Re.value / zMag(r0);
-  return 20 * Math.log10((f * v) / (1000 * v0));
-}
+// O solver de referência para free_air/sealed agora resolve o circuito
+// eletromecânico completo (Módulo 2) com RMS_DISPLACEMENT e SPL físico direto.
 
 function runCase(name, arch, expectStatus, expectComplete) {
   const out = solver.solve({
@@ -367,8 +358,8 @@ function main() {
   // declaram — omitir é correto; declarar convenção errada não seria.
   {
     const kindCases = [
-      ['free_air', archFree(),   conv.VELOCITY_AMPLITUDE_UNDER_I],
-      ['sealed',   archSealed(), conv.VELOCITY_AMPLITUDE_UNDER_I],
+      ['free_air', archFree(),   conv.RMS_DISPLACEMENT],
+      ['sealed',   archSealed(), conv.RMS_DISPLACEMENT],
       ['vented',   archVented(), conv.RMS_DISPLACEMENT],
       ['bp4',      archBp4(),    conv.RMS_DISPLACEMENT],
       ['bp6_parallel', archBp6('bp6_parallel'), conv.RMS_DISPLACEMENT],
@@ -452,7 +443,7 @@ function main() {
     const a = outTiny.results.reference_points[String(f)];
     const b = outSealed.results.reference_points[String(f)];
     zeMaxTiny = Math.max(zeMaxTiny, Math.abs(zMag(a) - zMag(b)) / zMag(b));
-    splMaxTiny = Math.max(splMaxTiny, Math.abs(a.spl_rel_db - physSplRel(outSealed.results, f)));
+    splMaxTiny = Math.max(splMaxTiny, Math.abs(a.spl_rel_db - b.spl_rel_db));
   }
   tag5('limite Sp→0 ⇒ sealed |Ze|', zeMaxTiny <= 0.12, `Δmáx=${(zeMaxTiny*100).toFixed(1)}% (tol 12%)`);
   tag5('limite Sp→0 ⇒ sealed SPL', splMaxTiny <= 0.75, `Δmáx=${splMaxTiny.toFixed(2)} dB (tol 0,75)`);
@@ -465,7 +456,7 @@ function main() {
     const a = outBig.results.reference_points[String(f)];
     const b = outFree.results.reference_points[String(f)];
     zeMaxBig = Math.max(zeMaxBig, Math.abs(zMag(a) - zMag(b)) / zMag(b));
-    splMaxBig = Math.max(splMaxBig, Math.abs(a.spl_rel_db - physSplRel(outFree.results, f)));
+    splMaxBig = Math.max(splMaxBig, Math.abs(a.spl_rel_db - b.spl_rel_db));
   }
   tag5('limite Vb→∞ ⇒ free_air |Ze|', zeMaxBig <= 0.02, `Δmáx=${(zeMaxBig*100).toFixed(2)}% (tol 2%)`);
   tag5('limite Vb→∞ ⇒ free_air SPL', splMaxBig <= 0.5, `Δmáx=${splMaxBig.toFixed(2)} dB (tol 0,50)`);

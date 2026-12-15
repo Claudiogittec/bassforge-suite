@@ -1,105 +1,108 @@
-// BFRD-01 — Free-Air (driver em ar livre)
+// BFRD-01 — Free-Air (driver em ar livre) — Circuito Eletromecânico Completo
 //
-// Topologia base. Valida que os parâmetros primários são lidos e
-// interpretados corretamente: Fs, Qts, Vas, impedância elétrica.
+// Módulo 2: modelo eletromecânico completo com excitação unificada (voltage,
+// current, power + source_impedance Rg), deslocamento RMS/pico em SI e
+// radiação hemisférica compacta 2π a r = 1 m (CONTRACT v1.1/v1.2).
 //
-// Modelo: circuito eletromecânico linear em ar livre, sem carga acústica
-// externa (além da massa de ar acoplada já embutida em Mms).
-//
-// Referência: BFRD-01-CONTRACT.md v1.0 §5.2; SPEC v1.0.1 §3.2
+// Referência: BFRD-01-CONTRACT.md §5.2, §13, §14; SPEC v1.0.1 §3.2
 // Independência: não importa src/.
 
 'use strict';
 
-const { VELOCITY_AMPLITUDE_UNDER_I } = require('../conventions.js');
+const C = require('../consistency.js');
+const { RMS_DISPLACEMENT } = require('../conventions.js');
+const excitation = require('../excitation.js');
+const quantities = require('../quantities.js');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Impedância elétrica complexa Ze(f)
 //   Ze(f) = Re + j·ω·Le + Z_mot(f)
 //   Z_mot(f) = (BL)^2 / (Rms + j·(ω·Mms − 1/(ω·Cms)))
 // ─────────────────────────────────────────────────────────────────────────────
-function calcZe(f_Hz, p, derived) {
+function calcZe(f_Hz, p, mech) {
   const w = 2 * Math.PI * f_Hz;
-  // Z mecânica complexa: Rms + j·(ωMms − 1/(ωCms))
-  const Zm_re = derived.Rms;
-  const Zm_im = w * p.Mms - 1 / (w * derived.Cms);
+  const Zm_re = mech.Rms;
+  const Zm_im = w * p.Mms - 1 / (w * mech.Cms);
   const Zm_mag2 = Zm_re * Zm_re + Zm_im * Zm_im;
-  // Z_mot = BL^2 / Zm
   const BL2 = p.BL * p.BL;
-  const Zmot_re = (BL2 * Zm_re) / Zm_mag2;
-  const Zmot_im = -(BL2 * Zm_im) / Zm_mag2;
   return {
-    re: p.Re + Zmot_re,
-    im: w * p.Le + Zmot_im,
+    re: p.Re + (BL2 * Zm_re) / Zm_mag2,
+    im: w * p.Le - (BL2 * Zm_im) / Zm_mag2,
   };
 }
 
-function calcZeMag(f_Hz, p, derived) {
-  const z = calcZe(f_Hz, p, derived);
+function calcZeMag(f_Hz, p, mech) {
+  const z = calcZe(f_Hz, p, mech);
   return Math.hypot(z.re, z.im);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SPL relativo (referência 20 µPa, 1 W elétrico, 1 m)
-//   Sensibilidade de referência:
-//     SPL_1W_1m = 112.1 + 10·log10( (rho0·BL·Sd) / (2π·c·Re·Mms^2) )   [dB]
-//   Resposta relativa: |H(f)|² com H(f) = (ω²·Mms) / Zm(f) normalizado em f→∞
-//   Aqui usamos a forma padronizada:
-//     p(f) / V(f) = (rho0·Sd·BL) / (2π·Re·Zm(f))  [Pa/V]
-//   SPL_rel(f) = 20·log10( |p(f)/V| / |p(f_ref)/V| ), f_ref = 1 kHz
+// Ponto eletromecânico completo em uma frequência f_Hz
 // ─────────────────────────────────────────────────────────────────────────────
-function calcSplRel(f_Hz, f_ref_Hz, p, derived) {
-  // amplitude |p(f)/V| sem o fator 2π (que cancela na razão):
-  //   |H(f)| = (rho0·Sd·BL) / (Re · |Zm(f)|)
-  // O termo ω não aparece porque, no modelo de pistão em baffle infinito,
-  // p(f) ∝ ω² · x(f), e x(f)/V(f) = BL / (Re·Zm(f)) → p ∝ ω²·BL/(Re·Zm).
-  // Normalizando pela referência, o fator ω² permanece:
-  //   SPL_rel(f) = 20·log10( (f/f_ref)² · |Zm(f_ref)| / |Zm(f)| )
-  const w  = 2 * Math.PI * f_Hz;
-  const wR = 2 * Math.PI * f_ref_Hz;
-  const Zm_re = derived.Rms;
-  const Zm_im = w * p.Mms - 1 / (w * derived.Cms);
-  const ZmR_re = derived.Rms;
-  const ZmR_im = wR * p.Mms - 1 / (wR * derived.Cms);
-  const magF  = Math.hypot(Zm_re,  Zm_im);
-  const magR  = Math.hypot(ZmR_re, ZmR_im);
-  const ratio = (w * w) / (wR * wR) * (magR / magF);
-  return 20 * Math.log10(ratio);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Excursão do cone x(f)/V(f)  [m/V]
-//   x(f)/V(f) = BL / (Re · Zm(f))
-// ─────────────────────────────────────────────────────────────────────────────
-function calcExcursion(f_Hz, V, p, derived) {
+function solvePoint(f_Hz, p, mech, env, excNorm) {
   const w = 2 * Math.PI * f_Hz;
-  const Zm_re = derived.Rms;
-  const Zm_im = w * p.Mms - 1 / (w * derived.Cms);
-  const mag = Math.hypot(Zm_re, Zm_im);
-  return (p.BL * V) / (p.Re * mag);
+  const Zm_re = mech.Rms;
+  const Zm_im = w * p.Mms - 1 / (w * mech.Cms);
+  const Zm_mag2 = Zm_re * Zm_re + Zm_im * Zm_im;
+  const Zm_mag = Math.sqrt(Zm_mag2);
+  const BL2 = p.BL * p.BL;
+
+  const Ze = {
+    re: p.Re + (BL2 * Zm_re) / Zm_mag2,
+    im: w * p.Le - (BL2 * Zm_im) / Zm_mag2,
+  };
+
+  const exc = excitation.resolveExcitationAtFreq(excNorm, Ze, p.Re);
+  const I = exc.I;
+
+  // Velocidade complexa RMS: v = BL · I / Zm
+  const v_re = (p.BL * (I.re * Zm_re + I.im * Zm_im)) / Zm_mag2;
+  const v_im = (p.BL * (I.im * Zm_re - I.re * Zm_im)) / Zm_mag2;
+  const v_mag = (p.BL * I.mag) / Zm_mag;
+
+  const excursion_m = quantities.displacementRmsFromVelocity(v_mag, f_Hz);
+  const excursion_peak_m = quantities.displacementPeakFromRms(excursion_m);
+
+  // Pressão acústica complexa (campo distante hemisférico 2π, r = 1 m):
+  //   p = j · (rho0 · ω · Sd / (2π · r)) · v
+  const k_p = (env.rho0 * w * p.Sd) / (2 * Math.PI * 1.0);
+  const p_re = -k_p * v_im;
+  const p_im = k_p * v_re;
+  const U_rms = p.Sd * v_mag;
+
+  const spl_abs_db = quantities.splAbsCompact2Pi(U_rms, f_Hz, env, 1.0);
+  const power_acoustic_w = quantities.acousticPowerCompact2Pi(U_rms, f_Hz, env);
+
+  return {
+    Ze,
+    I,
+    V_term: exc.V_term,
+    V_compliance_rms: exc.V_compliance_rms,
+    power_elec_w: exc.P_elec_w,
+    velocity_m_s: v_mag,
+    excursion_m,
+    excursion_peak_m,
+    spl_abs_db,
+    power_acoustic_w,
+    p_phasor: { re: p_re, im: p_im },
+    diagnostics: exc.diagnostics,
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Group delay τ_g(f) = −(1/2π)·dφ/dω
-// Aproximação por diferença finita central na fase de Ze(f).
-// (A fase de Ze é a fase do modelo; em ar livre coincide com a fase de
-//  x(f)/V(f) para ω ≫ 1/sqrt(Mms·Cms).)
+// Group delay acústico τ_g(f) = −(1/2π)·dφ_p/dω
 // ─────────────────────────────────────────────────────────────────────────────
-function phaseZe(f_Hz, p, derived) {
-  const z = calcZe(f_Hz, p, derived);
-  return Math.atan2(z.im, z.re);
-}
-
-function calcGroupDelayMs(f_Hz, p, derived) {
-  const df = f_Hz * 0.001; // passo relativo
-  const ph1 = phaseZe(f_Hz - df, p, derived);
-  const ph2 = phaseZe(f_Hz + df, p, derived);
+function calcGroupDelayMs(f_Hz, p, mech, env, excNorm) {
+  const df = f_Hz * 0.001;
+  const pt1 = solvePoint(f_Hz - df, p, mech, env, excNorm);
+  const pt2 = solvePoint(f_Hz + df, p, mech, env, excNorm);
+  const ph1 = Math.atan2(pt1.p_phasor.im, pt1.p_phasor.re);
+  const ph2 = Math.atan2(pt2.p_phasor.im, pt2.p_phasor.re);
   let dph = ph2 - ph1;
-  // unwrap mínimo
-  while (dph >  Math.PI) dph -= 2 * Math.PI;
+  while (dph > Math.PI) dph -= 2 * Math.PI;
   while (dph < -Math.PI) dph += 2 * Math.PI;
-  const tau = -dph / (2 * Math.PI * 2 * df); // segundos
-  return tau * 1000;                        // ms
+  const tau = -dph / (2 * Math.PI * 2 * df);
+  return tau * 1000;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -107,12 +110,12 @@ function calcGroupDelayMs(f_Hz, p, derived) {
 // ─────────────────────────────────────────────────────────────────────────────
 function buildGrid(grid) {
   if (grid.type === 'explicit') {
-    return grid.points.map(p => p.value);
+    return grid.points.map(pt => pt.value);
   }
   const start = grid.start.value;
-  const stop  = grid.stop.value;
-  const n     = grid.points;
-  const out   = new Array(n);
+  const stop = grid.stop.value;
+  const n = grid.points;
+  const out = new Array(n);
   if (grid.type === 'log') {
     const a = Math.log10(start);
     const b = Math.log10(stop);
@@ -123,83 +126,90 @@ function buildGrid(grid) {
   return out;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Simulação free-air
-// ─────────────────────────────────────────────────────────────────────────────
-function simulateFreeAir({ driver, environment, test_case, derived, consistency }) {
-  const p   = {
-    Fs:  driver.params.Fs.value,
-    Re:  driver.params.Re.value,
+function extractDriverParams(driver) {
+  return {
+    Fs: driver.params.Fs.value,
+    Re: driver.params.Re.value,
     Qes: driver.params.Qes.value,
     Qms: driver.params.Qms.value,
     Mms: driver.params.Mms.value,
-    Sd:  driver.params.Sd.value,
-    Xmax:driver.params.Xmax.value,
-    Le:  driver.params.Le.value,
-    BL:  driver.params.BL.value,
+    Sd: driver.params.Sd.value,
+    Xmax: driver.params.Xmax.value,
+    Le: driver.params.Le.value,
+    BL: driver.params.BL.value,
   };
+}
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Núcleo compartilhado para Free-Air e Sealed
+// ─────────────────────────────────────────────────────────────────────────────
+function simulateElectromechanical({ driver, environment, test_case, mech, resonances, unsupportedAirReason }) {
+  const p = extractDriverParams(driver);
+  const env = environment || C.REF_ENV;
+  const excNorm = excitation.normalizeExcitation(test_case.excitation);
   const freq = buildGrid(test_case.frequency_grid);
-  const V    = test_case.excitation.value.value;
-  const fRef = 1000; // 1 kHz como referência de SPL
+  const fRef = 1000;
 
-  const spl_rel_db   = new Array(freq.length);
-  const excursion_m  = new Array(freq.length);
-  const impedance    = new Array(freq.length);
+  const refPt = solvePoint(fRef, p, mech, env, excNorm);
+  const splAbsRef = refPt.spl_abs_db;
+
+  const spl_rel_db = new Array(freq.length);
+  const spl_abs_db = new Array(freq.length);
+  const excursion_m = new Array(freq.length);
+  const excursion_peak_m = new Array(freq.length);
+  const velocity_m_s = new Array(freq.length);
+  const impedance = new Array(freq.length);
   const group_delay_ms = new Array(freq.length);
+  const power_elec_w = new Array(freq.length);
+  const power_acoustic_w = new Array(freq.length);
+
+  const seenDiagCodes = new Set();
+  const messages = [];
+  const pushUniqueDiags = (diags) => {
+    for (const d of diags) {
+      const key = `${d.code}:${d.field || ''}`;
+      if (!seenDiagCodes.has(key)) {
+        seenDiagCodes.add(key);
+        messages.push(d);
+      }
+    }
+  };
 
   for (let i = 0; i < freq.length; i++) {
     const f = freq[i];
-    spl_rel_db[i]     = calcSplRel(f, fRef, p, derived);
-    excursion_m[i]    = calcExcursion(f, V, p, derived);
-    impedance[i]      = calcZe(f, p, derived);
-    group_delay_ms[i] = calcGroupDelayMs(f, p, derived);
+    const pt = solvePoint(f, p, mech, env, excNorm);
+    spl_abs_db[i] = pt.spl_abs_db;
+    spl_rel_db[i] = quantities.splRelFromAbs(pt.spl_abs_db, splAbsRef);
+    excursion_m[i] = pt.excursion_m;
+    excursion_peak_m[i] = pt.excursion_peak_m;
+    velocity_m_s[i] = pt.velocity_m_s;
+    impedance[i] = pt.Ze;
+    power_elec_w[i] = pt.power_elec_w;
+    power_acoustic_w[i] = pt.power_acoustic_w;
+    group_delay_ms[i] = calcGroupDelayMs(f, p, mech, env, excNorm);
+    pushUniqueDiags(pt.diagnostics);
   }
 
-  // Reference points pedidos no test_case
   const reference_points = {};
   for (const rf of test_case.reference_frequencies) {
     const f = rf.value;
+    const pt = solvePoint(f, p, mech, env, excNorm);
     reference_points[String(f)] = {
-      spl_rel_db: calcSplRel(f, fRef, p, derived),
-      excursion_m: calcExcursion(f, V, p, derived),
-      excursion_kind: VELOCITY_AMPLITUDE_UNDER_I,
-      impedance: calcZe(f, p, derived),
+      spl_rel_db: quantities.splRelFromAbs(pt.spl_abs_db, splAbsRef),
+      spl_abs_db: pt.spl_abs_db,
+      excursion_m: pt.excursion_m,
+      excursion_peak_m: pt.excursion_peak_m,
+      velocity_m_s: pt.velocity_m_s,
+      excursion_kind: RMS_DISPLACEMENT,
+      impedance: pt.Ze,
+      power_elec_w: pt.power_elec_w,
+      power_acoustic_w: pt.power_acoustic_w,
     };
+    pushUniqueDiags(pt.diagnostics);
   }
 
-  // Ressonância de impedância: pico de |Ze| em torno de Fs
-  // (em ar livre, o pico está em ~Fs; refinamento por busca local)
-  const resonances = [];
-  {
-    const fLo = p.Fs * 0.5, fHi = p.Fs * 2.0;
-    let bestF = p.Fs, bestMag = 0;
-    const N = 200;
-    for (let i = 0; i <= N; i++) {
-      const f = fLo + (fHi - fLo) * i / N;
-      const m = calcZeMag(f, p, derived);
-      if (m > bestMag) { bestMag = m; bestF = f; }
-    }
-    resonances.push({ freq: bestF, type: 'impedance_peak' });
-  }
-
-  // SPL absoluto (informativo): 1 W elétrico a 1 m
-  const V1W = Math.sqrt(p.Re);           // tensão para 1 W em Re
-  const SPL_1W_1m = calcSplRel(fRef, fRef, p, derived); // relativo em fRef = 0 dB
-  const spl_abs_db = spl_rel_db.map(v => v + SPL_1W_1m);
-
-  // Potência elétrica dissipada em Re (aproximação DC):
-  //   P_elec(f) = V^2 · Re / |Ze(f)|^2
-  const power_elec_w = impedance.map(z =>
-    (V * V * p.Re) / (z.re * z.re + z.im * z.im));
-
-  // Potência acústica: P_ac = P_elec · η(f), com η(f) ∝ radiação
-  // Aproximação conservadora: η constante = η0 (calculada em fRef).
-  // O valor absoluto de η0 sai do modelo; aqui só registramos a forma.
-  // (Para a Fase 4, isto é o suficiente — a validação numérica vs BassForge
-  //  cobre o que importa; refinamento de η0 pode vir na Fase 5.)
-  const eta0 = 1e-3; // placeholder explícito: não usado em comparação numérica
-  const power_acoustic_w = power_elec_w.map(pe => pe * eta0);
+  const airUnsupported = quantities.unsupportedOutput('air_velocity_m_s', unsupportedAirReason);
+  messages.push(airUnsupported.diagnostic);
 
   return {
     results: {
@@ -207,22 +217,54 @@ function simulateFreeAir({ driver, environment, test_case, derived, consistency 
       spl_rel_db,
       spl_abs_db,
       excursion_m,
+      excursion_peak_m,
+      velocity_m_s,
       impedance,
-      air_velocity_m_s: new Array(freq.length).fill(0), // N/A em ar livre
+      air_velocity_m_s: airUnsupported.value,
       group_delay_ms,
       power_elec_w,
       power_acoustic_w,
-      excursion_kind: VELOCITY_AMPLITUDE_UNDER_I,
+      excursion_kind: RMS_DISPLACEMENT,
       resonances_hz: resonances,
       reference_points,
     },
-    messages: [],
+    messages,
   };
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Simulação free-air
+// ─────────────────────────────────────────────────────────────────────────────
+function simulateFreeAir({ driver, environment, test_case, derived }) {
+  const p = extractDriverParams(driver);
+  const fLo = p.Fs * 0.5;
+  const fHi = p.Fs * 2.0;
+  let bestF = p.Fs;
+  let bestMag = 0;
+  const N = 200;
+  for (let i = 0; i <= N; i++) {
+    const f = fLo + (fHi - fLo) * i / N;
+    const m = calcZeMag(f, p, derived);
+    if (m > bestMag) { bestMag = m; bestF = f; }
+  }
+
+  return simulateElectromechanical({
+    driver,
+    environment,
+    test_case,
+    mech: { Cms: derived.Cms, Rms: derived.Rms },
+    resonances: [{ freq: bestF, type: 'impedance_peak' }],
+    unsupportedAirReason: 'topologia free_air não possui duto acústico',
+  });
+}
+
 module.exports = Object.freeze({
-  calcZe, calcZeMag,
-  calcSplRel, calcExcursion,
-  phaseZe, calcGroupDelayMs,
-  buildGrid, simulateFreeAir,
+  calcZe,
+  calcZeMag,
+  solvePoint,
+  calcGroupDelayMs,
+  buildGrid,
+  extractDriverParams,
+  simulateElectromechanical,
+  simulateFreeAir,
 });
