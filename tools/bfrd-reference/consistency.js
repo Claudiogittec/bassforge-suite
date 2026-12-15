@@ -154,13 +154,27 @@ function runConsistency(primary = REF_PRIMARY, env = REF_ENV) {
     checks.push(check('T3.8', found.length === 0, [], found, null, 'list'));
   }
 
-  // T3.9 — Análise dimensional (SI consistente)
+  // T3.9 — Identidades dimensionais e consistência das relações T/S em SI
+  // Nota: verifica numericamente em SI (tolerância 1e-3) que as relações
+  // adimensionais fundamentais fecham; não prova correção de modelo de caixa.
   {
-    // Verificação leve: cada primário é número finito e positivo
-    // (análise dimensional completa fica para Fase 4; aqui é smoke test).
     const keys = Object.keys(REF_PRIMARY);
     const bad = keys.filter(k => !Number.isFinite(p[k]) || p[k] <= 0);
-    checks.push(check('T3.9', bad.length === 0, [], bad, null, 'list'));
+    if (bad.length > 0) {
+      checks.push(check('T3.9', false, 'all positive finite SI', bad, null, 'dimensionless_identities'));
+    } else {
+      const ws = 2 * Math.PI * p.Fs;
+      const cms = deriveCms(p);
+      const vas = deriveVas(p, env);
+      const idMech = ws * ws * p.Mms * cms;
+      const idAc = vas / (env.rho0 * env.c0 * env.c0 * cms * p.Sd * p.Sd);
+      const idEm = (p.Qes * p.BL * p.BL) / (p.Re * Math.sqrt(p.Mms / cms));
+      const tolDim = 1e-3;
+      const okDim = Math.abs(idMech - 1) <= tolDim &&
+                    Math.abs(idAc - 1) <= tolDim &&
+                    Math.abs(idEm - 1) <= tolDim;
+      checks.push(check('T3.9', okDim, { idMech: 1, idAc: 1, idEm: 1 }, { idMech, idAc, idEm }, tolDim, 'dimensionless_identities'));
+    }
   }
 
   // T3.10 — nominal_impedance e rated_power_rms não lidos pelo solver

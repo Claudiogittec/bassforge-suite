@@ -349,3 +349,44 @@ O solver executa T3.1–T3.10 internamente antes de simular.
 - [x] Tabela de compatibilidade aceita.
 
 Congelado em 2026-12-12. Alterações exigem nova versão.
+
+---
+
+## 13. Adendo v1.1 — Módulo 1: Contrato de Excitação e Grandezas Físicas
+
+**Status:** EM VALIDAÇÃO (Módulo 1 — satélite `tools/bfrd-reference/`)
+**Escopo:** Define a semântica matemática e dimensional de excitação, impedância de fonte e grandezas físicas de saída em unidades SI. Não altera `src/` nem reescreve topologias nesta etapa.
+
+### 13.1 Excitação (`test_case.excitation`) e Impedância da Fonte ($R_g$)
+
+1. **Coerência tipo × unidade (obrigatória em `io.js`):**
+   - `voltage` $\rightarrow$ `value.unit === "V"` ($V_{\text{source,rms}} \ge 0$)
+   - `current` $\rightarrow$ `value.unit === "A"` ($I_{\text{rms}} \ge 0$)
+   - `power` $\rightarrow$ `value.unit === "W"` ($P_{\text{ref}} > 0$)
+   - `source_impedance` (opcional, padrão `0 ohm`): quando presente, exige `unit === "ohm"` e valor finito $R_g \ge 0$.
+2. **Modo `voltage` ($V_{\text{source,rms}}$):**
+   $$I(f) = \frac{V_{\text{source,rms}}}{Z_e(f) + R_g}, \qquad V_{\text{term}}(f) = I(f)\,Z_e(f), \qquad P_{\text{elec}}(f) = |I(f)|^2 \operatorname{Re}\{Z_e(f)\}$$
+3. **Modo `power` (1A — Potência nominal de referência sobre $R_e$):**
+   $$V_{\text{source,rms}} = \sqrt{P_{\text{ref}}\,R_e}, \qquad I(f) = \frac{V_{\text{source,rms}}}{Z_e(f) + R_g}, \qquad P_{\text{elec}}(f) = |I(f)|^2 \operatorname{Re}\{Z_e(f)\}$$
+   - `power` define a tensão RMS de Thévenin da fonte equivalente sobre $R_e$, **não** potência ativa constante em todas as frequências.
+4. **Modo `current` (Fonte ideal de corrente $I_{\text{rms}}$):**
+   $$I(f) = I_{\text{rms}}, \qquad V_{\text{term}}(f) = I_{\text{rms}}\,Z_e(f), \qquad V_{\text{compliance}}(f) = I_{\text{rms}}\,(Z_e(f) + R_g)$$
+   - `source_impedance` **não altera** a corrente ideal imposta. Quando $R_g > 0$, o solver deve emitir diagnóstico `CURRENT_SOURCE_RG_IGNORED` explicando que $R_g$ não foi incorporado ao modelo de corrente e distinguindo a tensão nos terminais do driver ($V_{\text{term}}$) da tensão de conformidade requerida da fonte ($V_{\text{compliance}}$).
+
+### 13.2 Grandezas Físicas Unificadas (2A — SI)
+
+- `velocity_m_s`: amplitude RMS de velocidade $|v_{\text{rms}}(f)|$ ($\text{m/s}$).
+- `excursion_m`: deslocamento RMS físico $x_{\text{rms}}(f) = \frac{|v_{\text{rms}}(f)|}{2\pi f}$ ($\text{m}$). **Proibido** publicar velocidade em `excursion_m`.
+- `excursion_peak_m`: deslocamento de pico $x_{\text{peak}}(f) = \sqrt{2}\,x_{\text{rms}}(f)$ ($\text{m}$). **Toda comparação mecânica com $X_{\max}$ deve usar `excursion_peak_m`.**
+- `spl_abs_db` e `power_acoustic_w` (**modelo de fonte compacta em campo distante, hemisférico $2\pi$, a $r = 1\,\text{m}$**, $p_{\text{ref}} = 20\,\mu\text{Pa}$):
+  $$p_{\text{rms}}(f) = \frac{\rho_0\,\omega\,|U_{\text{total}}(f)|}{2\pi r}, \qquad \text{SPL}_{\text{abs}}(f) = 20\log_{10}\!\left(\frac{p_{\text{rms}}(f)}{20\times 10^{-6}}\right), \qquad P_{\text{ac}}(f) = \frac{\rho_0\,\omega^2\,|U_{\text{total}}(f)|^2}{2\pi c_0}$$
+  - **Hipóteses explícitas de validade:** dimensões da fonte pequenas frente ao comprimento de onda ($ka \ll 1$) e coerência de fase na soma $U_{\text{total}} = U_{\text{cone}} + U_{\text{port}}$. Não constitui solução universal para qualquer geometria ou alta frequência.
+  - **Passividade no domínio aplicável:** $0 \le P_{\text{ac}}(f) \le P_{\text{elec}}(f)$.
+- `spl_rel_db`: $\text{SPL}_{\text{abs}}(f) - \text{SPL}_{\text{abs}}(f_{\text{ref}})$.
+- **Campos não suportados / não calculados:** devem retornar `null` acompanhado de mensagem diagnóstica explícita (`OUTPUT_UNSUPPORTED`), nunca `0` fictício nem cópia de `spl_rel_db` em `spl_abs_db`.
+
+### 13.3 Identidades Dimensionais T3.9 (`consistency.js`)
+
+`T3.9` verifica numericamente em SI (com tolerância `TOL.DIMENSIONAL = 1e-3`) três identidades adimensionais das relações Thiele-Small:
+$$\omega_s^2 M_{ms} C_{ms} = 1, \qquad \frac{V_{as}}{\rho_0 c_0^2 C_{ms} S_d^2} = 1, \qquad \frac{Q_{es}\,BL^2}{R_e\sqrt{M_{ms}/C_{ms}}} = 1$$
+Este check confirma consistência dimensional e algébrica dos parâmetros T/S em SI; não substitui a validação física independente de cada topologia de caixa.

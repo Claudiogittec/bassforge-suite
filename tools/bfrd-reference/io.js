@@ -112,6 +112,12 @@ function validateArchitecture(arch) {
 // ─────────────────────────────────────────────────────────────────────────────
 // §6 test_case
 // ─────────────────────────────────────────────────────────────────────────────
+const EXCITATION_UNIT_BY_TYPE = Object.freeze({
+  voltage: 'V',
+  current: 'A',
+  power: 'W',
+});
+
 function validateTestCase(tc) {
   if (!isObj(tc)) throw fail('IO_TC_MISSING', 'bloco test_case ausente');
   if (typeof tc.id !== 'string' || tc.id.length === 0) {
@@ -124,7 +130,26 @@ function validateTestCase(tc) {
     throw fail('IO_TC_EXCITATION_TYPE',
       `excitation.type inválido: "${tc.excitation.type}"`);
   }
-  num(tc.excitation.value, 'test_case.excitation.value');
+  const excVal = num(tc.excitation.value, 'test_case.excitation.value');
+  const expectedUnit = EXCITATION_UNIT_BY_TYPE[tc.excitation.type];
+  if (tc.excitation.value.unit !== expectedUnit) {
+    throw fail('IO_EXCITATION_UNIT_MISMATCH',
+      `excitation.value.unit "${tc.excitation.value.unit}" incompatível com type "${tc.excitation.type}" (esperado "${expectedUnit}")`,
+      'test_case.excitation.value.unit');
+  }
+  if (tc.excitation.type === 'power' ? excVal <= 0 : excVal < 0) {
+    throw fail('IO_EXCITATION_VALUE_INVALID',
+      `excitation.value.value inválido (${excVal}) para type "${tc.excitation.type}"`,
+      'test_case.excitation.value.value');
+  }
+  if (tc.excitation.source_impedance !== undefined && tc.excitation.source_impedance !== null) {
+    const siVal = num(tc.excitation.source_impedance, 'test_case.excitation.source_impedance');
+    if (tc.excitation.source_impedance.unit !== 'ohm' || siVal < 0) {
+      throw fail('IO_SOURCE_IMPEDANCE_INVALID',
+        'test_case.excitation.source_impedance deve ter unidade "ohm" e valor >= 0',
+        'test_case.excitation.source_impedance');
+    }
+  }
   if (!isObj(tc.frequency_grid)) {
     throw fail('IO_TC_GRID', 'test_case.frequency_grid ausente');
   }
@@ -175,6 +200,8 @@ const OUTPUT_MAP = Object.freeze({
   spl_rel:        'spl_rel_db',
   spl_abs:        'spl_abs_db',
   excursion:      'excursion_m',
+  excursion_peak: 'excursion_peak_m',
+  velocity:       'velocity_m_s',
   impedance:      'impedance',
   air_velocity:   'air_velocity_m_s',
   group_delay:    'group_delay_ms',
@@ -189,6 +216,7 @@ function buildResults({ freq_hz, arrays, resonances, reference_points, excursion
   if (typeof excursion_kind === 'string') out.excursion_kind = excursion_kind;
   for (const [k, v] of Object.entries(arrays || {})) {
     if (Array.isArray(v)) out[k] = Array.from(v);
+    else if (v === null) out[k] = null;
   }
   out.resonances_hz = Array.isArray(resonances) ? resonances.slice() : [];
   out.reference_points = reference_points || {};
