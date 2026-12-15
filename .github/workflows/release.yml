@@ -1,0 +1,51 @@
+name: BassForge Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: validate-and-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify version metadata against tag
+        run: node scripts/version-info.js verify --tag "${GITHUB_REF_NAME}"
+
+      - name: Verify Modular Build Parity
+        run: node scripts/build.js --check
+
+      - name: Run full gate
+        run: node scripts/gate.js
+
+      - name: Extract release notes from CHANGELOG
+        run: node scripts/release-notes.js --tag "${GITHUB_REF_NAME}" --out release-notes.md
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "BassForge SUITE ${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md \
+            --verify-tag \
+            index.html drivers-db.html landing.html

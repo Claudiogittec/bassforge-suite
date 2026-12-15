@@ -22,3 +22,13 @@ Lv_mm, Sp_mm2, Dh_mm, V_air_mm3, section:[{x,y}…] (coords externas F×E), z0_m
 ## Testes (Guardian 41.x)
 41.1 corner4 (4 canais, 56,18 cm² cada, Σ=224,7), 41.2 bottomSlot (410 cm²), 41.3 selada (0 canais), 41.4 boundaries rastreáveis, 41.5 não-contaminação (parts/cutList iguais selada×ventilada, canal ∉ parts), 41.6 negativo (Lv≤t, Sp corrompido, topologia×estilo), 41.7 G08 obstrução sintética, 41.8 DXF REF (2D+3D, selada sem entidades), 41.9 BOM sem peça fictícia, 41.10 BR convencional inalterado (`G2/G09` por `P_PORT`).
 Congelado: `evalPlanarFrequency()` e contrato da Suíte 40 intactos.
+
+
+---
+
+# Plano — Versionamento Robusto (v1.4.0, 2026-12-15)
+- Fonte da verdade: `version.json` (app/PWA) espelhado em `package.json`; seção obrigatória no `CHANGELOG.md`.
+- Contrato BFRD: `engineering/bfrd/VERSIONS.json` como manifesto (base/adendos/spec/testes), cruzado com `CONTRACT.md` e `CONTRACT_VERSION` de `io.js`.
+- Rastreabilidade de build: `BF_BUILD_ID` = SHA-256 determinístico (12 hex) de todos os insumos de build (sem auto-referência de commit, mantendo `build --check` byte-a-byte); `BF_CONTRACT_STAGE` vindo do manifesto; metadados `<meta name="bf-*">` e campos no BuildPack JSON.
+- Automação: `scripts/gate.js`, `scripts/version-info.js`, `scripts/release-notes.js`, `tests/versioning.test.js`; CI Guardian valida versão/BFRD; workflow Release em tags `v*` valida tag==versão, roda gate e publica release com notas do CHANGELOG.
+- Política e fluxo de bump/release documentados em `docs/VERSIONING.md`.

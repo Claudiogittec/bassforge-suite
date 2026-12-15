@@ -52,10 +52,17 @@ Antes de **qualquer commit ou push**, execute obrigatoriamente:
 
 ```bash
 node scripts/build.js --mirror
-node scripts/build.js --check
-node tests/guardian.test.js
+npm test          # gate unificado: build --check + version-info + suítes BFRD + Guardian + CAD
 ```
 
-Em Pull Requests para `main`, o workflow **BassForge Engineering Guardian** deve executar `node scripts/build.js --check` e `node tests/guardian.test.js`. Nenhuma alteração pode ser considerada concluída se `--check` falhar ou se qualquer uma das suítes do Guardian falhar.
+Equivalente explícito (sem npm):
+
+```bash
+node scripts/build.js --check
+node scripts/version-info.js verify
+node scripts/gate.js
+```
+
+Em Pull Requests para `main`, o workflow **BassForge Engineering Guardian** deve executar `node scripts/version-info.js verify`, `node scripts/build.js --check`, `node scripts/gate.js --bfrd`, `node tests/guardian.test.js` e `node tests/cad-matrix.test.js`. Tags `v*` disparam `.github/workflows/release.yml`, que exige `tag == v<version.json>` e publica o GitHub Release com as notas extraídas do `CHANGELOG.md`. O fluxo de bump/release está em `docs/VERSIONING.md`.
 
 Consulte [engineering/ARCHITECTURE.md](engineering/ARCHITECTURE.md) para o mapa completo de módulos e [engineering/KNOWN_INVARIANTS.md](engineering/KNOWN_INVARIANTS.md) para o catálogo canônico de invariantes físicas e CAD.

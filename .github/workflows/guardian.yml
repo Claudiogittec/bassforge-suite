@@ -30,8 +30,14 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Verify Version Metadata
+        run: node scripts/version-info.js verify
+
       - name: Verify Modular Build Parity
         run: node scripts/build.js --check
+
+      - name: Run BFRD Reference Suites
+        run: node scripts/gate.js --bfrd
 
       - name: Run BassForge Engineering Guardian Gate
         run: node tests/guardian.test.js

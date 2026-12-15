@@ -1,0 +1,24 @@
+{
+  "name": "bassforge-suite",
+  "version": "1.4.0",
+  "private": true,
+  "description": "BassForge SUITE — simulador eletroacústico, WoodLock CAD e banco de drivers (HTML5 offline, zero dependências)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "build:mirror": "node scripts/build.js --mirror",
+    "check": "node scripts/build.js --check",
+    "version:verify": "node scripts/version-info.js verify",
+    "version:show": "node scripts/version-info.js show",
+    "release:notes": "node scripts/release-notes.js",
+    "test:bfrd": "node scripts/gate.js --bfrd",
+    "test:guardian": "node tests/guardian.test.js",
+    "test:cad": "node tests/cad-matrix.test.js",
+    "test:versioning": "node tests/versioning.test.js",
+    "test": "node scripts/gate.js",
+    "gate": "node scripts/gate.js"
+  }
+}

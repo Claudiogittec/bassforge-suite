@@ -1006,9 +1006,13 @@ function updateWoodlock() {
 
   // Congela snapshot de construção (bassforge-buildpack/v1)
   const appVerSnap = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : 'dev';
+  const buildIdSnap = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : 'dev';
+  const contractStageSnap = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : 'dev';
   lastBuildPack = {
     schema: 'bassforge-buildpack/v1',
     appVersion: appVerSnap,
+    buildId: buildIdSnap,
+    contractStage: contractStageSnap,
     generator: `BassForge SUITE v${appVerSnap}`,
     generatedAt: new Date().toISOString(),
     driver: {

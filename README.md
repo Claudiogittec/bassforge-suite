@@ -39,17 +39,26 @@ O código-fonte vive em módulos focados (`< 105 KB` cada) sob [`src/`](./src) e
 ## Reprodutibilidade & Verificação (Clone Limpo)
 
 ```bash
-# 1. Verificar integridade byte-a-byte entre src/ e os HTMLs compilados
-node scripts/build.js --check
+# Gate completo (build --check + version-info + suítes BFRD + Guardian + CAD)
+npm test
 
-# 2. Validar contrato físico BFRD-01 e solver independente (6 topologias + 7 projetos canônicos)
-node tests/bfrd-reference.test.js
-node tests/bfrd-reference-solver.test.js
+# Ou equivalente explícito:
+node scripts/build.js --check
+node scripts/version-info.js verify
+node scripts/gate.js
+
+# Inspecionar versão, build id determinístico, estágio BFRD e SHA do git
+node scripts/version-info.js show
+
+# Validar contrato físico BFRD-01 e solver independente (6 topologias + 7 projetos canônicos)
+node scripts/gate.js --bfrd
 node tools/bfrd-reference/generate-report.js
 
-# 3. Rodar todas as 42 suítes do BassForge Engineering Guardian (+ 3 sub-suítes BFRD-01)
+# Rodar todas as 42 suítes do BassForge Engineering Guardian (+ 3 sub-suítes BFRD-01)
 node tests/guardian.test.js
 ```
+
+Versionamento, identidade de build (`BF_BUILD_ID` / `BF_CONTRACT_STAGE`), bump e release por tag estão documentados em [`docs/VERSIONING.md`](./docs/VERSIONING.md).
 
 Para recompilar e espelhar em `../bassforge-pro-x/`:
 

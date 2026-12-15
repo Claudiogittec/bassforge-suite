@@ -155,3 +155,13 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
 - [x] **Item 3 — paridade do Tampo Superior Reduzido [F2] (BP4)**: fonte única `acoustics.bpChambers.topPanel` (`qty`, `w`, `h`, `panels[{x,w}]`, `reduced`, `label`) calculada em `05c` e consumida por `06` (origem/largura do `P_TOP` + `topSplit`) e `07b` (gabarito DXF com largura/offset reais de cada painel e rótulo `TAMPO SUPERIOR REDUZIDO [F2=…]`). Antes o gabarito desenhava um retângulo de largura `F_ext` inteira.
 - [x] **Guardian 20.3b** novo: trava BOM × PGS/3D × gabarito DXF no mesmo `F2`, com `F2 = F - slotW - t` e offset X idêntico.
 - [x] Gate: `build --check` MATCH (mirror parity), Guardian **42/42**, `bfrd-reference` **11/11**, `bfrd-reference-solver` `failed=0`.
+
+
+## Versionamento Robusto & Rastreabilidade (2026-12-15, v1.4.0)
+- [x] **package.json + scripts/gate.js**: gate unificado (`npm test`) cobrindo build --check, version-info, suítes BFRD (Módulos 1–4), Guardian e CAD; `npm run test:bfrd` para recorte BFRD.
+- [x] **scripts/version-info.js**: `verify` cruza version.json ↔ package.json ↔ CHANGELOG ↔ engineering/bfrd/VERSIONS.json ↔ artefatos e valida `--tag vX.Y.Z`; `show` expõe versão, build id, estágio BFRD e git SHA.
+- [x] **scripts/build.js**: injeta `BF_BUILD_ID` determinístico e `BF_CONTRACT_STAGE` (v1.4) em index/drivers-db + metadados `<meta name="bf-*">`; BuildPack JSON registra `buildId`/`contractStage`.
+- [x] **engineering/bfrd/VERSIONS.json**: manifesto base 1.0, adendos v1.1–v1.4, SPEC 1.0.1 e suítes dos módulos, validado contra CONTRACT.md e io.js.
+- [x] **CI**: guardian.yml roda version-info + suítes BFRD; novo release.yml em tags v* valida tag==versão, roda gate completo, extrai notas do CHANGELOG e publica GitHub Release.
+- [x] **tests/versioning.test.js** (9/9) e **docs/VERSIONING.md**; AGENTS.md/README atualizados; release v1.4.0 com CHANGELOG e HTMLs regenerados.
+- [x] Gate completo: 13/13 PASS (build --check, version-info, 8 suítes BFRD/versioning, Guardian 42/42, CAD matrix 172/172).

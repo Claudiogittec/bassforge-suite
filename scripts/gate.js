@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+/**
+ * Gate unificado BassForge SUITE.
+ *
+ * Uso:
+ *   node scripts/gate.js          # gate completo (build, versão, BFRD, Guardian, CAD)
+ *   node scripts/gate.js --bfrd   # somente manifesto/versão + suítes BFRD (sem Guardian/CAD)
+ */
+'use strict';
+
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+
+const BFRD_STEPS = [
+  { label: 'version-info verify', script: 'scripts/version-info.js', args: ['verify'] },
+  { label: 'bfrd-catalog', script: 'tests/bfrd-catalog.test.js' },
+  { label: 'bfrd-reference', script: 'tests/bfrd-reference.test.js' },
+  { label: 'bfrd-golden-master', script: 'tests/bfrd-golden-master.test.js' },
+  { label: 'bfrd-module1-contract', script: 'tests/bfrd-module1-contract.test.js' },
+  { label: 'bfrd-module2-freeair-sealed', script: 'tests/bfrd-module2-freeair-sealed.test.js' },
+  { label: 'bfrd-module3-vented', script: 'tests/bfrd-module3-vented.test.js' },
+  { label: 'bfrd-module4-bandpass-planar', script: 'tests/bfrd-module4-bandpass-planar.test.js' },
+  { label: 'bfrd-reference-solver', script: 'tests/bfrd-reference-solver.test.js' },
+  { label: 'versioning', script: 'tests/versioning.test.js' },
+];
+
+const FULL_STEPS = [
+  { label: 'build --check', script: 'scripts/build.js', args: ['--check'] },
+  ...BFRD_STEPS,
+  { label: 'guardian', script: 'tests/guardian.test.js' },
+  { label: 'cad-matrix', script: 'tests/cad-matrix.test.js' },
+];
+
+function runStep(step) {
+  const started = Date.now();
+  const scriptPath = path.join(ROOT, step.script);
+  const res = spawnSync(process.execPath, [scriptPath, ...(step.args || [])], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 128 * 1024 * 1024,
+    env: process.env,
+  });
+  const ms = Date.now() - started;
+  const ok = res.status === 0;
+  return {
+    label: step.label,
+    ok,
+    ms,
+    status: res.status,
+    stdout: res.stdout || '',
+    stderr: res.stderr || '',
+    error: res.error ? String(res.error.message || res.error) : null,
+  };
+}
+
+function tail(text, lines = 30) {
+  const arr = String(text || '').trimEnd().split(/\r?\n/);
+  return arr.slice(Math.max(0, arr.length - lines)).join('\n');
+}
+
+function main() {
+  const args = new Set(process.argv.slice(2));
+  const steps = args.has('--bfrd') ? BFRD_STEPS : FULL_STEPS;
+  console.log(`BassForge gate (${args.has('--bfrd') ? 'BFRD' : 'completo'}) — ${steps.length} etapas`);
+  console.log('─'.repeat(64));
+  const failures = [];
+  for (const step of steps) {
+    const r = runStep(step);
+    if (r.ok) {
+      console.log(`[PASS] ${r.label} (${r.ms} ms)`);
+    } else {
+      console.log(`[FAIL] ${r.label} (${r.ms} ms, exit=${r.status})`);
+      if (r.error) console.log(`       ${r.error}`);
+      const combined = [r.stdout, r.stderr].filter(Boolean).join('\n');
+      if (combined.trim()) console.log(tail(combined, 25).split('\n').map(l => `       ${l}`).join('\n'));
+      failures.push(r.label);
+    }
+  }
+  console.log('─'.repeat(64));
+  if (failures.length) {
+    console.log(`RESULTADO: ${steps.length - failures.length}/${steps.length} PASS — falhas: ${failures.join(', ')}`);
+    process.exit(1);
+  }
+  console.log(`RESULTADO: ${steps.length}/${steps.length} PASS`);
+  process.exit(0);
+}
+
+if (require.main === module) main();
+
+module.exports = { BFRD_STEPS, FULL_STEPS };

@@ -57,13 +57,60 @@ function readUtf8LF(filePath) {
   return normLF(fs.readFileSync(filePath, 'utf8'));
 }
 
-function loadAppVersion(root = DEFAULT_ROOT) {
+function loadVersionRecord(root = DEFAULT_ROOT) {
   const file = path.join(root, 'version.json');
   const record = JSON.parse(readUtf8LF(file));
   if (!record || typeof record.version !== 'string' || !record.version.trim()) {
     throw new Error('version.json must define a non-empty version string');
   }
-  return record.version.trim();
+  return record;
+}
+
+function loadAppVersion(root = DEFAULT_ROOT) {
+  return loadVersionRecord(root).version.trim();
+}
+
+function loadContractManifest(root = DEFAULT_ROOT) {
+  const file = path.join(root, 'engineering', 'bfrd', 'VERSIONS.json');
+  if (!fs.existsSync(file)) throw new Error('engineering/bfrd/VERSIONS.json not found');
+  const record = JSON.parse(readUtf8LF(file));
+  if (!record || record.schema !== 'bassforge-bfrd-versions/v1') {
+    throw new Error('Invalid BFRD versions manifest schema');
+  }
+  const contract = record.contract || {};
+  if (!contract.stage || !contract.base || !contract.latest_adendo) {
+    throw new Error('BFRD versions manifest missing contract.stage/base/latest_adendo');
+  }
+  return record;
+}
+
+function buildIdInputs() {
+  return [
+    'version.json',
+    'manifest.webmanifest',
+    'engineering/bfrd/VERSIONS.json',
+    'engineering/bfrd/BFRD-01.json',
+    'scripts/build.js',
+    'src/data/drivers-catalog.json',
+    'src/sim/template.html',
+    'src/sim/styles.css',
+    ...SIM_MODULES.map(name => path.join('src', 'sim', name).split(path.sep).join('/')),
+    'src/db/template.html',
+    'src/db/styles.css',
+    'src/db/app.js',
+  ];
+}
+
+function computeBuildId(root = DEFAULT_ROOT) {
+  const hash = crypto.createHash('sha256');
+  for (const rel of buildIdInputs()) {
+    const file = path.join(root, rel);
+    hash.update(rel);
+    hash.update('\0');
+    hash.update(readUtf8LF(file));
+    hash.update('\0');
+  }
+  return hash.digest('hex').slice(0, 12);
 }
 
 function loadBfrd01Record(root = DEFAULT_ROOT) {
@@ -156,10 +203,14 @@ function buildSimHtml(root = DEFAULT_ROOT) {
   const tpl = readUtf8LF(path.join(simDir, 'template.html'));
   const css = readUtf8LF(path.join(simDir, 'styles.css'));
   const appVersion = loadAppVersion(root);
+  const contract = loadContractManifest(root).contract;
+  const buildId = computeBuildId(root);
   const record = loadBfrd01Record(root);
   const preset = buildBfrdPreset(record);
   const js = SIM_MODULES.map(name => readUtf8LF(path.join(simDir, name))).join('\n');
   const prelude = `const BF_APP_VERSION = ${JSON.stringify(appVersion)};
+const BF_BUILD_ID = ${JSON.stringify(buildId)};
+const BF_CONTRACT_STAGE = ${JSON.stringify(contract.stage)};
 const BFRD01_RECORD = Object.freeze(${JSON.stringify(record)});
 const BFRD01_PRESET = Object.freeze(${JSON.stringify(preset)});
 `;
@@ -178,6 +229,8 @@ const BFRD01_PRESET = Object.freeze(${JSON.stringify(preset)});
       .replace('{{INLINE_CSS}}', () => css)
       .replace('{{INLINE_JS}}', () => jsWithPrelude)
       .split('{{APP_VERSION}}').join(appVersion)
+      .split('{{BUILD_ID}}').join(buildId)
+      .split('{{CONTRACT_STAGE}}').join(contract.stage)
   );
 }
 
@@ -205,12 +258,16 @@ function buildDbHtml(root = DEFAULT_ROOT) {
   }
 
   const appVersion = loadAppVersion(root);
+  const contract = loadContractManifest(root).contract;
+  const buildId = computeBuildId(root);
   return normLF(
     tpl
       .replace('{{INLINE_CSS}}', () => css)
       .replace('{{CATALOG_JSON}}', () => catalogRaw)
       .replace('{{INLINE_JS}}', () => appJs)
       .split('{{APP_VERSION}}').join(appVersion)
+      .split('{{BUILD_ID}}').join(buildId)
+      .split('{{CONTRACT_STAGE}}').join(contract.stage)
   );
 }
 
@@ -242,6 +299,8 @@ function syncVersionFiles(root = DEFAULT_ROOT) {
 
 function verifyBuild(root = DEFAULT_ROOT) {
   const appVersion = loadAppVersion(root);
+  const buildId = computeBuildId(root);
+  const contractStage = loadContractManifest(root).contract.stage;
   const builtIndex = buildSimHtml(root);
   const builtDb = buildDbHtml(root);
   const diskIndex = readUtf8LF(path.join(root, 'index.html'));
@@ -263,6 +322,8 @@ function verifyBuild(root = DEFAULT_ROOT) {
   return {
     ok: indexMatch && dbMatch && swMatch && landingMatch,
     appVersion,
+    buildId,
+    contractStage,
     indexMatch,
     dbMatch,
     swMatch,
@@ -330,7 +391,7 @@ if (require.main === module) {
   const args = new Set(process.argv.slice(2));
   if (args.has('--check')) {
     const res = verifyBuild(DEFAULT_ROOT);
-    console.log(`build --check (v${res.appVersion}): index.html=${res.indexMatch ? 'MATCH' : 'MISMATCH'} (${res.indexHash.slice(0, 12)}) | drivers-db.html=${res.dbMatch ? 'MATCH' : 'MISMATCH'} (${res.dbHash.slice(0, 12)}) | sw.js=${res.swMatch ? 'MATCH' : 'MISMATCH'} | landing.html=${res.landingMatch ? 'MATCH' : 'MISMATCH'}`);
+    console.log(`build --check (v${res.appVersion}, build ${res.buildId}, BFRD ${res.contractStage}): index.html=${res.indexMatch ? 'MATCH' : 'MISMATCH'} (${res.indexHash.slice(0, 12)}) | drivers-db.html=${res.dbMatch ? 'MATCH' : 'MISMATCH'} (${res.dbHash.slice(0, 12)}) | sw.js=${res.swMatch ? 'MATCH' : 'MISMATCH'} | landing.html=${res.landingMatch ? 'MATCH' : 'MISMATCH'}`);
     process.exit(res.ok ? 0 : 1);
   } else {
     const mirror = args.has('--mirror');
@@ -341,7 +402,10 @@ if (require.main === module) {
 
 module.exports = {
   SIM_MODULES,
+  loadVersionRecord,
   loadAppVersion,
+  loadContractManifest,
+  computeBuildId,
   syncVersionFiles,
   loadBfrd01Record,
   deriveBfrdVasL,

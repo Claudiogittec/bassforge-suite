@@ -1,0 +1,43 @@
+{
+  "schema": "bassforge-bfrd-versions/v1",
+  "contract": {
+    "id": "BFRD-01",
+    "base": "1.0",
+    "latest_adendo": "1.4",
+    "stage": "v1.4",
+    "solver_contract_version": "1.0",
+    "spec_versions": {
+      "BFRD-01": "1.0.1"
+    }
+  },
+  "modules": [
+    {
+      "module": 1,
+      "adendo": "1.1",
+      "stage": "v1.1",
+      "scope": "Contrato de excitação (voltage/power/current + Rg) e grandezas físicas unificadas",
+      "tests": ["tests/bfrd-module1-contract.test.js"]
+    },
+    {
+      "module": 2,
+      "adendo": "1.2",
+      "stage": "v1.2",
+      "scope": "Free-Air e Sealed no circuito eletromecânico completo",
+      "tests": ["tests/bfrd-module2-freeair-sealed.test.js"]
+    },
+    {
+      "module": 3,
+      "adendo": "1.3",
+      "stage": "v1.3",
+      "scope": "Bass-Reflex (vented) com duto viscoso opt-in e radiação coerente",
+      "tests": ["tests/bfrd-module3-vented.test.js"]
+    },
+    {
+      "module": 4,
+      "adendo": "1.4",
+      "stage": "v1.4",
+      "scope": "BP4, BP6 paralela e Planar Horn harmonizados",
+      "tests": ["tests/bfrd-module4-bandpass-planar.test.js"]
+    }
+  ]
+}

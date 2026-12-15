@@ -5,6 +5,23 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.4.0] — 2026-12-15
+
+### Adicionado (Versionamento Robusto & Rastreabilidade de Build)
+- **Gate unificado (`package.json`, `scripts/gate.js`)**: `npm test` / `node scripts/gate.js` executa build parity, validação de versão, todas as suítes BFRD, Guardian e matriz CAD; `npm run test:bfrd` restringe às suítes BFRD/versionamento.
+- **Validador de versão (`scripts/version-info.js`)**: `verify` cruza `version.json` ↔ `package.json` ↔ `CHANGELOG.md` ↔ `engineering/bfrd/VERSIONS.json` ↔ artefatos; `--tag vX.Y.Z` valida releases; `show` expõe versão, build id, estágio do contrato e SHA do git.
+- **Identidade de build embutida**: `scripts/build.js` injeta `BF_BUILD_ID` (hash determinístico dos insumos de build) e `BF_CONTRACT_STAGE` (`v1.4`) no `index.html`/`drivers-db.html` e em metadados `<meta name="bf-*">`; o BuildPack JSON de obra passa a registrar `buildId` e `contractStage`.
+- **Manifesto do contrato (`engineering/bfrd/VERSIONS.json`)**: mapeia BFRD-01 base `1.0`, adendos `v1.1–v1.4`, SPEC `1.0.1` e as suítes de cada módulo, validado contra `CONTRACT.md` e `io.js`.
+- **CI de release (`.github/workflows/release.yml`)**: tags `v*` validam `tag == v<version.json>`, rodam o gate completo, extraem as notas via `scripts/release-notes.js` e publicam o GitHub Release; `guardian.yml` passou a rodar também `version-info.js verify` e as suítes BFRD.
+- **Suíte `tests/versioning.test.js`** e documentação em `docs/VERSIONING.md`.
+
+### Adicionado (BFRD-01 — Harmonização dos Módulos 1–4)
+- **Módulos 1–4 concluídos** em `tools/bfrd-reference/` (CONTRACT §13–§16, adendo v1.4): excitação unificada (`voltage`/`power`/`current` + `Rg`), velocidade RMS, deslocamento RMS/pico, SPL absoluto e potência acústica compactos 2π a 1 m, perdas viscosas opt-in nos dutos, diagnósticos deduplicados e paridade de limites com `vented` em todas as 6 topologias.
+- **Módulo 4**: `bp4.js`, `bp6.js` e `planar-horn.js` harmonizados; BP6 mantém piso finito `-600 dB` + `BP6_DEGENERATE_CANCELLATION`; Planar selado declara `air_velocity_m_s = null` + `OUTPUT_UNSUPPORTED`. Suíte nova `tests/bfrd-module4-bandpass-planar.test.js` (8/8).
+- Relatório consolidado `engineering/bfrd/reference-projects/validation/comparison-report.json` regenerado com o solver harmonizado (7 projetos, passividade OK).
+
+---
+
 ## [1.3.4] — 2026-12-15
 
 ### Melhorado (Aproveitamento Total de Tela na Grade 12)
