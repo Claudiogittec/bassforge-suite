@@ -5,6 +5,14 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.3.2] — 2026-12-15
+
+### Refatorado (Ordenação da Grade de Gráficos & Catálogo de Drivers)
+- **Perfis Architectural e Automotive (`src/sim/01-presets-analysis.js`)**: Reordenada a grade 1..13 conforme prioridade solicitada (`Normalized Amplitude`, `SPL Thermic`, `Max Power`, `Cone Excursion`, `Port Air Velocity`, `In Box Impedance`, `Acoustic Phase`, `Group Delay`, `SPL in Room / SPL in Car`, `Cone SPL`, `Vent SPL`, `Room Gain / Cabin Gain`, `Free Air Impedance`).
+- **Catálogo Alfanumérico (`scripts/build.js`, `src/db/app.js`)**: Catálogo de fábrica (1.064 drivers) e renderização em `drivers-db.html` (incluindo `localStorage` legado) ordenados alfanumericamente por `brand` → `model` com preservação integral dos IDs (`BFRD-01` = `1064`).
+
+---
+
 ## [1.3.1] — 2026-12-14
 
 ### Corrigido

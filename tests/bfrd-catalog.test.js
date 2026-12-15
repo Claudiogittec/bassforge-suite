@@ -22,6 +22,12 @@ function main() {
   assert.strictEqual(matches.length, 1, 'factory catalog must contain exactly one BFRD-01');
   const d = matches[0];
   assert.strictEqual(d.id, 1064);
+  for (let i = 1; i < catalog.length; i++) {
+    const prev = catalog[i - 1], cur = catalog[i];
+    const br = String(prev.brand || '').localeCompare(String(cur.brand || ''), 'pt-BR', { numeric: true, sensitivity: 'base' });
+    const okOrder = br < 0 || (br === 0 && String(prev.model || '').localeCompare(String(cur.model || ''), 'pt-BR', { numeric: true, sensitivity: 'base' }) <= 0);
+    assert(okOrder, `catalog must be sorted alphanumerically by brand->model (${prev.brand} ${prev.model} vs ${cur.brand} ${cur.model})`);
+  }
   assert.strictEqual(d.origin, 'synthetic_reference');
   assert.strictEqual(d.mms_cat, 150);
   assert.strictEqual(d.bl_cat, record.params.BL.value);

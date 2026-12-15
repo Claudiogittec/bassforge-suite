@@ -479,12 +479,12 @@ runSuite('12. Analysis Engine (Architectural/Automotive, slots N/D, invariância
   const orders = vm.runInContext('({ arch: ENV_PROFILES.architectural.order.join(","), auto: ENV_PROFILES.automotive.order.join(",") })', ctx);
   assert.strictEqual(
     orders.arch,
-    'G4,G6,G8,G11,G9,G13,G1,G2,G12,G3,G10,SLOT_ROOM_GAIN,SLOT_SPL_ROOM',
+    'G4,G6,G1,G8,G9,G11,G12,G13,SLOT_SPL_ROOM,G10,G2,SLOT_ROOM_GAIN,G3',
     `Architectural order diverged: ${orders.arch}`
   );
   assert.strictEqual(
     orders.auto,
-    'G4,G6,G8,G11,G9,G13,G5,G7,G1,G2,G12,G3,G10',
+    'G4,G6,G1,G8,G9,G11,G12,G13,G5,G10,G2,G7,G3',
     `Automotive order diverged: ${orders.auto}`
   );
   const counts = vm.runInContext('({ arch: ENV_PROFILES.architectural.order.length, auto: ENV_PROFILES.automotive.order.length, uniqA: new Set(ENV_PROFILES.architectural.order).size, uniqB: new Set(ENV_PROFILES.automotive.order).size })', ctx);
@@ -496,19 +496,21 @@ runSuite('12. Analysis Engine (Architectural/Automotive, slots N/D, invariância
   // Numeração visual dinâmica 1..13 por perfil (prefixo interno de CHARTS_INFO preservado)
   const displayCheck = vm.runInContext(`({
     arch1: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.architectural.order[0]], 0),
+    arch9: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.architectural.order[8]], 8),
     arch12: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.architectural.order[11]], 11),
     arch13: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.architectural.order[12]], 12),
-    auto7: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.automotive.order[6]], 6),
-    auto8: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.automotive.order[7]], 7),
+    auto9: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.automotive.order[8]], 8),
+    auto12: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.automotive.order[11]], 11),
     auto13: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.automotive.order[12]], 12),
     internalG4: CHARTS_INFO.find(c => c.id === 'G4').title
   })`, ctx);
   assert.strictEqual(displayCheck.arch1, '#1 Normalized Amplitude (dB)', `Arch #1 title: ${displayCheck.arch1}`);
+  assert.strictEqual(displayCheck.arch9, '#9 SPL in Room (dB-SPL)', `Arch #9 title: ${displayCheck.arch9}`);
   assert.strictEqual(displayCheck.arch12, '#12 Room Gain (dB)', `Arch #12 title: ${displayCheck.arch12}`);
-  assert.strictEqual(displayCheck.arch13, '#13 SPL in Room (dB-SPL)', `Arch #13 title: ${displayCheck.arch13}`);
-  assert.strictEqual(displayCheck.auto7, '#7 SPL in Car (dB-SPL)', `Auto #7 title: ${displayCheck.auto7}`);
-  assert.strictEqual(displayCheck.auto8, '#8 Cabin Gain Acoplado (dB)', `Auto #8 title: ${displayCheck.auto8}`);
-  assert.strictEqual(displayCheck.auto13, '#13 Cone SPL (dB-SPL)', `Auto #13 title: ${displayCheck.auto13}`);
+  assert.strictEqual(displayCheck.arch13, '#13 Free Air Impedance (Ohms)', `Arch #13 title: ${displayCheck.arch13}`);
+  assert.strictEqual(displayCheck.auto9, '#9 SPL in Car (dB-SPL)', `Auto #9 title: ${displayCheck.auto9}`);
+  assert.strictEqual(displayCheck.auto12, '#12 Cabin Gain Acoplado (dB)', `Auto #12 title: ${displayCheck.auto12}`);
+  assert.strictEqual(displayCheck.auto13, '#13 Free Air Impedance (Ohms)', `Auto #13 title: ${displayCheck.auto13}`);
   assert.strictEqual(displayCheck.internalG4, '#4 Normalized Amplitude (dB)', 'Prefixo interno de CHARTS_INFO deve ser preservado');
 
   // --- 12.2 Registro: todo slot calculado/modelado aponta para uma série real de 900 pontos ---
@@ -2361,7 +2363,8 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
     selectRow(DRIVER_CATALOG[0].id);
   `, dbCtx33);
   assert.strictEqual(mkDbEl33('btn-load-driver').disabled, false, 'Pré-condição DB: selecionar linha habilita btn-load-driver');
-  assert(mkDbEl33('db-table-body').innerHTML.includes('JBL'), 'Tabela DB deve renderizar linha na página 1');
+  const firstBrand33 = vm.runInContext('String(DRIVER_CATALOG[0].brand)', dbCtx33);
+  assert(mkDbEl33('db-table-body').innerHTML.includes('<tr') && mkDbEl33('db-table-body').innerHTML.includes(firstBrand33), 'Tabela DB deve renderizar linha na página 1');
   mkDbEl33('db-search').value = '__INEXISTENTE_XYZ__';
   vm.runInContext('renderTable();', dbCtx33);
   assert(mkDbEl33('db-table-body').innerHTML.includes('db-empty-state'), 'Busca sem resultados deve renderizar .db-empty-state');

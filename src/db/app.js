@@ -461,6 +461,14 @@
       return true;
     }
 
+    function sortDriversByBrandModel(list) {
+      return list.slice().sort((a, b) => {
+        const br = String(a.brand || '').localeCompare(String(b.brand || ''), 'pt-BR', { numeric: true, sensitivity: 'base' });
+        if (br !== 0) return br;
+        return String(a.model || '').localeCompare(String(b.model || ''), 'pt-BR', { numeric: true, sensitivity: 'base' });
+      });
+    }
+
     function renderTable() {
       const tbody = document.getElementById('db-table-body');
       const search = (document.getElementById('db-search')?.value || '').toLowerCase();
@@ -471,7 +479,7 @@
       const fltQtsMax = parseFloat(document.getElementById('flt-qts-max')?.value) || 0;
       if (!tbody) return;
 
-      const filtered = DRIVER_CATALOG.filter(d => {
+      const filtered = sortDriversByBrandModel(DRIVER_CATALOG.filter(d => {
         if (search && !(d.brand + ' ' + d.model + ' ' + (d.series || '')).toLowerCase().includes(search)) return false;
         if (fltDia > 0 && Math.abs((parseFloat(d.diameter_in) || 0) - fltDia) > 0.6) return false;
         if (fltPeMin > 0 && (parseFloat(d.pe) || 0) < fltPeMin) return false;
@@ -481,7 +489,7 @@
           if (qts > fltQtsMax) return false;
         }
         return driverMatchesTopo(d, fltTopo);
-      });
+      }));
 
       const countEl = document.getElementById('db-total-count');
       if (countEl) {
@@ -902,9 +910,9 @@
       const search = (document.getElementById('cat-search')?.value || '').toLowerCase();
       if (!cont) return;
 
-      const filtered = DRIVER_CATALOG.filter(d =>
+      const filtered = sortDriversByBrandModel(DRIVER_CATALOG.filter(d =>
         (d.brand + ' ' + d.model + ' ' + (d.series || '')).toLowerCase().includes(search)
-      ).slice(0, 150);
+      )).slice(0, 150);
 
       cont.innerHTML = filtered.map(d => `
         <div role="button" tabindex="0" style="background:var(--bg2); border:1px solid var(--bdr); border-radius:4px; padding:9px 10px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selectCatalogDriverById(${d.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCatalogDriverById(${d.id});}">

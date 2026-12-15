@@ -119,6 +119,11 @@ function buildFactoryCatalog(root = DEFAULT_ROOT) {
   if (duplicate.length) throw new Error('BFRD-01 already exists in factory catalog; refusing duplicate insertion');
   const nextId = catalog.reduce((max, d) => Math.max(max, Number(d.id) || 0), 0) + 1;
   catalog.push(buildBfrdCatalogEntry(record, nextId));
+  catalog.sort((a, b) => {
+    const br = String(a.brand || '').localeCompare(String(b.brand || ''), 'pt-BR', { numeric: true, sensitivity: 'base' });
+    if (br !== 0) return br;
+    return String(a.model || '').localeCompare(String(b.model || ''), 'pt-BR', { numeric: true, sensitivity: 'base' });
+  });
   return catalog;
 }
 function buildBfrdPreset(record) {

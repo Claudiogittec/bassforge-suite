@@ -168,13 +168,13 @@ const ENV_PROFILES = {
     id: 'architectural',
     label: 'Sala / Estúdio',
     description: 'Ambientes residenciais e profissionais: resposta acústica e qualidade sonora.',
-    order: ['G4', 'G6', 'G8', 'G11', 'G9', 'G13', 'G1', 'G2', 'G12', 'G3', 'G10', 'SLOT_ROOM_GAIN', 'SLOT_SPL_ROOM']
+    order: ['G4', 'G6', 'G1', 'G8', 'G9', 'G11', 'G12', 'G13', 'SLOT_SPL_ROOM', 'G10', 'G2', 'SLOT_ROOM_GAIN', 'G3']
   },
   automotive: {
     id: 'automotive',
     label: 'Automotivo',
     description: 'Aplicação automotiva: pressão sonora e capacidade operacional.',
-    order: ['G4', 'G6', 'G8', 'G11', 'G9', 'G13', 'G5', 'G7', 'G1', 'G2', 'G12', 'G3', 'G10']
+    order: ['G4', 'G6', 'G1', 'G8', 'G9', 'G11', 'G12', 'G13', 'G5', 'G10', 'G2', 'G7', 'G3']
   }
 };
 
