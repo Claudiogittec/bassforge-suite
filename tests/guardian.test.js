@@ -475,43 +475,45 @@ runSuite('11. Geometric Autofix on Load & Dynamic Minimum Floor Guard', () => {
 
 // SUITE 12: Analysis Engine — Perfis de Ambiente, Slots NÃO Implementados & Invariância Física
 runSuite('12. Analysis Engine (Architectural/Automotive, slots N/D, invariância física)', () => {
-  // --- 12.1 Perfis: 13 slots cada, na ordem exata da spec (§2 Architectural / §3 Automotive) ---
+  // --- 12.1 Perfis: 12 slots cada (4x3), com Fase sobreposta em G4/G11/G3 e G12 no Expandido ---
   const orders = vm.runInContext('({ arch: ENV_PROFILES.architectural.order.join(","), auto: ENV_PROFILES.automotive.order.join(",") })', ctx);
   assert.strictEqual(
     orders.arch,
-    'G4,G6,G1,G8,G9,G11,G12,G13,SLOT_SPL_ROOM,G10,G2,SLOT_ROOM_GAIN,G3',
+    'G4,G6,G1,G8,G9,G11,G13,SLOT_SPL_ROOM,G10,G2,SLOT_ROOM_GAIN,G3',
     `Architectural order diverged: ${orders.arch}`
   );
   assert.strictEqual(
     orders.auto,
-    'G4,G6,G1,G8,G9,G11,G12,G13,G5,G10,G2,G7,G3',
+    'G4,G6,G1,G8,G9,G11,G13,G5,G10,G2,G7,G3',
     `Automotive order diverged: ${orders.auto}`
   );
   const counts = vm.runInContext('({ arch: ENV_PROFILES.architectural.order.length, auto: ENV_PROFILES.automotive.order.length, uniqA: new Set(ENV_PROFILES.architectural.order).size, uniqB: new Set(ENV_PROFILES.automotive.order).size })', ctx);
-  assert.strictEqual(counts.arch, 13, 'Architectural must have 13 slots');
-  assert.strictEqual(counts.auto, 13, 'Automotive must have 13 slots');
-  assert.strictEqual(counts.uniqA, 13, 'Architectural slots must be unique');
-  assert.strictEqual(counts.uniqB, 13, 'Automotive slots must be unique');
+  assert.strictEqual(counts.arch, 12, 'Architectural must have 12 slots');
+  assert.strictEqual(counts.auto, 12, 'Automotive must have 12 slots');
+  assert.strictEqual(counts.uniqA, 12, 'Architectural slots must be unique');
+  assert.strictEqual(counts.uniqB, 12, 'Automotive slots must be unique');
 
-  // Numeração visual dinâmica 1..13 por perfil (prefixo interno de CHARTS_INFO preservado)
+  // Numeração visual dinâmica 1..12 por perfil (prefixo interno de CHARTS_INFO preservado) + G12 no Expandido
   const displayCheck = vm.runInContext(`({
     arch1: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.architectural.order[0]], 0),
-    arch9: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.architectural.order[8]], 8),
+    arch8: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.architectural.order[7]], 7),
+    arch11: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.architectural.order[10]], 10),
     arch12: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.architectural.order[11]], 11),
-    arch13: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.architectural.order[12]], 12),
-    auto9: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.automotive.order[8]], 8),
+    auto8: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.automotive.order[7]], 7),
+    auto11: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.automotive.order[10]], 10),
     auto12: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.automotive.order[11]], 11),
-    auto13: formatChartDisplayTitle(CHART_REGISTRY[ENV_PROFILES.automotive.order[12]], 12),
-    internalG4: CHARTS_INFO.find(c => c.id === 'G4').title
+    internalG4: CHARTS_INFO.find(c => c.id === 'G4').title,
+    hasG12Exp: Array.from(document.getElementById('expandedSelect').options).some(o => o.value === 'G12')
   })`, ctx);
   assert.strictEqual(displayCheck.arch1, '#1 Normalized Amplitude (dB)', `Arch #1 title: ${displayCheck.arch1}`);
-  assert.strictEqual(displayCheck.arch9, '#9 SPL in Room (dB-SPL)', `Arch #9 title: ${displayCheck.arch9}`);
-  assert.strictEqual(displayCheck.arch12, '#12 Room Gain (dB)', `Arch #12 title: ${displayCheck.arch12}`);
-  assert.strictEqual(displayCheck.arch13, '#13 Free Air Impedance (Ohms)', `Arch #13 title: ${displayCheck.arch13}`);
-  assert.strictEqual(displayCheck.auto9, '#9 SPL in Car (dB-SPL)', `Auto #9 title: ${displayCheck.auto9}`);
-  assert.strictEqual(displayCheck.auto12, '#12 Cabin Gain Acoplado (dB)', `Auto #12 title: ${displayCheck.auto12}`);
-  assert.strictEqual(displayCheck.auto13, '#13 Free Air Impedance (Ohms)', `Auto #13 title: ${displayCheck.auto13}`);
+  assert.strictEqual(displayCheck.arch8, '#8 SPL in Room (dB-SPL)', `Arch #8 title: ${displayCheck.arch8}`);
+  assert.strictEqual(displayCheck.arch11, '#11 Room Gain (dB)', `Arch #11 title: ${displayCheck.arch11}`);
+  assert.strictEqual(displayCheck.arch12, '#12 Free Air Impedance (Ohms)', `Arch #12 title: ${displayCheck.arch12}`);
+  assert.strictEqual(displayCheck.auto8, '#8 SPL in Car (dB-SPL)', `Auto #8 title: ${displayCheck.auto8}`);
+  assert.strictEqual(displayCheck.auto11, '#11 Cabin Gain Acoplado (dB)', `Auto #11 title: ${displayCheck.auto11}`);
+  assert.strictEqual(displayCheck.auto12, '#12 Free Air Impedance (Ohms)', `Auto #12 title: ${displayCheck.auto12}`);
   assert.strictEqual(displayCheck.internalG4, '#4 Normalized Amplitude (dB)', 'Prefixo interno de CHARTS_INFO deve ser preservado');
+  assert.strictEqual(displayCheck.hasG12Exp, true, 'G12 Acoustic Phase deve permanecer acessível no seletor Expandido');
 
   // --- 12.2 Registro: todo slot calculado/modelado aponta para uma série real de 900 pontos ---
   const registry = vm.runInContext('Object.keys(CHART_REGISTRY).map(id => ({ id, key: CHART_REGISTRY[id].key, av: CHART_REGISTRY[id].availability }))', ctx);

@@ -5,6 +5,14 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.3.3] — 2026-12-15
+
+### Refatorado (Fase Estilo REW & Grade Simétrica 12 Gráficos)
+- **Overlays de Fase Estilo REW (`src/sim/04-charts-canvas.js`)**: Fase elétrica ($\angle Z$, `±90°`) exibida diretamente sobre `In Box Impedance` (`G11`) e `Free Air Impedance` (`G3`), e fase acústica (`±180°` com quebra limpa em `±180°`) sobreposta em `Normalized Amplitude` (`G4`), tanto na grade quanto no modo Expandido e exportação PNG.
+- **Grade Simétrica 4×3 (`src/sim/01-presets-analysis.js`, `src/sim/template.html`)**: `Architectural` e `Automotive` fecham em **12 cards (`Grade (12)`)**, mantendo `G12` (`Acoustic Phase`) acessível no seletor do modo Expandido.
+
+---
+
 ## [1.3.2] — 2026-12-15
 
 ### Refatorado (Ordenação da Grade de Gráficos & Catálogo de Drivers)

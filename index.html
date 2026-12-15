@@ -1070,7 +1070,7 @@
       <circle cx="14" cy="14" r="3" fill="#38a3d1" fill-opacity="0.25" stroke="#38a3d1" stroke-width="1.3"/>
     </svg>
     <div style="display:flex; flex-direction:column; line-height:1.15;">
-      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.3.2</span></span>
+      <span class="brand-title">BassForge <span class="app-ver" title="Versão instalada">v1.3.3</span></span>
       <span class="brand-sub">ENGENHARIA ELETROACÚSTICA</span>
     </div>
     <span class="brand-sep"></span>
@@ -1127,7 +1127,7 @@
     <div class="menu-item">
       <button type="button" class="menu-trigger" onclick="toggleMenu(this)">Gráficos</button>
       <div class="menu-dropdown">
-        <button type="button" class="menu-action" onclick="switchTab('grid'); closeAllMenus()"><span>Grade dos 13 Gráficos</span><kbd>1</kbd></button>
+        <button type="button" class="menu-action" onclick="switchTab('grid'); closeAllMenus()"><span>Grade dos 12 Gráficos</span><kbd>1</kbd></button>
         <button type="button" class="menu-action" onclick="switchTab('expanded'); closeAllMenus()"><span>Gráfico Expandido</span><kbd>2</kbd></button>
         <div class="menu-sep"></div>
         <button type="button" class="menu-action" onclick="captureSnapshotA(); closeAllMenus()"><span>Congelar Curva A (A/B)</span><kbd>F8</kbd></button>
@@ -1581,7 +1581,7 @@
     <!-- TABS BAR (COM WRAP CONTROLADO) -->
     <div class="tabs-bar">
       <div role="tablist" aria-label="Áreas do Simulador" style="display:flex; gap:4px; flex-wrap:nowrap;">
-        <button type="button" role="tab" class="tab-btn active" onclick="switchTab('grid')">Grade (13)</button>
+        <button type="button" role="tab" class="tab-btn active" onclick="switchTab('grid')">Grade (12)</button>
         <button type="button" role="tab" class="tab-btn" onclick="switchTab('expanded')">Expandido</button>
         <button type="button" role="tab" class="tab-btn" onclick="switchTab('woodlock')">Marcenaria CAD</button>
         <button type="button" role="tab" class="tab-btn" onclick="switchTab('electrical')">Elétrica e DSP</button>
@@ -2372,7 +2372,7 @@
 
 <script>
 "use strict";
-const BF_APP_VERSION = "1.3.2";
+const BF_APP_VERSION = "1.3.3";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
 
@@ -2545,13 +2545,13 @@ const ENV_PROFILES = {
     id: 'architectural',
     label: 'Sala / Estúdio',
     description: 'Ambientes residenciais e profissionais: resposta acústica e qualidade sonora.',
-    order: ['G4', 'G6', 'G1', 'G8', 'G9', 'G11', 'G12', 'G13', 'SLOT_SPL_ROOM', 'G10', 'G2', 'SLOT_ROOM_GAIN', 'G3']
+    order: ['G4', 'G6', 'G1', 'G8', 'G9', 'G11', 'G13', 'SLOT_SPL_ROOM', 'G10', 'G2', 'SLOT_ROOM_GAIN', 'G3']
   },
   automotive: {
     id: 'automotive',
     label: 'Automotivo',
     description: 'Aplicação automotiva: pressão sonora e capacidade operacional.',
-    order: ['G4', 'G6', 'G1', 'G8', 'G9', 'G11', 'G12', 'G13', 'G5', 'G10', 'G2', 'G7', 'G3']
+    order: ['G4', 'G6', 'G1', 'G8', 'G9', 'G11', 'G13', 'G5', 'G10', 'G2', 'G7', 'G3']
   }
 };
 
@@ -8762,21 +8762,34 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.setLineDash([]);
   });
 
-  // Sobreposição secundária de Fase Elétrica (-90°..+90°) no eixo Y direito
+  // Sobreposição secundária de Fase (estilo REW: ±90° para Impedância, ±180° para Amplitude) no eixo Y direito
+  const phaseMaxDeg = Number(options.phaseRange) > 0 ? Number(options.phaseRange) : 90.0;
   if (hasPhaseOverlay) {
-    const yPhMap = deg => padT + ((90.0 - Math.max(-90.0, Math.min(90.0, Number(deg) || 0))) / 180.0) * ph;
+    const yPhMap = deg => padT + ((phaseMaxDeg - Math.max(-phaseMaxDeg, Math.min(phaseMaxDeg, Number(deg) || 0))) / (2.0 * phaseMaxDeg)) * ph;
     ctx.save();
     ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 1.4;
+    ctx.globalAlpha = isExpanded ? 0.90 : 0.72;
+    ctx.lineWidth = isExpanded ? 1.4 : 1.1;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
     let pStarted = false;
+    let prevDeg = null;
     freqs.forEach((f, i) => {
       if (f < fMin * 0.95 || f > fMax * 1.05) return;
+      const curDeg = Number(options.phaseOverlay[i]) || 0;
       const x = xMap(f);
-      const y = yPhMap(options.phaseOverlay[i]);
-      if (!pStarted) { ctx.moveTo(x, y); pStarted = true; }
-      else ctx.lineTo(x, y);
+      const y = yPhMap(curDeg);
+      if (pStarted && prevDeg !== null && Math.abs(curDeg - prevDeg) > 180) {
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      } else if (!pStarted) {
+        ctx.moveTo(x, y);
+        pStarted = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+      prevDeg = curDeg;
     });
     ctx.stroke();
     ctx.setLineDash([]);
@@ -8851,7 +8864,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
       }
       if (hasPhaseOverlay) {
         const phC = interpolateSeriesAtFreq(freqs, options.phaseOverlay, fCur);
-        lines.push(`Fase θ: ${phC >= 0 ? '+' : ''}${phC.toFixed(1)}°`);
+        lines.push(`${options.phaseLabel || 'Fase θ'}: ${phC >= 0 ? '+' : ''}${phC.toFixed(1)}°`);
       }
       ctx.font = `700 11px ${CHART_FONT_MONO}`;
       const maxTw = Math.max(...lines.map(l => ctx.measureText(l).width));
@@ -8877,12 +8890,13 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
 
   ctx.restore();
 
-  // Rótulos do eixo secundário de Fase Elétrica (-90°..+90°) fora da região recortada
+  // Rótulos do eixo secundário de Fase (±90° ou ±180°) fora da região recortada
   if (hasPhaseOverlay) {
-    const yPhMap = deg => padT + ((90.0 - Math.max(-90.0, Math.min(90.0, Number(deg) || 0))) / 180.0) * ph;
+    const yPhMap = deg => padT + ((phaseMaxDeg - Math.max(-phaseMaxDeg, Math.min(phaseMaxDeg, Number(deg) || 0))) / (2.0 * phaseMaxDeg)) * ph;
     ctx.font = `${Math.max(9, tickFontPx - 1)}px ${CHART_FONT_MONO}`;
     ctx.textAlign = 'left';
-    [90, 45, 0, -45, -90].forEach(deg => {
+    const phTicks = phaseMaxDeg > 100 ? [180, 90, 0, -90, -180] : [90, 45, 0, -45, -90];
+    phTicks.forEach(deg => {
       const yy = yPhMap(deg);
       ctx.fillStyle = deg === 0 ? '#94a3b8' : '#fbbf24';
       ctx.fillText(`${deg > 0 ? '+' : ''}${deg}°`, padL + pw + 5, yy + 3);
@@ -9021,6 +9035,7 @@ function getExpandedOverlayConfig(baseCfg) {
     return { cfg: c11, series: sList };
   }
   const bp6VelSeries = getBp6DualPortVelSeries(baseCfg);
+  const defPh = getDefaultPhaseOverlay(baseCfg);
   if (referenceSnapshot && referenceSnapshot.curves[baseCfg.key]) {
     if (bp6VelSeries) {
       return {
@@ -9028,7 +9043,8 @@ function getExpandedOverlayConfig(baseCfg) {
         series: [
           ...bp6VelSeries,
           { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[baseCfg.key], primary: false, isRefA: true }
-        ]
+        ],
+        ...defPh
       };
     }
     return {
@@ -9036,13 +9052,14 @@ function getExpandedOverlayConfig(baseCfg) {
       series: [
         { shortLabel: 'Atual (B)', label: 'Atual (B): ' + baseCfg.title, unit: baseCfg.unit, color: baseCfg.color, values: currentCurves[baseCfg.key], primary: true },
         { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[baseCfg.key], primary: false, isRefA: true }
-      ]
+      ],
+      ...defPh
     };
   }
   if (bp6VelSeries) {
-    return { cfg: baseCfg, series: bp6VelSeries };
+    return { cfg: baseCfg, series: bp6VelSeries, ...defPh };
   }
-  return { cfg: baseCfg, series: null };
+  return { cfg: baseCfg, series: null, ...defPh };
 }
 
 function onExpandedOverlayChange() {
@@ -9055,6 +9072,20 @@ function onExpandedOverlayChange() {
     else if (mode === 'z_complex' && sel.value !== 'G3' && sel.value !== 'G11') sel.value = 'G11';
   }
   renderExpanded();
+}
+
+function getDefaultPhaseOverlay(cfg) {
+  if (!cfg || !currentCurves) return { phaseOverlay: null, phaseRange: 90, phaseLabel: 'Fase θ' };
+  if (cfg.id === 'G11' && Array.isArray(currentCurves.G11_PhaseDeg)) {
+    return { phaseOverlay: currentCurves.G11_PhaseDeg, phaseRange: 90, phaseLabel: 'θ(Z)' };
+  }
+  if (cfg.id === 'G3' && Array.isArray(currentCurves.G3_PhaseDeg)) {
+    return { phaseOverlay: currentCurves.G3_PhaseDeg, phaseRange: 90, phaseLabel: 'θ(Z)' };
+  }
+  if (cfg.id === 'G4' && Array.isArray(currentCurves.G12_Phase)) {
+    return { phaseOverlay: currentCurves.G12_Phase, phaseRange: 180, phaseLabel: 'Fase' };
+  }
+  return { phaseOverlay: null, phaseRange: 90, phaseLabel: 'Fase θ' };
 }
 
 function drawAllCharts() {
@@ -9138,12 +9169,16 @@ function drawAllCharts() {
         if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)} Hz</b> ➔ ${val.toFixed(2)} ${c.unit}${extraReadout}</span><span>${pinned ? 'Clique p/ soltar' : 'Clique p/ fixar'}</span>`;
       }
     };
+    const defPhGrid = getDefaultPhaseOverlay(c);
     const drawFn = crossX => drawLogChart(cv, currentCurves.frequencies, currentCurves[c.key], c, {
       isExpanded: false,
       crosshairX: crossX,
       crosshairFreq: crossX == null ? pinnedCrosshairFreq : null,
       isPinned: crossX == null && pinnedCrosshairFreq != null,
-      overlaySeries: abSeries
+      overlaySeries: abSeries,
+      phaseOverlay: defPhGrid.phaseOverlay,
+      phaseRange: defPhGrid.phaseRange,
+      phaseLabel: defPhGrid.phaseLabel
     });
     if (pinnedCrosshairFreq != null) {
       setReadout(pinnedCrosshairFreq, null, true);
@@ -9166,7 +9201,7 @@ function renderExpanded() {
   const cursorInfo = document.getElementById('expandedCursorInfo');
   if (!cv || !baseCfg) return;
 
-  const { cfg, series, phaseOverlay } = getExpandedOverlayConfig(baseCfg);
+  const { cfg, series, phaseOverlay, phaseRange, phaseLabel } = getExpandedOverlayConfig(baseCfg);
   const btnLogY = document.getElementById('btnExpandedLogY');
   const isImpChart = (cfg.id === 'G3' || cfg.id === 'G11');
   if (btnLogY) {
@@ -9215,6 +9250,8 @@ function renderExpanded() {
       isPinned: crossX == null && pinnedCrosshairFreq != null,
       overlaySeries: series,
       phaseOverlay,
+      phaseRange,
+      phaseLabel,
       logY: expandedLogY && isImpChart
     }
   );
@@ -9231,7 +9268,7 @@ function exportExpandedPNG() {
   const sel = document.getElementById('expandedSelect').value;
   const baseCfg = CHART_REGISTRY[sel] || CHARTS_INFO.find(c => c.id === sel);
   if (!baseCfg) return;
-  const { cfg, series } = getExpandedOverlayConfig(baseCfg);
+  const { cfg, series, phaseOverlay, phaseRange, phaseLabel } = getExpandedOverlayConfig(baseCfg);
   const driverEl = document.getElementById('driverPreset');
   const driverName = driverEl && driverEl.selectedIndex >= 0 ? driverEl.options[driverEl.selectedIndex].text : 'Driver';
   const m = currentCurves.meta || {};
@@ -9247,6 +9284,9 @@ function exportExpandedPNG() {
   drawLogChart(offscreen, currentCurves.frequencies, currentCurves[cfg.key], cfg, {
     isExpanded: true,
     overlaySeries: series,
+    phaseOverlay,
+    phaseRange,
+    phaseLabel,
     exportW: 1280,
     exportH: 720,
     exportHeaderH: 52,
@@ -19602,7 +19642,7 @@ function initBassForgePwaShell() {
       window.location.reload();
     });
   }
-  const BF_APP_VERSION = '1.3.2';
+  const BF_APP_VERSION = '1.3.3';
   const fetchRemoteVersion = async () => {
     try {
       const r = await fetch('./version.json', { cache: 'no-store' });

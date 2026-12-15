@@ -634,21 +634,34 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.setLineDash([]);
   });
 
-  // Sobreposição secundária de Fase Elétrica (-90°..+90°) no eixo Y direito
+  // Sobreposição secundária de Fase (estilo REW: ±90° para Impedância, ±180° para Amplitude) no eixo Y direito
+  const phaseMaxDeg = Number(options.phaseRange) > 0 ? Number(options.phaseRange) : 90.0;
   if (hasPhaseOverlay) {
-    const yPhMap = deg => padT + ((90.0 - Math.max(-90.0, Math.min(90.0, Number(deg) || 0))) / 180.0) * ph;
+    const yPhMap = deg => padT + ((phaseMaxDeg - Math.max(-phaseMaxDeg, Math.min(phaseMaxDeg, Number(deg) || 0))) / (2.0 * phaseMaxDeg)) * ph;
     ctx.save();
     ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 1.4;
+    ctx.globalAlpha = isExpanded ? 0.90 : 0.72;
+    ctx.lineWidth = isExpanded ? 1.4 : 1.1;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
     let pStarted = false;
+    let prevDeg = null;
     freqs.forEach((f, i) => {
       if (f < fMin * 0.95 || f > fMax * 1.05) return;
+      const curDeg = Number(options.phaseOverlay[i]) || 0;
       const x = xMap(f);
-      const y = yPhMap(options.phaseOverlay[i]);
-      if (!pStarted) { ctx.moveTo(x, y); pStarted = true; }
-      else ctx.lineTo(x, y);
+      const y = yPhMap(curDeg);
+      if (pStarted && prevDeg !== null && Math.abs(curDeg - prevDeg) > 180) {
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+      } else if (!pStarted) {
+        ctx.moveTo(x, y);
+        pStarted = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+      prevDeg = curDeg;
     });
     ctx.stroke();
     ctx.setLineDash([]);
@@ -723,7 +736,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
       }
       if (hasPhaseOverlay) {
         const phC = interpolateSeriesAtFreq(freqs, options.phaseOverlay, fCur);
-        lines.push(`Fase θ: ${phC >= 0 ? '+' : ''}${phC.toFixed(1)}°`);
+        lines.push(`${options.phaseLabel || 'Fase θ'}: ${phC >= 0 ? '+' : ''}${phC.toFixed(1)}°`);
       }
       ctx.font = `700 11px ${CHART_FONT_MONO}`;
       const maxTw = Math.max(...lines.map(l => ctx.measureText(l).width));
@@ -749,12 +762,13 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
 
   ctx.restore();
 
-  // Rótulos do eixo secundário de Fase Elétrica (-90°..+90°) fora da região recortada
+  // Rótulos do eixo secundário de Fase (±90° ou ±180°) fora da região recortada
   if (hasPhaseOverlay) {
-    const yPhMap = deg => padT + ((90.0 - Math.max(-90.0, Math.min(90.0, Number(deg) || 0))) / 180.0) * ph;
+    const yPhMap = deg => padT + ((phaseMaxDeg - Math.max(-phaseMaxDeg, Math.min(phaseMaxDeg, Number(deg) || 0))) / (2.0 * phaseMaxDeg)) * ph;
     ctx.font = `${Math.max(9, tickFontPx - 1)}px ${CHART_FONT_MONO}`;
     ctx.textAlign = 'left';
-    [90, 45, 0, -45, -90].forEach(deg => {
+    const phTicks = phaseMaxDeg > 100 ? [180, 90, 0, -90, -180] : [90, 45, 0, -45, -90];
+    phTicks.forEach(deg => {
       const yy = yPhMap(deg);
       ctx.fillStyle = deg === 0 ? '#94a3b8' : '#fbbf24';
       ctx.fillText(`${deg > 0 ? '+' : ''}${deg}°`, padL + pw + 5, yy + 3);
@@ -893,6 +907,7 @@ function getExpandedOverlayConfig(baseCfg) {
     return { cfg: c11, series: sList };
   }
   const bp6VelSeries = getBp6DualPortVelSeries(baseCfg);
+  const defPh = getDefaultPhaseOverlay(baseCfg);
   if (referenceSnapshot && referenceSnapshot.curves[baseCfg.key]) {
     if (bp6VelSeries) {
       return {
@@ -900,7 +915,8 @@ function getExpandedOverlayConfig(baseCfg) {
         series: [
           ...bp6VelSeries,
           { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[baseCfg.key], primary: false, isRefA: true }
-        ]
+        ],
+        ...defPh
       };
     }
     return {
@@ -908,13 +924,14 @@ function getExpandedOverlayConfig(baseCfg) {
       series: [
         { shortLabel: 'Atual (B)', label: 'Atual (B): ' + baseCfg.title, unit: baseCfg.unit, color: baseCfg.color, values: currentCurves[baseCfg.key], primary: true },
         { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[baseCfg.key], primary: false, isRefA: true }
-      ]
+      ],
+      ...defPh
     };
   }
   if (bp6VelSeries) {
-    return { cfg: baseCfg, series: bp6VelSeries };
+    return { cfg: baseCfg, series: bp6VelSeries, ...defPh };
   }
-  return { cfg: baseCfg, series: null };
+  return { cfg: baseCfg, series: null, ...defPh };
 }
 
 function onExpandedOverlayChange() {
@@ -927,6 +944,20 @@ function onExpandedOverlayChange() {
     else if (mode === 'z_complex' && sel.value !== 'G3' && sel.value !== 'G11') sel.value = 'G11';
   }
   renderExpanded();
+}
+
+function getDefaultPhaseOverlay(cfg) {
+  if (!cfg || !currentCurves) return { phaseOverlay: null, phaseRange: 90, phaseLabel: 'Fase θ' };
+  if (cfg.id === 'G11' && Array.isArray(currentCurves.G11_PhaseDeg)) {
+    return { phaseOverlay: currentCurves.G11_PhaseDeg, phaseRange: 90, phaseLabel: 'θ(Z)' };
+  }
+  if (cfg.id === 'G3' && Array.isArray(currentCurves.G3_PhaseDeg)) {
+    return { phaseOverlay: currentCurves.G3_PhaseDeg, phaseRange: 90, phaseLabel: 'θ(Z)' };
+  }
+  if (cfg.id === 'G4' && Array.isArray(currentCurves.G12_Phase)) {
+    return { phaseOverlay: currentCurves.G12_Phase, phaseRange: 180, phaseLabel: 'Fase' };
+  }
+  return { phaseOverlay: null, phaseRange: 90, phaseLabel: 'Fase θ' };
 }
 
 function drawAllCharts() {
@@ -1010,12 +1041,16 @@ function drawAllCharts() {
         if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)} Hz</b> ➔ ${val.toFixed(2)} ${c.unit}${extraReadout}</span><span>${pinned ? 'Clique p/ soltar' : 'Clique p/ fixar'}</span>`;
       }
     };
+    const defPhGrid = getDefaultPhaseOverlay(c);
     const drawFn = crossX => drawLogChart(cv, currentCurves.frequencies, currentCurves[c.key], c, {
       isExpanded: false,
       crosshairX: crossX,
       crosshairFreq: crossX == null ? pinnedCrosshairFreq : null,
       isPinned: crossX == null && pinnedCrosshairFreq != null,
-      overlaySeries: abSeries
+      overlaySeries: abSeries,
+      phaseOverlay: defPhGrid.phaseOverlay,
+      phaseRange: defPhGrid.phaseRange,
+      phaseLabel: defPhGrid.phaseLabel
     });
     if (pinnedCrosshairFreq != null) {
       setReadout(pinnedCrosshairFreq, null, true);
@@ -1038,7 +1073,7 @@ function renderExpanded() {
   const cursorInfo = document.getElementById('expandedCursorInfo');
   if (!cv || !baseCfg) return;
 
-  const { cfg, series, phaseOverlay } = getExpandedOverlayConfig(baseCfg);
+  const { cfg, series, phaseOverlay, phaseRange, phaseLabel } = getExpandedOverlayConfig(baseCfg);
   const btnLogY = document.getElementById('btnExpandedLogY');
   const isImpChart = (cfg.id === 'G3' || cfg.id === 'G11');
   if (btnLogY) {
@@ -1087,6 +1122,8 @@ function renderExpanded() {
       isPinned: crossX == null && pinnedCrosshairFreq != null,
       overlaySeries: series,
       phaseOverlay,
+      phaseRange,
+      phaseLabel,
       logY: expandedLogY && isImpChart
     }
   );
@@ -1103,7 +1140,7 @@ function exportExpandedPNG() {
   const sel = document.getElementById('expandedSelect').value;
   const baseCfg = CHART_REGISTRY[sel] || CHARTS_INFO.find(c => c.id === sel);
   if (!baseCfg) return;
-  const { cfg, series } = getExpandedOverlayConfig(baseCfg);
+  const { cfg, series, phaseOverlay, phaseRange, phaseLabel } = getExpandedOverlayConfig(baseCfg);
   const driverEl = document.getElementById('driverPreset');
   const driverName = driverEl && driverEl.selectedIndex >= 0 ? driverEl.options[driverEl.selectedIndex].text : 'Driver';
   const m = currentCurves.meta || {};
@@ -1119,6 +1156,9 @@ function exportExpandedPNG() {
   drawLogChart(offscreen, currentCurves.frequencies, currentCurves[cfg.key], cfg, {
     isExpanded: true,
     overlaySeries: series,
+    phaseOverlay,
+    phaseRange,
+    phaseLabel,
     exportW: 1280,
     exportH: 720,
     exportHeaderH: 52,
