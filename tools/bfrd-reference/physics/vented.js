@@ -100,6 +100,12 @@ function asExcNorm(excOrV) {
       value: { value: excOrV, unit: 'V' },
     });
   }
+  if (!excOrV || typeof excOrV !== 'object' || !excOrV.type) {
+    return excitation.normalizeExcitation(excOrV);
+  }
+  if (excOrV.value && typeof excOrV.value === 'object' && 'value' in excOrV.value) {
+    return excitation.normalizeExcitation(excOrV);
+  }
   return excOrV;
 }
 
@@ -348,6 +354,23 @@ function simulateVented({ driver, environment, test_case, derived }) {
   };
 }
 
+function collectDiagnostics() {
+  const seen = new Set();
+  const messages = [];
+  return {
+    push(diags) {
+      for (const d of diags || []) {
+        const key = `${d.code}:${d.field || ''}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          messages.push(d);
+        }
+      }
+    },
+    messages,
+  };
+}
+
 module.exports = Object.freeze({
   MU_AIR_20C,
   portMap,
@@ -355,6 +378,8 @@ module.exports = Object.freeze({
   portRadiationResistance,
   portViscousResistance,
   effectiveParams,
+  asExcNorm,
+  collectDiagnostics,
   solveAt,
   calcZe,
   calcSplRel,

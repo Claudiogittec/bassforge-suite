@@ -437,3 +437,36 @@ A partir de $I(\omega)$:
 - Acoplamento: $Z_{ap} = (R_{ap,\text{rad}} + R_{ap,\text{visc}}) + j\omega M_{ap}$, $Y_{\text{box}} = R_{\text{leak}}^{-1} + j\omega C_{ab,\text{ac}} + Z_{ap}^{-1}$, $Z_m = R_{ms} + j(\omega M_{ms} - (\omega C_{ms})^{-1}) + S_d^2 / Y_{\text{box}}$.
 - Excitação resolvida por `excitation.resolveExcitationAtFreq(excNorm, Ze, Re)`.
 - Soma coerente de vazões volumétricas ($ka \ll 1$): $U_{\text{tot}} = U_{\text{cone}} + U_{\text{port}}$, com $p(\omega) = j\frac{\rho_0\omega}{2\pi r}U_{\text{tot}}$ ($r = 1\,\text{m}$), $\text{SPL}_{\text{abs}}$, $\text{SPL}_{\text{rel}}$ (ref. $1000\,\text{Hz}$), $P_{\text{ac}}$, `air_velocity_m_s = |U_port| / Sp_total`, `excursion_m`, `excursion_peak_m` e `velocity_m_s`.
+
+---
+
+## 16. Adendo v1.4 — Módulo 4: BP4, BP6 Paralela e Planar Horn
+
+**Status:** IMPLEMENTADO (Módulo 4 — satélite `tools/bfrd-reference/physics/bp4.js`, `bp6.js`, `planar-horn.js`)
+**Escopo:** Harmoniza as três topologias restantes às convenções dos Módulos 2/3: `excitation.js` (`voltage`, `current`, `power` + $R_g$), `quantities.js` (velocidade RMS, deslocamento RMS/pico, SPL absoluto e potência acústica no modelo compacto hemisférico $2\pi$ a $r = 1\,\text{m}$), perdas viscosas opt-in nos dutos (`viscous_losses = true`) e diagnósticos deduplicados. Não altera `src/`.
+
+### 16.1 BP4
+
+- Câmaras: traseira selada $Z_r = [R_{\text{leak},r}^{-1} + j\omega C_{ab,r}]^{-1}$, com $C_{ab,r} = V_r/(\rho_0 c_0^2)$ e $R_{\text{leak},r} = Q_L / (\omega_{cR} C_{ab,r})$, $\omega_{cR} = 2\pi F_s\sqrt{1+V_{as}/V_r}$ (mesma convenção de amortecimento do motor BP do app); frontal dutada $Z_f = [R_{\text{leak},f}^{-1} + j\omega C_{ab,f} + Z_{ap,f}^{-1}]^{-1}$, $R_{\text{leak},f} = Q_L/(\omega_b C_{ab,f})$, $\omega_b$ calculado por $M_{ap}C_{ab,f}$ (prevalecendo sobre `geometry.Fb` nominal).
+- Duto: $Z_{ap} = (R_{ap,\text{rad}} + R_{ap,\text{visc}}) + j\omega M_{ap}$; viscosa opt-in via `port.viscous_losses = true` (padrão `false`).
+- Carga: $Z_m = R_{ms} + j(\omega M_{ms} - (\omega C_{ms})^{-1}) + S_d^2(Z_r + Z_f)$; $v = BL\,I/Z_m$; $x_{\text{rms}} = |v|/\omega$; $x_{\text{peak}} = \sqrt{2}\,x_{\text{rms}}$.
+- Radiação externa apenas pelo duto frontal: $U_{\text{port}} = p_f/Z_{ap,f}$, $p_f = S_d v Z_f$; `spl_abs_db` e `power_acoustic_w` pelo modelo compacto $2\pi$; `spl_rel_db = spl_abs_db(f) − spl_abs_db(1000\,\text{Hz})`; `air_velocity_m_s = |U_port|/S_{p,\text{total}}`.
+
+### 16.2 BP6 Paralela
+
+- Duas câmaras dutadas em paralelo: $Z_x = [R_{\text{leak},x}^{-1} + j\omega C_{ab,x} + Z_{ap,x}^{-1}]^{-1}$, $x \in \{r, f\}$, $R_{\text{leak},x} = Q_L/(\omega_{b,x} C_{ab,x})$, $\omega_{b,x}$ calculados de $M_{ap,x}C_{ab,x}$; viscosa opt-in em cada duto.
+- $U_{p,r} = p_r/Z_{ap,r}$ (com $p_r = -S_d v Z_r$), $U_{p,f} = p_f/Z_{ap,f}$ (com $p_f = +S_d v Z_f$); radiação externa coerente $U_{\text{out}} = U_{p,f} + U_{p,r}$; `air_velocity_m_s` (duto frontal) e `air_velocity_rear_m_s` (duto traseiro) expostos separadamente.
+- Caso degenerado simétrico (câmaras e dutos idênticos ⇒ $U_{p,r} = -U_{p,f}$): `spl_rel_db` limitado ao piso de representação $10^{-30}$ ($-600\,\text{dB}$) e diagnóstico `BP6_DEGENERATE_CANCELLATION` com `floor_db = -600`; `spl_abs_db` e `power_acoustic_w` permanecem finitos (piso numérico).
+
+### 16.3 Planar Horn / Euclides
+
+- Guia de onda 1D ABCD com atenuação visco-térmica Kirchhoff-Benade + perdas $Q_t$ (20 quadrado / 24 triângulo) e radiação de boca $2\pi$ (Beranek); câmara traseira selada ($R_{\text{leak}} = Q_L/(\omega_{cR}C_{ab})$) ou ventilada ($R_{\text{leak}} = Q_L/(\omega_{b}C_{ab})$ + duto traseiro com radiação pura e viscosa opt-in `viscous_losses = true`).
+- Acoplamento square (duto traseiro irradia no plano da boca) vs triangle/Euclides (duto traseiro acopla na garganta do guia); saída coerente $U_{\text{out}}$; `spl_abs_db`, `power_acoustic_w`, `spl_rel_db` (ref. $1000\,\text{Hz}$), `excursion_m`, `excursion_peak_m`, `velocity_m_s`.
+- Em câmara traseira **selada** não existe duto traseiro: `air_velocity_m_s = null` em `results` e `reference_points`, com diagnóstico único `OUTPUT_UNSUPPORTED` (`field = "air_velocity_m_s"`).
+
+### 16.4 Invariantes de Validação do Módulo 4
+
+- Excitação `voltage`, `power` e `current` (+ $R_g$): em `current` com $R_g > 0$, diagnóstico único `CURRENT_SOURCE_RG_IGNORED` e invariância a $R_g$; `power` 1 W equivale a `voltage` $\sqrt{R_e}$.
+- Passividade: $0 \le P_{\text{ac}}(f) \le P_{\text{elec}}(f)$ em toda a grade nas três topologias e nos três modos de excitação.
+- Paridade de limite com `vented` mantida quando `viscous_losses = true` em ambos (BP4 com $V_r \to \infty$ ⇒ vented($V_f$); BP6 com $V_r \to \infty$ ⇒ vented($V_f$)).
+- Testes: `tests/bfrd-module4-bandpass-planar.test.js`.

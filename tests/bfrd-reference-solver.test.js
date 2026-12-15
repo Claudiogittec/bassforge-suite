@@ -847,10 +847,18 @@ function main() {
   const outPlSea = solver.solve({ driver: DRIVER, architecture: plArch('square', 'sealed'), test_case: tcPl('TC-PL-SEA') });
 
   const plFinite = [outPlSq, outPlTri, outPlSea].every(o =>
-    ['spl_rel_db', 'excursion_m', 'air_velocity_m_s', 'group_delay_ms', 'power_elec_w', 'power_acoustic_w']
+    ['spl_rel_db', 'spl_abs_db', 'excursion_m', 'excursion_peak_m', 'velocity_m_s',
+      'group_delay_ms', 'power_elec_w', 'power_acoustic_w']
       .every(k => o.results[k].every(Number.isFinite))
+    && (o.results.air_velocity_m_s === null ||
+        o.results.air_velocity_m_s.every(Number.isFinite))
     && o.results.impedance.every(z => Number.isFinite(z.re) && Number.isFinite(z.im)));
-  tag5('planar arrays finitos (3 modos)', plFinite, '');
+  const plAirUnsupported = outPlSea.results.air_velocity_m_s === null
+    && (outPlSea.diagnostics.messages || []).some(m =>
+      m.code === 'OUTPUT_UNSUPPORTED' && m.field === 'air_velocity_m_s')
+    && outPlSq.results.air_velocity_m_s.every(Number.isFinite);
+  tag5('planar arrays finitos (3 modos)', plFinite && plAirUnsupported,
+    `air_velocity sealed=${outPlSea.results.air_velocity_m_s === null ? 'null+OUTPUT_UNSUPPORTED' : 'array'}`);
 
   const plPassive = [outPlSq, outPlTri, outPlSea].every(o =>
     o.results.impedance.every(z => z.re >= DRIVER.params.Re.value - 1e-9)

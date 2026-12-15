@@ -1,6 +1,6 @@
 {
   "schema": "bassforge-bfrd-comparison-report/v1",
-  "generated_at": "2026-12-13T13:50:37.086Z",
+  "generated_at": "2026-12-15T14:38:58.807Z",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -21,23 +21,23 @@
   "projects": [
     {
       "id": "SEALED-001",
-      "name": "Sealed Butterworth (Qtc = 0.707)",
+      "name": "Sealed Butterworth B2 (Qtc target = 1/sqrt(2))",
       "category": "sealed",
       "type": "sealed",
       "source_file": "sealed/SEALED-001.json",
       "acoustic_quality": {
-        "f3_hz": 349.566,
+        "f3_hz": 65.519,
         "band_edges_3db": {
-          "fL_hz": 349.566,
+          "fL_hz": 65.519,
           "fH_hz": null
         },
-        "max_gd_ms": 14.1331,
-        "max_excursion_mm": 566.6356,
-        "excursion_kind": "velocity_amplitude_under_I"
+        "max_gd_ms": 4.7781,
+        "max_excursion_mm": 0.5214,
+        "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": -5.9432,
-        "max_air_velocity_m_s": 0,
+        "peak_spl_rel_db": 2.3057,
+        "max_air_velocity_m_s": null,
         "min_z_mag_ohm": 5.8609,
         "min_z_re_ohm": 5.8196,
         "passivity_ok": true
@@ -49,28 +49,28 @@
         }
       ],
       "determinism": {
-        "results_hash": "6f68b09b4ed72e27f9b4c2180098a97357602a8fa9d5e2c2081080ee5ad84d61"
+        "results_hash": "51a063bf0cb64c066b5eae779afe00300e1535df52fa2038ba7231ca7e20bbdc"
       }
     },
     {
       "id": "SEALED-002",
-      "name": "Sealed Bessel (Qtc = 0.577)",
+      "name": "Sealed Bessel B2 (Qtc target = 1/sqrt(3))",
       "category": "sealed",
       "type": "sealed",
       "source_file": "sealed/SEALED-002.json",
       "acoustic_quality": {
-        "f3_hz": 351.059,
+        "f3_hz": 63.66,
         "band_edges_3db": {
-          "fL_hz": 351.059,
+          "fL_hz": 63.66,
           "fH_hz": null
         },
-        "max_gd_ms": 20.6146,
-        "max_excursion_mm": 780.6064,
-        "excursion_kind": "velocity_amplitude_under_I"
+        "max_gd_ms": 6.5741,
+        "max_excursion_mm": 0.7776,
+        "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": -5.9686,
-        "max_air_velocity_m_s": 0,
+        "peak_spl_rel_db": 2.2338,
+        "max_air_velocity_m_s": null,
         "min_z_mag_ohm": 5.8619,
         "min_z_re_ohm": 5.822,
         "passivity_ok": true
@@ -82,122 +82,122 @@
         }
       ],
       "determinism": {
-        "results_hash": "09783bc238aa29d5db86310af1cf8905c75c6b6bc536d534eabb0d8986a5b9c2"
+        "results_hash": "29c7a7381a45a2f8f5aa3487b1696b76d6e78a88ec66279cbe66b3f7c978390d"
       }
     },
     {
       "id": "BR-001",
-      "name": "Bass-Reflex Reference 70L @ 30 Hz",
+      "name": "Bass-Reflex 70 L @ 30 Hz (Helmholtz-consistent, 1 x 100 mm)",
       "category": "bass-reflex",
       "type": "vented",
       "source_file": "bass-reflex/BR-001.json",
       "acoustic_quality": {
-        "f3_hz": 30.072,
+        "f3_hz": 27.496,
         "band_edges_3db": {
-          "fL_hz": 30.072,
-          "fH_hz": 47.651
+          "fL_hz": 27.496,
+          "fH_hz": 49.766
         },
-        "max_gd_ms": 35.0275,
-        "max_excursion_mm": 1.7081,
+        "max_gd_ms": 36.7452,
+        "max_excursion_mm": 1.7108,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 5.7367,
-        "max_air_velocity_m_s": 1.8935,
+        "peak_spl_rel_db": 4.6181,
+        "max_air_velocity_m_s": 1.8281,
         "min_z_mag_ohm": 5.8365,
         "min_z_re_ohm": 5.8126,
         "passivity_ok": true
       },
       "resonances_hz": [
         {
-          "freq": 22.854409480743755,
+          "freq": 21.57595384138827,
           "type": "impedance_peak"
         },
         {
-          "freq": 32.6059186386419,
+          "freq": 29.985147217287466,
           "type": "port_fb"
         },
         {
-          "freq": 43.049687609230034,
+          "freq": 41.588188555133556,
           "type": "impedance_peak"
         }
       ],
       "determinism": {
-        "results_hash": "8925034f5ddeecc5c3e3bc3eeb8a543870ba48827cf58527a4d79e952a534fdb"
+        "results_hash": "f3fbc389e26def60ba1bcdede2acefdd333fb0751e31893b44e0a42bf6deaaff"
       }
     },
     {
       "id": "BP4-001",
-      "name": "Bandpass 4th Order Reference 40L/20L",
+      "name": "Bandpass 4th Order 40 L / 20 L (rear sealed 40 L, front vented 20 L @ 60 Hz)",
       "category": "bp4",
       "type": "bp4",
       "source_file": "bp4/BP4-001.json",
       "acoustic_quality": {
-        "f3_hz": 51.818,
+        "f3_hz": 50.761,
         "band_edges_3db": {
-          "fL_hz": 51.818,
-          "fH_hz": 76.899
+          "fL_hz": 50.761,
+          "fH_hz": 75.94
         },
-        "max_gd_ms": 14.6652,
-        "max_excursion_mm": 1.1967,
+        "max_gd_ms": 14.6554,
+        "max_excursion_mm": 1.1969,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 56.1847,
-        "max_air_velocity_m_s": 2.0056,
+        "peak_spl_rel_db": 56.2306,
+        "max_air_velocity_m_s": 1.9865,
         "min_z_mag_ohm": 5.8379,
         "min_z_re_ohm": 5.8128,
         "passivity_ok": true
       },
       "resonances_hz": [
         {
-          "freq": 32.28271145173277,
+          "freq": 31.91317430952744,
           "type": "impedance_peak"
         },
         {
-          "freq": 60.942732816906336,
+          "freq": 59.970294434574946,
           "type": "port_fb"
         },
         {
-          "freq": 74.8117828047217,
+          "freq": 73.95541940841035,
           "type": "impedance_peak"
         }
       ],
       "determinism": {
-        "results_hash": "27541cd7baf8f50be2ab0b12ad9980dd878c1a558a0f2d9c1010424aa8cce27a"
+        "results_hash": "1beba78526c38cf0ffde317f9555f19f2443184ea8f922133a3e08c7dab76a95"
       }
     },
     {
       "id": "BP6-P-001",
-      "name": "Bandpass 6th Order Parallel Reference 30L/30L",
+      "name": "Bandpass 6th Order Parallel 30 L / 30 L (rear 45 Hz, front 90 Hz)",
       "category": "bp6",
       "type": "bp6_parallel",
       "source_file": "bp6/BP6-P-001.json",
       "acoustic_quality": {
-        "f3_hz": 77.868,
+        "f3_hz": 77.961,
         "band_edges_3db": {
-          "fL_hz": 77.868,
-          "fH_hz": 101.781
+          "fL_hz": 77.961,
+          "fH_hz": 101.866
         },
-        "max_gd_ms": 20.9902,
+        "max_gd_ms": 20.9846,
         "max_excursion_mm": 1.7156,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 57.7885,
-        "max_air_velocity_m_s": 2.6975,
-        "max_air_velocity_rear_m_s": 2.1515,
-        "min_z_mag_ohm": 5.838,
+        "peak_spl_rel_db": 57.7809,
+        "max_air_velocity_m_s": 2.6963,
+        "max_air_velocity_rear_m_s": 2.1526,
+        "min_z_mag_ohm": 5.8381,
         "min_z_re_ohm": 5.8128,
         "passivity_ok": true
       },
       "resonances_hz": [
         {
-          "freq": 22.854409480743755,
+          "freq": 23.030498457983306,
           "type": "impedance_peak"
         },
         {
-          "freq": 44.94240901521717,
+          "freq": 44.9777208259312,
           "type": "port_fb_rear"
         },
         {
@@ -205,39 +205,39 @@
           "type": "impedance_peak"
         },
         {
-          "freq": 89.86805380713021,
+          "freq": 89.9554416518624,
           "type": "port_fb_front"
         },
         {
-          "freq": 96.7468137695476,
+          "freq": 97.49222998790226,
           "type": "impedance_peak"
         }
       ],
       "determinism": {
-        "results_hash": "9bb14933b4ceeb908796708538bf4a4b0def2ab6478705a5bf112e961acacd03"
+        "results_hash": "a5149770cd7de4bdd578db15fb1b229e0712ceef3593b3547fabe0762724cbeb"
       }
     },
     {
       "id": "PLANAR-SQ-001",
-      "name": "Planar Horn Square Vented 40L @ 45 Hz",
+      "name": "Planar Horn Square, vented rear 40 L @ 45 Hz (conical, 2.5:1 flare)",
       "category": "planar-euclides",
       "type": "planar_horn",
       "source_file": "planar-euclides/PLANAR-SQ-001.json",
       "acoustic_quality": {
-        "f3_hz": 186.262,
+        "f3_hz": 149.354,
         "band_edges_3db": {
-          "fL_hz": 186.262,
-          "fH_hz": 265.55
+          "fL_hz": 149.354,
+          "fH_hz": 220.476
         },
-        "max_gd_ms": 23.0653,
-        "max_excursion_mm": 1.708,
+        "max_gd_ms": 23.1193,
+        "max_excursion_mm": 1.7082,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 14.064,
-        "max_air_velocity_m_s": 1.6039,
-        "min_z_mag_ohm": 5.8569,
-        "min_z_re_ohm": 5.8158,
+        "peak_spl_rel_db": 15.2577,
+        "max_air_velocity_m_s": 1.6027,
+        "min_z_mag_ohm": 5.8488,
+        "min_z_re_ohm": 5.8163,
         "passivity_ok": true
       },
       "resonances_hz": [
@@ -246,7 +246,7 @@
           "type": "impedance_peak"
         },
         {
-          "freq": 44.99996588146406,
+          "freq": 44.97772082593121,
           "type": "port_fb_rear"
         },
         {
@@ -254,61 +254,57 @@
           "type": "impedance_peak"
         },
         {
-          "freq": 206.3018346833095,
+          "freq": 166.870833766169,
           "type": "quarter_wave"
         }
       ],
       "determinism": {
-        "results_hash": "6a067bcfb2644c94aef8b081c3ec05ee3e77e48fc11c4a69ad7e8f5c130d6887"
+        "results_hash": "0eda874dfa50eff7f0fabacdeaae3f67ae9d425f21ae29edd9e7df0d019f2bb9"
       }
     },
     {
       "id": "PLANAR-TRI-001",
-      "name": "Planar Horn Triangle (Euclides) Vented 40L @ 45 Hz",
+      "name": "Planar Horn Triangle (Euclides), vented rear 40 L @ 43 Hz (conical, 2:1 flare)",
       "category": "planar-euclides",
       "type": "planar_horn",
       "source_file": "planar-euclides/PLANAR-TRI-001.json",
       "acoustic_quality": {
-        "f3_hz": 196.156,
+        "f3_hz": 167.809,
         "band_edges_3db": {
-          "fL_hz": 196.156,
-          "fH_hz": 275.391
+          "fL_hz": 167.809,
+          "fH_hz": 244.335
         },
-        "max_gd_ms": 24.9525,
-        "max_excursion_mm": 1.7068,
+        "max_gd_ms": 25.3788,
+        "max_excursion_mm": 1.7081,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 13.8154,
-        "max_air_velocity_m_s": 1.5285,
-        "min_z_mag_ohm": 5.8592,
-        "min_z_re_ohm": 5.8158,
+        "peak_spl_rel_db": 14.7405,
+        "max_air_velocity_m_s": 1.4962,
+        "min_z_mag_ohm": 5.8519,
+        "min_z_re_ohm": 5.8159,
         "passivity_ok": true
       },
       "resonances_hz": [
         {
-          "freq": 24.723733465485353,
+          "freq": 24.07736203769594,
           "type": "impedance_peak"
         },
         {
-          "freq": 44.99996588146406,
+          "freq": 42.97871101144538,
           "type": "port_fb_rear"
         },
         {
-          "freq": 51.910863416884624,
+          "freq": 50.55371810744368,
           "type": "impedance_peak"
         },
         {
-          "freq": 206.3018346833095,
+          "freq": 177.57370921034757,
           "type": "quarter_wave"
-        },
-        {
-          "freq": 222.86481089537486,
-          "type": "impedance_peak"
         }
       ],
       "determinism": {
-        "results_hash": "7ed6061bcbbb834a18eadb55c2df83805044ce28f2ad3b9f71507176a1323296"
+        "results_hash": "d9c219a49a5a098adb8f308eeeb168c6454da2a0f28ab2ea54befc416144cda2"
       }
     }
   ]

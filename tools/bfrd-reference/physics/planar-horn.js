@@ -1,4 +1,4 @@
-// BFRD-01 — Planar Horn / Euclides — modelo TMM / ABCD 1D completo (Fase 5.5)
+// BFRD-01 — Planar Horn / Euclides — modelo TMM / ABCD 1D completo (Módulo 4)
 //
 // Distinção estrita (CONTRACT §5.7): Planar Horn / Euclides (guia de onda
 // planar 1D com câmara traseira selada ou ventilada) NÃO é W-Horn (corneta
@@ -10,18 +10,25 @@
 //   B) Câmara traseira:
 //      - `sealed`: leak paralelo Rleak = Ql/(ω_cR·Cab), ω_cR = 2π·Fs·√(1+Vas/Vr).
 //      - `vented`: leak paralelo Rleak = Ql/(ω_b·Cab) + Z_ap = Rap(ω) + jωMap
-//        (radiação pura do duto, sem Qp artificial — mesma convenção 5.0/5.1/5.2).
+//        (radiação pura + viscosa opt-in `viscous_losses = true`, mesma
+//        convenção do Módulo 3).
 //        • `square`: cone alimenta guia ABCD; duto traseiro irradia no plano da boca.
 //        • `triangle` (Euclides): duto traseiro acopla na garganta do guia (z = 0).
-//   C) Acoplamento eletromecânico em s = jω com jωLe; excursion_m RMS (|v|/ω).
+//   C) Acoplamento eletromecânico em s = jω com jωLe; excitação unificada via
+//      excitation.js (voltage, power, current + Rg); velocidade RMS, deslocamento
+//      RMS/pico e radiação compacta 2π a r = 1 m via quantities.js.
 //
-// Referência: CONTRACT v1.0 §5.7. Independência: não importa src/.
+// Referência: CONTRACT v1.0 §5.7; v1.1 §13; v1.2 §14; v1.3 §15; v1.4 §16.
+// Independência: não importa src/.
 
 'use strict';
 
 const C = require('../consistency.js');
 const { RMS_DISPLACEMENT } = require('../conventions.js');
+const excitation = require('../excitation.js');
+const quantities = require('../quantities.js');
 const vented = require('./vented.js');
+const freeAir = require('./free-air.js');
 
 // Resolve inércia acústica do rear_vent aceitando sub-schema `port` cilíndrico
 // ou `{ area, length, k_factor }` (duto retangular / triangular).
@@ -32,7 +39,7 @@ function resolveRearVent(vent, rho0, c0, Vr) {
   if (vent.diameter && typeof vent.diameter.value === 'number') {
     const pm = vented.portMap(vent, rho0);
     const Fb = vented.calcFb(vent, Vr, rho0, c0);
-    return { Sp: pm.Sp, Map: pm.Map, Fb, a_eq: Math.sqrt(pm.Sp / Math.PI) };
+    return { Sp: pm.Sp, Map: pm.Map, Fb, a_eq: Math.sqrt(pm.Sp / Math.PI), portLike: pm };
   }
   if (vent.area && typeof vent.area.value === 'number') {
     const Sp = vent.area.value;
@@ -42,7 +49,9 @@ function resolveRearVent(vent, rho0, c0, Vr) {
     const Map = (rho0 * LpEff) / Sp;
     const Cab = Vr / (rho0 * c0 * c0);
     const Fb = 1 / (2 * Math.PI * Math.sqrt(Map * Cab));
-    return { Sp, Map, Fb, a_eq: Math.sqrt(Sp / Math.PI) };
+    const a_eq = Math.sqrt(Sp / Math.PI);
+    const portLike = { Sp, a_each: a_eq, Lp: L, viscous_losses: vent.viscous_losses === true };
+    return { Sp, Map, Fb, a_eq, portLike };
   }
   return null;
 }
@@ -101,10 +110,17 @@ function rearVentRadiationR(f, vent, rho0, c0) {
   return (rho0 * w * w) / (2 * Math.PI * c0);
 }
 
+// Resistência viscosa opt-in do duto traseiro (mesma fórmula do Módulo 3).
+function rearVentViscousR(f, vent, rho0) {
+  if (!vent || !vent.portLike) return 0;
+  return vented.portViscousResistance(f, vent.portLike, rho0);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Solução complexa em s = jω para uma frequência
 // ─────────────────────────────────────────────────────────────────────────────
-function solveAt(f_Hz, V, p, eff, env) {
+function solveAt(f_Hz, excOrV, p, eff, env) {
+  const excNorm = vented.asExcNorm(excOrV);
   const w = 2 * Math.PI * f_Hz;
   const k = w / env.c0;
   const isSealedRear = (eff.rearMode === 'sealed');
@@ -113,9 +129,11 @@ function solveAt(f_Hz, V, p, eff, env) {
   const yCbRe = (Number.isFinite(eff.Rleak_ac) && eff.Rleak_ac > 0) ? (1 / eff.Rleak_ac) : 0;
   const yCbIm = w * eff.Cab_ac;
 
-  let yPRe = 0, yPIm = 0, rap = 0;
+  let yPRe = 0, yPIm = 0, rap = 0, rapRad = 0, rapVisc = 0;
   if (!isSealedRear && eff.vent) {
-    rap = rearVentRadiationR(f_Hz, eff.vent, env.rho0, env.c0);
+    rapRad = rearVentRadiationR(f_Hz, eff.vent, env.rho0, env.c0);
+    rapVisc = rearVentViscousR(f_Hz, eff.vent, env.rho0);
+    rap = rapRad + rapVisc;
     const zPIm = w * eff.vent.Map;
     const zPMag2 = rap * rap + zPIm * zPIm;
     yPRe = rap / zPMag2;
@@ -215,14 +233,20 @@ function solveAt(f_Hz, V, p, eff, env) {
 
   const zeRe = p.Re + (BL2 * zmRe) / zmMag2;
   const zeIm = w * p.Le - (BL2 * zmIm) / zmMag2;
-  const zeMag2 = zeRe * zeRe + zeIm * zeIm;
+  const Ze = { re: zeRe, im: zeIm };
 
-  // I = V/Ze; v = BL·I/Zm; x = v/(jω)
-  const iRe = (V * zeRe) / zeMag2, iIm = -(V * zeIm) / zeMag2;
-  const biRe = p.BL * iRe, biIm = p.BL * iIm;
+  // Excitação unificada via excitation.js:
+  const exc = excitation.resolveExcitationAtFreq(excNorm, Ze, p.Re);
+  const I = exc.I;
+
+  // v = BL·I/Zm
+  const biRe = p.BL * I.re, biIm = p.BL * I.im;
   const vRe = (biRe * zmRe + biIm * zmIm) / zmMag2;
   const vIm = (biIm * zmRe - biRe * zmIm) / zmMag2;
-  const xRe = vIm / w, xIm = -vRe / w;
+  const vMag = Math.hypot(vRe, vIm);
+
+  const excursion_m = quantities.displacementRmsFromVelocity(vMag, f_Hz);
+  const excursion_peak_m = quantities.displacementPeakFromRms(excursion_m);
 
   // Uc = Sd·v; U_out = r_out·Uc; U_mouth = r_mouth·Uc; U_port = r_port·Uc
   const ucRe = p.Sd * vRe, ucIm = p.Sd * vIm;
@@ -232,34 +256,49 @@ function solveAt(f_Hz, V, p, eff, env) {
   const uMouthIm = ucRe * rMouthIm + ucIm * rMouthRe;
   const uPortRe = ucRe * rPortRe - ucIm * rPortIm;
   const uPortIm = ucRe * rPortIm + ucIm * rPortRe;
-
-  // H_spl ∝ jω·U_out/V
-  const hRe = (-w * uOutIm) / V, hIm = (w * uOutRe) / V;
-
+  const uOutMag = Math.hypot(uOutRe, uOutIm);
   const uPortMag = Math.hypot(uPortRe, uPortIm);
-  const airVel = (!isSealedRear && eff.vent && eff.vent.Sp > 0)
-    ? (uPortMag / eff.vent.Sp) : 0;
 
-  const pAcMouth = 0.5 * zRadRe * (uMouthRe * uMouthRe + uMouthIm * uMouthIm);
-  const pAcPort = (!isSealedRear && eff.style === 'square')
-    ? (0.5 * rap * uPortMag * uPortMag) : 0;
+  // Pressão em campo distante hemisférico 2π (r = 1 m): p = j·(rho0·ω/(2πr))·U_out
+  const k_p = (env.rho0 * w) / (2 * Math.PI * 1.0);
+  const p_phasor = { re: -k_p * uOutIm, im: k_p * uOutRe };
+  const spl_abs_db = quantities.splAbsCompact2Pi(uOutMag, f_Hz, env, 1.0);
+  const power_acoustic_w = quantities.acousticPowerCompact2Pi(uOutMag, f_Hz, env);
+
+  const airVel = (!isSealedRear && eff.vent && eff.vent.Sp > 0)
+    ? (uPortMag / eff.vent.Sp) : null;
 
   return {
-    Ze: { re: zeRe, im: zeIm },
+    Ze,
     Zm: { re: zmRe, im: zmIm },
-    x_m: Math.hypot(xRe, xIm),
+    I,
+    V_term: exc.V_term,
+    V_compliance_rms: exc.V_compliance_rms,
+    velocity_m_s: vMag,
+    excursion_m,
+    excursion_peak_m,
+    x_m: excursion_m,
+    U_mouth: { re: uMouthRe, im: uMouthIm },
+    U_port: { re: uPortRe, im: uPortIm },
     U_out: { re: uOutRe, im: uOutIm },
-    H: { re: hRe, im: hIm },
+    U_tot: { re: uOutRe, im: uOutIm },
+    H: p_phasor,
+    p_phasor,
+    Rap_rear: rap,
+    Rap_rad: rapRad,
+    Rap_visc: rapVisc,
     air_velocity_m_s: airVel,
-    power_elec_w: (V * V * zeRe) / zeMag2,
-    power_acoustic_w: pAcMouth + pAcPort,
+    spl_abs_db,
+    power_elec_w: exc.P_elec_w,
+    power_acoustic_w,
+    diagnostics: exc.diagnostics,
   };
 }
 
-function calcGroupDelayMs(f_Hz, V, p, eff, env) {
+function calcGroupDelayMs(f_Hz, excOrV, p, eff, env) {
   const df = f_Hz * 0.001;
   const ph = (f) => {
-    const h = solveAt(f, V, p, eff, env).H;
+    const h = solveAt(f, excOrV, p, eff, env).p_phasor;
     return Math.atan2(h.im, h.re);
   };
   let dph = ph(f_Hz + df) - ph(f_Hz - df);
@@ -268,13 +307,13 @@ function calcGroupDelayMs(f_Hz, V, p, eff, env) {
   return -dph / (2 * Math.PI * 2 * df) * 1000;
 }
 
-function findImpedancePeaks(V, p, eff, env) {
+function findImpedancePeaks(excOrV, p, eff, env) {
   const peaks = [];
   const N = 600, a = Math.log10(5), b = Math.log10(1000);
   let prevM = null, prevF = 0, prevPrevM = null;
   for (let i = 0; i <= N; i++) {
     const f = Math.pow(10, a + (b - a) * i / N);
-    const z = solveAt(f, V, p, eff, env).Ze;
+    const z = solveAt(f, excOrV, p, eff, env).Ze;
     const m = Math.hypot(z.re, z.im);
     if (prevM !== null && prevPrevM !== null &&
         prevM > prevPrevM && prevM > m) {
@@ -286,70 +325,81 @@ function findImpedancePeaks(V, p, eff, env) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Simulação Planar Horn completa (Fase 5.5)
+// Simulação Planar Horn completa (Módulo 4)
 // ─────────────────────────────────────────────────────────────────────────────
 function simulatePlanarHorn({ driver, environment, test_case, derived }) {
   const p = {
-    Fs: driver.params.Fs.value, Re: driver.params.Re.value,
-    Qes: driver.params.Qes.value, Qms: driver.params.Qms.value,
-    Mms: driver.params.Mms.value, Sd: driver.params.Sd.value,
-    Xmax: driver.params.Xmax.value, Le: driver.params.Le.value,
-    BL: driver.params.BL.value,
-    Cms: derived.Cms, Rms: derived.Rms,
+    ...freeAir.extractDriverParams(driver),
+    Cms: derived.Cms,
+    Rms: derived.Rms,
   };
   const env = environment || C.REF_ENV;
   const eff = effectiveParams(p, derived, test_case._geometry, env);
+  const excNorm = excitation.normalizeExcitation(test_case.excitation);
+  const grid = freeAir.buildGrid(test_case.frequency_grid);
+  const airVelSupported = eff.rearMode === 'vented' && !!eff.vent && eff.vent.Sp > 0;
 
-  const grid = (test_case.frequency_grid.type === 'explicit')
-    ? test_case.frequency_grid.points.map(x => x.value)
-    : (function () {
-        const g = test_case.frequency_grid;
-        const n = g.points, a = Math.log10(g.start.value), b = Math.log10(g.stop.value);
-        const out = new Array(n);
-        for (let i = 0; i < n; i++) out[i] = Math.pow(10, a + (b - a) * i / (n - 1));
-        return out;
-      })();
-
-  const V = test_case.excitation.value.value;
-  const sRef = solveAt(1000, V, p, eff, env);
-  const hRef = Math.hypot(sRef.H.re, sRef.H.im);
+  const splAbsRef = solveAt(1000, excNorm, p, eff, env).spl_abs_db;
 
   const spl_rel_db = new Array(grid.length);
+  const spl_abs_db = new Array(grid.length);
   const excursion_m = new Array(grid.length);
+  const excursion_peak_m = new Array(grid.length);
+  const velocity_m_s = new Array(grid.length);
   const impedance = new Array(grid.length);
-  const air_velocity_m_s = new Array(grid.length);
+  const air_velocity_m_s = airVelSupported ? new Array(grid.length) : null;
   const group_delay_ms = new Array(grid.length);
   const power_elec_w = new Array(grid.length);
   const power_acoustic_w = new Array(grid.length);
 
+  const diags = vented.collectDiagnostics();
+
   for (let i = 0; i < grid.length; i++) {
     const f = grid[i];
-    const s = solveAt(f, V, p, eff, env);
-    spl_rel_db[i] = 20 * Math.log10(Math.hypot(s.H.re, s.H.im) / hRef);
-    excursion_m[i] = s.x_m;
+    const s = solveAt(f, excNorm, p, eff, env);
+    spl_abs_db[i] = s.spl_abs_db;
+    spl_rel_db[i] = quantities.splRelFromAbs(s.spl_abs_db, splAbsRef);
+    excursion_m[i] = s.excursion_m;
+    excursion_peak_m[i] = s.excursion_peak_m;
+    velocity_m_s[i] = s.velocity_m_s;
     impedance[i] = s.Ze;
-    air_velocity_m_s[i] = s.air_velocity_m_s;
+    if (airVelSupported) air_velocity_m_s[i] = s.air_velocity_m_s;
     power_elec_w[i] = s.power_elec_w;
     power_acoustic_w[i] = s.power_acoustic_w;
-    group_delay_ms[i] = calcGroupDelayMs(f, V, p, eff, env);
+    group_delay_ms[i] = calcGroupDelayMs(f, excNorm, p, eff, env);
+    diags.push(s.diagnostics);
+  }
+
+  if (!airVelSupported) {
+    const unsupported = quantities.unsupportedOutput(
+      'air_velocity_m_s',
+      'planar_horn com câmara traseira selada não possui duto traseiro',
+    );
+    diags.push([unsupported.diagnostic]);
   }
 
   const reference_points = {};
   for (const rf of test_case.reference_frequencies) {
     const f = rf.value;
-    const s = solveAt(f, V, p, eff, env);
+    const s = solveAt(f, excNorm, p, eff, env);
     reference_points[String(f)] = {
-      spl_rel_db: 20 * Math.log10(Math.hypot(s.H.re, s.H.im) / hRef),
-      excursion_m: s.x_m,
+      spl_rel_db: quantities.splRelFromAbs(s.spl_abs_db, splAbsRef),
+      spl_abs_db: s.spl_abs_db,
+      excursion_m: s.excursion_m,
+      excursion_peak_m: s.excursion_peak_m,
+      velocity_m_s: s.velocity_m_s,
       excursion_kind: RMS_DISPLACEMENT,
       impedance: s.Ze,
-      air_velocity_m_s: s.air_velocity_m_s,
+      air_velocity_m_s: airVelSupported ? s.air_velocity_m_s : null,
+      power_elec_w: s.power_elec_w,
+      power_acoustic_w: s.power_acoustic_w,
     };
+    diags.push(s.diagnostics);
   }
 
   const resonances = [
     { freq: eff.f_qw, type: 'quarter_wave' },
-    ...findImpedancePeaks(V, p, eff, env),
+    ...findImpedancePeaks(excNorm, p, eff, env),
   ];
   if (eff.rearMode === 'vented' && eff.Fb_rear > 0) {
     resonances.push({ freq: eff.Fb_rear, type: 'port_fb_rear' });
@@ -360,8 +410,10 @@ function simulatePlanarHorn({ driver, environment, test_case, derived }) {
     results: {
       freq_hz: grid,
       spl_rel_db,
-      spl_abs_db: spl_rel_db.slice(),
+      spl_abs_db,
       excursion_m,
+      excursion_peak_m,
+      velocity_m_s,
       excursion_kind: RMS_DISPLACEMENT,
       impedance,
       air_velocity_m_s,
@@ -371,11 +423,12 @@ function simulatePlanarHorn({ driver, environment, test_case, derived }) {
       resonances_hz: resonances,
       reference_points,
     },
-    messages: [],
+    messages: diags.messages,
   };
 }
 
 module.exports = Object.freeze({
+  resolveRearVent, rearVentRadiationR, rearVentViscousR,
   effectiveParams, solveAt, calcGroupDelayMs, findImpedancePeaks,
   simulatePlanarHorn,
 });

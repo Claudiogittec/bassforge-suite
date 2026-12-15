@@ -47,6 +47,14 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
   `band_edges_3db`, velocidade `port_rear` e `port_front`). Todos os eixos
   ficaram abaixo da tolerância declarada (`±10% |Ze|`, `±1,0 dB SPL`, `±15%` vel);
   **Fase 5.3 (`Qp` calibrável) dispensada** sem relaxar tolerâncias.
+- **Módulos 1–4 (harmonização completa):** CONCLUÍDOS — todos os motores
+  usam `excitation.js`, `quantities.js` (velocidade RMS, deslocamento
+  RMS/pico, SPL absoluto e potência acústica compactos 2π a 1 m) e diagnósticos
+  deduplicados. Módulo 1: contrato de excitação/grandezas; Módulo 2:
+  `free-air`/`sealed`; Módulo 3: `vented` (+ viscosa opt-in); Módulo 4:
+  `bp4`/`bp6_parallel`/`planar-horn` (+ viscosa opt-in nos dutos e
+  `air_velocity_m_s = null` + `OUTPUT_UNSUPPORTED` no planar selado).
+  Ver CONTRACT §13–§16 e `tests/bfrd-module1..4-*.test.js`.
 - **Pré-Fase 9 (Consolidação Canônica & Relatório):** CONCLUÍDA — 7 projetos de
   referência em `engineering/bfrd/reference-projects/` (`SEALED-001`, `SEALED-002`,
   `BR-001`, `BP4-001`, `BP6-P-001`, `PLANAR-SQ-001`, `PLANAR-TRI-001`), gerador
@@ -60,11 +68,10 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
 | `rms_displacement` | `vented`, `bp4`, `bp6_parallel` | deslocamento físico RMS, \|v\|/ω |
 | `velocity_amplitude_under_I` | `free_air`, `sealed` | amplitude de VELOCIDADE sob I ≈ V/Re |
 
-Os dois campos **não são diretamente comparáveis**. A unificação real
-(converter as três para RMS displacement) fica para a fase de harmonização
-de convenções antes da auditoria final — decisão da revisão externa (msg 38).
-Esboços `MODEL_INCOMPLETE` **não** declaram `excursion_kind` de propósito:
-omitir é correto, declarar convenção errada não seria.
+Os dois campos **não são diretamente comparáveis** (histórico da Fase 5.0.1).
+O **Módulo 2** unificou `free_air`/`sealed` em deslocamento RMS físico
+(`excursion_kind = rms_displacement` com `velocity_m_s`, `excursion_m` e
+`excursion_peak_m`), encerrando a divergência.
 
 ### Vazamento Ql: série (sealed) vs paralelo (vented/bp4)
 

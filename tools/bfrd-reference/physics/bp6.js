@@ -1,11 +1,12 @@
-// BFRD-01 — Bandpass 6ª ordem PARALELA — modelo completo (Fase 5.2)
+// BFRD-01 — Bandpass 6ª ordem PARALELA — modelo completo (Módulo 4)
 //
 // Escopo aprovado pela revisão externa DeepSeek (msg 38): "Pode seguir com a
 // 5.2 bp6_parallel". Ordem de trabalho: paralela antes de série (a paralela é
 // a composição direta de duas vented e reaproveita portMap/calcFb/Rap(ω)).
 //
 //   A) Circuito concentrado em s = jω; cone entre DUAS câmaras dutadas.
-//   B) Perdas: somente radiação dos dutos Rap(ω) + vazamento Ql de cada
+//   B) Perdas: radiação dos dutos Rap_rad(ω) + viscosa opt-in Rap_visc(ω)
+//      (`port.viscous_losses = true`, padrão `false`) + vazamento Ql de cada
 //      câmara. NÃO se adiciona Qp calibrável (decisão msg 38, mesmo princípio
 //      da errata Vas e da 5.1 viscosa arquivada).
 //
@@ -27,10 +28,13 @@
 //     Zap_x  = Rap_x(ω) + jω·Map_x                 (physics/vented.js)
 //     Rleak_x = Ql/(ωb_x·Cab_x), ωb_x = 2π·Fb_x calculado (Ql único, msg 38)
 //   Carga mecânica:  Zm = Rms + j(ω·Mms − 1/(ω·Cms)) + Sd²·(Zr + Zf)
-//   Ze = Re + jω·Le + BL²/Zm;  I = V/Ze;  v = BL·I/Zm;  x = v/(jω)
+//   Ze = Re + jω·Le + BL²/Zm
+//   Excitação unificada via excitation.js (voltage, power, current + Rg)
+//   v = BL·I/Zm; x_rms = |v|/ω; x_peak = √2·x_rms
 //   p_r = −Sd·v·Zr (rarefação traseira),  p_f = +Sd·v·Zf (compressão frontal)
 //   U_pr = p_r/Zap_r,  U_pf = p_f/Zap_f,  U_out = U_pf + U_pr
-//   SPL ∝ |jω·U_out/V|, normalizado em 1000 Hz (convenção de vented/bp4)
+//   SPL_abs e P_ac pelo modelo compacto hemisférico 2π a r = 1 m (quantities.js)
+//   SPL_rel = SPL_abs(f) − SPL_abs(1000 Hz), com piso numérico no degenerado
 //
 // Fb_rear / Fb_front calculados (Map_x·Cab_x) prevalecem sobre os nominais
 // (precedente msg34 / errata v1.0.1 §11).
@@ -43,17 +47,23 @@
 //                 com ωb_r → 0, enquanto a bp4 o ancorara em ωcR)
 //   Sp_front → 0 ⇒ câmara frontal selada ⇒ bp4 com câmaras trocadas
 //
-// Referência: CONTRACT v1.0 §5.6. Independência: não importa src/.
+// Referência: CONTRACT v1.0 §5.6; v1.1 §13; v1.2 §14; v1.3 §15; v1.4 §16.
+// Independência: não importa src/.
 
 'use strict';
 
 const C = require('../consistency.js');
 const { RMS_DISPLACEMENT } = require('../conventions.js');
+const excitation = require('../excitation.js');
+const quantities = require('../quantities.js');
 const vented = require('./vented.js');
+const freeAir = require('./free-air.js');
 
 const portMap = vented.portMap;
 const calcFb = vented.calcFb;
 const portRadiationResistance = vented.portRadiationResistance;
+const portViscousResistance = vented.portViscousResistance;
+const asExcNorm = vented.asExcNorm;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Parâmetros efetivos do sistema bp6 paralelo
@@ -88,7 +98,9 @@ function effectiveParams(p, derived, geometry, env) {
 
 // Admitância de câmara: Y = 1/Rleak + jωCab + 1/Zap (Zap = Rap + jωMap).
 function chamberAdmittance(f, w, env, Cab, Rleak, port) {
-  const Rap = portRadiationResistance(f, port, env.rho0, env.c0);
+  const rapRad = portRadiationResistance(f, port, env.rho0, env.c0);
+  const rapVisc = portViscousResistance(f, port, env.rho0);
+  const Rap = rapRad + rapVisc;
   const zapRe = Rap, zapIm = w * port.Map;
   const zapMag2 = zapRe * zapRe + zapIm * zapIm;
   const yPortRe = zapRe / zapMag2, yPortIm = -zapIm / zapMag2;
@@ -99,13 +111,15 @@ function chamberAdmittance(f, w, env, Cab, Rleak, port) {
   return {
     zRe: yRe / yMag2, zIm: -yIm / yMag2,
     zapRe, zapIm, zapMag2,
+    rapRad, rapVisc, Rap,
   };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Solução complexa em s = jω para uma frequência
 // ─────────────────────────────────────────────────────────────────────────────
-function solveAt(f_Hz, V, p, eff, env) {
+function solveAt(f_Hz, excOrV, p, eff, env) {
+  const excNorm = asExcNorm(excOrV);
   const w = 2 * Math.PI * f_Hz;
   const chR = chamberAdmittance(f_Hz, w, env, eff.Cab_r_ac, eff.Rleak_r_ac, eff.portR);
   const chF = chamberAdmittance(f_Hz, w, env, eff.Cab_f_ac, eff.Rleak_f_ac, eff.portF);
@@ -120,14 +134,20 @@ function solveAt(f_Hz, V, p, eff, env) {
   // Ze = Re + jωLe + BL²/Zm
   const zeRe = p.Re + (BL2 * zmRe) / zmMag2;
   const zeIm = w * p.Le - (BL2 * zmIm) / zmMag2;
-  const zeMag2 = zeRe * zeRe + zeIm * zeIm;
+  const Ze = { re: zeRe, im: zeIm };
 
-  // I = V/Ze (V real); v = BL·I/Zm; x = v/(jω)
-  const iRe = (V * zeRe) / zeMag2, iIm = -(V * zeIm) / zeMag2;
-  const biRe = p.BL * iRe, biIm = p.BL * iIm;
+  // Excitação unificada via excitation.js:
+  const exc = excitation.resolveExcitationAtFreq(excNorm, Ze, p.Re);
+  const I = exc.I;
+
+  // v = BL·I/Zm
+  const biRe = p.BL * I.re, biIm = p.BL * I.im;
   const vRe = (biRe * zmRe + biIm * zmIm) / zmMag2;
   const vIm = (biIm * zmRe - biRe * zmIm) / zmMag2;
-  const xRe = vIm / w, xIm = -vRe / w;
+  const vMag = Math.hypot(vRe, vIm);
+
+  const excursion_m = quantities.displacementRmsFromVelocity(vMag, f_Hz);
+  const excursion_peak_m = quantities.displacementPeakFromRms(excursion_m);
 
   // p_r = −Sd·v·Zr (rarefação) ; p_f = +Sd·v·Zf (compressão)
   const svRe = p.Sd * vRe, svIm = p.Sd * vIm;
@@ -144,35 +164,47 @@ function solveAt(f_Hz, V, p, eff, env) {
 
   // Radiação externa: os DOIS dutos (traseiro em oposição de fase)
   const utRe = upfRe + uprRe, utIm = upfIm + uprIm;
-  // H_spl ∝ jω·U_out/V
-  const hRe = (-w * utIm) / V, hIm = (w * utRe) / V;
+  const uOutMag = Math.hypot(utRe, utIm);
 
-  const rapR = portRadiationResistance(f_Hz, eff.portR, env.rho0, env.c0);
-  const rapF = portRadiationResistance(f_Hz, eff.portF, env.rho0, env.c0);
+  // Pressão em campo distante hemisférico 2π (r = 1 m): p = j·(rho0·ω/(2πr))·U_out
+  const k_p = (env.rho0 * w) / (2 * Math.PI * 1.0);
+  const p_phasor = { re: -k_p * utIm, im: k_p * utRe };
+  const spl_abs_db = quantities.splAbsCompact2Pi(uOutMag, f_Hz, env, 1.0);
+  const power_acoustic_w = quantities.acousticPowerCompact2Pi(uOutMag, f_Hz, env);
 
   return {
-    Ze: { re: zeRe, im: zeIm },
+    Ze,
     Zm: { re: zmRe, im: zmIm },
-    x_m: Math.hypot(xRe, xIm),
+    I,
+    V_term: exc.V_term,
+    V_compliance_rms: exc.V_compliance_rms,
+    velocity_m_s: vMag,
+    excursion_m,
+    excursion_peak_m,
+    x_m: excursion_m,
     U_port_front: { re: upfRe, im: upfIm },
     U_port_rear: { re: uprRe, im: uprIm },
     U_out: { re: utRe, im: utIm },
-    H: { re: hRe, im: hIm },
+    U_tot: { re: utRe, im: utIm },
+    H: p_phasor,
+    p_phasor,
+    Rap_rear: chR.Rap,
+    Rap_front: chF.Rap,
     // Velocidade de ar RMS equivalente por duto (o índice de comparação do
     // app é o duto FRONTAL — G9_PortAirVel; o traseiro é exposto à parte).
     air_velocity_m_s: Math.hypot(upfRe, upfIm) / eff.portF.Sp,
     air_velocity_rear_m_s: Math.hypot(uprRe, uprIm) / eff.portR.Sp,
-    power_elec_w: (V * V * p.Re) / zeMag2,
-    power_acoustic_w:
-      0.5 * rapF * (upfRe * upfRe + upfIm * upfIm) +
-      0.5 * rapR * (uprRe * uprRe + uprIm * uprIm),
+    spl_abs_db,
+    power_elec_w: exc.P_elec_w,
+    power_acoustic_w,
+    diagnostics: exc.diagnostics,
   };
 }
 
-function calcGroupDelayMs(f_Hz, V, p, eff, env) {
+function calcGroupDelayMs(f_Hz, excOrV, p, eff, env) {
   const df = f_Hz * 0.001;
   const ph = (f) => {
-    const h = solveAt(f, V, p, eff, env).H;
+    const h = solveAt(f, excOrV, p, eff, env).p_phasor;
     return Math.atan2(h.im, h.re);
   };
   let dph = ph(f_Hz + df) - ph(f_Hz - df);
@@ -183,13 +215,13 @@ function calcGroupDelayMs(f_Hz, V, p, eff, env) {
 
 // Picos locais de |Ze| em varredura log. Em bp6 paralela o |Ze| costuma
 // mostrar dois picos (um por sintonia) com um vale entre eles.
-function findImpedancePeaks(V, p, eff, env) {
+function findImpedancePeaks(excOrV, p, eff, env) {
   const peaks = [];
   const N = 600, a = Math.log10(5), b = Math.log10(500);
   let prevM = null, prevF = 0, prevPrevM = null;
   for (let i = 0; i <= N; i++) {
     const f = Math.pow(10, a + (b - a) * i / N);
-    const z = solveAt(f, V, p, eff, env).Ze;
+    const z = solveAt(f, excOrV, p, eff, env).Ze;
     const m = Math.hypot(z.re, z.im);
     if (prevM !== null && prevPrevM !== null &&
         prevM > prevPrevM && prevM > m) {
@@ -221,47 +253,39 @@ function samePort(a, b) {
     && a.count === b.count
     && a.k_factor === b.k_factor
     && a.diameter && b.diameter && a.diameter.value === b.diameter.value
-    && a.length && b.length && a.length.value === b.length.value;
+    && a.length && b.length && a.length.value === b.length.value
+    && Boolean(a.viscous_losses) === Boolean(b.viscous_losses);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Simulação bp6 paralela completa (Fase 5.2)
+// Simulação bp6 paralela completa (Módulo 4)
 // ─────────────────────────────────────────────────────────────────────────────
 function simulateBp6Parallel({ driver, environment, test_case, derived }) {
   const p = {
-    Fs: driver.params.Fs.value, Re: driver.params.Re.value,
-    Qes: driver.params.Qes.value, Qms: driver.params.Qms.value,
-    Mms: driver.params.Mms.value, Sd: driver.params.Sd.value,
-    Xmax: driver.params.Xmax.value, Le: driver.params.Le.value,
-    BL: driver.params.BL.value,
-    Cms: derived.Cms, Rms: derived.Rms,
+    ...freeAir.extractDriverParams(driver),
+    Cms: derived.Cms,
+    Rms: derived.Rms,
   };
   const env = environment || C.REF_ENV;
   const eff = effectiveParams(p, derived, test_case._geometry, env);
+  const excNorm = excitation.normalizeExcitation(test_case.excitation);
+  const grid = freeAir.buildGrid(test_case.frequency_grid);
 
-  const grid = (test_case.frequency_grid.type === 'explicit')
-    ? test_case.frequency_grid.points.map(x => x.value)
-    : (function () {
-        const g = test_case.frequency_grid;
-        const n = g.points, a = Math.log10(g.start.value), b = Math.log10(g.stop.value);
-        const out = new Array(n);
-        for (let i = 0; i < n; i++) out[i] = Math.pow(10, a + (b - a) * i / (n - 1));
-        return out;
-      })();
-
-  const V = test_case.excitation.value.value;
-  // Normalização do SPL em 1000 Hz (mesma convenção de vented/bp4). Duas
-  // salvaguardas numéricas:
-  //   1. se |H(1 kHz)| = 0 (nulo exato), normaliza pelo máximo da grade;
+  // Normalização do SPL relativo em 1000 Hz (mesma convenção de vented/bp4).
+  // Duas salvaguardas numéricas:
+  //   1. se |p(1 kHz)| = 0 (nulo exato), normaliza pelo máximo da grade;
   //   2. se a saída é nula em TODA a grade (câmaras acústicas idênticas ⇒
-  //      U_pr = −U_pf exatos ⇒ cancelamento total), o SPL cai no piso
+  //      U_pr = −U_pf exatos ⇒ cancelamento total), o SPL relativo cai no piso
   //      SPL_FLOOR_RATIO e um aviso explica o degenerado. Não é erro do
   //      modelo: é uma propriedade da topologia paralela.
-  const sRef = solveAt(1000, V, p, eff, env);
-  const hRefRaw = Math.hypot(sRef.H.re, sRef.H.im);
+  const sRef = solveAt(1000, excNorm, p, eff, env);
+  const hRefRaw = Math.hypot(sRef.p_phasor.re, sRef.p_phasor.im);
 
   const spl_rel_db = new Array(grid.length);
+  const spl_abs_db = new Array(grid.length);
   const excursion_m = new Array(grid.length);
+  const excursion_peak_m = new Array(grid.length);
+  const velocity_m_s = new Array(grid.length);
   const impedance = new Array(grid.length);
   const air_velocity_m_s = new Array(grid.length);
   const air_velocity_rear_m_s = new Array(grid.length);
@@ -271,29 +295,34 @@ function simulateBp6Parallel({ driver, environment, test_case, derived }) {
   const hMag = new Array(grid.length);
   let maxH = 0;
 
+  const diags = vented.collectDiagnostics();
+
   for (let i = 0; i < grid.length; i++) {
     const f = grid[i];
-    const s = solveAt(f, V, p, eff, env);
-    hMag[i] = Math.hypot(s.H.re, s.H.im);
+    const s = solveAt(f, excNorm, p, eff, env);
+    hMag[i] = Math.hypot(s.p_phasor.re, s.p_phasor.im);
     if (hMag[i] > maxH) maxH = hMag[i];
-    excursion_m[i] = s.x_m;
+    spl_abs_db[i] = s.spl_abs_db;
+    excursion_m[i] = s.excursion_m;
+    excursion_peak_m[i] = s.excursion_peak_m;
+    velocity_m_s[i] = s.velocity_m_s;
     impedance[i] = s.Ze;
     air_velocity_m_s[i] = s.air_velocity_m_s;
     air_velocity_rear_m_s[i] = s.air_velocity_rear_m_s;
     power_elec_w[i] = s.power_elec_w;
     power_acoustic_w[i] = s.power_acoustic_w;
-    group_delay_ms[i] = calcGroupDelayMs(f, V, p, eff, env);
+    group_delay_ms[i] = calcGroupDelayMs(f, excNorm, p, eff, env);
+    diags.push(s.diagnostics);
   }
 
   const hRef = (hRefRaw > 0) ? hRefRaw : maxH;
   for (let i = 0; i < grid.length; i++) spl_rel_db[i] = splDb(hMag[i], hRef);
 
-  const messages = [];
   if (!(hRef > 0)) {
     const geom = test_case._geometry;
     const symmetric = (eff.Vr === eff.Vf)
       && samePort(geom.port_rear, geom.port_front);
-    messages.push({
+    diags.messages.push({
       level: 'warning',
       code: 'BP6_DEGENERATE_CANCELLATION',
       // Piso de REPRESENTAÇÃO, não valor físico (revisão msg 39).
@@ -311,29 +340,37 @@ function simulateBp6Parallel({ driver, environment, test_case, derived }) {
   const reference_points = {};
   for (const rf of test_case.reference_frequencies) {
     const f = rf.value;
-    const s = solveAt(f, V, p, eff, env);
+    const s = solveAt(f, excNorm, p, eff, env);
     reference_points[String(f)] = {
-      spl_rel_db: splDb(Math.hypot(s.H.re, s.H.im), hRef),
-      excursion_m: s.x_m,
+      spl_rel_db: splDb(Math.hypot(s.p_phasor.re, s.p_phasor.im), hRef),
+      spl_abs_db: s.spl_abs_db,
+      excursion_m: s.excursion_m,
+      excursion_peak_m: s.excursion_peak_m,
+      velocity_m_s: s.velocity_m_s,
       excursion_kind: RMS_DISPLACEMENT,
       impedance: s.Ze,
       air_velocity_m_s: s.air_velocity_m_s,
       air_velocity_rear_m_s: s.air_velocity_rear_m_s,
+      power_elec_w: s.power_elec_w,
+      power_acoustic_w: s.power_acoustic_w,
     };
+    diags.push(s.diagnostics);
   }
 
   const resonances = [
     { freq: eff.Fb_r, type: 'port_fb_rear' },
     { freq: eff.Fb_f, type: 'port_fb_front' },
-    ...findImpedancePeaks(V, p, eff, env),
+    ...findImpedancePeaks(excNorm, p, eff, env),
   ].sort((x, y) => x.freq - y.freq);
 
   return {
     results: {
       freq_hz: grid,
       spl_rel_db,
-      spl_abs_db: spl_rel_db.slice(),
+      spl_abs_db,
       excursion_m,
+      excursion_peak_m,
+      velocity_m_s,
       excursion_kind: RMS_DISPLACEMENT,
       impedance,
       air_velocity_m_s,
@@ -344,7 +381,7 @@ function simulateBp6Parallel({ driver, environment, test_case, derived }) {
       resonances_hz: resonances,
       reference_points,
     },
-    messages,
+    messages: diags.messages,
   };
 }
 
