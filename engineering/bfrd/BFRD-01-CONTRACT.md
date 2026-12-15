@@ -415,3 +415,25 @@ A partir de $I(\omega)$:
 - **Group delay acústico:** $\tau_g(\omega) = -\dfrac{d\angle p(\omega)}{d\omega}$ (diferença finita central com *unwrap* mínimo), substituindo a fase anterior de $Z_e(\omega)$.
 - **Velocidade de duto (`air_velocity_m_s`):** retorna `null` com diagnóstico único `OUTPUT_UNSUPPORTED` em `free_air` e `sealed`.
 - **Fonte de corrente com $R_g > 0$:** emite o diagnóstico `CURRENT_SOURCE_RG_IGNORED` uma única vez por execução.
+
+---
+
+## 15. Adendo v1.3 — Módulo 3: Bass-Reflex (4ª Ordem Acoplada)
+
+**Status:** IMPLEMENTADO (Módulo 3 — satélite `tools/bfrd-reference/physics/vented.js`)
+**Escopo:** Integra `excitation.js` (`voltage`, `current`, `power` + $R_g$), `quantities.js` (`excursion_m`, `excursion_peak_m`, `velocity_m_s`, `spl_abs_db`, `power_acoustic_w` em modelo compacto hemisférico $2\pi$ a $1\,\text{m}$) e perdas viscosas + radiação no duto. Não altera `src/` nem `bp4.js`/`bp6.js`/`planar-horn.js`.
+
+### 15.1 Parâmetros Acústicos e Perdas do Duto
+
+- **Massa acústica e correção de extremidade:** $L_{p,\text{eff}} = L_p + k\sqrt{S_{p,\text{each}}}$, $M_{ap} = \rho_0 L_{p,\text{eff}} / S_{p,\text{total}}$.
+- **Resistência de radiação do duto:** $R_{ap,\text{rad}}(\omega) = \dfrac{\rho_0 c_0 (k a)^2}{2\,S_{p,\text{total}}}$, $k = \omega/c_0$, $a = d/2$.
+- **Resistência viscosa de camada-limite ($\mu = 1.82\times 10^{-5}\,\text{Pa}\cdot\text{s}$):**
+  $$R_{ap,\text{visc}}(\omega) = \frac{\sqrt{2\rho_0 \mu \omega}\,(L_p + 2a)}{S_{p,\text{total}}\,a}$$
+  (opt-in via `port.viscous_losses = true`; padrão `false` para manter paridade de limite com `bp4.js`/`bp6.js` até o Módulo 4).
+- **Vazamento paralelo da caixa:** $R_{\text{leak}} = Q_L / (\omega_b C_{ab,\text{ac}})$, com $C_{ab,\text{ac}} = V_b / (\rho_0 c_0^2)$ e $\omega_b = 1/\sqrt{M_{ap} C_{ab,\text{ac}}}$.
+
+### 15.2 Radiação Coerente e Grandezas de Saída
+
+- Acoplamento: $Z_{ap} = (R_{ap,\text{rad}} + R_{ap,\text{visc}}) + j\omega M_{ap}$, $Y_{\text{box}} = R_{\text{leak}}^{-1} + j\omega C_{ab,\text{ac}} + Z_{ap}^{-1}$, $Z_m = R_{ms} + j(\omega M_{ms} - (\omega C_{ms})^{-1}) + S_d^2 / Y_{\text{box}}$.
+- Excitação resolvida por `excitation.resolveExcitationAtFreq(excNorm, Ze, Re)`.
+- Soma coerente de vazões volumétricas ($ka \ll 1$): $U_{\text{tot}} = U_{\text{cone}} + U_{\text{port}}$, com $p(\omega) = j\frac{\rho_0\omega}{2\pi r}U_{\text{tot}}$ ($r = 1\,\text{m}$), $\text{SPL}_{\text{abs}}$, $\text{SPL}_{\text{rel}}$ (ref. $1000\,\text{Hz}$), $P_{\text{ac}}$, `air_velocity_m_s = |U_port| / Sp_total`, `excursion_m`, `excursion_peak_m` e `velocity_m_s`.
