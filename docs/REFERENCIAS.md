@@ -112,8 +112,9 @@ Cada linha fecha uma lacuna concreta. **Não implementar nada desta lista antes 
 | **R-101** | KLIPPEL, W. — *Tutorial: Loudspeaker Nonlinearities — Causes, Parameters, Symptoms* (JAES, 2006) | `Xmax` e SPL máximo hoje são puramente lineares | `EQ-MOT-05`, curvas de excursão | Obter → definir `Xmax` por distorção vs. geométrico |
 | **R-102** | IEC 62458:2010 — *Measurement of large signal parameters* | Não há norma para grande sinal | `EQ-TS`, `EQ-MOT` | Obter → alinhar nomenclatura de `Bl(x)`, `Cms(x)`, `Le(x)` |
 | **R-103** | BUTTON, D. — *Heat Dissipation and Power Compression in Loudspeakers* (JAES, 1992) | `Pe` sem regime térmico | `EQ-SYS-13`, `EQ-MOT` | Obter → curva de compressão dB × tempo |
-| **R-104** | DELANY, M. E.; BAZLEY, E. N. — *Acoustical properties of fibrous absorbent materials* (Applied Acoustics 3(2), 1970) | `κ_fill` é escalar tabelado | `EQ-CB-01`, `EQ-VB` | Obter → absorção dependente de frequência |
-| **R-105** | MIKI, Y. — *Acoustical properties of porous materials — modifications of Delany-Bazley models* (JASJ(E) 11(1), 1990) | Correção do modelo acima em baixa frequência | idem | Obter → escolher entre DB e Miki |
+| **R-104** | DELANY, M. E.; BAZLEY, E. N. — *Acoustical properties of fibrous absorbent materials* (Applied Acoustics 3(2), 1970) | `κ_fill` é escalar tabelado | `EQ-CB-01`, `EQ-VB` | **Status: 🟡 2ª mão** — artigo original fechado (DOI `10.1016/0003-682X(70)90031-9`); constantes SI conferidas na citação direta de `R-105` (Eqs. 25-26) e na Tabela 1 de `R-124`. Implementado como `PorousAbsorbent(model='delany_bazley')` no motor de pesquisa (`13_Clean_Implementation/bassforge_scientific_engine.py`) |
+| **R-105** | MIKI, Y. — *Acoustical properties of porous materials — modifications of Delany-Bazley models* (JASJ(E) 11(1), 19-24, 1990) | Correção do modelo acima em baixa frequência | idem | **Status: ✅ local** — `docs/referencias/R-105_Miki_1990_JASJ-11-1-19.pdf` (DOI `10.1250/ast.11.19`). Eqs. SI (30)-(34) adotadas como forma autoritativa; ressalva de rótulos `p`/`q` em (23)/(28) registrada na auditoria. Implementado como `PorousAbsorbent(model='miki')` + `PorousClosedBoxSimulation` |
+| **R-124** | KOMATSU, T. — *Improvement of the Delany-Bazley and Miki models for fibrous sound-absorbing materials* (Acoust. Sci. & Tech. 29(2), 121-129, 2008) | Fonte secundária peer-review para constantes SI de DB/Miki e limites de validade | `EQ-CB-01`, `EQ-VB` | **Status: ✅ local** — `docs/referencias/R-124_Komatsu_2008_AST-29-2-121.pdf` (DOI `10.1250/ast.29.121`). Tabelas 1-2 conferem com `R-105`; nota: Miki em `R-124` usa `a=0.0699`, enquanto `R-105` Eq. (30) arredonda para `0.070` (diferença <0,15% em R) |
 | **R-106** | JOHNSON, D. L.; KOPLIK, J.; DASHEN, R. — *Theory of dynamic permeability and tortuosity in fluid-saturated porous media* (JFM 176, 1987) | Modelo físico (não empírico) de absorvente | idem | Obter → base do modelo JCA |
 | **R-107** | CHAMPOUX, Y.; ALLARD, J.-F. — *Dynamic tortuosity and bulk modulus in air-saturated porous media* (JAP 70, 1991) | Complemento do JCA | idem | Obter |
 | **R-108** | INGARD, U.; ISING, H. — *Acoustic Nonlinearity of an Orifice* (JASA 42, 1967) | Limite de duto hoje é heurística de Mach | `EQ-PRT-06`, `EQ-PRT-07` | Obter → resistência não-linear de orifício |
@@ -126,7 +127,7 @@ Cada linha fecha uma lacuna concreta. **Não implementar nada desta lista antes 
 | ID | Referência | Fecha a lacuna | Módulo / EQ | Ação |
 |---|---|---|---|---|
 | **R-111** | WEBSTER, A. G. — *Acoustical Impedance and the Theory of Horns* (PNAS 5, 1919) | Planar horn ancorado só em "Beranek semi-espaço" | `03b-physics-bp-planar.js` | Obter → equação da corneta |
-| **R-112** | MUNJAL, M. L. — *Acoustics of Ducts and Mufflers* (1987; 2ª ed. 2014) | Falta referência canônica de matriz de transferência 1D com descontinuidade de área | planar, BP6, dutos | Obter → **prioridade máxima em P1** |
+| **R-112** | MUNJAL, M. L. — *Acoustics of Ducts and Mufflers* (1987; 2ª ed. 2014) | Falta referência canônica de matriz de transferência 1D com descontinuidade de área | planar, BP6, dutos | **Status: 🔴 pendente (bloqueada em 2026-12-15)** — Archive.org 0 resultados, Google Books API HTTP 429, OpenLibrary/OpenAlex só metadados, nenhuma cópia local; ver `docs/AUDITORIA-PLANAR-TMM.md` §5. Sem fonte, não se promove o planar a Classe A |
 | **R-113** | AUGSPURGER, G. L. — *Loudspeakers on Damped Pipes* (JAES 48(5), 2000) | Sem base para quarter-wave / TL | futuro TL, câmara traseira planar | Obter |
 | **R-114** | VANDERKOOY, J.; LIPSHITZ, S. — trabalhos sobre *baffle step* / difração de gabinete (título exato a confirmar) | `EQ-SYS-05` está em Classe B com fonte duvidosa (`R-34`) | `EQ-SYS-05` | Obter → substituir `R-34` |
 | **R-115** | WATERHOUSE, R. V. — ganho de pressão em campo difuso (JASA, anos 1950; título a confirmar) | Ganho de cabine é Classe C sem fonte | `EQ-SYS-06` | Obter → promover ou manter Classe C documentada |
@@ -193,6 +194,8 @@ Registradas aqui para não se perderem. **Nenhuma delas foi silenciosamente corr
 | D-6 | `EQ-SYS-06` (ganho de cabine) é Classe C **sem nenhuma fonte** | matriz §2.7 | Ancorar em `R-115`/`R-116` ou declarar explicitamente como heurística de produto |
 | D-7 | Base de pesquisa fora de controle de versão | `BassForge_Research/` está fora do `.git` | Versionar (repo próprio ou mover para `docs/research/`) |
 | D-8 | Golden Master sintético compartilha premissas com a implementação | `engineering/AUDIT_ROADMAP.md` §3 | Incorporar `R-121`/`R-122` e ao menos um dataset medido externo |
+| D-9 | `QtWaveguide` (20 quadrado / 24 triângulo) e `Qp=60` são perdas semi-empíricas **sem fonte**, e dominam a atenuação do guia planar (15× a 74× a perda visco-térmica de parede entre 20 e 500 Hz) | `src/sim/03b-physics-bp-planar.js` L340, L360, L408; `docs/AUDITORIA-PLANAR-TMM.md` §3 (A-1, A-4) | Ancorar em `R-112` e calibrar contra medição (Etapa D); alinhar `Qp` do app com a radiação pura usada no solver de referência |
+| D-10 | "Planar Horn" é modelado como duto uniforme de área constante; a expansão do caso `PLANAR-SQ-001` não entra em matriz cônica de Webster (`R-111`) nem em descontinuidade de área (`R-112`); radiação de boca usa aproximação de Beranek (desvio até −2,1 dB em 300 Hz contra pistão exato) | `docs/AUDITORIA-PLANAR-TMM.md` §3 (A-3, A-5) | Decidir modelagem (corneta de Webster vs. guia de área constante documentado) após `R-111`/`R-112`; opcionalmente trocar radiação de boca pela forma exata Bessel/Struve (`KB-05-EQ-005`) |
 
 ---
 
@@ -201,3 +204,22 @@ Registradas aqui para não se perderem. **Nenhuma delas foi silenciosamente corr
 - **Revisão obrigatória** ao: adicionar equação nova, corrigir bug de Classe E, ou promover uma referência de `🔴` para `✅`.
 - **Regra de ouro:** nenhuma linha de código de física nova entra sem o `R-xx` correspondente já em `✅ local` ou `🟡 2ª mão` com dedução própria verificada.
 - Ao obter um PDF, atualizar **Status** e preencher **DOI/ISBN** — e só então promover o `EQ-*` de Classe B/C para A, se for o caso.
+- PDFs obtidos de fontes abertas ficam em `docs/referencias/` com o prefixo `R-xx_`.
+
+---
+
+## 7. Auditoria do módulo planar — TMM/ABCD (`03b-physics-bp-planar.js`, 2026-12-15)
+
+Auditoria de leitura + sonda numérica **sem alteração de comportamento**; documento completo em [`docs/AUDITORIA-PLANAR-TMM.md`](./AUDITORIA-PLANAR-TMM.md).
+
+- **Provado:** a cadeia guia uniforme com perdas → impedância de boca → impedância de garganta → câmara traseira (selada/dutada) → ponte eletromecânica é algebricamente consistente e dimensionalmente coerente; o oráculo numérico independente reproduz `H`, `Zin`, `Uc` com erro relativo ≤ 3×10⁻¹⁵ em `square`/`triangle` × `sealed`/`vented` (10–1000 Hz). `dEnd` não é contado duas vezes (só entra em `Leff_m` diagnóstico).
+- **Não provado:** conformidade com a fonte canônica de TMM com descontinuidade de área (`R-112`, bloqueada) nem validade experimental (Etapa D de `engineering/PLANAR-VALIDATION-REPORT-V1.md` pendente). A concordância app × solver de referência (`tools/bfrd-reference/physics/planar-horn.js`) **não** é validação independente — o solver espelha o app com as mesmas constantes.
+- **Achados (detalhe em `AUDITORIA-PLANAR-TMM.md` §3):**
+  - `A-1` `QtWaveguide=20/24` é perda empírica sem fonte e domina a atenuação (15–74× a perda visco-térmica) → D-9.
+  - `A-2` $Z_0$ real com $\gamma$ complexo é aproximação de baixa perda (aceitável: $\delta/r_h < 0{,}25\%$).
+  - `A-3` radiação de boca de Beranek diverge do pistão exato em $ka \gtrsim 0{,}9$ (SPL do caso de referência: −1,2 dB em 200 Hz, −1,9/−2,1 dB em 300 Hz); ok na região de sintonia.
+  - `A-4` `Rap` com `Qp=60` fixo difere da radiação pura do solver de referência (3,3× em 41 Hz) → D-9.
+  - `A-5` o guia é duto uniforme de área constante; a expansão 2,5:1 do caso `PLANAR-SQ-001` não entra em matriz cônica/descontinuidade → D-10.
+  - `A-6` seção real (retangular/triangular) aproximada por pistão circular de área equivalente.
+  - `A-7` `alphaWallCoef` usa $\nu_{ar}$ e `thermoFactor` fixos em 20 °C, sem acompanhar `AtmosphereState`.
+- **Status de classe:** permanece **Classe B / 🟡 2ª mão**; `QtWaveguide` e `Qp` devem ser citados como semi-empíricos sem fonte em qualquer relatório.
