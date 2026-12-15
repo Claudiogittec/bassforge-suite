@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "channel": "stable",
   "released": "2026-12-15",
-  "notes": "Release v1.3.3: fase estilo REW sobreposta em Impedância (±90°) e Amplitude (±180°) com grade simétrica de 12 gráficos (4×3)"
+  "notes": "Release v1.3.4: grade 4x3 responsiva ocupando 100% da altura disponível da viewport sem espaço vazio inferior"
 }

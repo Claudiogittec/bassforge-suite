@@ -5,6 +5,14 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [1.3.4] — 2026-12-15
+
+### Melhorado (Aproveitamento Total de Tela na Grade 12)
+- **Grade 4×3 Responsiva em Altura Total (`src/sim/styles.css`)**: `main` passa a atuar como container CSS (`container-type: inline-size; container-name: sim-main`), fazendo `.charts-grid-12` expandir via `flex: 1 0 auto` e `grid-auto-rows: minmax(186px, 1fr)` em 4 colunas (1060px+), 3 colunas (`<= 1059px`), 2 colunas (`<= 760px`) e 1 coluna (`<= 500px`).
+- **Altura Dinâmica dos Canvases (`.chart-canvas`)**: Substituído o `clamp(...)` fixo por `flex: 1 1 0; height: 0; min-height: 138px`, eliminando a faixa vazia inferior em tela cheia (1920×1080) e evitando loop de crescimento vertical no redesenho.
+
+---
+
 ## [1.3.3] — 2026-12-15
 
 ### Refatorado (Fase Estilo REW & Grade Simétrica 12 Gráficos)

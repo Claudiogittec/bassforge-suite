@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'bassforge-pwa-v1.3.3';
+const CACHE_NAME = 'bassforge-pwa-v1.3.4';
 const PRECACHE_URLS = [
   './',
   './landing.html',
