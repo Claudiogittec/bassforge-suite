@@ -18,7 +18,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   const lpfTypeNow = (currentCurves && currentCurves.meta && currentCurves.meta.lpfType) || document.getElementById('lpfType')?.value || 'LR24';
   const hpfNote = ac.hpfEnabled ? `HPF ${hpfTypeNow} @ ${fmtNumSafe(ac.hpfHz, 0)} Hz` : 'HPF desligado';
   const lpfNote = lpfHzNow > 0 ? `LPF ${lpfTypeNow} @ ${fmtNumSafe(lpfHzNow, 0)} Hz` : 'LPF desligado';
-  const dtNote = (ac.deltaT && ac.deltaT > 0) ? `Bobina ΔT +${fmtNumSafe(ac.deltaT, 0)} °C` : 'Bobina ΔT 0 °C (nominal)';
+  const dtNote = (ac.deltaT && ac.deltaT > 0) ? `Bobina ΔT +${fmtNumSafe(ac.deltaT, 0)} °C (informado pelo usuário)` : 'Bobina ΔT 0 °C (nominal)';
   const roomMeta = (currentCurves && currentCurves.meta && currentCurves.meta.room) || null;
   const envNote = (profile.id === 'architectural' && roomMeta)
     ? `Sala ${fmtNumSafe(roomMeta.L, 1)}×${fmtNumSafe(roomMeta.W, 1)}×${fmtNumSafe(roomMeta.H, 1)} m (${roomMeta.placement}, RT60 ${fmtNumSafe(roomMeta.rt60, 2)} s, f_S ${fmtNumSafe(roomMeta.fSchroeder, 0)} Hz)`

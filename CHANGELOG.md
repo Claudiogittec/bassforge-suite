@@ -12,6 +12,9 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 - **Nova etapa do gate `labels-governance`** (`scripts/phase2-audit.js --strict`): o gate passa a falhar se qualquer texto de `src/` voltar a prometer "limite seguro", "SOA seguro" ou "risco de incêndio" sem fonte ancorada.
 - **Plano da Fase 2** em `docs/PHASE-2-PLAN.md` (WP-01…WP-16) e inventário `npm run audit:phase2`.
 
+### Alterado (térmico declarado como entrada manual — WP-03)
+- O seletor **Bobina ΔT** passa a se chamar "Bobina ΔT (informado)", com nota fixa "ΔT é entrada manual (não é previsão térmica)" e tooltip explicando a ausência de modelo `R_th`/`C_th`; o badge do solver, as mensagens de compressão (`G6`) e o dossiê de obra repetem a mesma marcação. Nenhum número mudou.
+
 ---
 
 ## [1.4.0] — 2026-12-15

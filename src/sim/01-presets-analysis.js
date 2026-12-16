@@ -133,7 +133,8 @@ const CHART_REGISTRY = (() => {
     G4:  { label: 'Normalized Amplitude', availability: 'calculated' },
     G5:  { label: 'SPL in Car',           availability: 'modeled', constraint: 'cabin',
            modelNote: 'T_cabin 1D (F100 = c / L_carro) — cabine pressurizada, sem geometria 3D' },
-    G6:  { label: 'SPL Thermic',          availability: 'calculated', constraint: 'thermal' },
+    G6:  { label: 'SPL Thermic',          availability: 'calculated', constraint: 'thermal',
+           modelNote: 'ΔT da bobina informado manualmente — não é previsão térmica' },
     G7:  { label: 'Cabin Gain Acoplado',  availability: 'modeled', constraint: 'cabin',
            modelNote: 'G4 + T_cabin — resposta acoplada à cabine (não é o ganho de cabine isolado)' },
     G8:  { label: 'Cone Excursion',       availability: 'calculated', constraint: 'excursion' },
@@ -306,13 +307,13 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
       out.push({
         id: 'G6', code: 'THERMAL_COMPRESSION', severity: 'warn',
         badge: `${comp.toFixed(1)} dB`, value: comp, limit: T.thermalWarnDb, freq: null,
-        message: `Compressão térmica de ${comp.toFixed(1)} dB com ΔT = +${m.deltaT} °C — o SPL térmico já está atenuado.`
+        message: `Compressão térmica de ${comp.toFixed(1)} dB com ΔT = +${m.deltaT} °C (informado) — o SPL térmico já está atenuado.`
       });
     } else {
       out.push({
         id: 'G6', code: 'THERMAL_ACTIVE', severity: 'info',
         badge: `+${m.deltaT} °C`, value: comp, limit: null, freq: null,
-        message: `ΔT = +${m.deltaT} °C aplicado ao Re/Qes — compressão de ${comp.toFixed(2)} dB (abaixo do limiar de alerta).`
+        message: `ΔT = +${m.deltaT} °C (informado) aplicado ao Re/Qes — compressão de ${comp.toFixed(2)} dB (abaixo do limiar de alerta).`
       });
     }
   }

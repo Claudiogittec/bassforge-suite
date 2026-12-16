@@ -589,7 +589,7 @@ function recalculate() {
   if (thBadge) {
     if (deltaT > 0) {
       thBadge.style.display = 'block';
-      thBadge.innerHTML = `🔥 Bobina +${deltaT}°C: Re=${Re.toFixed(2)}Ω | Qts=${Qts.toFixed(3)} | <b>Perda: ${powerCompDb.toFixed(2)} dB</b>`;
+      thBadge.innerHTML = `🔥 Bobina +${deltaT}°C (informado): Re=${Re.toFixed(2)}Ω | Qts=${Qts.toFixed(3)} | <b>Perda: ${powerCompDb.toFixed(2)} dB</b>`;
     } else {
       thBadge.style.display = 'none';
     }

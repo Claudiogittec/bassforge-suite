@@ -379,7 +379,7 @@
           </select>
         </div>
         <div class="prop-row" style="margin-top:3px; padding-top:5px; border-top:1px dashed var(--border);">
-          <label for="thermalDeltaT">Bobina ΔT:</label>
+          <label for="thermalDeltaT" title="Entrada manual: ΔT da bobina informado pelo usuário. Não é previsão térmica — não há modelo R_th/C_th em malha.">Bobina ΔT (informado):</label>
           <select id="thermalDeltaT" onchange="recalculate()">
             <option value="0" selected>0 °C (Nominal)</option>
             <option value="60">+60 °C (+23.6% Re)</option>
@@ -387,6 +387,7 @@
             <option value="130">+130 °C (+51.1% Re)</option>
           </select>
         </div>
+        <div style="font-size:10px; color:var(--text-muted); line-height:1.3; margin-bottom:2px;">ΔT é entrada manual (não é previsão térmica).</div>
         <div id="thermalCompBadge" style="display:none; padding:4px 6px; border-radius:4px; background:rgba(212,148,42,0.10); border:1px solid rgba(212,148,42,0.35); font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:#fde68a; line-height:1.35;"></div>
         <div id="linkwitzSection" style="display:none; flex-direction:column; gap:5px; margin-top:4px; padding-top:5px; border-top:1px dashed var(--border);">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">

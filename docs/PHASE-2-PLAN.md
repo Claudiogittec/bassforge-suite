@@ -60,6 +60,7 @@
 **Problema:** `deltaT` vem do campo `thermalDeltaT` (6 sítios) e a temperatura de bobina é `25 + 135·(P/Pe)` (`08-electrical-dsp.js:270`) — modelo de 1 ponto sem `R_th`/`C_th`.
 **Ação:** rotular na UI ("ΔT informado manualmente; não é previsão térmica") e no dossiê; manter o cálculo como indicador. Não alterar números.
 **Critério de aceite:** textos alterados + nota em `SCIENCE-TRACEABILITY` (§6 item 7 continua verdadeiro, agora declarado na UI). Snapshot do dossiê atualizado no teste de export.
+**Estado (2026-12-16): concluído.** `template.html` (rótulo + nota + tooltip), `03c` (badge), `01-presets-analysis.js` (mensagens de `G6` e `modelNote`) e `07a` (dossiê) marcam o ΔT como informado. Nenhum número mudou.
 
 #### WP-04 · P0 · Esforço S — EQ-SYS-06: cabine/sala declarada heurística
 **Problema:** `T_cabin(f) = 20·log10(1 + (√2−1)·(F100/f)²)` (`03c-physics-solver.js:1396`) é shelf heurístico (Classe D, `D-6`); o modelo de sala tem parâmetros internos.
