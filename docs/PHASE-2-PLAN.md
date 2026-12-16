@@ -64,8 +64,9 @@
 
 #### WP-04 · P0 · Esforço S — EQ-SYS-06: cabine/sala declarada heurística
 **Problema:** `T_cabin(f) = 20·log10(1 + (√2−1)·(F100/f)²)` (`03c-physics-solver.js:1396`) é shelf heurístico (Classe D, `D-6`); o modelo de sala tem parâmetros internos.
-**Ação:** `modelNote` do G4/G6 e do dossiê passam a dizer "ganho de cabine heurístico (não físico) — use perfil medido importado quando disponível". Nenhum número muda.
+**Ação:** `modelNote` de G5/G7 (gráficos de cabine) e do dossiê passam a dizer "ganho de cabine heurístico (não físico) — use perfil medido importado quando disponível". Nenhum número muda.
 **Critério de aceite:** `01-presets-analysis.js` L135/L138 + dossiê com o texto novo; gate 14/14.
+**Estado (2026-12-16): concluído.** Notas de `G5`/`G7`, subtítulo do KPI `F100`, tooltip de `Cabine (m)` e dossiê declaram o modelo heurístico; o perfil medido importado continua sendo a alternativa indicada. Nenhum número mudou.
 
 ### F2B — Consistência numérica interna (não depende de fonte externa)
 

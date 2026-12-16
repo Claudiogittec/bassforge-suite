@@ -22,7 +22,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   const roomMeta = (currentCurves && currentCurves.meta && currentCurves.meta.room) || null;
   const envNote = (profile.id === 'architectural' && roomMeta)
     ? `Sala ${fmtNumSafe(roomMeta.L, 1)}×${fmtNumSafe(roomMeta.W, 1)}×${fmtNumSafe(roomMeta.H, 1)} m (${roomMeta.placement}, RT60 ${fmtNumSafe(roomMeta.rt60, 2)} s, f_S ${fmtNumSafe(roomMeta.fSchroeder, 0)} Hz)`
-    : `Cabine automotiva (F100 = ${fmtNumSafe(ac.F100 || 101, 1)} Hz)`;
+    : `Cabine automotiva heurística (F100 = ${fmtNumSafe(ac.F100 || 101, 1)} Hz)`;
   const mountLabel = (ac.mountMode === 'inverted') ? 'Invertida (Ímã p/ fora · Vsub=0)' : 'Normal (Ímã p/ dentro)';
   const bpChambersNote = (ac.bpChambers && ac.bpChambers.isBp)
     ? ` &nbsp;|&nbsp; <b>Câmaras BP:</b> Traseira A = ${fmtNumSafe(ac.bpChambers.A_rear, 0)} mm (VR) · Frontal G = ${fmtNumSafe(ac.bpChambers.A_front, 0)} mm (VF)`

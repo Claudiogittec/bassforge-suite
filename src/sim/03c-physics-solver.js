@@ -1184,7 +1184,7 @@ function updateEnvKpiCard(metaOverride) {
     const f100 = Number.isFinite(m.F100) ? m.F100 : (cSound / cabinM);
     if (lblEl) lblEl.textContent = 'Cabine (F100)';
     valEl.textContent = f100.toFixed(2) + ' Hz';
-    if (subEl) subEl.textContent = `L ${cabinM.toFixed(1)} m @ ${tempC}°C`;
+    if (subEl) subEl.textContent = `L ${cabinM.toFixed(1)} m @ ${tempC}°C (heurístico)`;
   }
 }
 
@@ -1390,7 +1390,7 @@ function generateSimulationData(p) {
     const hpf_db = hpfC.db + lpfC.db;
     const flt_phi = hpfC.phaseRad + lpfC.phaseRad;
 
-    // Função de transferência de pressurização acústica pura da cabine T_cabin(f) (+12 dB/oitava abaixo de F100) ou perfil medido importado
+    // Ganho de cabine heurístico T_cabin(f) (shelf +12 dB/oitava abaixo de F100) ou perfil medido importado
     const t_cabin_db = extRgProfile
       ? evalExtRoomGain(f)
       : ((f > 0.0) ? 20.0 * Math.log10(1.0 + (Math.SQRT2 - 1.0) * Math.pow(p.F100 / f, 2)) : 0.0);
