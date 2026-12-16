@@ -1157,7 +1157,8 @@ function updateWoodlock() {
         `<div><b>Submodo Planar:</b> ${modeLbl} | <b>Guia Frontal G:</b> ${planarGeom.recuoG} mm (${planarGeom.isAutoG ? 'Auto' : 'Manual'}) | ${mouthDimTxt}</div>` +
         `<div><b>Seção Guia St:</b> ${(planarGeom.St_m2 * 10000).toFixed(0)} cm² | <b>d_End Beranek:</b> ${planarGeom.dEnd_mm} mm | <b>L_eff:</b> ${planarGeom.Leff_mm} mm | <b>V_guia:</b> ${planarGeom.Vguia_L.toFixed(1)} L</div>` +
         `<div><b>f_λ/4 geométrica (c/4L_eff):</b> <span style="color:var(--accent);">${planarGeom.fQuarterWaveGeo.toFixed(1)} Hz</span> &nbsp;|&nbsp; <b>Pico real acoplado (solver TMM):</b> <span style="color:var(--success);font-weight:700;">${planarGeom.fPeakCoupled.toFixed(1)} Hz (+${planarGeom.peakCoupledDb.toFixed(2)} dB)</span></div>` +
-        `<div><b>Ventilação Traseira (independente de G):</b> ${ventTxt}</div>`;
+        `<div><b>Ventilação Traseira (independente de G):</b> ${ventTxt}</div>` +
+        `<div style="color:var(--warning);"><b>Perdas do guia:</b> perda empírica de calibração (Q_t = ${planarGeom.style === 'triangle' ? 24 : 20}, Q_p = 60) — sem fonte primária; banda de sensibilidade em <i>docs/PLANAR-SENSITIVITY.md</i></div>`;
     } else {
       plTelBox.style.display = 'none';
       plTelBox.textContent = '';

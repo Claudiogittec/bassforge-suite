@@ -17,6 +17,7 @@ const BFRD_STEPS = [
   { label: 'version-info verify', script: 'scripts/version-info.js', args: ['verify'] },
   { label: 'labels-governance', script: 'scripts/phase2-audit.js', args: ['--strict'] },
   { label: 'constants', script: 'tests/constants.test.js' },
+  { label: 'planar-sensitivity', script: 'tests/planar-sensitivity.test.js' },
   { label: 'bfrd-catalog', script: 'tests/bfrd-catalog.test.js' },
   { label: 'bfrd-reference', script: 'tests/bfrd-reference.test.js' },
   { label: 'bfrd-golden-master', script: 'tests/bfrd-golden-master.test.js' },

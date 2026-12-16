@@ -15,6 +15,13 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 ### Alterado (térmico declarado como entrada manual — WP-03)
 - O seletor **Bobina ΔT** passa a se chamar "Bobina ΔT (informado)", com nota fixa "ΔT é entrada manual (não é previsão térmica)" e tooltip explicando a ausência de modelo `R_th`/`C_th`; o badge do solver, as mensagens de compressão (`G6`) e o dossiê de obra repetem a mesma marcação. Nenhum número mudou.
 
+### Alterado (perdas do guia planar quantificadas — WP-08 trilha A)
+- **Novo `tools/planar-sensitivity.js`**: roda o solver planar real (`03b`) em 16 casos (2 drivers × 2 estilos × 2 túneis × 2 modos de câmara) e gera `docs/PLANAR-SENSITIVITY.md` com a banda de incerteza de `Qp`/`Qt`. Nenhuma fórmula mudou.
+- **Medido**: `Qp ∈ [10,60]` desloca a forma ≤ **1,167 dB** e o pico ≤ 0,019 dB; `Qt` 20↔24 desloca ≤ **0,124 dB**; câmara selada ignora `Qp` (0 dB); a razão `Qt`/parede é **17,6×–72,2×** — coerente com `A-1` (15×–74×).
+- **Correção de unidade na governança**: `PHASE-2-PLAN.md` e `SCIENCE-TRACEABILITY.md` citavam "15 %–74 %"; é **razão (×)**, não porcentagem. Linhas corrigidas.
+- **UI**: o painel de telemetria planar e o tooltip do sintetizador de pico passam a declarar "perda empírica de calibração (`Qt` 20/24, `Qp` 60) — sem fonte primária", com ponteiro para o documento de sensibilidade.
+- **Gate** ganha a etapa `planar-sensitivity` (agora 16/16), que falha se o envelope ou a impressão digital do documento divergirem do solver.
+
 ### Alterado (constantes unificadas — WP-06/WP-07)
 - **Novo módulo `src/sim/00-constants.js`** (abre o bundle em `scripts/build.js`): fonte única de `speedOfSound(T)` (`EQ-ATM-04`), `airDensity(T)` (`EQ-ATM-03`) e `splConstantFromRhoC(ρ, c)` (`EQ-MOT-03`), com clamp de domínio e `BF_ATMO_REF` de 20 °C.
 - **19 sítios migrados**: 5 canônicos, 2 equivalentes, 1 legado `331,3` (`03c`), 2 fixos `343,21` (`src/db/app.js`) e os fallbacks `343,37`/`1,205585`. A DB passa a declarar `BF_ATMO_REF` (`c = 343,370 m/s`, `ρ = 1,205585 kg/m³`); Mms/Bl derivados deslocam ≈0,1 % (dentro da tolerância da auditoria).

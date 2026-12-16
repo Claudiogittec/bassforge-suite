@@ -12,7 +12,7 @@
 1. **Unidade de trabalho = WP** (work package). Cada WP entra por **um único PR**, com **um único tema físico**. Não se mistura "rotular heurística" com "trocar equação".
 2. **Definition of Done (DoD) de todo WP:**
    - [ ] Mudança aplicada apenas em `src/`, `tools/` ou `docs/` (nunca nos HTMLs gerados).
-   - [ ] `node scripts/build.js --mirror` + `npm test` → **gate 15/15 PASS** (evidência colada no PR).
+   - [ ] `node scripts/build.js --mirror` + `npm test` → **gate 16/16 PASS** (evidência colada no PR).
    - [ ] **Teste nomeado** que falharia antes da mudança e passa depois (Red ➔ Green), ou, para WP puramente documental, `audit:phase2` antes/depois.
    - [ ] Linha correspondente atualizada em `docs/SCIENCE-TRACEABILITY.md` **e** em `docs/REFERENCIAS.md` (status `R-xx`).
    - [ ] `CHANGELOG.md` com entrada semântica; `version.json`/`package.json` bumpados quando o comportamento numérico muda.
@@ -42,7 +42,7 @@
 - `src/sim/01-presets-analysis.js:352` — "… abaixo do **limiar seguro**".
 
 **Ação:** manter o alerta crítico (a condição geométrica/elétrica continua válida), trocar a **pretensão de segurança** por linguagem de engenharia: "estimativa não normativa — confirme a ampacidade na tabela do fabricante do cabo / datasheet do amplificador". Nenhum limiar numérico muda.
-**Critério de aceite:** `npm run audit:phase2 --strict` → exit 0 (zero promessas de segurança) e o relatório antes/depois no PR. Gate 15/15.
+**Critério de aceite:** `npm run audit:phase2 --strict` → exit 0 (zero promessas de segurança) e o relatório antes/depois no PR. Gate 16/16.
 **Estado (2026-12-16): concluído.** As três ocorrências foram reescritas (`08-electrical-dsp.js` L112-114/182; `01-presets-analysis.js` L352); `audit:phase2 --strict` passou a exit 0 e virou etapa permanente do gate (`labels-governance`). Nenhum limiar numérico mudou.
 **Risco se não fizer:** o app sugere conformidade elétrica que não pode provar.
 
@@ -65,7 +65,7 @@
 #### WP-04 · P0 · Esforço S — EQ-SYS-06: cabine/sala declarada heurística
 **Problema:** `T_cabin(f) = 20·log10(1 + (√2−1)·(F100/f)²)` (`03c-physics-solver.js:1396`) é shelf heurístico (Classe D, `D-6`); o modelo de sala tem parâmetros internos.
 **Ação:** `modelNote` de G5/G7 (gráficos de cabine) e do dossiê passam a dizer "ganho de cabine heurístico (não físico) — use perfil medido importado quando disponível". Nenhum número muda.
-**Critério de aceite:** `01-presets-analysis.js` L135/L138 + dossiê com o texto novo; gate 15/15.
+**Critério de aceite:** `01-presets-analysis.js` L135/L138 + dossiê com o texto novo; gate 16/16.
 **Estado (2026-12-16): concluído.** Notas de `G5`/`G7`, subtítulo do KPI `F100`, tooltip de `Cabine (m)` e dossiê declaram o modelo heurístico; o perfil medido importado continua sendo a alternativa indicada. Nenhum número mudou.
 
 ### F2B — Consistência numérica interna (não depende de fonte externa)
@@ -93,11 +93,12 @@ Substituir as 19 ocorrências; o módulo passa a ser a única fonte das constant
 ### F2C — Ancoragem em fonte externa (bloqueios conhecidos)
 
 #### WP-08 · P0 · Esforço L — EQ-PLN-03/06: `QtWaveguide` 20/24 e `Qp = 60`
-**Problema:** `QtWaveguide = 20/24` (`03b-physics-bp-planar.js:360`) e `Qp = 60` (L33/L318) são **sem fonte** (`D-9`) e **dominam** a atenuação do guia (15 %–74 %, achado `A-1`).
+**Problema:** `QtWaveguide = 20/24` (`03b-physics-bp-planar.js:360`) e `Qp = 60` (L33/L318) são **sem fonte** (`D-9`) e **dominam** a atenuação do guia (**15×–74×** a perda visco-térmica, achado `A-1`; a leitura anterior "15 %–74 %" era unidade errada — é razão, corrigida em F2.2).
 **Ação em duas trilhas:**
 - **Trilha A (destravável hoje):** varredura de sensibilidade documentada — `Qp ∈ [10, 60]`, `Qt ∈ {20, 24}` — gerando `docs/PLANAR-SENSITIVITY.md` com a banda de SPL/atenuação resultante; UI passa a rotular "perda empírica".
 - **Trilha B (bloqueada):** `R-112` (Munjal) para a matriz TMM com descontinuidade de área. `R-125` confirma a derivação mas não transcreve a matriz.
 **Critério de aceite:** documento de sensibilidade + teste que trava o intervalo aceito; `R-112` atualizado em `REFERENCIAS.md` (ou mantido `🟡 pendente` com o bloqueio explícito).
+**Estado (2026-12-16): trilha A concluída; trilha B segue bloqueada.** `tools/planar-sensitivity.js` roda o solver real em 16 casos (2 drivers × 2 estilos × 2 túneis × 2 modos de câmara) e gera `docs/PLANAR-SENSITIVITY.md`. Medido: `Qp ∈ [10,60]` desloca a forma ≤ **1,167 dB** e o pico ≤ 0,019 dB; `Qt` 20↔24 desloca ≤ **0,124 dB**; câmara selada ignora `Qp` (desvio 0); a razão `Qt`/parede fica em **17,6×–72,2×** (coerente com `A-1`). UI passou a escrever "perda empírica de calibração" no painel de telemetria planar e no tooltip do sintetizador de pico. `tests/planar-sensitivity.test.js` trava o envelope e a sincronia do documento. `R-112` permanece `🟡 pendente`.
 
 #### WP-09 · P1 · Esforço M — `R-115`/`R-116` (Waterhouse; Toole)
 Destrava cabine e sala. Enquanto não houver cópia: cabine segue Classe C documentada (WP-04) e sala Classe C/D.
@@ -200,4 +201,4 @@ Números exatos das constantes (verificados por cálculo direto):
 
 ---
 
-**Regra final:** este plano não autoriza mudança de física por si só. Cada WP precisa do seu PR com o DoD completo; o gate 15/15 e o `audit:phase2` antes/depois são a evidência mínima aceita.
+**Regra final:** este plano não autoriza mudança de física por si só. Cada WP precisa do seu PR com o DoD completo; o gate 16/16 e o `audit:phase2` antes/depois são a evidência mínima aceita.
