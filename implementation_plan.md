@@ -32,3 +32,12 @@ Congelado: `evalPlanarFrequency()` e contrato da Suíte 40 intactos.
 - Rastreabilidade de build: `BF_BUILD_ID` = SHA-256 determinístico (12 hex) de todos os insumos de build (sem auto-referência de commit, mantendo `build --check` byte-a-byte); `BF_CONTRACT_STAGE` vindo do manifesto; metadados `<meta name="bf-*">` e campos no BuildPack JSON.
 - Automação: `scripts/gate.js`, `scripts/version-info.js`, `scripts/release-notes.js`, `tests/versioning.test.js`; CI Guardian valida versão/BFRD; workflow Release em tags `v*` valida tag==versão, roda gate e publica release com notas do CHANGELOG.
 - Política e fluxo de bump/release documentados em `docs/VERSIONING.md`.
+
+---
+
+# Plano — Fase 2 Governança Científica (2026-12-16)
+- **Documento normativo**: `docs/PHASE-2-PLAN.md` (work packages WP-01…WP-16, DoD e sequenciamento F2.0→F2.4), derivado de `docs/SCIENCE-TRACEABILITY.md` §6/§7.
+- **Primeiro ciclo (F2.0, sem fonte externa)**: rotular promessas de segurança (`08-electrical-dsp.js:113,182`; `01-presets-analysis.js:352`), declarar térmico como entrada manual (WP-03) e cabine/sala como heurística (WP-04). Nenhum número de física muda.
+- **Segundo ciclo (F2.1)**: `src/sim/00-constants.js` como fonte única de `c(T)`, `rho(T)` e `K_SPL`; unificar as 19 ocorrências de `c(T)` e a divergência de 0,238 dB do `SPL_1W/1m`.
+- **Ferramenta de evidência**: `npm run audit:phase2` (`scripts/phase2-audit.js`) — inventário somente leitura, usado como *antes/depois* em cada PR da fase.
+- **Contrato**: cada WP entra sozinho, com gate 14/14, teste nomeado, atualização de `SCIENCE-TRACEABILITY`/`REFERENCIAS` e `CHANGELOG`.

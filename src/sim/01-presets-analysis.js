@@ -349,7 +349,7 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
         id: 'G11', code: 'ELE_EPDR_SOA_STRESS', severity: 'warn',
         badge: `EPDR ${m.minEpdrVal.toFixed(2)}Ω`, value: m.minEpdrVal, limit: epdrLimit,
         freq: Number.isFinite(m.minEpdrFreq) ? m.minEpdrFreq : null,
-        message: `Estresse SOA no amplificador: EPDR mínimo de ${m.minEpdrVal.toFixed(2)} Ω abaixo do limiar seguro (${epdrLimit.toFixed(2)} Ω).`
+        message: `Estresse SOA no amplificador: EPDR mínimo de ${m.minEpdrVal.toFixed(2)} Ω abaixo do limiar de referência (${epdrLimit.toFixed(2)} Ω = 0,5·Z_nom). Confirme o SOA no datasheet do amplificador.`
       });
     }
   }

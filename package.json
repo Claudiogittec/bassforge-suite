@@ -18,6 +18,7 @@
     "test:guardian": "node tests/guardian.test.js",
     "test:cad": "node tests/cad-matrix.test.js",
     "test:versioning": "node tests/versioning.test.js",
+    "audit:phase2": "node scripts/phase2-audit.js",
     "test": "node scripts/gate.js",
     "gate": "node scripts/gate.js"
   }

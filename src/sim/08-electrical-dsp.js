@@ -110,8 +110,8 @@ function updateElectrical(fromUser) {
       });
     }
     const classAbText = epdrScaled >= 3.2
-      ? 'Estável p/ Classe AB 4 Ω (SOA seguro)'
-      : (epdrScaled >= 1.8 ? 'Exige Classe AB estável em 2 Ω (alta dissipação SOA)' : 'Crítico p/ Classe AB (< 1.8 Ω SOA — risco térmico/proteção)');
+      ? 'EPDR ≥ 3,2 Ω: carga leve — confirme SOA e proteção no datasheet do amplificador'
+      : (epdrScaled >= 1.8 ? 'EPDR 1,8–3,2 Ω: alta dissipação — exigir estágio estável em 2 Ω (verifique SOA no datasheet)' : 'EPDR < 1,8 Ω: corrente de pico muito alta — pode acionar proteção OCP/térmica');
     const classDText = (zMagAtEpdr >= 1.8 && epdrScaled >= 1.2)
       ? 'Ref. Classe D: verificar I_pico e |Z_min| no datasheet (EPDR complementar)'
       : (zMagAtEpdr >= 0.9 ? 'Ref. Classe D: demanda alta corrente de pico — exigir estágio estável em 1 Ω no datasheet' : 'Crítico Classe D: |Z| < 0,9 Ω em f_min — risco de proteção OCP');
@@ -179,7 +179,7 @@ function updateElectrical(fromUser) {
     elIssues.push({
       code: 'ELE_CABLE_AMPACITY',
       severity: 'critical',
-      msg: `Ampacidade excedida (risco de incêndio): ${iMax.toFixed(0)} A > limite seguro (~${maxAmp.toFixed(0)} A) para cabo ${pwrGauge} mm².`
+      msg: `Ampacidade estimada excedida: ${iMax.toFixed(0)} A > ~${maxAmp.toFixed(0)} A para cabo ${pwrGauge} mm². Estimativa empírica — confirme a ampacidade na tabela do fabricante do cabo.`
     });
   }
   if (vDropPct > 5.0 || vAmp < 10.5) {

@@ -5,6 +5,15 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [Não lançado] — Fase 2 (governança científica)
+
+### Alterado (honestidade de rótulo — WP-01)
+- **Promessas de segurança sem fonte removidas da UI elétrica**: a mensagem de ampacidade (`src/sim/08-electrical-dsp.js`) deixa de dizer "risco de incêndio / limite seguro" e passa a declarar "ampacidade estimada excedida … estimativa empírica — confirme na tabela do fabricante"; as faixas de EPDR/SOA (`08-electrical-dsp.js`, `01-presets-analysis.js`) passam a citar "limiar de referência" e a remeter ao datasheet do amplificador. Nenhum limiar numérico mudou.
+- **Nova etapa do gate `labels-governance`** (`scripts/phase2-audit.js --strict`): o gate passa a falhar se qualquer texto de `src/` voltar a prometer "limite seguro", "SOA seguro" ou "risco de incêndio" sem fonte ancorada.
+- **Plano da Fase 2** em `docs/PHASE-2-PLAN.md` (WP-01…WP-16) e inventário `npm run audit:phase2`.
+
+---
+
 ## [1.4.0] — 2026-12-15
 
 ### Adicionado (Versionamento Robusto & Rastreabilidade de Build)
