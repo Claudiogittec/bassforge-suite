@@ -123,7 +123,7 @@ function updateDesktopStatusBar(s) {
 
   // Atualiza Inspetor Lateral (miniatura SVG + tabela compacta read-only)
   const setTxt = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
-  if (s.EBP != null) setTxt('propEbp', s.EBP.toFixed(1) + ' Hz');
+  if (s.EBP != null) setTxt('propEbp', s.EBP.toFixed(1)); // EBP = Fs/Qes: adimensional (ver EQ-MOT-06)
   if (s.alpha != null) setTxt('propAlpha', s.alpha.toFixed(2));
   if (s.F3 != null) setTxt('propF3', s.F3.toFixed(2) + ' Hz');
   if (s.Vtot != null) setTxt('propVtot', s.Vtot.toFixed(2) + ' L');
@@ -162,9 +162,9 @@ function updateDesktopStatusBar(s) {
   const insBar = document.getElementById('driverInsightsBar');
   if (insBar && s.EBP != null && s.Qts != null) {
     const tips = [];
-    if (s.EBP < 50) tips.push('<b>EBP ' + s.EBP.toFixed(0) + ' Hz</b>: indicado para Caixa Selada.');
-    else if (s.EBP <= 85) tips.push('<b>EBP ' + s.EBP.toFixed(0) + ' Hz</b>: apto para Selada ou Bass-Reflex.');
-    else tips.push('<b>EBP ' + s.EBP.toFixed(0) + ' Hz</b>: indicado para Bass-Reflex (Dutada).');
+    if (s.EBP < 50) tips.push('<b>EBP ' + s.EBP.toFixed(0) + '</b>: indicado para Caixa Selada.');
+    else if (s.EBP <= 85) tips.push('<b>EBP ' + s.EBP.toFixed(0) + '</b>: apto para Selada ou Bass-Reflex.');
+    else tips.push('<b>EBP ' + s.EBP.toFixed(0) + '</b>: indicado para Bass-Reflex (Dutada).');
 
     if (s.Qts < 0.35) tips.push('<b>Qts ' + s.Qts.toFixed(2) + '</b>: alto amortecimento elétrico.');
     else if (s.Qts <= 0.50) tips.push('<b>Qts ' + s.Qts.toFixed(2) + '</b>: amortecimento equilibrado.');
@@ -334,7 +334,7 @@ function updateWizardPreview() {
     const ebpVerdict = p.EBP < 50 ? 'Indicado para Selada ou BP4' : (p.EBP <= 85 ? 'Apto para Dutada, BP4 ou Planar' : 'Indicado para Dutada, BP6 ou Planar');
     drvEl.innerHTML =
       `<div><b>Transdutor:</b> ${escapeHtmlStr(dName)} (${p.nDrivers}x)</div>` +
-      `<div><b>Diagnóstico EBP:</b> <span style="color:var(--accent);font-weight:700;">${p.EBP.toFixed(1)} Hz</span> | <b>Qts:</b> ${p.Qts.toFixed(3)} → <span style="color:var(--success);">${ebpVerdict}</span></div>`;
+      `<div><b>Diagnóstico EBP:</b> <span style="color:var(--accent);font-weight:700;">${p.EBP.toFixed(1)}</span> | <b>Qts:</b> ${p.Qts.toFixed(3)} → <span style="color:var(--success);">${ebpVerdict}</span></div>`;
   }
   if (prevEl) {
     if (p.boxType === 'sealed' || p.boxType === 'planar') {

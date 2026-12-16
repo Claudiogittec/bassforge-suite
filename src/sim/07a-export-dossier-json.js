@@ -271,7 +271,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
 
   <h2>1. Identificação do Driver e Parâmetros Thiele-Small</h2>
   <div class="grid">
-    <div class="card"><small>Fs / EBP</small><b>${fmtNumSafe(d.Fs, 1)} Hz / ${fmtNumSafe(ebp, 0)} Hz</b></div>
+    <div class="card"><small>Fs / EBP (adim.)</small><b>${fmtNumSafe(d.Fs, 1)} Hz / ${fmtNumSafe(ebp, 0)}</b></div>
     <div class="card"><small>Qts (Qes / Qms)</small><b>${fmtNumSafe(qts, 3)} (${fmtNumSafe(d.Qes, 3)} / ${fmtNumSafe(d.Qms, 2)})</b></div>
     <div class="card"><small>Vas / Sd</small><b>${fmtNumSafe(d.Vas, 1)} L / ${fmtNumSafe(d.Sd, 0)} cm²</b></div>
     <div class="card"><small>Xmax / Pe / Re</small><b>${fmtNumSafe(d.Xmax, 1)} mm · ${fmtNumSafe(d.Pe, 0)} W · ${fmtNumSafe(d.Re, 2)} Ω</b></div>

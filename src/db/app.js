@@ -949,7 +949,7 @@
             <div style="display:grid; grid-template-columns:2fr 1fr 1fr; background:#f8fafc; border-top:1px solid #cbd5e1; font-family:monospace; font-size:10px;">
               <div style="padding:6px 10px; border-right:1px solid #cbd5e1;"><span style="display:block;color:#64748b;font-size:8.5px;text-transform:uppercase;">Transdutor</span><b>${escapeHtmlStr(d.brand)} ${escapeHtmlStr(d.model)} (${fmtNumSafe(d.diameter_in, 1)}″)</b></div>
               <div style="padding:6px 10px; border-right:1px solid #cbd5e1;"><span style="display:block;color:#64748b;font-size:8.5px;text-transform:uppercase;">Impedância / Potência</span><b>${fmtNumSafe(d.znom, 1)} Ω · ${fmtNumSafe(d.pe, 0)} W RMS</b></div>
-              <div style="padding:6px 10px;"><span style="display:block;color:#64748b;font-size:8.5px;text-transform:uppercase;">EBP / Qts</span><b>${fmtNumSafe(a.EBP, 1)} Hz · Qts ${fmtNumSafe(a.Qts, 3)}</b></div>
+              <div style="padding:6px 10px;"><span style="display:block;color:#64748b;font-size:8.5px;text-transform:uppercase;">EBP / Qts</span><b>${fmtNumSafe(a.EBP, 1)} · Qts ${fmtNumSafe(a.Qts, 3)}</b></div>
             </div>
           </div>
 
