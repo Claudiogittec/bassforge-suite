@@ -99,7 +99,7 @@ function computeSmartPortSuggestion(pack) {
   const Vb = ac.Vb || 70;
   const Fb = ac.Fb || 40;
   const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
-  const cVal = 20.0547605 * Math.sqrt(273.15 + tempC);
+  const cVal = speedOfSound(tempC);
   const curVel = (currentCurves && currentCurves.meta && currentCurves.meta.airVel) || 18;
   const curSp = (pack.acoustics.portGeom && pack.acoustics.portGeom.Sp) || 0.02;
   const portType = document.getElementById('portType')?.value || 'round';
@@ -244,7 +244,7 @@ function updateWoodlock() {
   const VsubRaw = (parseFloat(document.getElementById('tsVsub').value) || 9.0) * nDrivers;
   const Vsub = (isFreeAir || mountMode === 'inverted') ? 0.0 : VsubRaw;
   const tempC = parseFloat(document.getElementById('tempInput').value) || 20.0;
-  const cVal = 20.0547605 * Math.sqrt(273.15 + tempC);
+  const cVal = speedOfSound(tempC);
   const portType = document.getElementById('portType')?.value || 'round';
   const isSlotType = (portType === 'slot' || portType === 'slot_wall');
   const isBpSlot = (isBp && isSlotType);

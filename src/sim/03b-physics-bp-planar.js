@@ -31,8 +31,8 @@ function buildBandPassAcousticModel(p) {
   const FbVr = Math.max(10.0, p.FbVr || 35.0);
   const QL = Math.max(1.0, p.QL || 15.0);
   const Qp = Math.max(10.0, p.Qp || 60.0);
-  const rho = Math.max(0.5, p.rho || 1.205585);
-  const c = Math.max(200.0, p.c || 343.37);
+  const rho = Math.max(0.5, p.rho || airDensity(20));
+  const c = Math.max(200.0, p.c || speedOfSound(20));
   const Le_mH = Math.max(0, Number(p.Le_mH) || 0);
   const leExp = (Number.isFinite(Number(p.leExp)) && Number(p.leExp) > 0) ? Number(p.leExp) : 1.0;
   const boxType = p.boxType || 'bp4';
@@ -316,8 +316,8 @@ function buildPlanarAcousticModel(p) {
   const Fb = Math.max(10.0, p.Fb || Fs);
   const QL = Math.max(1.0, p.QL || 7.0);
   const Qp = Math.max(10.0, p.Qp || 60.0);
-  const rho = Math.max(0.5, p.rho || 1.205585);
-  const c = Math.max(200.0, p.c || 343.37);
+  const rho = Math.max(0.5, p.rho || airDensity(20));
+  const c = Math.max(200.0, p.c || speedOfSound(20));
   const Le_mH = Math.max(0, Number(p.Le_mH) || 0);
   const leExp = (Number.isFinite(Number(p.leExp)) && Number(p.leExp) > 0) ? Number(p.leExp) : 1.0;
   const Sp = Math.max(1e-5, p.SpFront || p.Sp || 0.01);
@@ -647,8 +647,8 @@ function applyPlanarTargetPeak() {
   const QL = parseFloat(document.getElementById('qlInput')?.value) || 15;
   const tempC = parseFloat(document.getElementById('tempInput')?.value);
   const tSafe = Number.isFinite(tempC) ? tempC : 20.0;
-  const c = 20.0547605 * Math.sqrt(273.15 + tSafe);
-  const rho = 1.205585 * (293.15 / (273.15 + tSafe));
+  const c = speedOfSound(tSafe);
+  const rho = airDensity(tSafe);
 
   const A = parseFloat(document.getElementById('wlWidthA')?.value) || 550;
   const B = parseFloat(document.getElementById('wlHeightB')?.value) || 480;

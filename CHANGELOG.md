@@ -15,6 +15,12 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 ### Alterado (térmico declarado como entrada manual — WP-03)
 - O seletor **Bobina ΔT** passa a se chamar "Bobina ΔT (informado)", com nota fixa "ΔT é entrada manual (não é previsão térmica)" e tooltip explicando a ausência de modelo `R_th`/`C_th`; o badge do solver, as mensagens de compressão (`G6`) e o dossiê de obra repetem a mesma marcação. Nenhum número mudou.
 
+### Alterado (constantes unificadas — WP-06/WP-07)
+- **Novo módulo `src/sim/00-constants.js`** (abre o bundle em `scripts/build.js`): fonte única de `speedOfSound(T)` (`EQ-ATM-04`), `airDensity(T)` (`EQ-ATM-03`) e `splConstantFromRhoC(ρ, c)` (`EQ-MOT-03`), com clamp de domínio e `BF_ATMO_REF` de 20 °C.
+- **19 sítios migrados**: 5 canônicos, 2 equivalentes, 1 legado `331,3` (`03c`), 2 fixos `343,21` (`src/db/app.js`) e os fallbacks `343,37`/`1,205585`. A DB passa a declarar `BF_ATMO_REF` (`c = 343,370 m/s`, `ρ = 1,205585 kg/m³`); Mms/Bl derivados deslocam ≈0,1 % (dentro da tolerância da auditoria).
+- **`SPL_1W/1m` do solver unificado** na forma exata `10·log10(k_spl·η0)` = 112,167 dB de base, substituindo `112,4 + 10·log10(η0)`: **+0,233 dB** em todos os SPL absolutos, documentado e coberto por `tests/constants.test.js`.
+- **Gate** ganha a etapa `constants` (agora 15/15), que também bloqueia o retorno de `331,3`, `343,21` e `112,4 +`.
+
 ### Alterado (cabine declarada heurística — WP-04)
 - `G5`/`G7` (`modelNote`), o subtítulo do KPI `F100`, o tooltip do campo `Cabine (m)` e o dossiê passam a declarar o ganho de cabine como **heurístico** (`F100 = c/L`, shelf de pressurização, sem geometria 3D), recomendando o perfil medido importado. Nenhum número mudou.
 

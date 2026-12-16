@@ -201,7 +201,7 @@ function computeWizardPlan() {
   const Xmax = parseFloat(document.getElementById('tsXmax').value) || 10;
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
   const tempC = parseFloat(document.getElementById('tempInput').value) || 20;
-  const c = 20.0547605 * Math.sqrt(273.15 + tempC);
+  const c = speedOfSound(tempC);
 
   const Qts = (Qms * Qes) / (Qms + Qes);
   const EBP = Fs / Qes;

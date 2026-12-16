@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="98d9ba911520">
+<meta name="bf-build-id" content="ce6ec71c4517">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -2406,11 +2406,74 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "98d9ba911520";
+const BF_BUILD_ID = "ce6ec71c4517";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
 
+/**
+ * BassForge — Constantes atmosféricas e de referência (módulo 00)
+ *
+ * Fonte única de verdade para as grandezas que estavam duplicadas em 19
+ * pontos do bundle (`docs/PHASE-2-PLAN.md`, WP-06). Nenhuma fórmula nova:
+ * as expressões abaixo reproduzem exatamente os valores que o restante do
+ * simulador já usava, apenas centralizadas.
+ *
+ * Rastreabilidade (docs/SCIENCE-TRACEABILITY.md):
+ *   EQ-ATM-04 — c(T) = 20,0547605·√(T_K)   [R-27 Beranek, 🟡 2ª mão]
+ *   EQ-ATM-03 — ρ(T) ≈ ρ20·(293,15/T_K)    [gás ideal a pressão constante;
+ *               R-42 CIPM-2007 fica como refinamento futuro documentado]
+ *   EQ-MOT-03 — K_SPL = ρc/(2π·4×10⁻¹⁰)    [p_ref = 20 µPa, R-02/R-27]
+ *
+ * Contrato: funções puras, sem DOM. `tempC` inválido cai no padrão de 20 °C.
+ */
+
+/** Referência atmosférica de 20 °C (ar seco, 101,325 kPa). */
+const BF_ATMO_REF = Object.freeze({
+  tempC: 20.0,
+  c: 343.370064,
+  rho: 1.205585,
+  gamma: 1.400,
+  p_atm_hpa: 1013.25
+});
+
+/**
+ * Velocidade do som no ar seco em função da temperatura (EQ-ATM-04).
+ * @param {number} tempC temperatura em °C
+ * @returns {number} velocidade em m/s (331,450 @ 0 °C | 343,370 @ 20 °C)
+ */
+function speedOfSound(tempC) {
+  const t = Number.isFinite(Number(tempC)) ? Number(tempC) : BF_ATMO_REF.tempC;
+  const tK = Math.max(1.0, 273.15 + t);
+  return 20.0547605 * Math.sqrt(tK);
+}
+
+/**
+ * Massa específica do ar seco por gás ideal a pressão constante (EQ-ATM-03).
+ * Reproduz o modelo já usado no solver: ρ = 1,205585·(293,15/T_K).
+ * @param {number} tempC temperatura em °C
+ * @returns {number} densidade em kg/m³ (1,205585 @ 20 °C)
+ */
+function airDensity(tempC) {
+  const t = Number.isFinite(Number(tempC)) ? Number(tempC) : BF_ATMO_REF.tempC;
+  const tK = Math.max(1.0, 273.15 + t);
+  return 1.205585 * (293.15 / tK);
+}
+
+/**
+ * Constante de sensibilidade K_SPL = ρc/(2π·p_ref²) com p_ref = 20 µPa
+ * (EQ-MOT-03). `SPL_1W/1m = 10·log10(K_SPL·η0)`.
+ * @param {number} rho densidade em kg/m³
+ * @param {number} c velocidade do som em m/s
+ * @returns {number} K_SPL (adimensional, η0 em fração)
+ */
+function splConstantFromRhoC(rho, c) {
+  const r = Number.isFinite(Number(rho)) && Number(rho) > 0 ? Number(rho) : BF_ATMO_REF.rho;
+  const v = Number.isFinite(Number(c)) && Number(c) > 0 ? Number(c) : BF_ATMO_REF.c;
+  return (r * v) / (2.0 * Math.PI * 4e-10);
+}
+
+"use strict";
 
 // ============================================================================
 // PRESETS DE DRIVERS
@@ -4604,7 +4667,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
   const Vb = Math.max(1, parseFloat(document.getElementById('vbInput')?.value) || 50);
   const Fb = Math.max(10, parseFloat(document.getElementById('fbInput')?.value) || 40);
   const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
-  const cVal = 331.45 * Math.sqrt(1.0 + tempC / 273.15);
+  const cVal = speedOfSound(tempC);
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
   const Fs = Math.max(10, parseFloat(document.getElementById('tsFs')?.value) || 40);
   const Qes = Math.max(0.05, parseFloat(document.getElementById('tsQes')?.value) || 0.45);
@@ -4961,7 +5024,7 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
   const Fb = Math.max(10, parseFloat(document.getElementById('fbInput')?.value) || 65);
   const FbVr = Math.max(10, parseFloat(document.getElementById('fbVrInput')?.value) || 38);
   const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
-  const cVal = 331.45 * Math.sqrt(1.0 + tempC / 273.15);
+  const cVal = speedOfSound(tempC);
   const diaBpP = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
   const estBmm = Math.max(260, diaBpP * 25.4 * 1.06 + 80);
   const domBmm = parseFloat(document.getElementById('wlHeightB')?.value) || estBmm;
@@ -5226,7 +5289,7 @@ function computePortGeometry(opts) {
   const numD = Math.max(1, parseInt(opts.numDucts) || 1);
   const Fb = Math.max(1.0, parseFloat(opts.Fb) || 40.0);
   const Vb = Math.max(0.5, parseFloat(opts.Vb) || 50.0);
-  const cVal = opts.c || 343.37;
+  const cVal = opts.c || speedOfSound(20);
 
   let Sp = 0;
   let DeqM = 0;
@@ -5314,7 +5377,7 @@ function computePlanarRearVentGeometry(opts) {
   const tg = opts.planarTunnelGeom || null;
   const Fb = Math.max(1.0, parseFloat(opts.Fb) || 40.0);
   const Vb = Math.max(0.5, parseFloat(opts.Vb) || 50.0);
-  const cVal = opts.c || 343.37;
+  const cVal = opts.c || speedOfSound(20);
   const A = Math.max(150, parseFloat(opts.A) || 550);
   const B = Math.max(150, parseFloat(opts.B) || 480);
   const t = Math.max(6, parseFloat(opts.t) || 18);
@@ -5462,8 +5525,8 @@ function buildBandPassAcousticModel(p) {
   const FbVr = Math.max(10.0, p.FbVr || 35.0);
   const QL = Math.max(1.0, p.QL || 15.0);
   const Qp = Math.max(10.0, p.Qp || 60.0);
-  const rho = Math.max(0.5, p.rho || 1.205585);
-  const c = Math.max(200.0, p.c || 343.37);
+  const rho = Math.max(0.5, p.rho || airDensity(20));
+  const c = Math.max(200.0, p.c || speedOfSound(20));
   const Le_mH = Math.max(0, Number(p.Le_mH) || 0);
   const leExp = (Number.isFinite(Number(p.leExp)) && Number(p.leExp) > 0) ? Number(p.leExp) : 1.0;
   const boxType = p.boxType || 'bp4';
@@ -5747,8 +5810,8 @@ function buildPlanarAcousticModel(p) {
   const Fb = Math.max(10.0, p.Fb || Fs);
   const QL = Math.max(1.0, p.QL || 7.0);
   const Qp = Math.max(10.0, p.Qp || 60.0);
-  const rho = Math.max(0.5, p.rho || 1.205585);
-  const c = Math.max(200.0, p.c || 343.37);
+  const rho = Math.max(0.5, p.rho || airDensity(20));
+  const c = Math.max(200.0, p.c || speedOfSound(20));
   const Le_mH = Math.max(0, Number(p.Le_mH) || 0);
   const leExp = (Number.isFinite(Number(p.leExp)) && Number(p.leExp) > 0) ? Number(p.leExp) : 1.0;
   const Sp = Math.max(1e-5, p.SpFront || p.Sp || 0.01);
@@ -6078,8 +6141,8 @@ function applyPlanarTargetPeak() {
   const QL = parseFloat(document.getElementById('qlInput')?.value) || 15;
   const tempC = parseFloat(document.getElementById('tempInput')?.value);
   const tSafe = Number.isFinite(tempC) ? tempC : 20.0;
-  const c = 20.0547605 * Math.sqrt(273.15 + tSafe);
-  const rho = 1.205585 * (293.15 / (273.15 + tSafe));
+  const c = speedOfSound(tSafe);
+  const rho = airDensity(tSafe);
 
   const A = parseFloat(document.getElementById('wlWidthA')?.value) || 550;
   const B = parseFloat(document.getElementById('wlHeightB')?.value) || 480;
@@ -6249,7 +6312,7 @@ function analyzeTransferAlignment(p) {
     const a2 = ((1.0 + alpha_s + (h * h)) / h) + (1.0 / (Qts_s * QL_s));
     const a3 = (1.0 / (sh * Qts_s)) + (sh / QL_s);
     const rho_s = p.rho || 1.205585;
-    const c_s = p.c || 343.37;
+    const c_s = p.c || speedOfSound(20);
     const Qes_s = Math.max(1e-3, p.Qes || Qts_s);
     const hasAcoustic = (p.Vas > 0 && p.Sd_m2 > 0 && p.Pe > 0);
     const ws_s = 2.0 * Math.PI * Fs_s;
@@ -6792,8 +6855,8 @@ function recalculate() {
   if (triHypEl) triHypEl.value = (triA * Math.SQRT2).toFixed(2);
 
   const Qts = (Qms * Qes) / (Qms + Qes);
-  const c = 20.0547605 * Math.sqrt(273.15 + tempC);
-  const rho = 1.205585 * (293.15 / (273.15 + tempC));
+  const c = speedOfSound(tempC);
+  const rho = airDensity(tempC);
   const EBP = Fs / Qes;
   const Vd = Sd_m2 * (Xmax_mm / 1000.0) * 1000.0;
   const F100 = c / cabinM;
@@ -6824,7 +6887,7 @@ function recalculate() {
   }
 
   const no_frac = (4.0 * (Math.PI**2) / (c**3)) * ((Fs**3) * (Vas / 1000.0) / Qes);
-  const spl_1w = 112.4 + 10.0 * Math.log10(no_frac);
+  const spl_1w = 10.0 * Math.log10(Math.max(1e-30, splConstantFromRhoC(rho, c) * no_frac));
   const spl_rated = spl_1w + 10.0 * Math.log10(Pe);
 
   let alpha = isFreeAir ? 0.0 : (Vas / Vb);
@@ -7397,7 +7460,7 @@ function updateEnvKpiCard(metaOverride) {
   const env = (typeof getAnalysisEnv === 'function') ? getAnalysisEnv() : 'automotive';
   const m = metaOverride || (typeof currentCurves !== 'undefined' && currentCurves && currentCurves.meta) || {};
   const tempC = Number.isFinite(m.tempC) ? m.tempC : (parseFloat(document.getElementById('tempInput')?.value) || 20);
-  const cSound = Number.isFinite(m.c) ? m.c : (331.3 * Math.sqrt(1.0 + tempC / 273.15));
+  const cSound = Number.isFinite(m.c) ? m.c : speedOfSound(tempC);
   if (env === 'architectural') {
     const rL = Math.max(1.0, parseFloat(document.getElementById('roomLen')?.value) || 5.0);
     const rW = Math.max(1.0, parseFloat(document.getElementById('roomWid')?.value) || 4.0);
@@ -7530,8 +7593,8 @@ function generateSimulationData(p) {
   const a3_m = (1.0 / (sh * Qms_s)) + (sh / QL_s);
 
   // Parâmetros mecânicos e acústicos analíticos para G11, EPDR e G8
-  const rho_val = p.rho || (1.205585 * (293.15 / (273.15 + (p.tempC || 20.0))));
-  const c_val = p.c || 343.37;
+  const rho_val = p.rho || airDensity(p.tempC || 20.0);
+  const c_val = p.c || speedOfSound(20);
   const Cms = (p.Vas / 1000.0) / (rho_val * Math.pow(c_val, 2) * Math.pow(p.Sd_m2, 2));
   const ws = 2.0 * Math.PI * Fs_s;
   const Mms = 1.0 / (Math.pow(ws, 2) * Cms);
@@ -8597,7 +8660,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     } else if (cfg.id === 'G8' && meta.Xmax > 0) {
       hLimits.push({ val: meta.Xmax, label: `Xmax ${meta.Xmax.toFixed(1)}mm`, color: '#ef4444', dash: [5, 3], dangerAbove: true });
     } else if (cfg.id === 'G9' && (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar')) {
-      const cVel = meta.c || 343.37;
+      const cVel = meta.c || speedOfSound(20);
       hLimits.push({ val: cVel * 0.05, label: `5% Mach (${(cVel * 0.05).toFixed(1)})`, color: '#f59e0b', dash: [4, 3] });
       hLimits.push({ val: cVel * 0.10, label: `10% Mach`, color: '#ef4444', dash: [4, 3], dangerAbove: true });
     } else if (cfg.id === 'G1' && meta.Pe > 0) {
@@ -9401,7 +9464,7 @@ function bfResolvePlanarAutoC4(opts) {
   const t = Math.max(6, parseFloat(opts.t) || 18);
   const Fb = Math.max(10, parseFloat(opts.Fb) || 40);
   const Vb = Math.max(1, parseFloat(opts.Vb) || 50);
-  const cVal = Number.isFinite(parseFloat(opts.c)) && parseFloat(opts.c) > 0 ? parseFloat(opts.c) : 343.37;
+  const cVal = Number.isFinite(parseFloat(opts.c)) && parseFloat(opts.c) > 0 ? parseFloat(opts.c) : speedOfSound(20);
   const nDrivers = Math.max(1, parseInt(opts.nDrivers, 10) || 1);
   const tg0 = resolvePlanarTunnelGeometry({
     A, B, t, nDrivers, planarStyle: 'square', recuoGInput: opts.recuoGInput,
@@ -11091,7 +11154,7 @@ function computeSmartPortSuggestion(pack) {
   const Vb = ac.Vb || 70;
   const Fb = ac.Fb || 40;
   const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
-  const cVal = 20.0547605 * Math.sqrt(273.15 + tempC);
+  const cVal = speedOfSound(tempC);
   const curVel = (currentCurves && currentCurves.meta && currentCurves.meta.airVel) || 18;
   const curSp = (pack.acoustics.portGeom && pack.acoustics.portGeom.Sp) || 0.02;
   const portType = document.getElementById('portType')?.value || 'round';
@@ -11236,7 +11299,7 @@ function updateWoodlock() {
   const VsubRaw = (parseFloat(document.getElementById('tsVsub').value) || 9.0) * nDrivers;
   const Vsub = (isFreeAir || mountMode === 'inverted') ? 0.0 : VsubRaw;
   const tempC = parseFloat(document.getElementById('tempInput').value) || 20.0;
-  const cVal = 20.0547605 * Math.sqrt(273.15 + tempC);
+  const cVal = speedOfSound(tempC);
   const portType = document.getElementById('portType')?.value || 'round';
   const isSlotType = (portType === 'slot' || portType === 'slot_wall');
   const isBpSlot = (isBp && isSlotType);
@@ -18669,8 +18732,8 @@ function extractFreeAirTSFromZma(pts, opts = {}) {
 // Calcula Vas, Cms, Mms, Bl e eta0 a partir de (Fs, Qes, Qms, Re) pelos 4 métodos clássicos
 function computeVasFromMethod(freeAir, method, params = {}) {
   if (!freeAir || !freeAir.valid) return { valid: false, error: 'Parâmetros em ar livre inválidos.' };
-  const c = Number(params.c) || 343.37;
-  const rho = Number(params.rho) || 1.205585;
+  const c = Number(params.c) || speedOfSound(20);
+  const rho = Number(params.rho) || airDensity(20);
   const sdCm2 = Math.max(1.0, Number(params.sdCm2) || 500.0);
   const Sd_m2 = sdCm2 / 10000.0;
   const Fs = freeAir.Fs;
@@ -19324,7 +19387,7 @@ function computeWizardPlan() {
   const Xmax = parseFloat(document.getElementById('tsXmax').value) || 10;
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
   const tempC = parseFloat(document.getElementById('tempInput').value) || 20;
-  const c = 20.0547605 * Math.sqrt(273.15 + tempC);
+  const c = speedOfSound(tempC);
 
   const Qts = (Qms * Qes) / (Qms + Qes);
   const EBP = Fs / Qes;

@@ -2,6 +2,11 @@
     const STORAGE_ACTIVE_KEY = 'BASSFORGE_ACTIVE_DRIVER_V1';
     const FACTORY_CATALOG = (window.CL_DRIVERS_CATALOG || window.DRIVERS_CATALOG || []).slice();
 
+    // Referência atmosférica padrão da DB (20 °C, ar seco, 101,325 kPa).
+    // Espelha BF_ATMO_REF de src/sim/00-constants.js (EQ-ATM-03/04); não há
+    // entrada de temperatura nesta página, então a referência é fixa.
+    const BF_ATMO_REF = Object.freeze({ c: 343.370064, rho: 1.205585, gamma: 1.400, p_atm_hpa: 1013.25 });
+
     const CLAudioDatabaseAgent = {
       driverKey(brand, model) {
         return (String(brand || '').trim() + '_' + String(model || '').trim()).toLowerCase().replace(/\s+/g, '_');
@@ -162,7 +167,7 @@
      * @description Motor Físico Completo de 28 Parâmetros Eletroacústicos
      */
     const CLAudioCrossValidation = {
-      audit(d, atmo = { c: 343.21, rho: 1.2041, gamma: 1.400 }) {
+      audit(d, atmo = BF_ATMO_REF) {
         const { c, rho, gamma } = atmo;
         const Vas_m3 = (d.vas || 0) / 1000.0;
         const Sd_m2 = (d.sd || 0) / 10000.0;
@@ -870,7 +875,7 @@
       const payload = {
         schema: 'bassforge-driver-db/v1',
         exportedAt: new Date().toISOString(),
-        atmo: { c: 343.21, rho: 1.2041, gamma: 1.400, p_atm_hpa: 1013.11 },
+        atmo: BF_ATMO_REF,
         count: DRIVER_CATALOG.length,
         drivers: DRIVER_CATALOG.map(d => buildSimulatorPayload(d))
       };

@@ -224,7 +224,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
   const Vb = Math.max(1, parseFloat(document.getElementById('vbInput')?.value) || 50);
   const Fb = Math.max(10, parseFloat(document.getElementById('fbInput')?.value) || 40);
   const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
-  const cVal = 331.45 * Math.sqrt(1.0 + tempC / 273.15);
+  const cVal = speedOfSound(tempC);
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
   const Fs = Math.max(10, parseFloat(document.getElementById('tsFs')?.value) || 40);
   const Qes = Math.max(0.05, parseFloat(document.getElementById('tsQes')?.value) || 0.45);
@@ -581,7 +581,7 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
   const Fb = Math.max(10, parseFloat(document.getElementById('fbInput')?.value) || 65);
   const FbVr = Math.max(10, parseFloat(document.getElementById('fbVrInput')?.value) || 38);
   const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
-  const cVal = 331.45 * Math.sqrt(1.0 + tempC / 273.15);
+  const cVal = speedOfSound(tempC);
   const diaBpP = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
   const estBmm = Math.max(260, diaBpP * 25.4 * 1.06 + 80);
   const domBmm = parseFloat(document.getElementById('wlHeightB')?.value) || estBmm;
@@ -846,7 +846,7 @@ function computePortGeometry(opts) {
   const numD = Math.max(1, parseInt(opts.numDucts) || 1);
   const Fb = Math.max(1.0, parseFloat(opts.Fb) || 40.0);
   const Vb = Math.max(0.5, parseFloat(opts.Vb) || 50.0);
-  const cVal = opts.c || 343.37;
+  const cVal = opts.c || speedOfSound(20);
 
   let Sp = 0;
   let DeqM = 0;
@@ -934,7 +934,7 @@ function computePlanarRearVentGeometry(opts) {
   const tg = opts.planarTunnelGeom || null;
   const Fb = Math.max(1.0, parseFloat(opts.Fb) || 40.0);
   const Vb = Math.max(0.5, parseFloat(opts.Vb) || 50.0);
-  const cVal = opts.c || 343.37;
+  const cVal = opts.c || speedOfSound(20);
   const A = Math.max(150, parseFloat(opts.A) || 550);
   const B = Math.max(150, parseFloat(opts.B) || 480);
   const t = Math.max(6, parseFloat(opts.t) || 18);

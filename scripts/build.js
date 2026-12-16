@@ -18,6 +18,7 @@ const crypto = require('crypto');
 const DEFAULT_ROOT = path.resolve(__dirname, '..');
 
 const SIM_MODULES = [
+  '00-constants.js',
   '01-presets-analysis.js',
   '02-drivers-bridge.js',
   'topologies/registry.js',

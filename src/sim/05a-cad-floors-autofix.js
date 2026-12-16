@@ -32,7 +32,7 @@ function bfResolvePlanarAutoC4(opts) {
   const t = Math.max(6, parseFloat(opts.t) || 18);
   const Fb = Math.max(10, parseFloat(opts.Fb) || 40);
   const Vb = Math.max(1, parseFloat(opts.Vb) || 50);
-  const cVal = Number.isFinite(parseFloat(opts.c)) && parseFloat(opts.c) > 0 ? parseFloat(opts.c) : 343.37;
+  const cVal = Number.isFinite(parseFloat(opts.c)) && parseFloat(opts.c) > 0 ? parseFloat(opts.c) : speedOfSound(20);
   const nDrivers = Math.max(1, parseInt(opts.nDrivers, 10) || 1);
   const tg0 = resolvePlanarTunnelGeometry({
     A, B, t, nDrivers, planarStyle: 'square', recuoGInput: opts.recuoGInput,

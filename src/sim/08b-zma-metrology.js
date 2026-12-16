@@ -247,8 +247,8 @@ function extractFreeAirTSFromZma(pts, opts = {}) {
 // Calcula Vas, Cms, Mms, Bl e eta0 a partir de (Fs, Qes, Qms, Re) pelos 4 métodos clássicos
 function computeVasFromMethod(freeAir, method, params = {}) {
   if (!freeAir || !freeAir.valid) return { valid: false, error: 'Parâmetros em ar livre inválidos.' };
-  const c = Number(params.c) || 343.37;
-  const rho = Number(params.rho) || 1.205585;
+  const c = Number(params.c) || speedOfSound(20);
+  const rho = Number(params.rho) || airDensity(20);
   const sdCm2 = Math.max(1.0, Number(params.sdCm2) || 500.0);
   const Sd_m2 = sdCm2 / 10000.0;
   const Fs = freeAir.Fs;

@@ -41,11 +41,11 @@ const RULES = [
     id: 'EQ-ATM-04',
     title: 'Velocidade do som c(T)',
     variants: [
-      { key: 'canonica', note: 'c = 20,0547605*sqrt(T_K)  ->  331,450 m/s @0 C | 343,370 @20 C', pattern: /20\.0547605\s*\*\s*Math\.sqrt\(\s*273\.15/g },
+      { key: 'canonica', note: 'c = 20,0547605*sqrt(T_K)  ->  331,450 m/s @0 C | 343,370 @20 C (fonte única: 00-constants.js)', pattern: /20\.0547605\s*\*\s*Math\.sqrt\(/g },
       { key: 'equivalente-331.45', note: 'c = 331,45*sqrt(1+T/273,15)  ->  identica a canonica', pattern: /331\.45\s*\*\s*Math\.sqrt\(\s*1\.0?\s*\+/g },
       { key: 'variante-331.3', note: 'c = 331,3*sqrt(1+T/273,15)  ->  331,300 @0 C | 343,215 @20 C (-0,045%)', pattern: /331\.3\s*\*\s*Math\.sqrt\(\s*1\.0?\s*\+/g },
       { key: 'fixo-343.21', note: 'c fixo em 343,21 m/s (sem dependencia de T)', pattern: /343\.21/g },
-      { key: 'fallback-343.37', note: 'fallback 343,37 m/s quando c nao e propagado', pattern: /343\.37/g }
+      { key: 'referencia-343.37', note: 'referencia 343,37 m/s @20 C (constante declarada ou fallback de c)', pattern: /343\.37/g }
     ]
   },
   {

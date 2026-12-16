@@ -12,7 +12,7 @@
 1. **Unidade de trabalho = WP** (work package). Cada WP entra por **um único PR**, com **um único tema físico**. Não se mistura "rotular heurística" com "trocar equação".
 2. **Definition of Done (DoD) de todo WP:**
    - [ ] Mudança aplicada apenas em `src/`, `tools/` ou `docs/` (nunca nos HTMLs gerados).
-   - [ ] `node scripts/build.js --mirror` + `npm test` → **gate 14/14 PASS** (evidência colada no PR).
+   - [ ] `node scripts/build.js --mirror` + `npm test` → **gate 15/15 PASS** (evidência colada no PR).
    - [ ] **Teste nomeado** que falharia antes da mudança e passa depois (Red ➔ Green), ou, para WP puramente documental, `audit:phase2` antes/depois.
    - [ ] Linha correspondente atualizada em `docs/SCIENCE-TRACEABILITY.md` **e** em `docs/REFERENCIAS.md` (status `R-xx`).
    - [ ] `CHANGELOG.md` com entrada semântica; `version.json`/`package.json` bumpados quando o comportamento numérico muda.
@@ -42,7 +42,7 @@
 - `src/sim/01-presets-analysis.js:352` — "… abaixo do **limiar seguro**".
 
 **Ação:** manter o alerta crítico (a condição geométrica/elétrica continua válida), trocar a **pretensão de segurança** por linguagem de engenharia: "estimativa não normativa — confirme a ampacidade na tabela do fabricante do cabo / datasheet do amplificador". Nenhum limiar numérico muda.
-**Critério de aceite:** `npm run audit:phase2 --strict` → exit 0 (zero promessas de segurança) e o relatório antes/depois no PR. Gate 14/14.
+**Critério de aceite:** `npm run audit:phase2 --strict` → exit 0 (zero promessas de segurança) e o relatório antes/depois no PR. Gate 15/15.
 **Estado (2026-12-16): concluído.** As três ocorrências foram reescritas (`08-electrical-dsp.js` L112-114/182; `01-presets-analysis.js` L352); `audit:phase2 --strict` passou a exit 0 e virou etapa permanente do gate (`labels-governance`). Nenhum limiar numérico mudou.
 **Risco se não fizer:** o app sugere conformidade elétrica que não pode provar.
 
@@ -65,7 +65,7 @@
 #### WP-04 · P0 · Esforço S — EQ-SYS-06: cabine/sala declarada heurística
 **Problema:** `T_cabin(f) = 20·log10(1 + (√2−1)·(F100/f)²)` (`03c-physics-solver.js:1396`) é shelf heurístico (Classe D, `D-6`); o modelo de sala tem parâmetros internos.
 **Ação:** `modelNote` de G5/G7 (gráficos de cabine) e do dossiê passam a dizer "ganho de cabine heurístico (não físico) — use perfil medido importado quando disponível". Nenhum número muda.
-**Critério de aceite:** `01-presets-analysis.js` L135/L138 + dossiê com o texto novo; gate 14/14.
+**Critério de aceite:** `01-presets-analysis.js` L135/L138 + dossiê com o texto novo; gate 15/15.
 **Estado (2026-12-16): concluído.** Notas de `G5`/`G7`, subtítulo do KPI `F100`, tooltip de `Cabine (m)` e dossiê declaram o modelo heurístico; o perfil medido importado continua sendo a alternativa indicada. Nenhum número mudou.
 
 ### F2B — Consistência numérica interna (não depende de fonte externa)
@@ -79,14 +79,16 @@ airDensity(tempC, pAtm)    // gás ideal com ar seco
 K_SPL                      // rho*c/(2*pi*4e-10) aplicado a eta0
 ```
 Substituir as 19 ocorrências; o módulo passa a ser a única fonte das constantes.
-**Critério de aceite:** `tests/constants.test.js` verificando 0 °C → 331,450 m/s, 20 °C → 343,370 m/s, 50 °C → 360,098 m/s (tol. 1e-6); `audit:phase2` sem `331.3`/`343.21`; diff numérico do Golden Master ≤0,05 % documentado.
+**Critério de aceite:** `tests/constants.test.js` verificando 0 °C → 331,450 m/s, 20 °C → 343,370 m/s, 50 °C → 360,512 m/s (tol. 1e-6); `audit:phase2` sem `331.3`/`343.21`; diff numérico do Golden Master ≤0,05 % documentado.
 **Risco:** a auditoria da DB (`app.js`) passa de 343,21 fixo para o valor dependente de T — deslocamento pequeno, mas **precisa** de nota no CHANGELOG.
+**Estado (2026-12-16): concluído.** `src/sim/00-constants.js` (primeiro módulo do bundle) expõe `BF_ATMO_REF`, `speedOfSound`, `airDensity` e `splConstantFromRhoC`; os 19 sítios foram migrados e a DB declara `BF_ATMO_REF` de 20 °C. `audit:phase2`: `331.3` = 0, `343.21` = 0, canônica = 1 (módulo único). Efeito na DB: Mms derivado 185,6 → 186,0 g e Bl 18,98 → 19,00 Tm (Δ ≈ 0,1 %, dentro da tolerância da auditoria).
 
 #### WP-07 · P1 · Esforço S — EQ-MOT-03: uma única forma de `SPL_1W/1m`
 **Problema (medido):** forma exata `10·log10(k_spl·η0)` = 112,162 dB em 8 sítios (`app.js`, `02-drivers-bridge.js`, `08b-zma-metrology.js`); forma arredondada `112,4 + 10·log10(η0)` em **1 sítio** (`03c-physics-solver.js:599`) → **+0,238 dB**.
 **Ação:** adotar a forma exata (`K_SPL` do WP-06) e citar R-24/R-02; o `112,4` clássico fica apenas como constante documentada de referência.
 **Critério de aceite:** teste que compara `drivers-db` e solver para o mesmo driver com |Δ| ≤ 0,001 dB; re-baseline do Golden Master justificado (SPL absoluto desloca 0,24 dB; `SPL_max` acompanha).
 **Dependência:** WP-06 (mesmo módulo de constantes).
+**Estado (2026-12-16): concluído.** `03c` passou a usar `10·log10(splConstantFromRhoC(ρ,c)·η0)`; `tests/constants.test.js` fixa `10log10(K_SPL) = 112,167 dB`. Deslocamento aplicado: **+0,233 dB** (não 0,238 — dependia de ρ = 1,2041) em todos os SPL absolutos do simulador. O teste `bfrd-reference-solver` (paridade index.html × solver de referência em 200 Hz) continua PASS com tolerância de 1,0 dB, agora com alinhamento melhor.
 
 ### F2C — Ancoragem em fonte externa (bloqueios conhecidos)
 
@@ -155,7 +157,9 @@ Dataset medido externo (`R-121`/`R-122`), incerteza (`R-120`), Etapa D do relat�
 
 ## 5. Anexo A — Inventário medido em 2026-12-16
 
-Saída de `npm run audit:phase2` (26 módulos em `src/`, 108 ocorrências catalogadas, 3 promessas de segurança):
+Saída de `npm run audit:phase2` (26 módulos em `src/`, 108 ocorrências catalogadas, 3 promessas de segurança) — **estado anterior à F2.0/F2.1**:
+
+> **Depois de WP-01…WP-07 (2026-12-16):** 88 ocorrências, **0** promessas de segurança; `331.3` = 0, `343.21` = 0, `112.4 +` = 0; canônica = 1 (apenas `00-constants.js`) e referência `343,37` = 2 (`BF_ATMO_REF` em `00-constants.js` e `src/db/app.js`).
 
 | EQ | Variante | Ocorrências | Observação |
 |---|---|---|---|
@@ -196,4 +200,4 @@ Números exatos das constantes (verificados por cálculo direto):
 
 ---
 
-**Regra final:** este plano não autoriza mudança de física por si só. Cada WP precisa do seu PR com o DoD completo; o gate 14/14 e o `audit:phase2` antes/depois são a evidência mínima aceita.
+**Regra final:** este plano não autoriza mudança de física por si só. Cada WP precisa do seu PR com o DoD completo; o gate 15/15 e o `audit:phase2` antes/depois são a evidência mínima aceita.

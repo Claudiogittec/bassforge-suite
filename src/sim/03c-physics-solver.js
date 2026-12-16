@@ -21,7 +21,7 @@ function analyzeTransferAlignment(p) {
     const a2 = ((1.0 + alpha_s + (h * h)) / h) + (1.0 / (Qts_s * QL_s));
     const a3 = (1.0 / (sh * Qts_s)) + (sh / QL_s);
     const rho_s = p.rho || 1.205585;
-    const c_s = p.c || 343.37;
+    const c_s = p.c || speedOfSound(20);
     const Qes_s = Math.max(1e-3, p.Qes || Qts_s);
     const hasAcoustic = (p.Vas > 0 && p.Sd_m2 > 0 && p.Pe > 0);
     const ws_s = 2.0 * Math.PI * Fs_s;
@@ -564,8 +564,8 @@ function recalculate() {
   if (triHypEl) triHypEl.value = (triA * Math.SQRT2).toFixed(2);
 
   const Qts = (Qms * Qes) / (Qms + Qes);
-  const c = 20.0547605 * Math.sqrt(273.15 + tempC);
-  const rho = 1.205585 * (293.15 / (273.15 + tempC));
+  const c = speedOfSound(tempC);
+  const rho = airDensity(tempC);
   const EBP = Fs / Qes;
   const Vd = Sd_m2 * (Xmax_mm / 1000.0) * 1000.0;
   const F100 = c / cabinM;
@@ -596,7 +596,7 @@ function recalculate() {
   }
 
   const no_frac = (4.0 * (Math.PI**2) / (c**3)) * ((Fs**3) * (Vas / 1000.0) / Qes);
-  const spl_1w = 112.4 + 10.0 * Math.log10(no_frac);
+  const spl_1w = 10.0 * Math.log10(Math.max(1e-30, splConstantFromRhoC(rho, c) * no_frac));
   const spl_rated = spl_1w + 10.0 * Math.log10(Pe);
 
   let alpha = isFreeAir ? 0.0 : (Vas / Vb);
@@ -1169,7 +1169,7 @@ function updateEnvKpiCard(metaOverride) {
   const env = (typeof getAnalysisEnv === 'function') ? getAnalysisEnv() : 'automotive';
   const m = metaOverride || (typeof currentCurves !== 'undefined' && currentCurves && currentCurves.meta) || {};
   const tempC = Number.isFinite(m.tempC) ? m.tempC : (parseFloat(document.getElementById('tempInput')?.value) || 20);
-  const cSound = Number.isFinite(m.c) ? m.c : (331.3 * Math.sqrt(1.0 + tempC / 273.15));
+  const cSound = Number.isFinite(m.c) ? m.c : speedOfSound(tempC);
   if (env === 'architectural') {
     const rL = Math.max(1.0, parseFloat(document.getElementById('roomLen')?.value) || 5.0);
     const rW = Math.max(1.0, parseFloat(document.getElementById('roomWid')?.value) || 4.0);
@@ -1302,8 +1302,8 @@ function generateSimulationData(p) {
   const a3_m = (1.0 / (sh * Qms_s)) + (sh / QL_s);
 
   // Parâmetros mecânicos e acústicos analíticos para G11, EPDR e G8
-  const rho_val = p.rho || (1.205585 * (293.15 / (273.15 + (p.tempC || 20.0))));
-  const c_val = p.c || 343.37;
+  const rho_val = p.rho || airDensity(p.tempC || 20.0);
+  const c_val = p.c || speedOfSound(20);
   const Cms = (p.Vas / 1000.0) / (rho_val * Math.pow(c_val, 2) * Math.pow(p.Sd_m2, 2));
   const ws = 2.0 * Math.PI * Fs_s;
   const Mms = 1.0 / (Math.pow(ws, 2) * Cms);

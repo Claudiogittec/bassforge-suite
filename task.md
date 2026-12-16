@@ -173,7 +173,7 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
 - [x] **Inventário medido**: `scripts/phase2-audit.js` + `npm run audit:phase2` (somente leitura; 26 módulos, 108 ocorrências, 3 promessas de segurança localizadas por arquivo:linha).
 - [x] **F2.0/WP-01** promessas de segurança sem fonte removidas (`08-electrical-dsp.js` ampacidade/SOA; `01-presets-analysis.js` EPDR); `audit:phase2 --strict` exit 0 e etapa `labels-governance` incorporada ao gate (14/14).
 - [x] **F2.0/WP-04** cabine/sala declarada heurística (`G5`/`G7`, KPI `F100`, tooltip `Cabine (m)`, dossiê). F2.0 concluída.
-- [ ] **F2.1** WP-06 unificar `c(T)` em `src/sim/00-constants.js` (19 sítios: 5 canônicos, 2 equivalentes, 1 legado `331,3`, 2 fixos `343,21`, 9 fallbacks); WP-07 unificar `SPL_1W/1m` (1 sítio `112,4` → forma exata, +0,238 dB documentado).
+- [x] **F2.1** WP-06 unificar `c(T)` em `src/sim/00-constants.js` (19 sítios migrados) e WP-07 unificar `SPL_1W/1m` (forma exata, +0,233 dB documentado); gate `constants` novo, 15/15 PASS.
 - [ ] **F2.2** WP-08 trilha A (`Qp`/`QtWaveguide` — documento de sensibilidade), WP-11 Strouhal com raio de curvatura, WP-12 `kEnd`/acoplamento de dutos.
 - [ ] **F2.3** WP-02 ampacidade normativa (`EQ-ELE-03`), WP-10 SOA/limiter (norma/datasheet), WP-09 `R-115`/`R-116`.
 - [ ] **F2.4** WP-13 boca planar Bessel/Struve, WP-14 heurísticas `EQ-MET-05`/`EQ-MEC-05`, WP-15 fontes primárias `R-01…R-45`.
