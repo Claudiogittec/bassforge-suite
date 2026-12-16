@@ -1,7 +1,11 @@
 # Relatório de Validação Física Planar v1
 
 Base de código: `4ae253e` (solver `03b-physics-bp-planar.js` congelado) + ajustes de contrato/apresentação (Guardian 39/39).
-Caso de referência: JBL 15SWT2200 (Fs 41 Hz, Qes 0,45, Qms 16,32, Vas 76,3 L, Re 3,4 Ω, Pe 1100 W, Sd 814 cm², Xmax 9,5 mm), Vb = 75 L, Fb = 41 Hz, A = 500 mm, B = 480 mm, t = 18 mm, G = 292 mm, Z_leg = 106 mm.
+Caso de referência: JBL 15SWT2200 (Fs 41 Hz, Qes 0,45, Qms 16,32, Vas 76,3 L, Re 3,4 Ω, Pe 1100 W, Sd 814 cm², Xmax 10,6 mm), Vb = 75 L, Fb = 41 Hz, A = 500 mm, B = 480 mm, t = 18 mm, G = 292 mm, Z_leg = 106 mm.
+
+> **Nota de proveniência dos parâmetros (2026-12-16).** O caso de referência usa a ficha do **15SWT2200** (JBL Selenium): Sd 814 cm², Xmax 10,6 mm, Re 3,39 Ω, Bl 18,99 T·m, Mms 185,8 g.
+> A ficha anterior do mesmo chassi Tornado, **15SW3A rev. 27-11-2006** (`selenium_15sw3a.pdf`), traz Sd 840 cm², Xmax 7,75 mm, Re 3,04 Ω, Bl 17,8 T·m e Mms 182,7 g, e não deve alimentar este caso.
+> O valor “Xmax 9,5 mm” que constava nesta linha era órfão das duas fichas e foi corrigido para 10,6 mm. Nenhum resultado numérico das Etapas A–C é calculado em função de Xmax; a correção é de descrição do caso.
 
 ## 0. Duas aprovações distintas
 
