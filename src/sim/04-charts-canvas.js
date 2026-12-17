@@ -468,62 +468,6 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.fillText(lim.label, padL + pw - 5, lblY);
   });
 
-  // Curvas de limite dinâmicas dependentes da frequência (Futtrup / 1 ciclo em G13; referência heurística St=1.0 em G9)
-  if (chartOpts.showLimits) {
-    const drawLimitCurve = (fnVal, color, dash, labelTxt, labelBiasRight = true) => {
-      ctx.save();
-      ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = isExpanded ? 1.35 : 1.05;
-      ctx.setLineDash(dash);
-      ctx.beginPath();
-      let started = false;
-      let lblX = null;
-      let lblY = null;
-      const steps = 96;
-      for (let i = 0; i <= steps; i++) {
-        const fPt = Math.pow(10, logMin + (i / steps) * (logMax - logMin));
-        const vPt = fnVal(fPt);
-        if (!Number.isFinite(vPt) || vPt <= 0) {
-          started = false;
-          continue;
-        }
-        const xPt = xMap(fPt);
-        const yPt = yMap(vPt);
-        if (!started) { ctx.moveTo(xPt, yPt); started = true; }
-        else ctx.lineTo(xPt, yPt);
-        if (vPt >= yScale.yMin && vPt <= yScale.yMax) {
-          if (labelBiasRight || lblX === null) {
-            lblX = xPt; lblY = yPt;
-          }
-        }
-      }
-      ctx.stroke();
-      ctx.setLineDash([]);
-      if (lblX !== null && lblY !== null && labelTxt) {
-        ctx.font = `700 ${isExpanded ? 9.5 : 8}px ${CHART_FONT_MONO}`;
-        const tw = ctx.measureText(labelTxt).width;
-        const tx = Math.min(padL + pw - 4, Math.max(padL + tw + 6, lblX));
-        const ty = Math.min(padT + ph - 4, Math.max(padT + 11, lblY - 4));
-        ctx.fillStyle = 'rgba(6, 9, 15, 0.82)';
-        ctx.fillRect(tx - tw - 4, ty - 8, tw + 6, 10);
-        ctx.fillStyle = color;
-        ctx.textAlign = 'right';
-        ctx.fillText(labelTxt, tx, ty);
-      }
-      ctx.restore();
-    };
-
-    if (cfg.id === 'G13') {
-      drawLimitCurve(fPt => 1000.0 / fPt, '#38bdf8', [2, 3], '1 ciclo', false);
-      if (typeof evalFuttrupGroupDelayLimitMs === 'function') {
-        drawLimitCurve(fPt => evalFuttrupGroupDelayLimitMs(fPt), '#e879f9', [5, 3], 'Futtrup', true);
-      }
-    } else if (cfg.id === 'G9' && (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar') && meta.portRadiusM > 0) {
-      drawLimitCurve(fPt => (2.0 * Math.PI * fPt * meta.portRadiusM) / Math.SQRT2, '#ec4899', [4, 3], 'St=1.0 (heur.)', true);
-    }
-  }
-
   // Marcadores verticais de engenharia (Fs, HPF, Fb/Fc, F3/FL/FH, λ/4)
   if (chartOpts.showMarkers && meta.Fs) {
     const isVentedMeta = (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar');

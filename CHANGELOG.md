@@ -7,6 +7,9 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ## [Não lançado] - Fase 2 (governança científica)
 
+### Alterado (limpeza visual dos gráficos de duto e atraso de grupo)
+- **Removidas as curvas pontilhadas de referência** dos gráficos `#9 Port Air Velocity` (`St=1.0 (heur.)`) e `#13 Group Delay` (`1 ciclo` e `Futtrup`) em `src/sim/04-charts-canvas.js`. Os limites horizontais (`5%/10% Mach`, `20 ms`) e os avisos/leituras numéricas permanecem inalterados; nenhuma fórmula, limiar ou curva principal mudou.
+
 ### Adicionado (radiação de boca planar exata opt-in - WP-13)
 - **Novo modelo de radiação `exact` (`KB-05-EQ-005`)** em `src/sim/03b-physics-bp-planar.js` (`planarRadiationImpedance`): pistão circular em baffle infinito 2π com `R/Z0 = 1 − 2J1(2ka)/(2ka)` e `X/Z0 = 2H1(2ka)/(2ka)` (Struve de ordem 1), J1/Struve por série para `2ka ≤ 20` e expansão assintótica acima. Selecionável por `planarRadiation` (`'beranek'` default | `'exact'`), sem alterar nenhuma curva padrão.
 - **Espelho BFRD-01** (`tools/bfrd-reference/physics/planar-horn.js`) ganha as mesmas funções e aceita `geometry.planar_radiation` opcional (default `beranek`); **UI** ganha o seletor `wlPlanarRadiation` (padrão Beranek), persistido no projeto.
