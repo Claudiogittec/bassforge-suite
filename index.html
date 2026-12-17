@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="dd7fef49f41a">
+<meta name="bf-build-id" content="9f6ac334e9a4">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -2406,7 +2406,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "dd7fef49f41a";
+const BF_BUILD_ID = "9f6ac334e9a4";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -2849,20 +2849,27 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     });
   }
 
-  // 11. Limiar de formação de vórtices no duto (Número de Strouhal St < 1.0)
+  // 11. Indicador heurístico de Strouhal no duto (Número de Strouhal St < 1.0).
+  // St < 1.0 NÃO é limite universal de ruído; sinaliza investigação heurística.
+  // A formação real de vórtices depende do raio de curvatura da extremidade (R_curv,
+  // Roozen et al., R-17): boca reta (R_curv ≈ 0) favorece vórtices; flareada (R_curv > 0) os atenua.
   if ((isVentedPipe || m.boxType === 'planar') && Number.isFinite(m.minStrouhal) && m.minStrouhal < 1.0) {
     const stF = Number.isFinite(m.minStrouhalFreq) ? m.minStrouhalFreq : null;
+    const rCurvMm = (Number.isFinite(m.rCurvM) ? m.rCurvM * 1000.0 : 0).toFixed(1);
+    const pt = m.portType || 'round';
     out.push({
       id: 'G9', code: 'PORT_STROUHAL_VORTEX', severity: 'warn',
       badge: `St ${m.minStrouhal.toFixed(2)}`, value: m.minStrouhal, limit: 1.0, freq: stF,
-      message: `Escoamento oscilatório crítico no duto (St = ${m.minStrouhal.toFixed(2)} < 1.0${stF ? ` em ${stF.toFixed(0)} Hz` : ''}): deslocamento acústico excede o raio efetivo, gerando vórtices e compressão.`
+      message: `Indicador heurístico de Strouhal no duto (St = ${m.minStrouhal.toFixed(2)} < 1.0${stF ? ` em ${stF.toFixed(0)} Hz` : ''}): deslocamento acústico excede o raio efetivo. Não é fronteira física — risco de vórtice depende de R_curv da boca (${pt}, R_curv ≈ ${rCurvMm} mm). Avaliar medição de ruído de porta (R-17).`
     });
   } else if (m.boxType === 'bp6' && Number.isFinite(m.minStrouhalVr) && m.minStrouhalVr < 1.0) {
     const stVrF = Number.isFinite(m.minStrouhalVrFreq) ? m.minStrouhalVrFreq : null;
+    const rCurvVrMm = (Number.isFinite(m.rCurvVrM) ? m.rCurvVrM * 1000.0 : 0).toFixed(1);
+    const ptVr = m.portTypeVr || 'round';
     out.push({
       id: 'G9', code: 'PORT_STROUHAL_VORTEX', severity: 'warn',
       badge: `St VR ${m.minStrouhalVr.toFixed(2)}`, value: m.minStrouhalVr, limit: 1.0, freq: stVrF,
-      message: `Escoamento oscilatório crítico no duto VR (St = ${m.minStrouhalVr.toFixed(2)} < 1.0${stVrF ? ` em ${stVrF.toFixed(0)} Hz` : ''}): risco de vórtices e sopro não-linear.`
+      message: `Indicador heurístico de Strouhal no duto VR (St = ${m.minStrouhalVr.toFixed(2)} < 1.0${stVrF ? ` em ${stVrF.toFixed(0)} Hz` : ''}): não é fronteira física — risco de vórtice depende de R_curv da boca traseira (${ptVr}, R_curv ≈ ${rCurvVrMm} mm). Avaliar medição (R-17).`
     });
   }
 
@@ -6524,12 +6531,28 @@ function evalFuttrupGroupDelayLimitMs(f) {
 }
 
 // Número de Strouhal para escoamento oscilatório no duto: St = (2*pi*f*a) / u_pico
-// Valores St < 1.0 indicam que o deslocamento acústico da partícula excede o raio efetivo do duto (formação de vórtices/turbulência)
+// St < 1.0 é um INDICADOR HEURÍSTICO de risco de escoamento oscilatório (não uma
+// lei física universal). A formação real de vórtices depende do raio de curvatura
+// da extremidade do duto (Roozen et al., R-17): extremidade reta (R_curv ≈ 0)
+// favorece vórtices; boca flareada (R_curv > 0) os atenua. Nenhum limiar é imposto
+// como norma — apenas sinalização de investigação (classe C).
 function computePortStrouhal(f, vRms, portRadiusM) {
   if (!Number.isFinite(f) || !Number.isFinite(vRms) || !Number.isFinite(portRadiusM)) return Infinity;
   if (f <= 0 || vRms <= 1e-6 || portRadiusM <= 0) return Infinity;
   const uPeak = vRms * Math.SQRT2;
   return (2.0 * Math.PI * f * portRadiusM) / uPeak;
+}
+
+// Raio de curvatura heurístico da extremidade do duto (R_curv), em metros.
+// Fonte: Roozen et al. 1998 (R-17) — ruído de vórtice depende do raio de curvatura
+// da boca, não apenas do raio hidráulico. Valores são convenções de projeto, não
+// medições:
+//   - 'flared': boca com transição suave; R_curv ≈ raio do duto
+//   - 'round'/'slot'/'slot_wall'/'triangle': aresta viva; R_curv ≈ 0
+function portEndCurvatureRadius(portType, portRadiusM) {
+  const r = Number.isFinite(portRadiusM) && portRadiusM > 0 ? portRadiusM : 0;
+  if (portType === 'flared') return r;
+  return 0;
 }
 
 // Função de transferência analógica complexa da Transformada de Linkwitz:
@@ -6892,7 +6915,7 @@ function recalculate() {
 
   let alpha = isFreeAir ? 0.0 : (Vas / Vb);
   let Fb, F3, FH = 0, Vtot, LvCm = 0, DeqIn = 0, airVel = 0, airVelVr = 0, machPct = 0, qtc, fc, fgmax, fxmax, ripple = 0, alignName = '', alignSub = '', alignLabel = 'Alinhamento 4ª Ordem', alignColor = '#38bdf8', kpi2SubTxt = '';
-  let fPipe1 = 0, velLimit = 17.0, portGeom = null, portGeomVr = null, bpEval = null, planarEval = null, brEvalRef = null;
+  let fPipe1 = 0, velLimit = 17.0, portGeom = null, portGeomVr = null, vrPortType = null, bpEval = null, planarEval = null, brEvalRef = null;
 
   const optimalFb = Fs * Math.pow(alpha, 0.31);
   const optimalF3 = Fs * Math.pow(alpha, 0.44);
@@ -7095,7 +7118,7 @@ function recalculate() {
         });
     airVelVr = 0;
     if (boxType === 'bp6') {
-      const vrPortType = isSlot ? portType : (portType === 'flared' ? 'flared' : 'round');
+      vrPortType = isSlot ? portType : (portType === 'flared' ? 'flared' : 'round');
       portGeomVr = computePortGeometry({
         portType: vrPortType, numDucts: numDVr, ductDia: dDiaVr, ductThick: dThickVr,
         slotW, slotH, slotWallThick, triCount, triA, triB, Fb: FbVr, Vb: Vr, c
@@ -7399,6 +7422,8 @@ function recalculate() {
     SpRear: portGeomVr ? portGeomVr.Sp : 0.01,
     portRadiusM,
     portRadiusVrM,
+    portType,
+    portTypeVr: vrPortType,
     applyAmpLimits,
     ampRgOhm,
     ampPowerW,
@@ -7430,15 +7455,15 @@ function recalculate() {
     if (ptBoxSt && Number.isFinite(currentCurves.meta.minStrouhal) && currentCurves.meta.minStrouhal < 1e6) {
       const stVal = currentCurves.meta.minStrouhal;
       const stFreq = currentCurves.meta.minStrouhalFreq || Fb;
-      const stCol = stVal < 1.0 ? 'var(--danger)' : (stVal < 1.5 ? 'var(--warning)' : 'var(--success)');
-      const stNote = stVal < 1.0 ? ' (vórtice/compressão)' : '';
+      const stCol = stVal < 1.5 ? 'var(--warning)' : 'var(--success)';
+      const stNote = stVal < 1.0 ? ' (indicador heurístico — avaliar)' : '';
       ptBoxSt.innerHTML = (ptBoxSt.innerHTML || '') + `<div style="margin-top:2px;"><b>Strouhal mín.:</b> <span style="color:${stCol};font-weight:700;">St = ${stVal.toFixed(2)}</span> @ ${stFreq.toFixed(0)} Hz${stNote}</div>`;
     }
     const ptBoxVrSt = document.getElementById('portTelemetryBoxVr');
     if (ptBoxVrSt && boxType === 'bp6' && Number.isFinite(currentCurves.meta.minStrouhalVr) && currentCurves.meta.minStrouhalVr < 1e6) {
       const stVr = currentCurves.meta.minStrouhalVr;
       const stVrF = currentCurves.meta.minStrouhalVrFreq || FbVr;
-      const stVrCol = stVr < 1.0 ? 'var(--danger)' : (stVr < 1.5 ? 'var(--warning)' : 'var(--success)');
+      const stVrCol = stVr < 1.5 ? 'var(--warning)' : 'var(--success)';
       ptBoxVrSt.innerHTML = (ptBoxVrSt.innerHTML || '') + `<div style="margin-top:2px;"><b>Strouhal VR:</b> <span style="color:${stVrCol};font-weight:700;">St = ${stVr.toFixed(2)}</span> @ ${stVrF.toFixed(0)} Hz</div>`;
     }
   }
@@ -7549,6 +7574,10 @@ function generateSimulationData(p) {
   const ltActive = (p.boxType === 'sealed') && !!p.ltEnabled && Number.isFinite(p.ltFp) && p.ltFp > 0 && Number.isFinite(p.ltQp) && p.ltQp > 0;
   const portRadM = Math.max(0, Number(p.portRadiusM) || (p.SpFront > 0 ? Math.sqrt(p.SpFront / Math.PI) : 0));
   const portRadVrM = Math.max(0, Number(p.portRadiusVrM) || (p.SpRear > 0 ? Math.sqrt(p.SpRear / Math.PI) : 0));
+  const portTypeF = p.portType || 'round';
+  const portTypeVrF = p.portTypeVr || 'round';
+  const rCurvM = portEndCurvatureRadius(portTypeF, portRadM);
+  const rCurvVrM = portEndCurvatureRadius(portTypeVrF, portRadVrM);
   let minStrouhal = Infinity;
   let minStrouhalFreq = p.Fb || 40.0;
   let minStrouhalVr = Infinity;
@@ -8188,6 +8217,10 @@ function generateSimulationData(p) {
       velLimit: p.velLimit,
       portRadiusM: portRadM,
       portRadiusVrM: portRadVrM,
+      portType: portTypeF,
+      portTypeVr: portTypeVrF,
+      rCurvM: Number.isFinite(rCurvM) ? rCurvM : 0,
+      rCurvVrM: Number.isFinite(rCurvVrM) ? rCurvVrM : 0,
       minStrouhal: Number.isFinite(minStrouhal) ? minStrouhal : Infinity,
       minStrouhalFreq: minStrouhalFreq,
       minStrouhalVr: Number.isFinite(minStrouhalVr) ? minStrouhalVr : Infinity,
@@ -8695,7 +8728,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.fillText(lim.label, padL + pw - 5, lblY);
   });
 
-  // Curvas de limite dinâmicas dependentes da frequência (Futtrup / 1 ciclo em G13; Strouhal St=1.0 em G9)
+  // Curvas de limite dinâmicas dependentes da frequência (Futtrup / 1 ciclo em G13; referência heurística St=1.0 em G9)
   if (chartOpts.showLimits) {
     const drawLimitCurve = (fnVal, color, dash, labelTxt, labelBiasRight = true) => {
       ctx.save();
@@ -8747,7 +8780,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
         drawLimitCurve(fPt => evalFuttrupGroupDelayLimitMs(fPt), '#e879f9', [5, 3], 'Futtrup', true);
       }
     } else if (cfg.id === 'G9' && (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar') && meta.portRadiusM > 0) {
-      drawLimitCurve(fPt => (2.0 * Math.PI * fPt * meta.portRadiusM) / Math.SQRT2, '#ec4899', [4, 3], 'St=1.0', true);
+      drawLimitCurve(fPt => (2.0 * Math.PI * fPt * meta.portRadiusM) / Math.SQRT2, '#ec4899', [4, 3], 'St=1.0 (heur.)', true);
     }
   }
 

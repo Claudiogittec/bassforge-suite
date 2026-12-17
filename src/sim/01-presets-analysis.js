@@ -374,20 +374,27 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     });
   }
 
-  // 11. Limiar de formação de vórtices no duto (Número de Strouhal St < 1.0)
+  // 11. Indicador heurístico de Strouhal no duto (Número de Strouhal St < 1.0).
+  // St < 1.0 NÃO é limite universal de ruído; sinaliza investigação heurística.
+  // A formação real de vórtices depende do raio de curvatura da extremidade (R_curv,
+  // Roozen et al., R-17): boca reta (R_curv ≈ 0) favorece vórtices; flareada (R_curv > 0) os atenua.
   if ((isVentedPipe || m.boxType === 'planar') && Number.isFinite(m.minStrouhal) && m.minStrouhal < 1.0) {
     const stF = Number.isFinite(m.minStrouhalFreq) ? m.minStrouhalFreq : null;
+    const rCurvMm = (Number.isFinite(m.rCurvM) ? m.rCurvM * 1000.0 : 0).toFixed(1);
+    const pt = m.portType || 'round';
     out.push({
       id: 'G9', code: 'PORT_STROUHAL_VORTEX', severity: 'warn',
       badge: `St ${m.minStrouhal.toFixed(2)}`, value: m.minStrouhal, limit: 1.0, freq: stF,
-      message: `Escoamento oscilatório crítico no duto (St = ${m.minStrouhal.toFixed(2)} < 1.0${stF ? ` em ${stF.toFixed(0)} Hz` : ''}): deslocamento acústico excede o raio efetivo, gerando vórtices e compressão.`
+      message: `Indicador heurístico de Strouhal no duto (St = ${m.minStrouhal.toFixed(2)} < 1.0${stF ? ` em ${stF.toFixed(0)} Hz` : ''}): deslocamento acústico excede o raio efetivo. Não é fronteira física — risco de vórtice depende de R_curv da boca (${pt}, R_curv ≈ ${rCurvMm} mm). Avaliar medição de ruído de porta (R-17).`
     });
   } else if (m.boxType === 'bp6' && Number.isFinite(m.minStrouhalVr) && m.minStrouhalVr < 1.0) {
     const stVrF = Number.isFinite(m.minStrouhalVrFreq) ? m.minStrouhalVrFreq : null;
+    const rCurvVrMm = (Number.isFinite(m.rCurvVrM) ? m.rCurvVrM * 1000.0 : 0).toFixed(1);
+    const ptVr = m.portTypeVr || 'round';
     out.push({
       id: 'G9', code: 'PORT_STROUHAL_VORTEX', severity: 'warn',
       badge: `St VR ${m.minStrouhalVr.toFixed(2)}`, value: m.minStrouhalVr, limit: 1.0, freq: stVrF,
-      message: `Escoamento oscilatório crítico no duto VR (St = ${m.minStrouhalVr.toFixed(2)} < 1.0${stVrF ? ` em ${stVrF.toFixed(0)} Hz` : ''}): risco de vórtices e sopro não-linear.`
+      message: `Indicador heurístico de Strouhal no duto VR (St = ${m.minStrouhalVr.toFixed(2)} < 1.0${stVrF ? ` em ${stVrF.toFixed(0)} Hz` : ''}): não é fronteira física — risco de vórtice depende de R_curv da boca traseira (${ptVr}, R_curv ≈ ${rCurvVrMm} mm). Avaliar medição (R-17).`
     });
   }
 

@@ -468,7 +468,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.fillText(lim.label, padL + pw - 5, lblY);
   });
 
-  // Curvas de limite dinâmicas dependentes da frequência (Futtrup / 1 ciclo em G13; Strouhal St=1.0 em G9)
+  // Curvas de limite dinâmicas dependentes da frequência (Futtrup / 1 ciclo em G13; referência heurística St=1.0 em G9)
   if (chartOpts.showLimits) {
     const drawLimitCurve = (fnVal, color, dash, labelTxt, labelBiasRight = true) => {
       ctx.save();
@@ -520,7 +520,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
         drawLimitCurve(fPt => evalFuttrupGroupDelayLimitMs(fPt), '#e879f9', [5, 3], 'Futtrup', true);
       }
     } else if (cfg.id === 'G9' && (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar') && meta.portRadiusM > 0) {
-      drawLimitCurve(fPt => (2.0 * Math.PI * fPt * meta.portRadiusM) / Math.SQRT2, '#ec4899', [4, 3], 'St=1.0', true);
+      drawLimitCurve(fPt => (2.0 * Math.PI * fPt * meta.portRadiusM) / Math.SQRT2, '#ec4899', [4, 3], 'St=1.0 (heur.)', true);
     }
   }
 

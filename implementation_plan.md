@@ -40,4 +40,4 @@ Congelado: `evalPlanarFrequency()` e contrato da Suíte 40 intactos.
 - **Primeiro ciclo (F2.0, sem fonte externa)**: rotular promessas de segurança (`08-electrical-dsp.js:113,182`; `01-presets-analysis.js:352`), declarar térmico como entrada manual (WP-03) e cabine/sala como heurística (WP-04). Nenhum número de física muda.
 - **Segundo ciclo (F2.1)**: `src/sim/00-constants.js` como fonte única de `c(T)`, `rho(T)` e `K_SPL`; unificar as 19 ocorrências de `c(T)` e a divergência de 0,238 dB do `SPL_1W/1m`.
 - **Ferramenta de evidência**: `npm run audit:phase2` (`scripts/phase2-audit.js`) — inventário somente leitura, usado como *antes/depois* em cada PR da fase.
-- **Contrato**: cada WP entra sozinho, com gate 16/16, teste nomeado, atualização de `SCIENCE-TRACEABILITY`/`REFERENCIAS` e `CHANGELOG`.
+- **Contrato**: cada WP entra sozinho, com gate 17/17, teste nomeado, atualização de `SCIENCE-TRACEABILITY`/`REFERENCIAS` e `CHANGELOG`.

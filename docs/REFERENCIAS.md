@@ -54,7 +54,7 @@
 | **R-14** | SETTE SILVA, H. — *Dutos: Como Calcular* | 2003 (PDF local) | primária (autor) | ✅ local | PRT-01…PRT-10 | Dedução de $k$, múltiplos dutos, $D_{min}$, calibração por 2 medições |
 | **R-15** | IDELCHIK, I. E. — *Handbook of Hydraulic Resistance* | 3ª/4ª ed., 1986/1994 | primária | 🔴 pendente | perda singular em cotovelos | Necessário para `K_bend` em duto dobrado |
 | **R-16** | SALVATTI, A.; BUTTON, D.; DEVANTIER, A. — *Maximizing Performance from Loudspeaker Ports* | JAES, 2002 | primária | 🔴 pendente | PRT-07 | Limiar de chuffing por Strouhal, não por Mach |
-| **R-17** | ROOZEN, N. B. et al. — *Vortex Sound in Bass-Reflex Ports* | JAES, 1998 | primária | 🔴 pendente | PRT-07 | Ruído de vórtice |
+| **R-17** | ROOZEN, N. B. et al. — *Vortex Sound in Bass-Reflex Ports* | JAES, 1998 | primária | 🔴 pendente | PRT-07/11 | Ruído de vórtice; conceito de `R_curv` usado em WP-11 apenas por 2ª mão — pendente de cópia |
 | **R-18** | GANDER, M. R. — *Dynamic Linearity and Power Compression in Moving-Coil Loudspeakers* | JAES 34(9), 1986 | primária | 🟡 2ª mão | SYS-13 | Citado apenas via `R-14`, ref. [4] |
 | **R-19** | STEELE, B. — *PORTED.XLS v1.8* / `portcal` | diysubwoofers.org (planilha ausente) | terciária (planilha) | 🔴 pendente | VB-04, PRT-02b, PRT-08 | Recuperar via Wayback Machine; equações já demonstradas analiticamente |
 

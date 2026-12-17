@@ -7,6 +7,11 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ## [Não lançado] — Fase 2 (governança científica)
 
+### Alterado (Strouhal heurístico + `R_curv` — WP-11)
+- **`St < 1` reclassificado como indicador heurístico** (classe C, não fronteira física) no solver (`03c`), no aviso `G9` (`01-presets-analysis`) e na telemetria do duto; a UI deixa de afirmar "vórtex/compressão" e "escoamento oscilatório crítico" como fato. Fórmula e limiar numérico inalterados.
+- **Novo `portEndCurvatureRadius(portType, portRadiusM)`** em `03c`: expõe `meta.rCurvM`/`meta.rCurvVrM` (`flared` → raio do duto; aresta viva/slot/triangle → 0) e o aviso `G9` cita o tipo de duto e o `R_curv` aproximado; o rótulo da curva de referência em `G9` passa a "St=1.0 (heur.)".
+- **Novo `tests/strouhal.test.js`** (fórmula de Strouhal, `R_curv`, linguagem heurística e exposição no `meta`), incorporado ao gate como etapa `strouhal` (agora **17/17**). `R-17` permanece pendente (conceito usado apenas por 2ª mão).
+
 ### Alterado (honestidade de rótulo — WP-01)
 - **Promessas de segurança sem fonte removidas da UI elétrica**: a mensagem de ampacidade (`src/sim/08-electrical-dsp.js`) deixa de dizer "risco de incêndio / limite seguro" e passa a declarar "ampacidade estimada excedida … estimativa empírica — confirme na tabela do fabricante"; as faixas de EPDR/SOA (`08-electrical-dsp.js`, `01-presets-analysis.js`) passam a citar "limiar de referência" e a remeter ao datasheet do amplificador. Nenhum limiar numérico mudou.
 - **Nova etapa do gate `labels-governance`** (`scripts/phase2-audit.js --strict`): o gate passa a falhar se qualquer texto de `src/` voltar a prometer "limite seguro", "SOA seguro" ou "risco de incêndio" sem fonte ancorada.

@@ -233,12 +233,28 @@ function evalFuttrupGroupDelayLimitMs(f) {
 }
 
 // Número de Strouhal para escoamento oscilatório no duto: St = (2*pi*f*a) / u_pico
-// Valores St < 1.0 indicam que o deslocamento acústico da partícula excede o raio efetivo do duto (formação de vórtices/turbulência)
+// St < 1.0 é um INDICADOR HEURÍSTICO de risco de escoamento oscilatório (não uma
+// lei física universal). A formação real de vórtices depende do raio de curvatura
+// da extremidade do duto (Roozen et al., R-17): extremidade reta (R_curv ≈ 0)
+// favorece vórtices; boca flareada (R_curv > 0) os atenua. Nenhum limiar é imposto
+// como norma — apenas sinalização de investigação (classe C).
 function computePortStrouhal(f, vRms, portRadiusM) {
   if (!Number.isFinite(f) || !Number.isFinite(vRms) || !Number.isFinite(portRadiusM)) return Infinity;
   if (f <= 0 || vRms <= 1e-6 || portRadiusM <= 0) return Infinity;
   const uPeak = vRms * Math.SQRT2;
   return (2.0 * Math.PI * f * portRadiusM) / uPeak;
+}
+
+// Raio de curvatura heurístico da extremidade do duto (R_curv), em metros.
+// Fonte: Roozen et al. 1998 (R-17) — ruído de vórtice depende do raio de curvatura
+// da boca, não apenas do raio hidráulico. Valores são convenções de projeto, não
+// medições:
+//   - 'flared': boca com transição suave; R_curv ≈ raio do duto
+//   - 'round'/'slot'/'slot_wall'/'triangle': aresta viva; R_curv ≈ 0
+function portEndCurvatureRadius(portType, portRadiusM) {
+  const r = Number.isFinite(portRadiusM) && portRadiusM > 0 ? portRadiusM : 0;
+  if (portType === 'flared') return r;
+  return 0;
 }
 
 // Função de transferência analógica complexa da Transformada de Linkwitz:
@@ -601,7 +617,7 @@ function recalculate() {
 
   let alpha = isFreeAir ? 0.0 : (Vas / Vb);
   let Fb, F3, FH = 0, Vtot, LvCm = 0, DeqIn = 0, airVel = 0, airVelVr = 0, machPct = 0, qtc, fc, fgmax, fxmax, ripple = 0, alignName = '', alignSub = '', alignLabel = 'Alinhamento 4ª Ordem', alignColor = '#38bdf8', kpi2SubTxt = '';
-  let fPipe1 = 0, velLimit = 17.0, portGeom = null, portGeomVr = null, bpEval = null, planarEval = null, brEvalRef = null;
+  let fPipe1 = 0, velLimit = 17.0, portGeom = null, portGeomVr = null, vrPortType = null, bpEval = null, planarEval = null, brEvalRef = null;
 
   const optimalFb = Fs * Math.pow(alpha, 0.31);
   const optimalF3 = Fs * Math.pow(alpha, 0.44);
@@ -804,7 +820,7 @@ function recalculate() {
         });
     airVelVr = 0;
     if (boxType === 'bp6') {
-      const vrPortType = isSlot ? portType : (portType === 'flared' ? 'flared' : 'round');
+      vrPortType = isSlot ? portType : (portType === 'flared' ? 'flared' : 'round');
       portGeomVr = computePortGeometry({
         portType: vrPortType, numDucts: numDVr, ductDia: dDiaVr, ductThick: dThickVr,
         slotW, slotH, slotWallThick, triCount, triA, triB, Fb: FbVr, Vb: Vr, c
@@ -1108,6 +1124,8 @@ function recalculate() {
     SpRear: portGeomVr ? portGeomVr.Sp : 0.01,
     portRadiusM,
     portRadiusVrM,
+    portType,
+    portTypeVr: vrPortType,
     applyAmpLimits,
     ampRgOhm,
     ampPowerW,
@@ -1139,15 +1157,15 @@ function recalculate() {
     if (ptBoxSt && Number.isFinite(currentCurves.meta.minStrouhal) && currentCurves.meta.minStrouhal < 1e6) {
       const stVal = currentCurves.meta.minStrouhal;
       const stFreq = currentCurves.meta.minStrouhalFreq || Fb;
-      const stCol = stVal < 1.0 ? 'var(--danger)' : (stVal < 1.5 ? 'var(--warning)' : 'var(--success)');
-      const stNote = stVal < 1.0 ? ' (vórtice/compressão)' : '';
+      const stCol = stVal < 1.5 ? 'var(--warning)' : 'var(--success)';
+      const stNote = stVal < 1.0 ? ' (indicador heurístico — avaliar)' : '';
       ptBoxSt.innerHTML = (ptBoxSt.innerHTML || '') + `<div style="margin-top:2px;"><b>Strouhal mín.:</b> <span style="color:${stCol};font-weight:700;">St = ${stVal.toFixed(2)}</span> @ ${stFreq.toFixed(0)} Hz${stNote}</div>`;
     }
     const ptBoxVrSt = document.getElementById('portTelemetryBoxVr');
     if (ptBoxVrSt && boxType === 'bp6' && Number.isFinite(currentCurves.meta.minStrouhalVr) && currentCurves.meta.minStrouhalVr < 1e6) {
       const stVr = currentCurves.meta.minStrouhalVr;
       const stVrF = currentCurves.meta.minStrouhalVrFreq || FbVr;
-      const stVrCol = stVr < 1.0 ? 'var(--danger)' : (stVr < 1.5 ? 'var(--warning)' : 'var(--success)');
+      const stVrCol = stVr < 1.5 ? 'var(--warning)' : 'var(--success)';
       ptBoxVrSt.innerHTML = (ptBoxVrSt.innerHTML || '') + `<div style="margin-top:2px;"><b>Strouhal VR:</b> <span style="color:${stVrCol};font-weight:700;">St = ${stVr.toFixed(2)}</span> @ ${stVrF.toFixed(0)} Hz</div>`;
     }
   }
@@ -1258,6 +1276,10 @@ function generateSimulationData(p) {
   const ltActive = (p.boxType === 'sealed') && !!p.ltEnabled && Number.isFinite(p.ltFp) && p.ltFp > 0 && Number.isFinite(p.ltQp) && p.ltQp > 0;
   const portRadM = Math.max(0, Number(p.portRadiusM) || (p.SpFront > 0 ? Math.sqrt(p.SpFront / Math.PI) : 0));
   const portRadVrM = Math.max(0, Number(p.portRadiusVrM) || (p.SpRear > 0 ? Math.sqrt(p.SpRear / Math.PI) : 0));
+  const portTypeF = p.portType || 'round';
+  const portTypeVrF = p.portTypeVr || 'round';
+  const rCurvM = portEndCurvatureRadius(portTypeF, portRadM);
+  const rCurvVrM = portEndCurvatureRadius(portTypeVrF, portRadVrM);
   let minStrouhal = Infinity;
   let minStrouhalFreq = p.Fb || 40.0;
   let minStrouhalVr = Infinity;
@@ -1897,6 +1919,10 @@ function generateSimulationData(p) {
       velLimit: p.velLimit,
       portRadiusM: portRadM,
       portRadiusVrM: portRadVrM,
+      portType: portTypeF,
+      portTypeVr: portTypeVrF,
+      rCurvM: Number.isFinite(rCurvM) ? rCurvM : 0,
+      rCurvVrM: Number.isFinite(rCurvVrM) ? rCurvVrM : 0,
       minStrouhal: Number.isFinite(minStrouhal) ? minStrouhal : Infinity,
       minStrouhalFreq: minStrouhalFreq,
       minStrouhalVr: Number.isFinite(minStrouhalVr) ? minStrouhalVr : Infinity,

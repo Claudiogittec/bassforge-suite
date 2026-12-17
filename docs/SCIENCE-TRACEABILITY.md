@@ -84,8 +84,8 @@ Estas decisões foram incorporadas como **normas** deste documento e devem orien
 ### 2.3 Indicador de Strouhal — investigação apenas
 
 - O indicador físico correto para vórtices/ruído de porta usa o **raio de curvatura da extremidade do duto** (Roozen et al., `R-17`, `🟡 2ª mão`), e **não** o raio hidráulico.
-- **Estado atual:** `sim:03c-physics-solver.js` L235–242 `computePortStrouhal` usa `St = 2π f a / u_pico` com o raio efetivo do duto (`portRadiusM`, proveniente da geometria). A matriz histórica tratava `St < 1` como indicador de "deslocamento de partícula > raio"; o aviso em `sim:01-presets-analysis.js` L382 usa `< 1` como alerta.
-- **Decisão:** `St < 1` **não é limite universal de ruído**; o indicador permanece como **investigação/sinalização heurística** (classe C, não normativa), e a Fase 2 deve avaliar o uso do raio de curvatura da extremidade (`R-17`) e não vender `St < 1` como fronteira física. Nenhuma mudança de limiar agora.
+- **Estado atual (WP-11, 2026-12-17):** `sim:03c-physics-solver.js` `computePortStrouhal` usa `St = 2π f a / u_pico` com o raio efetivo do duto (`portRadiusM`, proveniente da geometria). O indicador é exposto como **heurístico** (classe C): `strouhal` na telemetria e no aviso `G9` (`01-presets-analysis.js`) não afirma mais "vórtice/compressão" como fato físico. `portEndCurvatureRadius(portType, r)` expõe `rCurvM`/`rCurvVrM` no `meta` (`flared` → raio; aresta viva/slot/triangle → 0) e a mensagem do aviso cita o tipo de duto e o `R_curv`. Fórmula e limiar numérico inalterados.
+- **Decisão:** `St < 1` **não é limite universal de ruído**; o indicador permanece como **investigação/sinalização heurística** (classe C, não normativa). O uso do raio de curvatura da extremidade (`R-17`) foi avaliado como **metadado de rastreabilidade** (não altera o cálculo de `St`); correlacionar com medição de ruído de porta continua pendente. Nenhuma mudança de limiar.
 
 ### 2.4 IEC 62458:2010 — domínio linear declarado
 
@@ -220,7 +220,7 @@ Estas decisões foram incorporadas como **normas** deste documento e devem orien
 | **EQ-PRT-08** | Diâmetro mínimo contra turbulência (`v_max ≈ 2πF_b·V_d/(N_p·S_1)`) | Critério de projeto | Small 1973 Part II; Dickason; Steele; Sette Silva Eq.1.130, R-05/R-25/R-19/R-14 (🟡/🟢) | Eq.1.130 (R-14) | idem | Prática de projeto | Regra embutida em `autoSizeBassReflexPort` (alvo de velocidade) | — | n/q | C | Semi-empírico; declarar domínio |
 | **EQ-PRT-09** | `f_pipe = c₀/(2·L_eff)`; Hz | Primeira ressonância longitudinal `λ/2` | Beranek 1954; Sette Silva `DUTOS.pdf` Seção 1.14, R-27/R-14 (🟡/🟢) | a confirmar | Duto com ambas as pontas abertas | Aviso se `f_pipe < 400 Hz` | `sim:03a` L901 (`fPipe1`); aviso em `01-presets-analysis.js` L359–365 | Falta comparar com medição de duto real | n/q | B | OK |
 | **EQ-PRT-10** | `Re = v·D_h/ν`; 1 | Número de Reynolds | Mecânica dos fluidos clássica; Sette Silva Seção 1.15, R-14 (🟡/🟢) | a confirmar | Escoamento em duto | Diagnóstico | **Não implementado** como curva no app | — | ν a 20 °C | B | Referência; se implementado futuramente |
-| **EQ-PRT-11** (novo) | Strouhal `St = 2π·f·a/u_pico` com `a` = raio do duto | Indicador de deslocamento/vórtice | Roozen et al. 1998, R-17 (🟡); origem da fórmula de raio: `R-16` | a confirmar | Escoamento oscilatório; **indicador**, não lei | Investigação (§2.3) | `sim:03c` L235–242 `computePortStrouhal`; `sim:03c` L1496 (mín. Strouhal); aviso `01-presets-analysis.js` L375–393 | Falta correlacionar com medição de ruído/porta | n/q | C | **Não é limite universal**; Fase 2: avaliar raio de curvatura da extremidade |
+| **EQ-PRT-11** (novo) | Strouhal `St = 2π·f·a/u_pico` com `a` = raio do duto | Indicador de deslocamento/vórtice | Roozen et al. 1998, R-17 (🟡); origem da fórmula de raio: `R-16` | a confirmar | Escoamento oscilatório; **indicador**, não lei | Investigação (§2.3) | `sim:03c` `computePortStrouhal` (`portRadiusM`); `portEndCurvatureRadius` → `meta.rCurvM`/`rCurvVrM`; aviso `01-presets-analysis.js` G9 (heurístico, cita `R_curv`) | `tests/strouhal.test.js` (fórmula, `R_curv`, linguagem heurística) | Falta correlacionar com medição de ruído/porta | n/q | C | **Não é limite universal**; WP-11 (2026-12-17): leitura heurística + `R_curv` exposto como metadado; limiar inalterado |
 
 ### 4.7 Domínio 7 — Sistêmicos: PR, BP4, BP6, Baffle, Cabine, DSP, EPDR (`EQ-SYS`)
 
@@ -363,7 +363,7 @@ Ordem sugerida, sem qualquer alteração nesta fase:
 | P1 | `EQ-ELE-04/05` SOA e limiter | D | Rotular como orientação de produto; buscar norma/datasheet; não usar como limite de segurança | Falsa garantia de compatibilidade |
 | P1 | `EQ-THM-02/03` térmico | C/D | Manter entrada manual, deixar claro que não é previsão; planejar modelo com `R-103`/`R-123` | Expectativa de previsão térmica inexistente |
 | P1 | `EQ-ATM-04` / `EQ-MOT-03` consistência de constantes | B (gap) | Unificar `c(T)` e `SPL_1W/1m` em uma única função/constante documentada | Discrepância numérica entre módulos |
-| P2 | `EQ-PRT-11` Strouhal | C | Avaliar raio de curvatura da extremidade (`R-17`); retirar texto que afirma "gerando vórtices" como certeza | Interpretação de `St<1` como lei |
+| P2 | `EQ-PRT-11` Strouhal | C | **Feito (WP-11, 2026-12-17):** leitura heurística + `R_curv` exposto no `meta`; falta correlacionar som medição de ruído (`R-17` 2ª mão) | Interpretação de `St<1` como lei |
 | P2 | `EQ-PRT-03` `kEnd` e `EQ-PRT-05` múltiplos dutos | B/C | Conferir origem de 0,850/1,343; implementar/validar acoplamento mútuo com `R-14` | Erro sistemático em `L_v` e sintonia |
 | P2 | `EQ-PLN-04` radiação de boca | C | Trocar Beranek por pistão exato Bessel/Struve (impacto até ~2 dB em 300 Hz) | Erro em `ka ≳ 0,9` |
 | P2 | `EQ-MEC-05` travamentos; `EQ-MET-01/05`; `EQ-MET-05` limiares | D | Rotular heurísticas; criar testes sintéticos; buscar fonte | Estimativas apresentadas como exatas |
@@ -377,7 +377,7 @@ Ordem sugerida, sem qualquer alteração nesta fase:
 - **Revisão obrigatória** ao adicionar equação nova, corrigir bug de Classe E, ou obter um PDF (`🟡→🟢`): atualizar a linha na matriz e o `docs/REFERENCIAS.md`.
 - **Regra de ouro:** nenhuma equação nova no núcleo sem preencher os 11 campos do §1.3.
 - **Fase 1 congelada:** este documento não altera `src/`, `tools/` nem HTMLs gerados. Qualquer correção de física só entra após revisão e aprovação explícita da Fase 2.
-- **Histórico:** 2026-12-15 — versão inicial da Fase 1 (checkout `a190f77`, v1.4.0), 100 registros em 12 domínios (A=2, B=72, C=13, D=9, E=4 históricos).
+- **Histórico:** 2026-12-15 — versão inicial da Fase 1 (checkout `a190f77`, v1.4.0), 100 registros em 12 domínios (A=2, B=72, C=13, D=9, E=4 históricos). 2026-12-17 — WP-11 (Strouhal heurístico + `R_curv`): §2.3, `EQ-PRT-11` e fila §7 atualizados; nenhuma fórmula/limiar alterado.
 
 ---
 
