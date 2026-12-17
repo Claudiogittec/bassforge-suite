@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="b262e4c2195d">
+<meta name="bf-build-id" content="1ce7cbb1a231">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -1518,6 +1518,7 @@
           <div class="prop-row"><label for="wlPlanarC4" title="Altura do baffle recuado na Planar Quadrada. 0 = automático">Baffle C4 (mm):</label><input type="number" id="wlPlanarC4" value="0" min="0" max="1400" step="5" onchange="onPlanarGeomChange()"></div>
           <div class="prop-row"><label for="wlPlanarZLeg" title="Cateto dos 4 chanfros de 45° na Planar Triângulo. 0 = automático">Cateto Z (mm):</label><input type="number" id="wlPlanarZLeg" value="0" min="0" max="600" step="5" onchange="onPlanarGeomChange()"></div>
           <div class="prop-row"><label for="wlPlanarRecuoG" title="3. Profundidade do canhão frontal λ/4 (mm). 0 = automático">Canhão G (mm):</label><input type="number" id="wlPlanarRecuoG" value="0" min="0" max="600" step="5" onchange="onPlanarGeomChange()"></div>
+          <div class="prop-row"><label for="wlPlanarRadiation" title="Modelo de radiação da boca em 2π. Beranek é o padrão (curvas atuais); pistão exato usa Bessel/Struve (KB-05-EQ-005) — ver docs/PLANAR-RADIATION.md">Radiação 2π:</label><select id="wlPlanarRadiation" onchange="recalculate()"><option value="beranek" selected>Beranek (padrão)</option><option value="exact">Pistão exato (Bessel/Struve)</option></select></div>
           <div class="prop-row" id="grpPlanarPeakSolver"><label for="planarTargetPeakHz" title="Busca numérica ajustando G [80..600 mm] para atingir a frequência-alvo do pico. As perdas do guia (Q_t 20/24 e Q_p 60) são empíricas — ver docs/PLANAR-SENSITIVITY.md">Pico λ/4 (Hz):</label><div style="display:flex; gap:4px; align-items:center; flex:1;"><input type="number" id="planarTargetPeakHz" value="200" min="80" max="450" step="5" style="min-width:0; flex:1;"><button type="button" class="chart-pill-btn" id="btnPlanarSolvePeak" style="border-color:var(--accent);color:var(--accent);white-space:nowrap;padding:2px 6px;" onclick="applyPlanarTargetPeak()">Sint. G</button></div></div>
         </div>
         <div class="prop-row" id="portTypeRow">
@@ -2406,7 +2407,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "b262e4c2195d";
+const BF_BUILD_ID = "1ce7cbb1a231";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -3088,7 +3089,7 @@ const PROJECT_FIELD_IDS = [
   'tsFs', 'tsQes', 'tsQms', 'tsVas', 'tsRe', 'tsPe', 'tsSd', 'tsXmax', 'tsVsub',
   'tsLe', 'tsLeExp', 'tsZnom', 'tsDia', 'tsCoils', 'tsMmsCat', 'tsBlCat',
   'simApplyZobel', 'simZobelR', 'simZobelC',
-  'wlShape', 'wlMountMode', 'wlSlotOrient', 'wlPortLayout', 'wlPortOffset', 'wlPortRouting', 'wlPlanarStyle', 'wlPlanarRearMode', 'wlPlanarRecuoG', 'wlPlanarC4', 'wlPlanarZLeg', 'planarTargetPeakHz', 'wlThickness', 'wlWidthA', 'wlHeightB', 'wlAngle', 'wlBattens', 'wlSheetPrice', 'wlWheelCut', 'wlTrunkW', 'wlTrunkH', 'wlTrunkD', 'wlMatrixCols', 'wlMatrixRows', 'wlWheelK', 'wlWheelH', 'wlWheelJ',
+  'wlShape', 'wlMountMode', 'wlSlotOrient', 'wlPortLayout', 'wlPortOffset', 'wlPortRouting', 'wlPlanarStyle', 'wlPlanarRearMode', 'wlPlanarRadiation', 'wlPlanarRecuoG', 'wlPlanarC4', 'wlPlanarZLeg', 'planarTargetPeakHz', 'wlThickness', 'wlWidthA', 'wlHeightB', 'wlAngle', 'wlBattens', 'wlSheetPrice', 'wlWheelCut', 'wlTrunkW', 'wlTrunkH', 'wlTrunkD', 'wlMatrixCols', 'wlMatrixRows', 'wlWheelK', 'wlWheelH', 'wlWheelJ',
   'wlBraceFF', 'wlBraceTB', 'wlBraceLR', 'wlBraceCross', 'wlBraceBaffle', 'wlBraceRear', 'wlWheelArch', 'wlProtectBar', 'elDerate70',
   'elNumSpk', 'elCoils', 'elZCoil', 'elCoilMode', 'elSpkMode',
   'elAmpPower', 'elVbat', 'elPwrLen', 'elPwrGauge', 'elSpkLen', 'elSpkGauge',
@@ -4105,6 +4106,7 @@ function loadPreset(opts = {}) {
   if (p.ductDiaVr != null) setVal('ductDiaVr', p.ductDiaVr);
   if (p.planarStyle) setVal('wlPlanarStyle', p.planarStyle);
   if (p.planarRearMode) setVal('wlPlanarRearMode', p.planarRearMode);
+  if (p.planarRadiation) setVal('wlPlanarRadiation', p.planarRadiation);
   if (p.planarC4 != null) setVal('wlPlanarC4', p.planarC4);
   if (p.planarG != null) setVal('wlPlanarRecuoG', p.planarG);
   if (p.slotW != null) setVal('slotW', p.slotW);
@@ -5821,6 +5823,127 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
   };
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// KB-05-EQ-005 (WP-13) — radiação de pistão circular em baffle infinito 2π
+//
+// Exata (Struve/Bessel):
+//   R/Z0 = 1 - 2·J1(2ka)/(2ka)
+//   X/Z0 = 2·H1(2ka)/(2ka)   (H1 = função de Struve de ordem 1)
+// Aproximação empírica de Beranek (R-27, 2ª mão — padrão, EQ-PLN-04):
+//   R/Z0 = ka²/(2+ka²)
+//   X/Z0 = (8/(3π))·ka/(1 + 0,48·ka²)
+// Limites ka→0 idênticos: R/Z0 → ka²/2; X/Z0 → (8/(3π))·ka.
+// `planarRadiation` é opt-in: 'beranek' (default, curvas atuais preservadas)
+// ou 'exact' (Bessel/Struve). Desvio medido em docs/PLANAR-RADIATION.md.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Coeficientes assintóticos P/Q de DLMF 10.17.3 (μ = 4ν²) para x > 20.
+function planarBesselPQ(x, mu) {
+  const inv = 1.0 / (8.0 * x);
+  const inv2 = inv * inv;
+  let pTerm = 1.0, P = 1.0;
+  for (let m = 0; m < 14; m++) {
+    const a = mu - Math.pow(4 * m + 1, 2);
+    const b = mu - Math.pow(4 * m + 3, 2);
+    const next = pTerm * (-inv2 * a * b) / ((2 * m + 1) * (2 * m + 2));
+    if (m > 2 && Math.abs(next) > Math.abs(pTerm)) break;
+    pTerm = next;
+    P += pTerm;
+    if (Math.abs(pTerm) <= 1e-17 * Math.abs(P)) break;
+  }
+  let qTerm = inv * (mu - 1.0), Q = qTerm;
+  for (let m = 0; m < 14; m++) {
+    const a = mu - Math.pow(4 * m + 3, 2);
+    const b = mu - Math.pow(4 * m + 5, 2);
+    const next = qTerm * (-inv2 * a * b) / ((2 * m + 2) * (2 * m + 3));
+    if (m > 2 && Math.abs(next) > Math.abs(qTerm)) break;
+    qTerm = next;
+    Q += qTerm;
+    if (Math.abs(qTerm) <= 1e-17 * Math.abs(Q)) break;
+  }
+  return { P, Q };
+}
+
+// J1(x): série de potências até x = 20; assintótica de Hankel acima (erro ≲ 1e-9).
+function besselJ1(x) {
+  const ax = Math.abs(x);
+  if (ax === 0) return 0.0;
+  if (ax <= 20.0) {
+    const h = 0.25 * ax * ax;
+    let term = 0.5 * ax, sum = term, maxAbs = Math.abs(term);
+    for (let m = 1; m < 200; m++) {
+      term = -term * h / (m * (m + 1));
+      sum += term;
+      if (Math.abs(term) > maxAbs) maxAbs = Math.abs(term);
+      if (Math.abs(term) <= 1e-17 * maxAbs) break;
+    }
+    return x < 0 ? -sum : sum;
+  }
+  const { P, Q } = planarBesselPQ(ax, 4.0);
+  const chi = ax - 0.75 * Math.PI;
+  const amp = Math.sqrt(2.0 / (Math.PI * ax));
+  const v = amp * (Math.cos(chi) * P - Math.sin(chi) * Q);
+  return x < 0 ? -v : v;
+}
+
+// Y1(x) assintótica (apenas x > 20, usado por H1 assintótica).
+function besselY1Asym(x) {
+  const { P, Q } = planarBesselPQ(x, 4.0);
+  const chi = x - 0.75 * Math.PI;
+  const amp = Math.sqrt(2.0 / (Math.PI * x));
+  return amp * (Math.sin(chi) * P + Math.cos(chi) * Q);
+}
+
+// H1(x): série de potências até x = 20; assintótica H1 = Y1 + (2/π)·Σ acima.
+function struveH1(x) {
+  if (x <= 0) return 0.0;
+  if (x <= 20.0) {
+    const t0 = (2.0 * x * x) / (3.0 * Math.PI);
+    let term = t0, sum = t0, maxAbs = Math.abs(t0);
+    for (let m = 0; m < 300; m++) {
+      term *= -(0.25 * x * x) / ((m + 1.5) * (m + 2.5));
+      sum += term;
+      if (Math.abs(term) > maxAbs) maxAbs = Math.abs(term);
+      if (Math.abs(term) <= 1e-17 * maxAbs) break;
+    }
+    return sum;
+  }
+  let s = 1.0, term = 1.0;
+  for (let k = 0; k < 40; k++) {
+    const ratio = ((k + 0.5) * (0.5 - k) * 4.0) / (x * x);
+    const next = term * ratio;
+    if (k > 0 && Math.abs(next) > Math.abs(term)) break;
+    term = next;
+    s += term;
+    if (Math.abs(term) <= 1e-17 * Math.abs(s)) break;
+  }
+  return besselY1Asym(x) + (2.0 / Math.PI) * s;
+}
+
+// Impedância de radiação de boca normalizada por Z0 = ρc/St.
+function planarRadiationImpedance(ka, radiationModel) {
+  const k = Math.max(0.0, Number(ka) || 0.0);
+  const ka2 = k * k;
+  if (radiationModel === 'exact') {
+    // Série estável em ka < 0,01 (evita cancelamento em 1 - 2J1(x)/x)
+    if (k < 0.01) {
+      const rr = ka2 * (0.5 - ka2 * (1.0 / 12.0 - ka2 / 144.0));
+      const xr = ((8.0 / (3.0 * Math.PI)) * k) * (1.0 - (4.0 / 15.0) * ka2 + (16.0 / 525.0) * ka2 * ka2);
+      return { model: 'exact', rr, xr };
+    }
+    const x = 2.0 * k;
+    const j1 = besselJ1(x);
+    const h1 = struveH1(x);
+    return { model: 'exact', rr: 1.0 - (2.0 * j1) / x, xr: (2.0 * h1) / x };
+  }
+  if (k === 0) return { model: 'beranek', rr: 0.0, xr: 0.0 };
+  return {
+    model: 'beranek',
+    rr: ka2 / (2.0 + ka2),
+    xr: ((8.0 / (3.0 * Math.PI)) * k) / (1.0 + 0.48 * ka2)
+  };
+}
+
 function buildPlanarAcousticModel(p) {
   const Fs = Math.max(10.0, p.Fs || 40.0);
   const Qms = Math.max(0.2, p.Qms || 7.0);
@@ -5853,6 +5976,7 @@ function buildPlanarAcousticModel(p) {
 
   const planarStyle = (p.planarStyle === 'triangle' || p.planarStyle === 'round') ? p.planarStyle : 'square';
   const planarRearMode = (p.planarRearMode === 'sealed') ? 'sealed' : 'vented';
+  const planarRadiation = (p.planarRadiation === 'exact') ? 'exact' : 'beranek';
   const Cab = (Vb / 1000.0) / rhoC2;
   const wb = 2.0 * Math.PI * Fb;
   const Map = 1.0 / (wb * wb * Cab);
@@ -5879,7 +6003,7 @@ function buildPlanarAcousticModel(p) {
   const QtWaveguide = (planarStyle === 'triangle') ? 24.0 : 20.0;
 
   return {
-    boxType: 'planar', planarStyle, planarRearMode,
+    boxType: 'planar', planarStyle, planarRearMode, planarRadiation,
     Fs, Qms, Qes, Qts, Re, Le_mH, leExp, Vas, Sd_m2, Pe, Vb, Fb, QL, Qp, rho, c, Sp,
     Cas, Mas, Ram, Rae, Rat, bl2OverSd2, Pg_pk,
     Cab, Map, Rap, Gab,
@@ -5941,13 +6065,12 @@ function evalPlanarFrequency(m, f) {
   const cRe = sRe / m.Z0;
   const cIm = sIm / m.Z0;
 
-  // 4. Impedância de radiação de boca em semi-espaço 2pi (Beranek)
+  // 4. Impedância de radiação de boca em semi-espaço 2pi
+  //    Beranek (default, EQ-PLN-04) ou pistão exato Bessel/Struve (KB-05-EQ-005, opt-in)
   const ka = k * m.aMouth_m;
-  const ka2 = ka * ka;
-  const rr = ka2 / (2.0 + ka2);
-  const xr = ((8.0 / (3.0 * Math.PI)) * ka) / (1.0 + 0.48 * ka2);
-  const zRadRe = m.Z0 * rr;
-  const zRadIm = m.Z0 * xr;
+  const rad = planarRadiationImpedance(ka, m.planarRadiation);
+  const zRadRe = m.Z0 * rad.rr;
+  const zRadIm = m.Z0 * rad.xr;
 
   const numTRe = (aRe * zRadRe - aIm * zRadIm) + bRe;
   const numTIm = (aRe * zRadIm + aIm * zRadRe) + bIm;
@@ -6175,6 +6298,7 @@ function applyPlanarTargetPeak() {
   const planarStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
   const planarSlotPos = (document.getElementById('wlPlanarSlotPos')?.value === 'top') ? 'top' : 'bottom';
   const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
+  const planarRadiation = (document.getElementById('wlPlanarRadiation')?.value === 'exact') ? 'exact' : 'beranek';
   const c4Input = document.getElementById('wlPlanarC4')?.value;
   const zLegInput = document.getElementById('wlPlanarZLeg')?.value;
   const targetHz = parseFloat(document.getElementById('planarTargetPeakHz')?.value) || 200;
@@ -6190,7 +6314,7 @@ function applyPlanarTargetPeak() {
   }
 
   const res = solvePlanarTargetPeakG({
-    targetHz, A, B, t, nDrivers, planarStyle, planarRearMode, c4Input, zLegInput,
+    targetHz, A, B, t, nDrivers, planarStyle, planarRearMode, planarRadiation, c4Input, zLegInput,
     Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vb, Fb, QL, rho, c, SpFront
   });
 
@@ -6945,6 +7069,7 @@ function recalculate() {
   const wlBMm = parseFloat(document.getElementById('wlHeightB')?.value) || 480;
   const wlTMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
   const planarStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
+  const planarRadiation = (document.getElementById('wlPlanarRadiation')?.value === 'exact') ? 'exact' : 'beranek';
   const planarSlotPos = (document.getElementById('wlPlanarSlotPos')?.value === 'top') ? 'top' : 'bottom';
   const planarRecuoInput = document.getElementById('wlPlanarRecuoG')?.value;
   const planarC4Input = document.getElementById('wlPlanarC4')?.value;
@@ -6981,7 +7106,7 @@ function recalculate() {
       const h_ratio = Fb / Fs;
       const brEval = analyzeTransferAlignment({
         boxType, Fs, Qes, Qms, Qts, Re, Le_mH, leExp: leExpVal, Vas, Sd_m2, Pe, Vb, alpha, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType,
-        planarStyle, planarRearMode, planarTunnelMm,
+        planarStyle, planarRearMode, planarRadiation, planarTunnelMm,
         planarSt_m2: planarTunnelGeom.St_m2,
         planarRh_m: planarTunnelGeom.rh_m,
         planarAMouth_m: planarTunnelGeom.aMouth_m
@@ -7262,7 +7387,7 @@ function recalculate() {
       Fb = Fs;
       const plEval = analyzeTransferAlignment({
         boxType, Fs, Qes, Qms, Qts, Re, Le_mH, leExp: leExpVal, Vas, Sd_m2, Pe, Vb, alpha, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType,
-        planarStyle, planarRearMode: 'sealed', planarTunnelMm,
+        planarStyle, planarRearMode: 'sealed', planarRadiation, planarTunnelMm,
         planarSt_m2: planarTunnelGeom.St_m2,
         planarRh_m: planarTunnelGeom.rh_m,
         planarAMouth_m: planarTunnelGeom.aMouth_m
@@ -7432,7 +7557,7 @@ function recalculate() {
   generateSimulationData({
     boxType, Fs, Qes, Qms, Re, Le_mH, leExp: leExpVal, Sd_m2, Vas, Xmax_mm, Pe, Qts, zNom: zNomMeta, slotAR: slotARMeta,
     Vb, Vr, FbVr, QL, tempC, cabinM, hpfHz, hpfType, lpfHz, lpfType, dspIssues, c, rho, F100, spl_rated, alpha, Fb, F3, FH, qtc, fc, airVel,
-    fPipe1, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fQuarterWaveGeo, fHalfWave, planarTunnelMm, planarStyle, planarRearMode,
+    fPipe1, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fQuarterWaveGeo, fHalfWave, planarTunnelMm, planarStyle, planarRearMode, planarRadiation,
     planarSt_m2: planarTunnelGeom.St_m2,
     planarRh_m: planarTunnelGeom.rh_m,
     planarAMouth_m: planarTunnelGeom.aMouth_m,
@@ -8232,6 +8357,7 @@ function generateSimulationData(p) {
       planarTunnelMm: p.planarTunnelMm || 0,
       planarStyle: p.planarStyle || 'square',
       planarRearMode: p.planarRearMode || 'vented',
+      planarRadiation: p.planarRadiation === 'exact' ? 'exact' : 'beranek',
       velLimit: p.velLimit,
       portRadiusM: portRadM,
       portRadiusVrM: portRadVrM,

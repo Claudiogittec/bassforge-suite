@@ -302,6 +302,127 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
   };
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// KB-05-EQ-005 (WP-13) — radiação de pistão circular em baffle infinito 2π
+//
+// Exata (Struve/Bessel):
+//   R/Z0 = 1 - 2·J1(2ka)/(2ka)
+//   X/Z0 = 2·H1(2ka)/(2ka)   (H1 = função de Struve de ordem 1)
+// Aproximação empírica de Beranek (R-27, 2ª mão — padrão, EQ-PLN-04):
+//   R/Z0 = ka²/(2+ka²)
+//   X/Z0 = (8/(3π))·ka/(1 + 0,48·ka²)
+// Limites ka→0 idênticos: R/Z0 → ka²/2; X/Z0 → (8/(3π))·ka.
+// `planarRadiation` é opt-in: 'beranek' (default, curvas atuais preservadas)
+// ou 'exact' (Bessel/Struve). Desvio medido em docs/PLANAR-RADIATION.md.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Coeficientes assintóticos P/Q de DLMF 10.17.3 (μ = 4ν²) para x > 20.
+function planarBesselPQ(x, mu) {
+  const inv = 1.0 / (8.0 * x);
+  const inv2 = inv * inv;
+  let pTerm = 1.0, P = 1.0;
+  for (let m = 0; m < 14; m++) {
+    const a = mu - Math.pow(4 * m + 1, 2);
+    const b = mu - Math.pow(4 * m + 3, 2);
+    const next = pTerm * (-inv2 * a * b) / ((2 * m + 1) * (2 * m + 2));
+    if (m > 2 && Math.abs(next) > Math.abs(pTerm)) break;
+    pTerm = next;
+    P += pTerm;
+    if (Math.abs(pTerm) <= 1e-17 * Math.abs(P)) break;
+  }
+  let qTerm = inv * (mu - 1.0), Q = qTerm;
+  for (let m = 0; m < 14; m++) {
+    const a = mu - Math.pow(4 * m + 3, 2);
+    const b = mu - Math.pow(4 * m + 5, 2);
+    const next = qTerm * (-inv2 * a * b) / ((2 * m + 2) * (2 * m + 3));
+    if (m > 2 && Math.abs(next) > Math.abs(qTerm)) break;
+    qTerm = next;
+    Q += qTerm;
+    if (Math.abs(qTerm) <= 1e-17 * Math.abs(Q)) break;
+  }
+  return { P, Q };
+}
+
+// J1(x): série de potências até x = 20; assintótica de Hankel acima (erro ≲ 1e-9).
+function besselJ1(x) {
+  const ax = Math.abs(x);
+  if (ax === 0) return 0.0;
+  if (ax <= 20.0) {
+    const h = 0.25 * ax * ax;
+    let term = 0.5 * ax, sum = term, maxAbs = Math.abs(term);
+    for (let m = 1; m < 200; m++) {
+      term = -term * h / (m * (m + 1));
+      sum += term;
+      if (Math.abs(term) > maxAbs) maxAbs = Math.abs(term);
+      if (Math.abs(term) <= 1e-17 * maxAbs) break;
+    }
+    return x < 0 ? -sum : sum;
+  }
+  const { P, Q } = planarBesselPQ(ax, 4.0);
+  const chi = ax - 0.75 * Math.PI;
+  const amp = Math.sqrt(2.0 / (Math.PI * ax));
+  const v = amp * (Math.cos(chi) * P - Math.sin(chi) * Q);
+  return x < 0 ? -v : v;
+}
+
+// Y1(x) assintótica (apenas x > 20, usado por H1 assintótica).
+function besselY1Asym(x) {
+  const { P, Q } = planarBesselPQ(x, 4.0);
+  const chi = x - 0.75 * Math.PI;
+  const amp = Math.sqrt(2.0 / (Math.PI * x));
+  return amp * (Math.sin(chi) * P + Math.cos(chi) * Q);
+}
+
+// H1(x): série de potências até x = 20; assintótica H1 = Y1 + (2/π)·Σ acima.
+function struveH1(x) {
+  if (x <= 0) return 0.0;
+  if (x <= 20.0) {
+    const t0 = (2.0 * x * x) / (3.0 * Math.PI);
+    let term = t0, sum = t0, maxAbs = Math.abs(t0);
+    for (let m = 0; m < 300; m++) {
+      term *= -(0.25 * x * x) / ((m + 1.5) * (m + 2.5));
+      sum += term;
+      if (Math.abs(term) > maxAbs) maxAbs = Math.abs(term);
+      if (Math.abs(term) <= 1e-17 * maxAbs) break;
+    }
+    return sum;
+  }
+  let s = 1.0, term = 1.0;
+  for (let k = 0; k < 40; k++) {
+    const ratio = ((k + 0.5) * (0.5 - k) * 4.0) / (x * x);
+    const next = term * ratio;
+    if (k > 0 && Math.abs(next) > Math.abs(term)) break;
+    term = next;
+    s += term;
+    if (Math.abs(term) <= 1e-17 * Math.abs(s)) break;
+  }
+  return besselY1Asym(x) + (2.0 / Math.PI) * s;
+}
+
+// Impedância de radiação de boca normalizada por Z0 = ρc/St.
+function planarRadiationImpedance(ka, radiationModel) {
+  const k = Math.max(0.0, Number(ka) || 0.0);
+  const ka2 = k * k;
+  if (radiationModel === 'exact') {
+    // Série estável em ka < 0,01 (evita cancelamento em 1 - 2J1(x)/x)
+    if (k < 0.01) {
+      const rr = ka2 * (0.5 - ka2 * (1.0 / 12.0 - ka2 / 144.0));
+      const xr = ((8.0 / (3.0 * Math.PI)) * k) * (1.0 - (4.0 / 15.0) * ka2 + (16.0 / 525.0) * ka2 * ka2);
+      return { model: 'exact', rr, xr };
+    }
+    const x = 2.0 * k;
+    const j1 = besselJ1(x);
+    const h1 = struveH1(x);
+    return { model: 'exact', rr: 1.0 - (2.0 * j1) / x, xr: (2.0 * h1) / x };
+  }
+  if (k === 0) return { model: 'beranek', rr: 0.0, xr: 0.0 };
+  return {
+    model: 'beranek',
+    rr: ka2 / (2.0 + ka2),
+    xr: ((8.0 / (3.0 * Math.PI)) * k) / (1.0 + 0.48 * ka2)
+  };
+}
+
 function buildPlanarAcousticModel(p) {
   const Fs = Math.max(10.0, p.Fs || 40.0);
   const Qms = Math.max(0.2, p.Qms || 7.0);
@@ -334,6 +455,7 @@ function buildPlanarAcousticModel(p) {
 
   const planarStyle = (p.planarStyle === 'triangle' || p.planarStyle === 'round') ? p.planarStyle : 'square';
   const planarRearMode = (p.planarRearMode === 'sealed') ? 'sealed' : 'vented';
+  const planarRadiation = (p.planarRadiation === 'exact') ? 'exact' : 'beranek';
   const Cab = (Vb / 1000.0) / rhoC2;
   const wb = 2.0 * Math.PI * Fb;
   const Map = 1.0 / (wb * wb * Cab);
@@ -360,7 +482,7 @@ function buildPlanarAcousticModel(p) {
   const QtWaveguide = (planarStyle === 'triangle') ? 24.0 : 20.0;
 
   return {
-    boxType: 'planar', planarStyle, planarRearMode,
+    boxType: 'planar', planarStyle, planarRearMode, planarRadiation,
     Fs, Qms, Qes, Qts, Re, Le_mH, leExp, Vas, Sd_m2, Pe, Vb, Fb, QL, Qp, rho, c, Sp,
     Cas, Mas, Ram, Rae, Rat, bl2OverSd2, Pg_pk,
     Cab, Map, Rap, Gab,
@@ -422,13 +544,12 @@ function evalPlanarFrequency(m, f) {
   const cRe = sRe / m.Z0;
   const cIm = sIm / m.Z0;
 
-  // 4. Impedância de radiação de boca em semi-espaço 2pi (Beranek)
+  // 4. Impedância de radiação de boca em semi-espaço 2pi
+  //    Beranek (default, EQ-PLN-04) ou pistão exato Bessel/Struve (KB-05-EQ-005, opt-in)
   const ka = k * m.aMouth_m;
-  const ka2 = ka * ka;
-  const rr = ka2 / (2.0 + ka2);
-  const xr = ((8.0 / (3.0 * Math.PI)) * ka) / (1.0 + 0.48 * ka2);
-  const zRadRe = m.Z0 * rr;
-  const zRadIm = m.Z0 * xr;
+  const rad = planarRadiationImpedance(ka, m.planarRadiation);
+  const zRadRe = m.Z0 * rad.rr;
+  const zRadIm = m.Z0 * rad.xr;
 
   const numTRe = (aRe * zRadRe - aIm * zRadIm) + bRe;
   const numTIm = (aRe * zRadIm + aIm * zRadRe) + bIm;
@@ -656,6 +777,7 @@ function applyPlanarTargetPeak() {
   const planarStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
   const planarSlotPos = (document.getElementById('wlPlanarSlotPos')?.value === 'top') ? 'top' : 'bottom';
   const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
+  const planarRadiation = (document.getElementById('wlPlanarRadiation')?.value === 'exact') ? 'exact' : 'beranek';
   const c4Input = document.getElementById('wlPlanarC4')?.value;
   const zLegInput = document.getElementById('wlPlanarZLeg')?.value;
   const targetHz = parseFloat(document.getElementById('planarTargetPeakHz')?.value) || 200;
@@ -671,7 +793,7 @@ function applyPlanarTargetPeak() {
   }
 
   const res = solvePlanarTargetPeakG({
-    targetHz, A, B, t, nDrivers, planarStyle, planarRearMode, c4Input, zLegInput,
+    targetHz, A, B, t, nDrivers, planarStyle, planarRearMode, planarRadiation, c4Input, zLegInput,
     Fs, Qes, Qms, Qts, Re, Vas, Sd_m2, Pe, Vb, Fb, QL, rho, c, SpFront
   });
 

@@ -5,9 +5,15 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
-## [Não lançado] — Fase 2 (governança científica)
+## [Não lançado] - Fase 2 (governança científica)
 
-### Alterado (rastreabilidade de `kEnd` + acoplamento de dutos — WP-12)
+### Adicionado (radiação de boca planar exata opt-in - WP-13)
+- **Novo modelo de radiação `exact` (`KB-05-EQ-005`)** em `src/sim/03b-physics-bp-planar.js` (`planarRadiationImpedance`): pistão circular em baffle infinito 2π com `R/Z0 = 1 − 2J1(2ka)/(2ka)` e `X/Z0 = 2H1(2ka)/(2ka)` (Struve de ordem 1), J1/Struve por série para `2ka ≤ 20` e expansão assintótica acima. Selecionável por `planarRadiation` (`'beranek'` default | `'exact'`), sem alterar nenhuma curva padrão.
+- **Espelho BFRD-01** (`tools/bfrd-reference/physics/planar-horn.js`) ganha as mesmas funções e aceita `geometry.planar_radiation` opcional (default `beranek`); **UI** ganha o seletor `wlPlanarRadiation` (padrão Beranek), persistido no projeto.
+- **Desvio medido** em `docs/PLANAR-RADIATION.md` (`tools/planar-radiation-deviation.js`, 8 casos): no caso de referência a aproximação de Beranek superestima o SPL em **1,29 dB @200 Hz**, **1,89 dB @300 Hz** (pior −2,14 dB @241 Hz) e <0,05 dB até 100 Hz; erro em `R` **−21,2%** (`ka=1`) e **−35,5%** (`ka=2`), em `X` −11,3% (`ka=1`) e +8,7% (`ka=2`). Na matriz o pior é −3,30 dB @334 Hz (triângulo + selada).
+- **Novo `tests/planar-radiation.test.js`** (oráculos `scipy.special` para J1/Struve, limites `ka→0`, opção/fallback, paridade com o espelho, envelope A-3 e fingerprint do documento), incorporado ao gate como etapa `planar-radiation` (agora **19/19**). `beranek` continua padrão; `R-27` segue 2ª mão.
+
+### Alterado (rastreabilidade de `kEnd` + acoplamento de dutos - WP-12)
 - **Origem dos coeficientes de extremidade conferida na cópia local de `R-14` (`DUTOS.pdf`)**: `round`/`slot` `0,732` = `0,465·(π/2) = 0,7304` (1 boca flangeada + 1 livre, eq. 1.14–1.23) → Classe B; `flared` `0,850` ≈ `8/(3π) = 0,8488` (2 bocas flangeadas — hipótese de projeto) e `slot_wall`/`triangle` `1,343` = coeficiente empírico `b = 1,34312` da eq. (1.86) (D = 10 cm, Vb = 250 L, em par com `a = 38993`) → **Classe C** (sem derivação geométrica para a geometria aplicada). Nenhum valor numérico mudou.
 - **Nova `portEndCorrection(portType)`** em `03a` centraliza a tabela de `kEnd`; `computePortGeometry` passa a expor `dEndM` e `deltaLM` no retorno, documentando `d`: diâmetro individual (circular), `Deq = 2√(Sp/π)` de área (slot — não `Dh`) e `Deq` de um triângulo (triangle).
 - **Acoplamento mútuo avaliado**: `R-14` (eq. 1.58–1.70) despreza explicitamente a alteração de `L_c` entre dutos múltiplos; o código mantém o regime desacoplado (cada boca com seu `dEndM`) e o declara como limitação — sem termo empírico novo.

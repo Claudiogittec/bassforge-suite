@@ -68,8 +68,8 @@
 | **R-23** | SETTE SILVA, H. — *Alto-Falantes & Caixas Acústicas pelo Método de Thiele-Small* | 1996 (PDF local, 83,7 MB) | primária | ✅ local | transversal | Tratado fundamental em pt-BR |
 | **R-24** | NEGRI, C. V. — *Engenharia de Caixas Acústicas* (dissertação, POSMEC/UFSC) | 2008 (PDF local, 169 p.) | secundária | ✅ local | CB-02a, VB-03, SYS-02/03, SYS-09/10, PRT-02b | **Fonte secundária**: reproduz Small/Keele com paginação útil |
 | **R-25** | DICKASON, V. — *The Loudspeaker Design Cookbook*, 7ª ed. | Audio Amateur Press, 2005 (PDF local) | secundária | ✅ local | transversal | Prática de projeto; não é fonte primária de fórmula |
-| **R-26** | KINSLER, L. E. et al. — *Fundamentals of Acoustics*, 4ª ed. | 1999 | primária | 🟡 2ª mão | ATM, radiação | |
-| **R-27** | BERANEK, L. L. — *Acoustics* | McGraw-Hill, 1954 | primária | 🟡 2ª mão | ATM-04, TS-02, TS-08…TS-10, MOT-01, PRT-09, SYS-04 | **Não há PDF local** — verificar antes de citar página |
+| **R-26** | KINSLER, L. E. et al. - *Fundamentals of Acoustics*, 4ª ed. | 1999 | primária | 🟡 2ª mão | ATM, radiação (pistão exato 2π, `EQ-PLN-04` opção `exact` — `KB-05-EQ-005`) | |
+| **R-27** | BERANEK, L. L. - *Acoustics* | McGraw-Hill, 1954 | primária | 🟡 2ª mão | ATM-04, TS-02, TS-08…TS-10, MOT-01, PRT-09, SYS-04, `EQ-PLN-04` (aproximação empírica, default) | **Não há PDF local** - verificar antes de citar página. **WP-13 (2026-12-17):** a aproximação de Beranek segue como default do solver planar; o pistão exato Bessel/Struve (`KB-05-EQ-005`) entra como opção `exact`; desvio medido em `docs/PLANAR-RADIATION.md` |
 | **R-28** | BERANEK, L. L.; MELLOW, T. — *Acoustics: Sound Fields and Transducers* | Academic Press, 2012 | primária | 🟡 2ª mão | T-network de gabinete, radiação | |
 | **R-29** | OLSON, H. F. — *Acoustical Engineering* / *Elements of Acoustical Engineering* | 1940 / 1957 | primária | 🟡 2ª mão | SYS-05, difração | |
 | **R-30** | MORSE, P. M.; INGARD, K. U. — *Theoretical Acoustics* | 1968 | primária | 🟡 2ª mão | TS-04a, ATM-04 | Massa de radiação em ar livre vs. $2\pi$ |

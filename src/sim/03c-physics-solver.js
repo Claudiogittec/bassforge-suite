@@ -629,6 +629,7 @@ function recalculate() {
   const wlBMm = parseFloat(document.getElementById('wlHeightB')?.value) || 480;
   const wlTMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
   const planarStyle = document.getElementById('wlPlanarStyle')?.value || 'square';
+  const planarRadiation = (document.getElementById('wlPlanarRadiation')?.value === 'exact') ? 'exact' : 'beranek';
   const planarSlotPos = (document.getElementById('wlPlanarSlotPos')?.value === 'top') ? 'top' : 'bottom';
   const planarRecuoInput = document.getElementById('wlPlanarRecuoG')?.value;
   const planarC4Input = document.getElementById('wlPlanarC4')?.value;
@@ -665,7 +666,7 @@ function recalculate() {
       const h_ratio = Fb / Fs;
       const brEval = analyzeTransferAlignment({
         boxType, Fs, Qes, Qms, Qts, Re, Le_mH, leExp: leExpVal, Vas, Sd_m2, Pe, Vb, alpha, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType,
-        planarStyle, planarRearMode, planarTunnelMm,
+        planarStyle, planarRearMode, planarRadiation, planarTunnelMm,
         planarSt_m2: planarTunnelGeom.St_m2,
         planarRh_m: planarTunnelGeom.rh_m,
         planarAMouth_m: planarTunnelGeom.aMouth_m
@@ -946,7 +947,7 @@ function recalculate() {
       Fb = Fs;
       const plEval = analyzeTransferAlignment({
         boxType, Fs, Qes, Qms, Qts, Re, Le_mH, leExp: leExpVal, Vas, Sd_m2, Pe, Vb, alpha, Fb, QL, rho, c, hpfHz, hpfType, lpfHz, lpfType,
-        planarStyle, planarRearMode: 'sealed', planarTunnelMm,
+        planarStyle, planarRearMode: 'sealed', planarRadiation, planarTunnelMm,
         planarSt_m2: planarTunnelGeom.St_m2,
         planarRh_m: planarTunnelGeom.rh_m,
         planarAMouth_m: planarTunnelGeom.aMouth_m
@@ -1116,7 +1117,7 @@ function recalculate() {
   generateSimulationData({
     boxType, Fs, Qes, Qms, Re, Le_mH, leExp: leExpVal, Sd_m2, Vas, Xmax_mm, Pe, Qts, zNom: zNomMeta, slotAR: slotARMeta,
     Vb, Vr, FbVr, QL, tempC, cabinM, hpfHz, hpfType, lpfHz, lpfType, dspIssues, c, rho, F100, spl_rated, alpha, Fb, F3, FH, qtc, fc, airVel,
-    fPipe1, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fQuarterWaveGeo, fHalfWave, planarTunnelMm, planarStyle, planarRearMode,
+    fPipe1, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fQuarterWaveGeo, fHalfWave, planarTunnelMm, planarStyle, planarRearMode, planarRadiation,
     planarSt_m2: planarTunnelGeom.St_m2,
     planarRh_m: planarTunnelGeom.rh_m,
     planarAMouth_m: planarTunnelGeom.aMouth_m,
@@ -1916,6 +1917,7 @@ function generateSimulationData(p) {
       planarTunnelMm: p.planarTunnelMm || 0,
       planarStyle: p.planarStyle || 'square',
       planarRearMode: p.planarRearMode || 'vented',
+      planarRadiation: p.planarRadiation === 'exact' ? 'exact' : 'beranek',
       velLimit: p.velLimit,
       portRadiusM: portRadM,
       portRadiusVrM: portRadVrM,

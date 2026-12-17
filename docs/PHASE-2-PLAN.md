@@ -12,7 +12,7 @@
 1. **Unidade de trabalho = WP** (work package). Cada WP entra por **um único PR**, com **um único tema físico**. Não se mistura "rotular heurística" com "trocar equação".
 2. **Definition of Done (DoD) de todo WP:**
    - [ ] Mudança aplicada apenas em `src/`, `tools/` ou `docs/` (nunca nos HTMLs gerados).
-   - [ ] `node scripts/build.js --mirror` + `npm test` → **gate 18/18 PASS** (evidência colada no PR).
+   - [ ] `node scripts/build.js --mirror` + `npm test` → **gate 19/19 PASS** (evidência colada no PR).
    - [ ] **Teste nomeado** que falharia antes da mudança e passa depois (Red ➔ Green), ou, para WP puramente documental, `audit:phase2` antes/depois.
    - [ ] Linha correspondente atualizada em `docs/SCIENCE-TRACEABILITY.md` **e** em `docs/REFERENCIAS.md` (status `R-xx`).
    - [ ] `CHANGELOG.md` com entrada semântica; `version.json`/`package.json` bumpados quando o comportamento numérico muda.
@@ -116,6 +116,7 @@ Conferir origem dos coeficientes empacotados (`03a` L288/882/891) contra `R-14`/
 
 #### WP-13 · P2 · Esforço M — Boca planar: Beranek → pistão exato (Bessel/Struve)
 `EQ-PLN-04` desvia até −2,1 dB em 300 Hz contra o pistão exato (`A-3`). Implementar `KB-05-EQ-005` como opção e medir o desvio antes de trocar o padrão.
+**Estado (2026-12-17): concluído sem trocar o padrão.** `KB-05-EQ-005` (`R/Z0 = 1 − 2J1(2ka)/(2ka)`, `X/Z0 = 2H1(2ka)/(2ka)`, `H1` = Struve de ordem 1) implementado como `planarRadiation = 'exact'` em `03b` (`planarRadiationImpedance`, J1/Struve por série até `2ka ≤ 20` e assintótica acima, validados contra `scipy.special`); `beranek` continua default e nenhuma curva padrão mudou. Espelho BFRD-01 aceita `geometry.planar_radiation` opcional (default `beranek`); UI ganha `wlPlanarRadiation` (padrão Beranek). Medição em `docs/PLANAR-RADIATION.md` (`tools/planar-radiation-deviation.js`, 8 casos): caso de referência ≤100 Hz **< 0,05 dB** (0,044 dB), **−1,29 dB em 200 Hz**, **−1,89 dB em 300 Hz**, −0,23 dB em 500 Hz; pior na grade −2,14 dB @ 241 Hz; erro de Beranek em `R` **−21,2%** (`ka=1`) e **−35,5%** (`ka=2`). `tests/planar-radiation.test.js` trava oráculos, limites `ka→0`, opção, espelho e fingerprint; gate ganha a etapa `planar-radiation` (19/19). `R-27` segue 2ª mão; trocar o default exige decisão explícita de física/limiar.
 
 #### WP-14 · P2 · Esforço S — Heurísticas rotuladas (`EQ-MET-05`, `EQ-MEC-05`)
 Limiares 1,12/0,92/1,18 (`08b-zma-metrology.js:349,366`) e `a_eff` de travamentos: rótulo + caso de teste sintético com curva ruidosa.
@@ -152,7 +153,7 @@ Dataset medido externo (`R-121`/`R-122`), incerteza (`R-120`), Etapa D do relat�
 | EQ-ATM-04 | WP-06 | `tests/constants.test.js` | §4.1 |
 | EQ-MOT-03 | WP-07 | teste DB×solver ≤0,001 dB | §4.3 |
 | EQ-PLN-03/06 | WP-08 | `docs/PLANAR-SENSITIVITY.md` | §4.8, `AUDITORIA-PLANAR-TMM.md` |
-| EQ-PLN-04 | WP-13 | teste Bessel/Struve vs Beranek | §4.8 |
+| EQ-PLN-04 | WP-13 | `tests/planar-radiation.test.js`; `docs/PLANAR-RADIATION.md` | §4.8, `AUDITORIA-PLANAR-TMM.md` |
 | EQ-PRT-03/05/11 | WP-11, WP-12 | `tests/strouhal.test.js`; `tests/port-end-correction.test.js` | §2.3, §4.6 |
 | EQ-MET-05 / MEC-05 | WP-14 | caso sintético ruidoso | §4.10, §4.12 |
 
@@ -203,4 +204,4 @@ Números exatos das constantes (verificados por cálculo direto):
 
 ---
 
-**Regra final:** este plano não autoriza mudança de física por si só. Cada WP precisa do seu PR com o DoD completo; o gate 18/18 e o `audit:phase2` antes/depois são a evidência mínima aceita.
+**Regra final:** este plano não autoriza mudança de física por si só. Cada WP precisa do seu PR com o DoD completo; o gate 19/19 e o `audit:phase2` antes/depois são a evidência mínima aceita.

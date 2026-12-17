@@ -415,6 +415,7 @@ function loadPreset(opts = {}) {
   if (p.ductDiaVr != null) setVal('ductDiaVr', p.ductDiaVr);
   if (p.planarStyle) setVal('wlPlanarStyle', p.planarStyle);
   if (p.planarRearMode) setVal('wlPlanarRearMode', p.planarRearMode);
+  if (p.planarRadiation) setVal('wlPlanarRadiation', p.planarRadiation);
   if (p.planarC4 != null) setVal('wlPlanarC4', p.planarC4);
   if (p.planarG != null) setVal('wlPlanarRecuoG', p.planarG);
   if (p.slotW != null) setVal('slotW', p.slotW);
