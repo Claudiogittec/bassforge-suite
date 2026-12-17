@@ -285,7 +285,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const swEl = document.getElementById('slotW');
     const shEl = document.getElementById('slotH');
     if (!swEl || !shEl) return;
-    const kEnd = (pType === 'slot_wall') ? 1.343 : 0.732;
+    const kEnd = portEndCorrection(pType);
     const w = 2.0 * Math.PI * Fb;
     const aC = (cVal * cVal) / (w * w * (Vb / 1000.0));
     const bC = kEnd * 2.0 / Math.sqrt(Math.PI);
@@ -312,7 +312,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const nTriTotal = nTri * (nDrivers === 2 ? 2 : 1);
     const wTri = 2.0 * Math.PI * Fb;
     const aCT = (cVal * cVal) / (wTri * wTri * (Vb / 1000.0));
-    const bCT = 1.343 * 2.0 / Math.sqrt(Math.PI);
+    const bCT = portEndCorrection('triangle') * 2.0 / Math.sqrt(Math.PI);
     const uMaxT = (bCT + Math.sqrt(bCT * bCT + 4.0 * aCT * (maxSafeLv / 100.0))) / (2.0 * aCT);
     const spMaxTriCm2 = Math.max(20.0, uMaxT * uMaxT * 10000.0);
     const spTriTarget = Math.min(spMaxTriCm2, Math.max(20.0, spMinLaminarM2 * 10000.0));
@@ -592,7 +592,7 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
   const maxUpr = (bpM && Number.isFinite(bpM.maxUpr) && bpM.maxUpr > 0) ? bpM.maxUpr : 0.15;
 
   const solveBpSlot = (slotType) => {
-    const kEnd = (slotType === 'slot_wall') ? 1.343 : 0.732;
+    const kEnd = portEndCorrection(slotType);
     const areaForLv = (vL, fHz, lvM) => {
       const w = 2.0 * Math.PI * Math.max(1, fHz);
       const aC = (cVal * cVal) / (w * w * Math.max(0.001, vL / 1000.0));
@@ -839,6 +839,22 @@ function onPortTypeChange() {
   autofixWoodlockGeometry(`duto ${pType}`);
 }
 
+// Coeficientes empacotados de correção de extremidade: ΔL = kEnd · dEndM (ver computePortGeometry).
+// Origem conferida em 2026-12-17 (WP-12) contra R-14 (DUTOS.pdf, cópia local):
+//  - round / slot: 0,732 = 1 boca flangeada + 1 livre. R-14 eq. (1.14)–(1.23):
+//      Lc = (0,27√π + 0,195√π)·√S = 0,465·√π·√S; para S = πD²/4 → 0,465·(π/2)·D = 0,7304·D
+//      (clássico Rayleigh/Levine-Schwinger: 4/(3π) + 0,3066 = 0,7310). Classe B.
+//  - flared: 0,850 ≈ 8/(3π) = 0,8488 = 2 bocas flangeadas (2 × 4/(3π)); hipótese de projeto para boca
+//      flareada, sem medição dedicada — Classe C.
+//  - slot_wall / triangle: 1,343 = coeficiente empírico b = 1,34312 de R-14 eq. (1.86), ajuste de 2 medições
+//      (D = 10 cm, Vb = 250 L) em par com a = 38993; NÃO é derivação geométrica para fenda junto à parede nem
+//      para triângulo de canto (R-13 é 2ª mão; R-15 pendente cobre perda em cotovelo) — Classe C.
+function portEndCorrection(portType) {
+  if (portType === 'flared') return 0.850;
+  if (portType === 'slot_wall' || portType === 'triangle') return 1.343;
+  return 0.732;
+}
+
 function computePortGeometry(opts) {
   const portType = opts.portType || 'round';
   const isSlot = (portType === 'slot' || portType === 'slot_wall');
@@ -853,7 +869,7 @@ function computePortGeometry(opts) {
   let DeqIn = 0;
   let DhCm = 0;
   let aspectRatio = 1.0;
-  let kEnd = 0.732;
+  const kEnd = portEndCorrection(portType);
   let velLimit = 17.0;
   let hypCm = 0;
 
@@ -869,7 +885,6 @@ function computePortGeometry(opts) {
     DeqIn = DeqM / 0.0254;
     DhCm = (4.0 * areaOneCm2) / (aCm + bCm + hypCm);
     aspectRatio = Math.max(aCm, bCm) / Math.min(aCm, bCm);
-    kEnd = 1.343;
     velLimit = 17.0;
   } else if (isSlot) {
     const wCm = Math.max(0.5, parseFloat(opts.slotW) || 35.0);
@@ -879,7 +894,6 @@ function computePortGeometry(opts) {
     DeqIn = DeqM / 0.0254;
     DhCm = (2.0 * wCm * hCm) / (wCm + hCm);
     aspectRatio = Math.max(wCm, hCm) / Math.min(wCm, hCm);
-    kEnd = (portType === 'slot_wall') ? 1.343 : 0.732;
     velLimit = 17.0;
   } else {
     const dDia = Math.max(0.5, parseFloat(opts.ductDia) || 4.0);
@@ -888,16 +902,20 @@ function computePortGeometry(opts) {
     DeqM = DeqIn * 0.0254;
     DhCm = dDia * 2.54;
     aspectRatio = 1.0;
-    kEnd = (portType === 'flared') ? 0.850 : 0.732;
     velLimit = (portType === 'flared') ? 24.0 : 17.0;
   }
 
   const omega_b = 2.0 * Math.PI * Fb;
   const LeffM = (cVal * cVal * Sp) / (Math.pow(omega_b, 2) * (Vb / 1000.0));
-  // Para múltiplos dutos separados (cilíndricos ou triângulos de canto), a correção de extremidade atua na boca de cada tubo individual
+  // Definição de d = dEndM (WP-12):
+  //  - circular (round/flared): diâmetro interno de UM duto (ductDia), não o equivalente do feixe (DeqM = dDia·√N);
+  //  - slot/slot_wall: diâmetro equivalente de ÁREA da boca única, DeqM = 2√(Sp/π) (não o hidráulico Dh = 4Sp/P);
+  //  - triangle: diâmetro equivalente de UM triângulo de canto (triDeqOneM = 2√(A_tri/π)), não o total.
+  // Acoplamento mútuo: R-14 eq. (1.58)–(1.70) despreza a alteração de Lc pela proximidade das bocas; o modelo
+  // segue esse regime desacoplado (cada boca com seu próprio dEndM), sem termo de acoplamento empírico.
   const dEndM = isTri ? triDeqOneM : ((!isSlot) ? (Math.max(0.5, parseFloat(opts.ductDia) || 4.0) * 0.0254) : DeqM);
-  const deltaL = kEnd * dEndM;
-  const LvM = LeffM - deltaL;
+  const deltaLM = kEnd * dEndM;
+  const LvM = LeffM - deltaLM;
   const LvCm = LvM * 100.0;
   const fPipe1 = LeffM > 1e-4 ? (cVal / (2.0 * LeffM)) : 0;
 
@@ -927,7 +945,7 @@ function computePortGeometry(opts) {
   const vAir = (Sp * 10000.0 * Math.max(1.0, LvCm)) / 1000.0;
   const vWall = Math.max(0, vDuto - vAir);
 
-  return { portType, isSlot, isTri, hypCm, Sp, DeqM, DeqIn, DhCm, aspectRatio, kEnd, LeffM, LvM, LvCm, vDuto, vAir, vWall, fPipe1, velLimit };
+  return { portType, isSlot, isTri, hypCm, Sp, DeqM, DeqIn, DhCm, aspectRatio, kEnd, dEndM, deltaLM, LeffM, LvM, LvCm, vDuto, vAir, vWall, fPipe1, velLimit };
 }
 
 function computePlanarRearVentGeometry(opts) {

@@ -175,7 +175,7 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
 - [x] **F2.0/WP-04** cabine/sala declarada heurística (`G5`/`G7`, KPI `F100`, tooltip `Cabine (m)`, dossiê). F2.0 concluída.
 - [x] **F2.1** WP-06 unificar `c(T)` em `src/sim/00-constants.js` (19 sítios migrados) e WP-07 unificar `SPL_1W/1m` (forma exata, +0,233 dB documentado); gate `constants` novo, 15/15 PASS.
 - [x] **F2.2/WP-11** Strouhal como indicador heurístico + `R_curv`: `03c` `portEndCurvatureRadius`/`rCurvM`/`rCurvVrM`, `01-presets-analysis` G9 sem afirmação física, telemetria/gráfico rotulados, `tests/strouhal.test.js` + etapa `strouhal` no gate (17/17 PASS). `R-17` segue pendente (2ª mão).
-- [ ] **F2.2** WP-12 `kEnd`/acoplamento de dutos.
+- [x] **F2.2/WP-12** `kEnd`/acoplamento de dutos: origem conferida em R-14 (`DUTOS.pdf`) — 0,732 = B (eq. 1.14–1.23), 0,850 = 8/(3π) (hipótese C), 1,343 = b empírico 1,34312 (eq. 1.86, C); `portEndCorrection` em `03a`; `dEndM`/`deltaLM` expostos (d individual no circular, `Deq` de área no slot, `Deq` de 1 triângulo); acoplamento mútuo desprezado por R-14 (eq. 1.58–1.70) e declarado; `tests/port-end-correction.test.js` + etapa `port-end-correction` no gate (18/18 PASS). Valores inalterados.
 - [x] **F2.2/WP-08 trilha A** perdas `Qp`/`QtWaveguide` quantificadas: `tools/planar-sensitivity.js` (16 casos) + `docs/PLANAR-SENSITIVITY.md` + `tests/planar-sensitivity.test.js`; UI rotula "perda empírica". Gate `planar-sensitivity` novo, 16/16 PASS. Trilha B segue bloqueada por `R-112`.
 - [ ] **F2.3** WP-02 ampacidade normativa (`EQ-ELE-03`), WP-10 SOA/limiter (norma/datasheet), WP-09 `R-115`/`R-116`.
 - [ ] **F2.4** WP-13 boca planar Bessel/Struve, WP-14 heurísticas `EQ-MET-05`/`EQ-MEC-05`, WP-15 fontes primárias `R-01…R-45`.

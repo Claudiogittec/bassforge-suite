@@ -12,7 +12,7 @@
 1. **Unidade de trabalho = WP** (work package). Cada WP entra por **um único PR**, com **um único tema físico**. Não se mistura "rotular heurística" com "trocar equação".
 2. **Definition of Done (DoD) de todo WP:**
    - [ ] Mudança aplicada apenas em `src/`, `tools/` ou `docs/` (nunca nos HTMLs gerados).
-   - [ ] `node scripts/build.js --mirror` + `npm test` → **gate 17/17 PASS** (evidência colada no PR).
+   - [ ] `node scripts/build.js --mirror` + `npm test` → **gate 18/18 PASS** (evidência colada no PR).
    - [ ] **Teste nomeado** que falharia antes da mudança e passa depois (Red ➔ Green), ou, para WP puramente documental, `audit:phase2` antes/depois.
    - [ ] Linha correspondente atualizada em `docs/SCIENCE-TRACEABILITY.md` **e** em `docs/REFERENCIAS.md` (status `R-xx`).
    - [ ] `CHANGELOG.md` com entrada semântica; `version.json`/`package.json` bumpados quando o comportamento numérico muda.
@@ -42,7 +42,7 @@
 - `src/sim/01-presets-analysis.js:352` — "… abaixo do **limiar seguro**".
 
 **Ação:** manter o alerta crítico (a condição geométrica/elétrica continua válida), trocar a **pretensão de segurança** por linguagem de engenharia: "estimativa não normativa — confirme a ampacidade na tabela do fabricante do cabo / datasheet do amplificador". Nenhum limiar numérico muda.
-**Critério de aceite:** `npm run audit:phase2 --strict` → exit 0 (zero promessas de segurança) e o relatório antes/depois no PR. Gate 17/17.
+**Critério de aceite:** `npm run audit:phase2 --strict` → exit 0 (zero promessas de segurança) e o relatório antes/depois no PR. Gate 18/18.
 **Estado (2026-12-16): concluído.** As três ocorrências foram reescritas (`08-electrical-dsp.js` L112-114/182; `01-presets-analysis.js` L352); `audit:phase2 --strict` passou a exit 0 e virou etapa permanente do gate (`labels-governance`). Nenhum limiar numérico mudou.
 **Risco se não fizer:** o app sugere conformidade elétrica que não pode provar.
 
@@ -65,7 +65,7 @@
 #### WP-04 · P0 · Esforço S — EQ-SYS-06: cabine/sala declarada heurística
 **Problema:** `T_cabin(f) = 20·log10(1 + (√2−1)·(F100/f)²)` (`03c-physics-solver.js:1396`) é shelf heurístico (Classe D, `D-6`); o modelo de sala tem parâmetros internos.
 **Ação:** `modelNote` de G5/G7 (gráficos de cabine) e do dossiê passam a dizer "ganho de cabine heurístico (não físico) — use perfil medido importado quando disponível". Nenhum número muda.
-**Critério de aceite:** `01-presets-analysis.js` L135/L138 + dossiê com o texto novo; gate 17/17.
+**Critério de aceite:** `01-presets-analysis.js` L135/L138 + dossiê com o texto novo; gate 18/18.
 **Estado (2026-12-16): concluído.** Notas de `G5`/`G7`, subtítulo do KPI `F100`, tooltip de `Cabine (m)` e dossiê declaram o modelo heurístico; o perfil medido importado continua sendo a alternativa indicada. Nenhum número mudou.
 
 ### F2B — Consistência numérica interna (não depende de fonte externa)
@@ -112,6 +112,7 @@ Trocar a leitura "St < 1 gera vórtices" por indicador heurístico e avaliar `R_
 
 #### WP-12 · P2 · Esforço M — `kEnd` 0,850/1,343 e acoplamento mútuo de dutos
 Conferir origem dos coeficientes empacotados (`03a` L288/882/891) contra `R-14`/`R-13`/`R-15`; documentar a definição de `d`; avaliar acoplamento mútuo (hoje dutos isolados).
+**Estado (2026-12-17): concluído.** Origem conferida na cópia local de `R-14` (`DUTOS.pdf`): `0,732` = `0,465·(π/2) = 0,7304` (1 boca flangeada + 1 livre, eq. 1.14–1.23) → **Classe B**; `0,850` ≈ `8/(3π) = 0,8488` (2 bocas flangeadas — hipótese de projeto para boca flareada) e `1,343` = coeficiente empírico `b = 1,34312` da eq. (1.86) (ajuste de 2 medições, D = 10 cm, Vb = 250 L, em par com `a = 38993`) → **Classe C** (sem derivação geométrica para `slot_wall`/`triangle`; `R-13` segue 2ª mão e `R-15` pendente cobre perda em cotovelo). `d` documentado por geometria e exposto no retorno (`dEndM`/`deltaLM`): diâmetro individual (circular), `Deq = 2√(Sp/π)` (slot, não `Dh`) e `Deq` de um triângulo (triangle). Acoplamento mútuo avaliado: a própria `R-14` (eq. 1.58–1.70) **despreza** a alteração de `L_c` entre dutos múltiplos; o código mantém o regime desacoplado (duto individual) e o declara como limitação — nenhuma fórmula ou valor numérico alterado. Tabela única `portEndCorrection(portType)` em `03a`; `tests/port-end-correction.test.js` trava `kEnd`, `d`, `ΔL` e a origem documentada; gate ganha a etapa `port-end-correction` (18/18).
 
 #### WP-13 · P2 · Esforço M — Boca planar: Beranek → pistão exato (Bessel/Struve)
 `EQ-PLN-04` desvia até −2,1 dB em 300 Hz contra o pistão exato (`A-3`). Implementar `KB-05-EQ-005` como opção e medir o desvio antes de trocar o padrão.
@@ -152,7 +153,7 @@ Dataset medido externo (`R-121`/`R-122`), incerteza (`R-120`), Etapa D do relat�
 | EQ-MOT-03 | WP-07 | teste DB×solver ≤0,001 dB | §4.3 |
 | EQ-PLN-03/06 | WP-08 | `docs/PLANAR-SENSITIVITY.md` | §4.8, `AUDITORIA-PLANAR-TMM.md` |
 | EQ-PLN-04 | WP-13 | teste Bessel/Struve vs Beranek | §4.8 |
-| EQ-PRT-03/05/11 | WP-11, WP-12 | testes de `L_v` e Strouhal | §4.6 |
+| EQ-PRT-03/05/11 | WP-11, WP-12 | `tests/strouhal.test.js`; `tests/port-end-correction.test.js` | §2.3, §4.6 |
 | EQ-MET-05 / MEC-05 | WP-14 | caso sintético ruidoso | §4.10, §4.12 |
 
 ---
@@ -202,4 +203,4 @@ Números exatos das constantes (verificados por cálculo direto):
 
 ---
 
-**Regra final:** este plano não autoriza mudança de física por si só. Cada WP precisa do seu PR com o DoD completo; o gate 17/17 e o `audit:phase2` antes/depois são a evidência mínima aceita.
+**Regra final:** este plano não autoriza mudança de física por si só. Cada WP precisa do seu PR com o DoD completo; o gate 18/18 e o `audit:phase2` antes/depois são a evidência mínima aceita.

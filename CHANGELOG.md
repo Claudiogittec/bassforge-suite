@@ -7,6 +7,12 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ## [Não lançado] — Fase 2 (governança científica)
 
+### Alterado (rastreabilidade de `kEnd` + acoplamento de dutos — WP-12)
+- **Origem dos coeficientes de extremidade conferida na cópia local de `R-14` (`DUTOS.pdf`)**: `round`/`slot` `0,732` = `0,465·(π/2) = 0,7304` (1 boca flangeada + 1 livre, eq. 1.14–1.23) → Classe B; `flared` `0,850` ≈ `8/(3π) = 0,8488` (2 bocas flangeadas — hipótese de projeto) e `slot_wall`/`triangle` `1,343` = coeficiente empírico `b = 1,34312` da eq. (1.86) (D = 10 cm, Vb = 250 L, em par com `a = 38993`) → **Classe C** (sem derivação geométrica para a geometria aplicada). Nenhum valor numérico mudou.
+- **Nova `portEndCorrection(portType)`** em `03a` centraliza a tabela de `kEnd`; `computePortGeometry` passa a expor `dEndM` e `deltaLM` no retorno, documentando `d`: diâmetro individual (circular), `Deq = 2√(Sp/π)` de área (slot — não `Dh`) e `Deq` de um triângulo (triangle).
+- **Acoplamento mútuo avaliado**: `R-14` (eq. 1.58–1.70) despreza explicitamente a alteração de `L_c` entre dutos múltiplos; o código mantém o regime desacoplado (cada boca com seu `dEndM`) e o declara como limitação — sem termo empírico novo.
+- **Novo `tests/port-end-correction.test.js`** (tabela `kEnd`, identidades numéricas, `d`, `ΔL`, `L_eff = L_v + ΔL` e origem documentada), incorporado ao gate como etapa `port-end-correction` (agora **18/18**).
+
 ### Alterado (Strouhal heurístico + `R_curv` — WP-11)
 - **`St < 1` reclassificado como indicador heurístico** (classe C, não fronteira física) no solver (`03c`), no aviso `G9` (`01-presets-analysis`) e na telemetria do duto; a UI deixa de afirmar "vórtex/compressão" e "escoamento oscilatório crítico" como fato. Fórmula e limiar numérico inalterados.
 - **Novo `portEndCurvatureRadius(portType, portRadiusM)`** em `03c`: expõe `meta.rCurvM`/`meta.rCurvVrM` (`flared` → raio do duto; aresta viva/slot/triangle → 0) e o aviso `G9` cita o tipo de duto e o `R_curv` aproximado; o rótulo da curva de referência em `G9` passa a "St=1.0 (heur.)".

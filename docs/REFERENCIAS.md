@@ -50,9 +50,9 @@
 |---|---|---|---|---|---|---|
 | **R-11** | HELMHOLTZ, H. / RAYLEIGH, J. W. S. — *On the Sensations of Tone* / *Theory of Sound* | 1860 / 1896 | primária | ⚪ histórico | PRT-01, PRT-03 | Origem de $k_{fl}=4/3\pi$ |
 | **R-12** | LEVINE, H.; SCHWINGER, J. — *On the Radiation of Sound from an Unflanged Circular Pipe* | Phys. Rev. 73(4), 1948 | primária | 🟡 2ª mão | PRT-03 | $\delta_{unfl} = 0{,}6133\,a$ (valor exato) |
-| **R-13** | INGARD, U. — *On the Theory and Design of Acoustic Resonators* | JASA 25(6), 1953 | primária | 🟡 2ª mão | PRT-04 | Correção de duto retangular/slot |
-| **R-14** | SETTE SILVA, H. — *Dutos: Como Calcular* | 2003 (PDF local) | primária (autor) | ✅ local | PRT-01…PRT-10 | Dedução de $k$, múltiplos dutos, $D_{min}$, calibração por 2 medições |
-| **R-15** | IDELCHIK, I. E. — *Handbook of Hydraulic Resistance* | 3ª/4ª ed., 1986/1994 | primária | 🔴 pendente | perda singular em cotovelos | Necessário para `K_bend` em duto dobrado |
+| **R-13** | INGARD, U. — *On the Theory and Design of Acoustic Resonators* | JASA 25(6), 1953 | primária | 🟡 2ª mão | PRT-04 | Correção de duto retangular/slot; `Deq = 2√(S/π)` reproduzido em R-14 §1.11; cópia local pendente |
+| **R-14** | SETTE SILVA, H. — *Dutos: Como Calcular* | 2003 (PDF local, 31 p.) | primária (autor) | ✅ local | PRT-01…PRT-10 | Eq. 1.14–1.23: `Lc = 0,465√π·√S` → `0,7304·D` (1 flangeada + 1 livre); Eq. 1.86: ajuste empírico `b = 1,34312` (D = 10 cm, Vb = 250 L, par com `a = 38993`); Eq. 1.58–1.70: dutos múltiplos **desprezando** o acoplamento mútuo (WP-12) |
+| **R-15** | IDELCHIK, I. E. — *Handbook of Hydraulic Resistance* | 3ª/4ª ed., 1986/1994 | primária | 🔴 pendente | perda singular em cotovelos | Necessário apenas para `K_bend` em duto dobrado; não cobre `kEnd` (WP-12) |
 | **R-16** | SALVATTI, A.; BUTTON, D.; DEVANTIER, A. — *Maximizing Performance from Loudspeaker Ports* | JAES, 2002 | primária | 🔴 pendente | PRT-07 | Limiar de chuffing por Strouhal, não por Mach |
 | **R-17** | ROOZEN, N. B. et al. — *Vortex Sound in Bass-Reflex Ports* | JAES, 1998 | primária | 🔴 pendente | PRT-07/11 | Ruído de vórtice; conceito de `R_curv` usado em WP-11 apenas por 2ª mão — pendente de cópia |
 | **R-18** | GANDER, M. R. — *Dynamic Linearity and Power Compression in Moving-Coil Loudspeakers* | JAES 34(9), 1986 | primária | 🟡 2ª mão | SYS-13 | Citado apenas via `R-14`, ref. [4] |
