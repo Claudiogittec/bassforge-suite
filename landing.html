@@ -208,6 +208,10 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .off-card h4 { font-size: 16px; margin-bottom: 10px; }
 .off-card p { font-size: 14px; color: var(--muted); }
 .off-card code { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--code); padding: 1px 6px; border-radius: 3px; }
+.term summary { cursor: pointer; padding: 14px 18px; color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 600; list-style: none; }
+.term summary::-webkit-details-marker { display: none; }
+.term[open] summary { border-bottom: 1px solid #1a212b; }
+.term-content { overflow-x: auto; }
 /* ---------- Landing orientada a soluções ---------- */
 .spec { display: none; }
 .presets-grid .preset-card:nth-child(3), .presets-grid .preset-card:nth-child(4), .presets-grid .preset-card:nth-child(7) { display: none; }
@@ -441,7 +445,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 <section class="sec" id="sandbox" aria-labelledby="sb-title">
   <div class="wrap">
     <div class="sec-head">
-      <p class="overline">Sandbox acústico</p>
+      <p class="overline">Demonstração interativa</p>
       <h2 id="sb-title">Veja como volume e sintonia alteram a resposta da caixa.</h2>
       <p>Demonstração interativa de uma caixa bass-reflex: altere o volume interno e a sintonia do duto para observar F3, pico de resposta e parâmetros do alinhamento. O cálculo é ilustrativo; a sugestão de sintonia é apenas um ponto de partida. Confirme excursão, velocidade do ar e limites mecânicos no simulador completo.</p>
     </div>
@@ -463,7 +467,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         </div>
         <div class="sb-actions">
           <button type="button" class="btn btn-ghost" id="sbAuto" data-testid="sandbox-btn-auto-tune">Sugerir sintonia inicial</button>
-          <button type="button" class="btn btn-ghost" id="sbReset" data-testid="sandbox-btn-reset">Golden Master</button>
+          <button type="button" class="btn btn-ghost" id="sbReset" data-testid="sandbox-btn-reset">Restaurar referência</button>
         </div>
         <a class="btn btn-primary" id="sbTransfer" href="index.html" data-testid="sandbox-btn-transfer-to-sim">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -476,7 +480,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         </div>
         <div class="sb-canvas"><canvas id="sbCanvas" data-testid="sandbox-curve-canvas" role="img" aria-label="Resposta em frequência bass-reflex calculada"></canvas></div>
         <div class="sb-foot">
-          <div class="legend"><span><i></i>Projeto atual</span><span><i class="ref"></i>Golden Master 30 L / 30.00 Hz (BR-001)</span></div>
+          <div class="legend"><span><i></i>Projeto atual</span><span><i class="ref"></i>Referência: 30 L / 30.00 Hz (BR-001)</span></div>
           <span class="gm-status" id="gmStatus" data-testid="sandbox-golden-status">—</span>
         </div>
       </div>
@@ -675,7 +679,9 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         </div>
       </div>
     </div>
-    <div class="term" data-testid="guardian-terminal">
+    <details class="term" data-testid="guardian-terminal">
+      <summary>Ver detalhes dos testes automatizados</summary>
+      <div class="term-content">
       <div class="term-bar"><i></i><i></i><i></i><em>bassforge — guardian</em></div>
       <pre><span class="c">$</span> <span class="w">node scripts/build.js --check</span>
 build --check: index.html=<span class="g">MATCH</span> | drivers-db.html=<span class="g">MATCH</span> | sw.js=<span class="g">MATCH</span>
@@ -695,7 +701,8 @@ build --check: index.html=<span class="g">MATCH</span> | drivers-db.html=<span c
 <span class="g">[PASS]</span> 42. Preset load contract &amp; versão SSoT (42.14)
 <span class="g">[PASS]</span> BFRD-01: Catálogo + Fase 3 + Fase 4 + GM-BFRD-01-v1 (24/24)
 RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class="g">0 fatal</span></pre>
-    </div>
+      </div>
+    </details>
   </div>
 </section>
 
@@ -707,8 +714,8 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
       <h2 id="off-title">Trabalhe localmente. Mantenha o controle dos seus projetos.</h2>
     </div>
     <div class="off">
-      <div class="off-card" data-testid="offline-card-architecture"><span class="ico"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span><h4>Abre direto do disco</h4><p>HTML5 e ES6 puros compilados por um montador sem dependências. Funciona por <code>file://</code>, sem npm, sem CDN e sem servidor.</p></div>
-      <div class="off-card" data-testid="offline-card-privacy"><span class="ico"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><h4>Seus projetos são seus</h4><p>Zero telemetria. Drivers e projetos ficam no <code>localStorage</code> do seu navegador.</p></div>
+      <div class="off-card" data-testid="offline-card-architecture"><span class="ico"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span><h4>Abre direto do disco</h4><p>Abra os arquivos diretamente no navegador, sem instalar programas ou configurar um servidor. Depois de baixada, a suíte funciona localmente.</p></div>
+      <div class="off-card" data-testid="offline-card-privacy"><span class="ico"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><h4>Seus projetos são seus</h4><p>Sem telemetria. Seus drivers e projetos permanecem armazenados localmente neste navegador.</p></div>
       <div class="off-card" data-testid="offline-card-durability"><span class="ico"><svg aria-hidden="true"><use href="#i-file"/></svg></span><h4>Formatos abertos</h4><p>Saídas em DXF R12, OBJ, JSON e macro <code>.FCMacro</code>, compatíveis com fluxos CAD/CAM externos (sujeito a revisão de escala e ferramenta antes da usinagem).</p></div>
     </div>
   </div>
@@ -965,7 +972,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
     document.getElementById('kA').textContent = fmt(GM.vas / Vb, 3);
     const isGm = Math.abs(Vb - 30) < 0.25 && Math.abs(Fb - 30.00) < 0.02;
     const st = document.getElementById('gmStatus');
-    if (isGm) { st.textContent = 'Golden Master conferido: F3 ' + fmt(m.f3, 2) + ' Hz · pico +' + fmt(m.pk, 2) + ' dB'; st.style.color = C.green; }
+    if (isGm) { st.textContent = 'Referência conferida: F3 ' + fmt(m.f3, 2) + ' Hz · pico +' + fmt(m.pk, 2) + ' dB'; st.style.color = C.green; }
     else { st.textContent = 'Δ F3 vs Golden Master: ' + ((m.f3 - gmRef.f3) >= 0 ? '+' : '') + fmt(m.f3 - gmRef.f3, 2) + ' Hz'; st.style.color = C.text; }
   }
 
