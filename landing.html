@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>BassForge SUITE — Engenharia Eletroacústica Offline</title>
-<meta name="description" content="BassForge SUITE: simulador eletroacústico, WoodLock CAD 3D e Banco Oficial com 1.064 transdutores Thiele-Small (1.063 comerciais + BFRD-01). 100% offline, zero dependências.">
+<meta name="description" content="Projete caixas acústicas com o BassForge: escolha o alto-falante, dimensione volume e sintonia, valide excursão e dutos e gere o gabinete 3D para fabricação.">
 <meta name="theme-color" content="#0b0e13">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -208,6 +208,19 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .off-card h4 { font-size: 16px; margin-bottom: 10px; }
 .off-card p { font-size: 14px; color: var(--muted); }
 .off-card code { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--code); padding: 1px 6px; border-radius: 3px; }
+.term summary { cursor: pointer; padding: 14px 18px; color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 600; list-style: none; }
+.term summary::-webkit-details-marker { display: none; }
+.term[open] summary { border-bottom: 1px solid #1a212b; }
+.term-content { overflow-x: auto; }
+/* ---------- Landing orientada a soluções ---------- */
+.spec { display: none; }
+.presets-grid .preset-card:nth-child(3), .presets-grid .preset-card:nth-child(4), .presets-grid .preset-card:nth-child(7) { display: none; }
+#modulos .sec-head { max-width: 760px; }
+#modulos .module { min-height: 100%; }
+#modulos .feat li { grid-template-columns: 112px 1fr; }
+@media (max-width: 760px) {
+  #modulos .feat li { grid-template-columns: 1fr; gap: 4px; }
+}
 /* ---------- Final CTA + Footer ---------- */
 .final { padding: 88px 0; border-top: 1px solid var(--border); }
 .final-in { display: flex; justify-content: space-between; align-items: end; gap: 40px; flex-wrap: wrap; }
@@ -319,19 +332,17 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
       BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.4.0</span>
     </a>
     <nav class="nav-links" aria-label="Seções da página">
-      <a href="#modulos" data-testid="nav-link-modules">Módulos</a>
-      <a href="#fluxo" data-testid="nav-link-workflow">Fluxo</a>
-      <a href="#sandbox" data-testid="nav-link-sandbox">Sandbox</a>
-      <a href="#presets" data-testid="nav-link-presets">Presets</a>
-      <a href="#guardian" data-testid="nav-link-guardian">Guardian</a>
-      <a href="#offline" data-testid="nav-link-architecture">Arquitetura</a>
+      <a href="#modulos" data-testid="nav-link-modules">Soluções</a>
+      <a href="#fluxo" data-testid="nav-link-workflow">Etapas</a>
+      <a href="#sandbox" data-testid="nav-link-sandbox">Demonstração</a>
+      <a href="#presets" data-testid="nav-link-presets">Projetos</a>
     </nav>
     <div class="nav-cta">
       <button type="button" class="btn btn-ghost" id="btnPwaInstall" style="display:none;" title="Instalar BassForge como aplicativo">Instalar App</button>
       <button type="button" class="btn btn-ghost" id="btnPwaUpdate" style="display:none;" title="Verificar e instalar atualizações do BassForge">Atualizar</button>
       <button type="button" class="btn btn-ghost" id="btnFullscreen" title="Alternar Tela Cheia">Tela Cheia</button>
-      <a class="btn btn-ghost" href="drivers-db.html" data-testid="nav-link-drivers-db" aria-label="Banco de Drivers"><span><span class="hide-sm">Banco de&nbsp;</span>Drivers</span></a>
-      <a class="btn btn-ghost" href="index.html" data-testid="nav-link-simulator">Simulador</a>
+      <a class="btn btn-ghost" href="drivers-db.html" data-testid="nav-link-drivers-db" aria-label="Banco de Drivers"><span>Drivers</span></a>
+      <a class="btn btn-primary" href="index.html" data-testid="nav-link-simulator">Começar projeto</a>
     </div>
   </div>
 </header>
@@ -342,19 +353,19 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   <div class="wrap hero-grid">
     <div>
       <div class="reveal d1" style="display:flex;gap:8px;flex-wrap:wrap;">
-        <span class="badge badge-green" data-testid="hero-badge-offline"><span class="dot"></span>100% Offline · Zero Dependências</span>
-        <span class="badge badge-cyan">Guardian 42/42</span>
+        <span class="badge badge-green" data-testid="hero-badge-offline"><span class="dot"></span>Funciona offline · Sem instalação</span>
+        <span class="badge badge-cyan">Do cálculo ao corte</span>
       </div>
-      <h1 id="hero-title" class="reveal d2" data-testid="hero-main-title">Do parâmetro <span style="white-space:nowrap">Thiele-Small</span><br>ao <em>gabinete pronto</em><br>para cortar.</h1>
-      <p class="hero-sub reveal d3" data-testid="hero-subtitle">Simulação eletroacústica, aerodinâmica de dutos, WoodLock CAD 3D, engenharia elétrica e metrologia ZMA em uma suíte que abre direto no navegador, sem instalação, sem servidor e sem nuvem.</p>
+      <h1 id="hero-title" class="reveal d2" data-testid="hero-main-title">Projete sua caixa de som.<br><em>Calcule. Dimensione. Construa.</em></h1>
+      <p class="hero-sub reveal d3" data-testid="hero-subtitle">Escolha o alto-falante, encontre o volume e a sintonia, confira excursão e velocidade do duto e transforme o projeto em um gabinete 3D com peças prontas para fabricar.</p>
       <div class="hero-ctas reveal d4">
-        <a class="btn btn-primary" href="drivers-db.html" data-testid="hero-cta-drivers-db"><svg aria-hidden="true"><use href="#i-db"/></svg>Abrir Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        <a class="btn btn-secondary" href="index.html" data-testid="hero-cta-simulator"><svg aria-hidden="true"><use href="#i-wave"/></svg>Abrir Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-primary" href="index.html" data-testid="hero-cta-simulator"><svg aria-hidden="true"><use href="#i-wave"/></svg>Começar um projeto<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-secondary" href="drivers-db.html" data-testid="hero-cta-drivers-db"><svg aria-hidden="true"><use href="#i-db"/></svg>Encontrar um driver<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
       <div class="hero-foot reveal d5">
-        <span><svg aria-hidden="true"><use href="#i-check"/></svg>1.064 transdutores auditados</span>
-        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Small (1973) · ISO 9613-1</span>
-        <span><svg aria-hidden="true"><use href="#i-check"/></svg>DXF · OBJ · FCMacro</span>
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Volume e sintonia calculados</span>
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Excursão e duto verificados</span>
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>CAD 3D e plano de corte</span>
       </div>
     </div>
     <div class="analyzer reveal d3" data-testid="hero-analyzer">
@@ -370,20 +381,8 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         <button type="button" data-topo="bp6" data-testid="hero-topology-selector-bp6" aria-pressed="false">BP6 Paralela</button>
         <button type="button" data-topo="horn" data-testid="hero-topology-selector-horn" aria-pressed="false">Planar Horn</button>
       </div>
-      <p class="an-note">A curva Dutada é o Golden Master real (Small, Eq. 19). As demais são assinaturas ilustrativas de cada topologia.</p>
+      <p class="an-note">Explore as formas de resposta. A curva Dutada usa o modelo analítico de referência; as demais topologias são ilustrações comparativas.</p>
     </div>
-  </div>
-</section>
-
-<!-- ================= SPEC STRIP ================= -->
-<section class="spec" aria-label="Números da suíte">
-  <div class="wrap spec-grid">
-    <div class="spec-cell" data-testid="metric-drivers-count"><div class="spec-num">1.064</div><div class="spec-label">transdutores no catálogo oficial (1.063 reais + BFRD-01)</div></div>
-    <div class="spec-cell" data-testid="metric-topologies-count"><div class="spec-num">5<sup>+FA</sup></div><div class="spec-label">topologias de gabinete + modo Free-Air</div></div>
-    <div class="spec-cell" data-testid="metric-curves-count"><div class="spec-num">15</div><div class="spec-label">séries log de 5 Hz a 20 kHz em 900 pontos</div></div>
-    <div class="spec-cell" data-testid="metric-exporters-count"><div class="spec-num">7</div><div class="spec-label">exportadores: HTML, PDF, JSON, DXF 2D/3D, OBJ, FCMacro</div></div>
-    <div class="spec-cell" data-testid="metric-guardian-suites"><div class="spec-num">42</div><div class="spec-label">suítes do Engineering Guardian passando</div></div>
-    <div class="spec-cell" data-testid="metric-iso-standard"><div class="spec-num">20<sup>°C</sup></div><div class="spec-label">auditoria cruzada ISO 9613-1 do ar</div></div>
   </div>
 </section>
 
@@ -391,39 +390,34 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 <section class="sec" id="modulos" aria-labelledby="mod-title">
   <div class="wrap">
     <div class="sec-head">
-      <p class="overline">Os dois pilares</p>
-      <h2 id="mod-title">Um catálogo auditado alimentando um laboratório completo.</h2>
-      <p>Cada ferramenta é um único arquivo HTML autônomo. A ponte entre elas acontece localmente, via <span class="mono">localStorage</span> ou link <span class="mono">#driver=</span>.</p>
+      <p class="overline">O que você resolve</p>
+      <h2 id="mod-title">Do alto-falante escolhido ao gabinete dimensionado.</h2>
+      <p>O BassForge conecta os cálculos acústicos ao desenho físico da caixa. Você trabalha com os parâmetros do seu projeto, não com uma receita genérica.</p>
     </div>
     <div class="modules">
       <article class="module" data-testid="module-card-drivers-db">
         <div class="module-top"><span class="ico"><svg aria-hidden="true"><use href="#i-db"/></svg></span><span class="badge badge-gold">Driver Database PRO</span></div>
         <h3>Banco de Drivers</h3>
-        <span class="file">drivers-db.html</span>
-        <p>Catálogo paramétrico com auditoria Thiele-Small cruzada. Encontre o transdutor certo e envie para o simulador com um clique.</p>
+        
+        <p>Compare parâmetros Thiele-Small, encontre um falante adequado ao objetivo do projeto e envie seus dados ao simulador sem redigitação.</p>
         <ul class="feat">
-          <li><b>Catálogo</b><span>1.064 transdutores com Fs, Qts, Vas, Sd, Xmax, Re, Le e Pe</span></li>
-          <li><b>Auditoria T/S</b><span>Verificação de coerência física ISO 9613-1 @ 20 °C</span></li>
-          <li><b>Filtros</b><span>Busca e filtros combinados por potência, Fs e Qts</span></li>
-          <li><b>Intercâmbio</b><span>Importação e exportação TSV, CSV e JSON + relatório PDF A4</span></li>
-          <li><b>Ponte</b><span>Envio direto ao simulador via localStorage ou link</span></li>
+          <li><b>Encontrar</b><span>Filtre por Fs, Qts, Vas, Sd, Xmax e potência.</span></li>
+          <li><b>Conferir</b><span>Inspecione a coerência dos parâmetros cadastrados.</span></li>
+          <li><b>Comparar</b><span>Selecione drivers compatíveis com a aplicação.</span></li>
+          <li><b>Transferir</b><span>Envie o falante selecionado diretamente ao simulador.</span></li>
         </ul>
         <a class="btn btn-primary" href="drivers-db.html" data-testid="btn-open-drivers-db">Abrir Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </article>
       <article class="module sim" data-testid="module-card-simulator">
         <div class="module-top"><span class="ico"><svg aria-hidden="true"><use href="#i-speaker"/></svg></span><span class="badge badge-cyan">BassForge Workstation</span></div>
         <h3>Simulador Eletroacústico</h3>
-        <span class="file">index.html</span>
-        <p>Da sintonia ao plano de corte: modelagem acústica, dutos, marcenaria CAD 3D, elétrica e DSP em uma única estação de trabalho.</p>
+        
+        <p>Calcule a caixa, ajuste a sintonia, avalie o comportamento do conjunto e gere a geometria necessária para construir o gabinete.</p>
         <ul class="feat">
-          <li><b>Topologias</b><span>Selada, Dutada, BP4, BP6 Paralela, Planar Horn e Free-Air; de 1x a 16x drivers</span></li>
-          <li><b>Auto-Design</b><span>Alinhamentos Musical, Subgrave e SPL com compressão térmica</span></li>
-          <li><b>Filtros</b><span>HPF/LPF Butterworth, Linkwitz-Riley e Bessel de 6 a 48 dB/oit</span></li>
-          <li><b>Dutos</b><span>Cilíndrico, flared, régua, parede e canto; em L e side-firing</span></li>
-          <li><b>WoodLock CAD</b><span>PGS 3D, travamentos, nesting em chapa 2750×1830 mm e vista explodida</span></li>
-          <li><b>Ambiente</b><span>Sala/Estúdio com room gain, automotivo com cabin gain e comparador A/B</span></li>
-          <li><b>Elétrica</b><span>Bobinas, EPDR, SOA, bitola DC, fusível ANL, Zobel e limiter</span></li>
-          <li><b>Metrologia</b><span>Extrator T/S e auditor de gabinete a partir de arquivos .ZMA</span></li>
+          <li><b>Dimensionar</b><span>Volume interno, frequência de sintonia e alinhamento acústico.</span></li>
+          <li><b>Validar</b><span>Resposta, excursão do cone e velocidade do ar no duto.</span></li>
+          <li><b>Construir</b><span>Painéis, travamentos, encaixes e vista explodida em 3D.</span></li>
+          <li><b>Fabricar</b><span>Plano de corte e exportação para ferramentas CAD/CNC.</span></li>
         </ul>
         <a class="btn btn-secondary" href="index.html" data-testid="btn-open-simulator">Abrir Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </article>
@@ -436,13 +430,13 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   <div class="wrap">
     <div class="sec-head">
       <p class="overline">Fluxo de trabalho</p>
-      <h2 id="flow-title">Quatro etapas, nenhum dado sai da sua máquina.</h2>
+      <h2 id="flow-title">Quatro etapas entre a ideia e a caixa pronta.</h2>
     </div>
     <div class="flow">
-      <div class="step" data-testid="workflow-step-1"><div class="step-n">01</div><h4>Seleção e Auditoria T/S</h4><p>Filtre o catálogo, confira a coerência dos parâmetros e envie o driver ao simulador.</p><span class="tag">drivers-db.html</span></div>
-      <div class="step" data-testid="workflow-step-2"><div class="step-n">02</div><h4>Modelagem Acústica</h4><p>Escolha a topologia, rode o Auto-Design e ajuste Vb, Fb, dutos e filtros com 15 curvas ao vivo.</p><span class="tag">Simulador · F6 Assistente</span></div>
-      <div class="step" data-testid="workflow-step-3"><div class="step-n">03</div><h4>WoodLock CAD e PGS 3D</h4><p>Gere painéis, travamentos e nesting, depois valide colisões e o gate aerodinâmico em 3D.</p><span class="tag">Vista explodida · Raio-X</span></div>
-      <div class="step" data-testid="workflow-step-4"><div class="step-n">04</div><h4>Exportação e Fabricação</h4><p>Saia com Pacote de Obra, Dossiê A4, DXF para CNC, OBJ ou macro para FreeCAD.</p><span class="tag">7 formatos</span></div>
+      <div class="step" data-testid="workflow-step-1"><div class="step-n">01</div><h4>Seleção e Auditoria T/S</h4><p>Escolha o alto-falante e confira os parâmetros que definem o comportamento da caixa.</p><span class="tag">Catálogo de falantes</span></div>
+      <div class="step" data-testid="workflow-step-2"><div class="step-n">02</div><h4>Modelagem Acústica</h4><p>Defina a topologia; ajuste volume, sintonia e duto enquanto acompanha as curvas e os limites do projeto.</p><span class="tag">Assistente de projeto</span></div>
+      <div class="step" data-testid="workflow-step-3"><div class="step-n">03</div><h4>WoodLock CAD e PGS 3D</h4><p>Transforme o volume acústico em dimensões reais, painéis, reforços e montagem 3D.</p><span class="tag">Vista explodida · Raio-X</span></div>
+      <div class="step" data-testid="workflow-step-4"><div class="step-n">04</div><h4>Exportação e Fabricação</h4><p>Revise a geometria e exporte desenhos e arquivos para documentação ou fabricação.</p><span class="tag">Exportação CAD/CAM</span></div>
     </div>
   </div>
 </section>
@@ -451,9 +445,9 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 <section class="sec" id="sandbox" aria-labelledby="sb-title">
   <div class="wrap">
     <div class="sec-head">
-      <p class="overline">Sandbox acústico</p>
-      <h2 id="sb-title">Sinta o motor antes de abrir a workstation.</h2>
-      <p>Função de transferência bass-reflex de 4ª ordem (Small, 1973), calculada no seu navegador. Mova Vb e Fb e veja F3 e o pico de resposta mudarem em tempo real.</p>
+      <p class="overline">Demonstração interativa</p>
+      <h2 id="sb-title">Veja como volume e sintonia alteram a resposta da caixa.</h2>
+      <p>Demonstração interativa de uma caixa bass-reflex: altere o volume interno e a sintonia do duto para observar F3, pico de resposta e parâmetros do alinhamento. O cálculo é ilustrativo; a sugestão de sintonia é apenas um ponto de partida. Confirme excursão, velocidade do ar e limites mecânicos no simulador completo.</p>
     </div>
     <div class="sandbox">
       <div class="sb-ctrl">
@@ -472,8 +466,8 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
           <div class="range-ends"><span>20 Hz</span><span>60 Hz</span></div>
         </div>
         <div class="sb-actions">
-          <button type="button" class="btn btn-ghost" id="sbAuto" data-testid="sandbox-btn-auto-tune">Sintonia automática</button>
-          <button type="button" class="btn btn-ghost" id="sbReset" data-testid="sandbox-btn-reset">Golden Master</button>
+          <button type="button" class="btn btn-ghost" id="sbAuto" data-testid="sandbox-btn-auto-tune">Sugerir sintonia inicial</button>
+          <button type="button" class="btn btn-ghost" id="sbReset" data-testid="sandbox-btn-reset">Restaurar referência</button>
         </div>
         <a class="btn btn-primary" id="sbTransfer" href="index.html" data-testid="sandbox-btn-transfer-to-sim">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -486,7 +480,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         </div>
         <div class="sb-canvas"><canvas id="sbCanvas" data-testid="sandbox-curve-canvas" role="img" aria-label="Resposta em frequência bass-reflex calculada"></canvas></div>
         <div class="sb-foot">
-          <div class="legend"><span><i></i>Projeto atual</span><span><i class="ref"></i>Golden Master 30 L / 30.00 Hz (BR-001)</span></div>
+          <div class="legend"><span><i></i>Projeto atual</span><span><i class="ref"></i>Referência: 30 L / 30.00 Hz (BR-001)</span></div>
           <span class="gm-status" id="gmStatus" data-testid="sandbox-golden-status">—</span>
         </div>
       </div>
@@ -498,9 +492,9 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 <section class="sec" id="presets" aria-labelledby="presets-title" style="border-top:1px solid var(--border);">
   <div class="wrap">
     <div class="sec-head">
-      <p class="overline">7 Presets de Referência</p>
-      <h2 id="presets-title">Da caixa pura a 1 W ao sistema protegido com DSP.</h2>
-      <p>Cada topologia conta com um preset de referência computacional (<code>manualTune</code>): excursão controlada (Xpk ≤ 92% Xmax), velocidade de ar dentro do limite físico e 12/12 gates geométricos no Marcenaria CAD.</p>
+      <p class="overline">Projetos de referência</p>
+      <h2 id="presets-title">Exemplos para comparar diferentes tipos de caixa.</h2>
+      <p>Abra um projeto de referência no simulador, inspecione seus parâmetros e use-o como ponto de partida. Os resultados dependem dos dados do driver, da potência e das condições definidas no projeto.</p>
     </div>
 
     <div class="presets-grid" data-testid="presets-showcase-grid">
@@ -508,7 +502,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
       <article class="preset-card" data-preset="bfrd01">
         <div class="preset-head">
           <div>
-            <span class="preset-topo">Bass-Reflex · 15"</span>
+            <span class="preset-topo">Bass-Reflex · 10"</span>
             <h4>BFRD-01 Referência</h4>
             <div class="preset-sub">300 W · Vb 30 L @ Fb 30.5 Hz</div>
           </div>
@@ -670,7 +664,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   <div class="wrap guard">
     <div class="guard-copy">
       <p class="overline">Engineering Guardian</p>
-      <h2 id="g-title">A física tem contrato. E é testada a cada commit.</h2>
+      <h2 id="g-title">Os cálculos precisam ser verificáveis — não apenas convincentes.</h2>
       <p>42 suítes automatizadas + 4 sub-suítes BFRD-01 + matriz CAD de 164 cenários cobrem conservação de energia, imunidade a NaN nas 6 topologias, integridade do build modular, colisões CAD, higiene de exportação, segurança anti-XSS e acessibilidade.</p>
       <span class="badge badge-green" style="margin-top:22px;" data-testid="guardian-status-badge"><span class="dot"></span>42 passed · CAD 0 fatal · GM 24/24</span>
       <div class="gm-card" data-testid="guardian-golden-master-card">
@@ -685,7 +679,9 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         </div>
       </div>
     </div>
-    <div class="term" data-testid="guardian-terminal">
+    <details class="term" data-testid="guardian-terminal">
+      <summary>Ver detalhes dos testes automatizados</summary>
+      <div class="term-content">
       <div class="term-bar"><i></i><i></i><i></i><em>bassforge — guardian</em></div>
       <pre><span class="c">$</span> <span class="w">node scripts/build.js --check</span>
 build --check: index.html=<span class="g">MATCH</span> | drivers-db.html=<span class="g">MATCH</span> | sw.js=<span class="g">MATCH</span>
@@ -705,7 +701,8 @@ build --check: index.html=<span class="g">MATCH</span> | drivers-db.html=<span c
 <span class="g">[PASS]</span> 42. Preset load contract &amp; versão SSoT (42.14)
 <span class="g">[PASS]</span> BFRD-01: Catálogo + Fase 3 + Fase 4 + GM-BFRD-01-v1 (24/24)
 RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class="g">0 fatal</span></pre>
-    </div>
+      </div>
+    </details>
   </div>
 </section>
 
@@ -714,11 +711,11 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
   <div class="wrap">
     <div class="sec-head">
       <p class="overline">Arquitetura</p>
-      <h2 id="off-title">Software autônomo. Projetado para durar.</h2>
+      <h2 id="off-title">Trabalhe localmente. Mantenha o controle dos seus projetos.</h2>
     </div>
     <div class="off">
-      <div class="off-card" data-testid="offline-card-architecture"><span class="ico"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span><h4>Abre direto do disco</h4><p>HTML5 e ES6 puros compilados por um montador sem dependências. Funciona por <code>file://</code>, sem npm, sem CDN e sem servidor.</p></div>
-      <div class="off-card" data-testid="offline-card-privacy"><span class="ico"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><h4>Seus projetos são seus</h4><p>Zero telemetria. Drivers e projetos ficam no <code>localStorage</code> do seu navegador.</p></div>
+      <div class="off-card" data-testid="offline-card-architecture"><span class="ico"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span><h4>Abre direto do disco</h4><p>Abra os arquivos diretamente no navegador, sem instalar programas ou configurar um servidor. Depois de baixada, a suíte funciona localmente.</p></div>
+      <div class="off-card" data-testid="offline-card-privacy"><span class="ico"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><h4>Seus projetos são seus</h4><p>Sem telemetria. Seus drivers e projetos permanecem armazenados localmente neste navegador.</p></div>
       <div class="off-card" data-testid="offline-card-durability"><span class="ico"><svg aria-hidden="true"><use href="#i-file"/></svg></span><h4>Formatos abertos</h4><p>Saídas em DXF R12, OBJ, JSON e macro <code>.FCMacro</code>, compatíveis com fluxos CAD/CAM externos (sujeito a revisão de escala e ferramenta antes da usinagem).</p></div>
     </div>
   </div>
@@ -726,10 +723,10 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
 
 <section class="final" aria-labelledby="final-title">
   <div class="wrap final-in">
-    <h2 id="final-title">Escolha o driver. <em>Projete o gabinete.</em></h2>
+    <h2 id="final-title">Sua próxima caixa começa com um projeto bem dimensionado.</h2>
     <div class="hero-ctas" style="margin-top:0;">
-      <a class="btn btn-primary" href="drivers-db.html" data-testid="final-cta-drivers-db">Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      <a class="btn btn-secondary" href="index.html" data-testid="final-cta-simulator">Abrir Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-secondary" href="drivers-db.html" data-testid="final-cta-drivers-db">Escolher alto-falante<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="btn btn-primary" href="index.html" data-testid="final-cta-simulator">Começar projeto<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     </div>
   </div>
 </section>
@@ -752,13 +749,13 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
       <div>
         <h5>Nesta página</h5>
         <ul>
-          <li><a href="#modulos" data-testid="footer-link-modules">Módulos</a></li>
+          <li><a href="#modulos" data-testid="footer-link-modules">Soluções</a></li>
           <li><a href="#sandbox" data-testid="footer-link-sandbox">Sandbox acústico</a></li>
           <li><a href="#guardian" data-testid="footer-link-guardian">Engineering Guardian</a></li>
         </ul>
       </div>
     </div>
-    <div class="foot-base"><span data-testid="footer-version-info">BassForge SUITE · build modular src/ → HTML standalone · Guardian 42/42</span><span>HTML5 · ES6 · Canvas 2D</span></div>
+    <div class="foot-base"><span data-testid="footer-version-info">BassForge SUITE · Projeto e fabricação de caixas acústicas</span></div>
   </div>
 </footer>
 
@@ -975,7 +972,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
     document.getElementById('kA').textContent = fmt(GM.vas / Vb, 3);
     const isGm = Math.abs(Vb - 30) < 0.25 && Math.abs(Fb - 30.00) < 0.02;
     const st = document.getElementById('gmStatus');
-    if (isGm) { st.textContent = 'Golden Master conferido: F3 ' + fmt(m.f3, 2) + ' Hz · pico +' + fmt(m.pk, 2) + ' dB'; st.style.color = C.green; }
+    if (isGm) { st.textContent = 'Referência conferida: F3 ' + fmt(m.f3, 2) + ' Hz · pico +' + fmt(m.pk, 2) + ' dB'; st.style.color = C.green; }
     else { st.textContent = 'Δ F3 vs Golden Master: ' + ((m.f3 - gmRef.f3) >= 0 ? '+' : '') + fmt(m.f3 - gmRef.f3, 2) + ' Hz'; st.style.color = C.text; }
   }
 
