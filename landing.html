@@ -210,7 +210,7 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .off-card code { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--code); padding: 1px 6px; border-radius: 3px; }
 /* ---------- Landing orientada a soluções ---------- */
 .spec { display: none; }
-.presets-grid .preset-card:nth-child(3), .presets-grid .preset-card:nth-child(5), .presets-grid .preset-card:nth-child(7) { display: none; }
+.presets-grid .preset-card:nth-child(3), .presets-grid .preset-card:nth-child(4), .presets-grid .preset-card:nth-child(7) { display: none; }
 #modulos .sec-head { max-width: 760px; }
 #modulos .module { min-height: 100%; }
 #modulos .feat li { grid-template-columns: 112px 1fr; }
@@ -394,7 +394,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
       <article class="module" data-testid="module-card-drivers-db">
         <div class="module-top"><span class="ico"><svg aria-hidden="true"><use href="#i-db"/></svg></span><span class="badge badge-gold">Driver Database PRO</span></div>
         <h3>Banco de Drivers</h3>
-        <span class="file">drivers-db.html</span>
+        
         <p>Compare parâmetros Thiele-Small, encontre um falante adequado ao objetivo do projeto e envie seus dados ao simulador sem redigitação.</p>
         <ul class="feat">
           <li><b>Encontrar</b><span>Filtre por Fs, Qts, Vas, Sd, Xmax e potência.</span></li>
@@ -407,7 +407,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
       <article class="module sim" data-testid="module-card-simulator">
         <div class="module-top"><span class="ico"><svg aria-hidden="true"><use href="#i-speaker"/></svg></span><span class="badge badge-cyan">BassForge Workstation</span></div>
         <h3>Simulador Eletroacústico</h3>
-        <span class="file">index.html</span>
+        
         <p>Calcule a caixa, ajuste a sintonia, avalie o comportamento do conjunto e gere a geometria necessária para construir o gabinete.</p>
         <ul class="feat">
           <li><b>Dimensionar</b><span>Volume interno, frequência de sintonia e alinhamento acústico.</span></li>
@@ -429,10 +429,10 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
       <h2 id="flow-title">Quatro etapas entre a ideia e a caixa pronta.</h2>
     </div>
     <div class="flow">
-      <div class="step" data-testid="workflow-step-1"><div class="step-n">01</div><h4>Seleção e Auditoria T/S</h4><p>Escolha o alto-falante e confira os parâmetros que definem o comportamento da caixa.</p><span class="tag">drivers-db.html</span></div>
-      <div class="step" data-testid="workflow-step-2"><div class="step-n">02</div><h4>Modelagem Acústica</h4><p>Defina a topologia; ajuste volume, sintonia e duto enquanto acompanha as curvas e os limites do projeto.</p><span class="tag">Simulador · F6 Assistente</span></div>
+      <div class="step" data-testid="workflow-step-1"><div class="step-n">01</div><h4>Seleção e Auditoria T/S</h4><p>Escolha o alto-falante e confira os parâmetros que definem o comportamento da caixa.</p><span class="tag">Catálogo de falantes</span></div>
+      <div class="step" data-testid="workflow-step-2"><div class="step-n">02</div><h4>Modelagem Acústica</h4><p>Defina a topologia; ajuste volume, sintonia e duto enquanto acompanha as curvas e os limites do projeto.</p><span class="tag">Assistente de projeto</span></div>
       <div class="step" data-testid="workflow-step-3"><div class="step-n">03</div><h4>WoodLock CAD e PGS 3D</h4><p>Transforme o volume acústico em dimensões reais, painéis, reforços e montagem 3D.</p><span class="tag">Vista explodida · Raio-X</span></div>
-      <div class="step" data-testid="workflow-step-4"><div class="step-n">04</div><h4>Exportação e Fabricação</h4><p>Revise a geometria e exporte desenhos e arquivos para documentação ou fabricação.</p><span class="tag">7 formatos</span></div>
+      <div class="step" data-testid="workflow-step-4"><div class="step-n">04</div><h4>Exportação e Fabricação</h4><p>Revise a geometria e exporte desenhos e arquivos para documentação ou fabricação.</p><span class="tag">Exportação CAD/CAM</span></div>
     </div>
   </div>
 </section>
@@ -443,7 +443,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
     <div class="sec-head">
       <p class="overline">Sandbox acústico</p>
       <h2 id="sb-title">Veja como volume e sintonia alteram a resposta da caixa.</h2>
-      <p>Demonstração interativa de uma caixa bass-reflex: altere o volume interno e a sintonia do duto para observar F3, pico de resposta e parâmetros do alinhamento. O cálculo é ilustrativo e não substitui a validação de excursão, velocidade do ar ou limites mecânicos no projeto completo.</p>
+      <p>Demonstração interativa de uma caixa bass-reflex: altere o volume interno e a sintonia do duto para observar F3, pico de resposta e parâmetros do alinhamento. O cálculo é ilustrativo; a sugestão de sintonia é apenas um ponto de partida. Confirme excursão, velocidade do ar e limites mecânicos no simulador completo.</p>
     </div>
     <div class="sandbox">
       <div class="sb-ctrl">
@@ -462,7 +462,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
           <div class="range-ends"><span>20 Hz</span><span>60 Hz</span></div>
         </div>
         <div class="sb-actions">
-          <button type="button" class="btn btn-ghost" id="sbAuto" data-testid="sandbox-btn-auto-tune">Sintonia automática</button>
+          <button type="button" class="btn btn-ghost" id="sbAuto" data-testid="sandbox-btn-auto-tune">Sugerir sintonia inicial</button>
           <button type="button" class="btn btn-ghost" id="sbReset" data-testid="sandbox-btn-reset">Golden Master</button>
         </div>
         <a class="btn btn-primary" id="sbTransfer" href="index.html" data-testid="sandbox-btn-transfer-to-sim">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -498,7 +498,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
       <article class="preset-card" data-preset="bfrd01">
         <div class="preset-head">
           <div>
-            <span class="preset-topo">Bass-Reflex · 15"</span>
+            <span class="preset-topo">Bass-Reflex · 10"</span>
             <h4>BFRD-01 Referência</h4>
             <div class="preset-sub">300 W · Vb 30 L @ Fb 30.5 Hz</div>
           </div>
@@ -742,13 +742,13 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
       <div>
         <h5>Nesta página</h5>
         <ul>
-          <li><a href="#modulos" data-testid="footer-link-modules">Módulos</a></li>
+          <li><a href="#modulos" data-testid="footer-link-modules">Soluções</a></li>
           <li><a href="#sandbox" data-testid="footer-link-sandbox">Sandbox acústico</a></li>
           <li><a href="#guardian" data-testid="footer-link-guardian">Engineering Guardian</a></li>
         </ul>
       </div>
     </div>
-    <div class="foot-base"><span data-testid="footer-version-info">BassForge SUITE · build modular src/ → HTML standalone · Guardian 42/42</span><span>HTML5 · ES6 · Canvas 2D</span></div>
+    <div class="foot-base"><span data-testid="footer-version-info">BassForge SUITE · Projeto e fabricação de caixas acústicas</span></div>
   </div>
 </footer>
 
