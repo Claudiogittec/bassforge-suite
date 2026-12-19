@@ -645,8 +645,6 @@ function recalculate() {
   let fHalfWave = 2.0 * fQuarterWaveGeo;
 
   if (isVented) {
-    const tuningModeCont = document.getElementById('tuningModeContainer');
-    if (tuningModeCont) tuningModeCont.style.display = 'block';
     const fbGroup = document.getElementById('fbControlGroup');
     if (fbGroup) fbGroup.style.display = 'block';
 
@@ -911,8 +909,6 @@ function recalculate() {
     }
   } else {
     // Caixa Selada, Planar Horn (câmara traseira selada) ou Baffle Infinito (Free-Air, Vb → ∞)
-    const tuningModeCont = document.getElementById('tuningModeContainer');
-    if (tuningModeCont) tuningModeCont.style.display = 'none';
     const fbGroup = document.getElementById('fbControlGroup');
     if (fbGroup) fbGroup.style.display = 'none';
 

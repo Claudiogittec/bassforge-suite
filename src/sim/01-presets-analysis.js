@@ -1092,36 +1092,8 @@ function exportZmaFile() {
 
 function setTuningMode(auto) {
   isAutoTune = auto;
-  const btnAuto = document.getElementById('btnAutoTune');
-  const btnManual = document.getElementById('btnManualTune');
-  const badge = document.getElementById('tuningModeBadge');
-  const btnReset = document.getElementById('btnResetFb');
-
-  if (isAutoTune) {
-    if (btnAuto) btnAuto.classList.add('active');
-    if (btnManual) btnManual.classList.remove('active');
-    if (badge) {
-      badge.textContent = 'AUTO (α^0.31)';
-      badge.style.background = 'rgba(46, 160, 112, 0.18)';
-      badge.style.color = 'var(--success)';
-    }
-    if (btnReset) btnReset.style.display = 'none';
-  } else {
-    if (btnManual) btnManual.classList.add('active');
-    if (btnAuto) btnAuto.classList.remove('active');
-    if (badge) {
-      badge.textContent = 'MANUAL';
-      badge.style.background = 'rgba(212, 148, 42, 0.18)';
-      badge.style.color = 'var(--warning)';
-    }
-    if (btnReset) btnReset.style.display = 'inline-block';
-  }
   updateFbLockButtonUI();
   recalculate();
-}
-
-function resetToOptimalFb() {
-  setTuningMode(true);
 }
 
 function onVbRangeChange(val) {
