@@ -18,7 +18,7 @@
 |---|---|---|---|---|
 | **1** | Inventário, rastreabilidade e reprodução independente | Este documento: todas as equações, fontes, implementação, hipóteses e lacunas. Nenhuma mudança de física. | `docs/SCIENCE-TRACEABILITY.md` | **Concluída (este documento)** |
 | **2** | Correções autorizadas do Núcleo Físico | Somente após revisão da Fase 1: corrigir Classe E, substituir/rotular heurísticas sem fonte, remover simplificações indevidas. | PRs atômicos com teste vermelho → verde | Bloqueada até aprovação |
-| **3** | Validação independente | Mediç��es próprias (impedância, nearfield, porta, planar), Method of Manufactured Solutions (`R-122`), V&V (`R-121`), incerteza GUM (`R-120`). | Relatórios de validação + datasets versionados | Pendente |
+| **3** | Validação independente | Medições próprias (impedância, nearfield, porta, planar), Method of Manufactured Solutions (`R-122`), V&V (`R-121`), incerteza GUM (`R-120`). | Relatórios de validação + datasets versionados | Pendente |
 | **4** | Promoção e release | Promover `EQ-*` de B→A somente com fonte primária verificada e teste independente; atualizar `CHANGELOG` e tag. | Release | Pendente |
 
 ### 1.2 Classes A–E (com gate estrito)
