@@ -4128,6 +4128,14 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   vm.runInContext('loadPreset({ autoDesign: true });', s42Ctx);
   const f3HpfOnly = vm.runInContext('currentCurves.meta.F3_sys', s42Ctx);
   approx(f3HpfOnly, 30.98, 0.25, '42.16: bfrd01 com HPF puro deve manter F3_sys ≈ 30.98 Hz');
+  const fbBeforeExtreme = s42Els.get('fbInput').value;
+  s42Els.get('fbInput').value = '5000';
+  vm.runInContext('setTuningMode(false); recalculate();', s42Ctx);
+  const f3NoCross = vm.runInContext('({ sys: currentCurves.meta.F3_sys, f3: currentCurves.meta.F3 })', s42Ctx);
+  assert(Number.isFinite(f3NoCross.sys), `42.16: sem cruzamento de -3 dB na banda, F3_sys não pode ser NaN (obtido ${f3NoCross.sys})`);
+  assert.strictEqual(f3NoCross.sys, f3NoCross.f3, '42.16: fallback de F3_sys sem cruzamento deve ser meta.F3');
+  s42Els.get('fbInput').value = fbBeforeExtreme;
+  vm.runInContext('setTuningMode(false); recalculate();', s42Ctx);
   s42Els.get('lpfCutoff').value = '80';
   s42Els.get('lpfType').value = 'LR24';
   vm.runInContext('setLpfEnabled(true, true);', s42Ctx);

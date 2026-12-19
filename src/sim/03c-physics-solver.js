@@ -1841,7 +1841,6 @@ function generateSimulationData(p) {
     if (G4[0] >= targetDb) {
       F3_sys = freqs[0];
     } else {
-      F3_sys = NaN;
       for (let i = 1; i <= peakIdx; i++) {
         if (G4[i - 1] < targetDb && G4[i] >= targetDb) {
           const span = G4[i] - G4[i - 1];
