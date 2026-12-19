@@ -60,18 +60,20 @@ node tests/guardian.test.js
 
 Versionamento, identidade de build (`BF_BUILD_ID` / `BF_CONTRACT_STAGE`), bump e release por tag estão documentados em [`docs/VERSIONING.md`](./docs/VERSIONING.md).
 
-Para recompilar e espelhar em `../bassforge-pro-x/`:
+Para recompilar os artefatos offline:
 
 ```bash
-node scripts/build.js --mirror
+node scripts/build.js
 ```
+
+Opcionalmente, `node scripts/build.js --mirror` também sincroniza `index.html`, `drivers-db.html` e arquivos extras com um espelho local `../bassforge-pro-x/`, se ele existir (best-effort: ausente, emite aviso e o build conclui sem espelhar).
 
 ---
 
 ## Como Usar
 
 1. Acesse a demo online ou abra [`index.html`](./index.html) / [`drivers-db.html`](./drivers-db.html) diretamente no navegador (`file://` funciona 100% offline).
-2. Para contribuir ou editar código, altere apenas os módulos em [`src/`](./src) e execute `node scripts/build.js --mirror` + `node tests/guardian.test.js` antes de commitar. Consulte [`AGENTS.md`](./AGENTS.md) e [`engineering/ARCHITECTURE.md`](./engineering/ARCHITECTURE.md).
+2. Para contribuir ou editar código, altere apenas os módulos em [`src/`](./src) e execute `node scripts/build.js` + `node tests/guardian.test.js` antes de commitar. Consulte [`AGENTS.md`](./AGENTS.md) e [`engineering/ARCHITECTURE.md`](./engineering/ARCHITECTURE.md).
 
 ## Licença
 

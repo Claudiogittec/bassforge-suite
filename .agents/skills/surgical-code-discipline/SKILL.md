@@ -19,7 +19,7 @@ Inspirado nas práticas de engenharia de software para agentes (Boris Cherny / A
 
 ## 3. Loop Determinístico & Ablation
 - Toda entrega só termina após passar no placar objetivo:
-  1. `node scripts/build.js --mirror` e `node scripts/build.js --check` (`MATCH`)
+  1. `node scripts/build.js` e `node scripts/build.js --check` (`MATCH`); `--mirror` é opcional (best-effort quando `../bassforge-pro-x/` existir)
   2. `node tests/guardian.test.js` (`42 passed, 0 failed` + `BFRD-01`)
   3. `node tests/cad-matrix.test.js` (`0` fatais quando houver mudança de CAD/física)
   4. QA ao vivo no navegador quando houver mudança de UI/DOM.

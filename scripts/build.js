@@ -5,7 +5,7 @@
  *
  * Usage:
  *   node scripts/build.js           # Build index.html & drivers-db.html in repo root
- *   node scripts/build.js --mirror  # Build and mirror identical bytes to ../bassforge-pro-x
+ *   node scripts/build.js --mirror  # Build + optional best-effort mirror to ../bassforge-pro-x
  *   node scripts/build.js --check   # Verify src/ matches built HTML byte-for-byte (LF-normalized)
  */
 
@@ -377,7 +377,7 @@ function runBuild(options = {}) {
       }
       mirroredTo = mirrorDir;
     } else {
-      console.warn(`[build --mirror] Diretório espelho não encontrado: ${mirrorDir}`);
+      console.warn(`[build --mirror] Diretório espelho opcional não encontrado: ${mirrorDir} (build concluído sem espelhar)`);
     }
   }
 

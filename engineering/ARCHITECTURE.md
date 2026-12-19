@@ -9,12 +9,13 @@
 
 ```text
 BassForge_Kit_Oficial/
-├── scripts/build.js                   # Montador determinístico (--mirror / --check)
+├── scripts/build.js                   # Montador determinístico (--check; --mirror opcional best-effort)
 ├── src/
 │   ├── data/drivers-catalog.json      # 1.063 transdutores comerciais em JSON estrito
 │   ├── sim/                           # BassForge Workstation -> index.html
 │   │   ├── template.html              # Shell DOM + {{INLINE_CSS}} + {{INLINE_JS}}
 │   │   ├── styles.css                 # Folha de estilo dark-lab
+│   │   ├── 00-constants.js            # Constantes físicas únicas (c(T), rho(T), K_SPL)
 │   │   ├── 01-presets-analysis.js     # Presets, CHART_REGISTRY, ENV_PROFILES, restrições, DSP
 │   │   ├── 02-drivers-bridge.js       # Ponte localStorage/#driver=, UI init, tabs
 │   │   ├── topologies/                # Módulos dedicados por topologia (registry, free-air, sealed, bass-reflex, bp4, bp6, planar)
@@ -27,6 +28,7 @@ BassForge_Kit_Oficial/
 │   │   ├── 05c-cad-routing-bom.js     # Roteamento Reto/L-Port/Side-Firing, quick-fix, BOM & updateWoodlock
 │   │   ├── 06-cad-pgs-3d.js           # PGS G01–G12, Nesting 2D, colisões 3D (CAD-03), 3D/2D Renderers
 │   │   ├── 06b-cad-planar-channel.js  # Suíte 41: acousticChannels Planar Rear Vent, G08 obstrução real, G09 3 estados
+│   │   ├── 06c-cad-webgl-3d.js        # Motor WebGL 3D da vista explodida (malha, câmera e fallback headless)
 │   │   ├── 07a-export-dossier-json.js # Gate CAD-06, Pacote HTML, Dossiê A4 PDF & BuildPack JSON
 │   │   ├── 07b-export-dxf-obj.js      # Exportadores DXF 2D R12, DXF 3D & OBJ 3D (CAD-04/14)
 │   │   ├── 07c-export-freecad.js      # Gerador paramétrico B-Rep FreeCAD (.FCMacro)
@@ -41,7 +43,7 @@ BassForge_Kit_Oficial/
 ├── engineering/ARCHITECTURE.md        # Este documento
 ├── tools/                             # Macros FreeCAD ao vivo (.FCMacro / .py) e geradores CLI
 ├── tests/guardian.test.js             # 42+ Suítes de contrato, física, CAD PGS e Blacklist P0/P1
-├── tests/cad-matrix.test.js           # Matriz combinatória CAD (164 cenários, INV-01..INV-11)
+├── tests/cad-matrix.test.js           # Matriz combinatória CAD (172 cenários, INV-01..INV-11)
 ├── tests/bfrd-golden-master.test.js   # Contrato analítico BFRD-01 nas 6 topologias (GM-BFRD-01-v1)
 ├── index.html                         # Build offline compilado
 └── drivers-db.html                    # Build offline compilado
@@ -72,7 +74,7 @@ BassForge_Kit_Oficial/
 - Sempre executar antes de finalizar qualquer tarefa:
 
 ```bash
-node scripts/build.js --mirror
+node scripts/build.js          # --mirror é opcional (best-effort se ../bassforge-pro-x/ existir)
 node scripts/build.js --check
 node tests/guardian.test.js
 ```
