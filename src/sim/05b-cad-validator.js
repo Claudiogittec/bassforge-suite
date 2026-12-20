@@ -751,8 +751,11 @@ function validateBuildGeometry(opts) {
       }
     }
   }
+  const routeDepthMm = (portRouting === 'l_bend' && portOffsetVal < 0)
+    ? Math.max(40, portLocalDepthMm + portOffsetVal)
+    : portLocalDepthMm;
   const routePlan = computePortRoutingPlan({
-    portRouting, portType, slotOrient, A, B, C_min: portLocalDepthMm, t,
+    portRouting, portType, slotOrient, A, B, C_min: routeDepthMm, t,
     lvMm: lvInternalCheck, slotHmm, slotWallThick: slotWallThick || t,
     odMm: ductHoleDia, numDucts, hasCenterDiv, minClearanceMm: minPortClearanceMm
   });

@@ -297,12 +297,15 @@ function detectPgs3dCollisions(model, ac) {
   // 2. Colisão 3D Duto × Ímã/Cesta do Driver (quando montagem normal, ímã interno no baffle frontal)
   if (!isInverted) {
     const drvCyls = [];
+    const fpPart = parts.find(pt => pt.id === 'P_FRONT_BAFFLE');
+    const fpZ = (fpPart && Array.isArray(fpPart.origin)) ? Number(fpPart.origin[2]) : NaN;
+    const zFrontBack = Number.isFinite(fpZ) ? fpZ : (D_ext - t);
     cutouts.filter(c => c.kind === 'driver' && c.partId === 'P_FRONT_BAFFLE' && c.dia).forEach(dc => {
       const dcx = t + dc.xInt, dcy = t + dc.yInt, dd = dc.dia;
       const dBasket = Math.min(Math.max(40, C_min - 25), Math.min(110, dd * 0.28));
       const dMagnet = Math.min(Math.max(60, C_min - 30), dd * 0.56);
-      drvCyls.push({ id: dc.id, label: dc.label || 'Driver', part: 'cesta', axis: '+Z', cx: dcx, cy: dcy, r: dd * 0.50, z0: D_ext - t - dBasket, z1: D_ext - t });
-      drvCyls.push({ id: dc.id, label: dc.label || 'Driver', part: 'ímã', axis: '+Z', cx: dcx, cy: dcy, r: dd * 0.34, z0: D_ext - t - dMagnet, z1: D_ext - t });
+      drvCyls.push({ id: dc.id, label: dc.label || 'Driver', part: 'cesta', axis: '+Z', cx: dcx, cy: dcy, r: dd * 0.50, z0: zFrontBack - dBasket, z1: zFrontBack });
+      drvCyls.push({ id: dc.id, label: dc.label || 'Driver', part: 'ímã', axis: '+Z', cx: dcx, cy: dcy, r: dd * 0.34, z0: zFrontBack - dMagnet, z1: zFrontBack });
     });
     const reportedDrv = new Set();
     ductPrims.forEach(du => {
@@ -742,7 +745,7 @@ function buildPgsGeometryModel(pack) {
       } else if (isDualVertP) {
         const slotHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
         const sw = (slotHole && slotHole.w) ? slotHole.w : 60;
-        const [zStartSlot, slotDrawLen] = clampSpan(D_ext + portOff, p.h);
+        const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(D_ext + portOff, p.h, t, ac, pack);
         const xLeftWall = t + sw;
         const xRightWall = F - t - sw - p.t;
         origin = [+xLeftWall.toFixed(1), t, +zStartSlot.toFixed(1)];
@@ -750,32 +753,9 @@ function buildPgsGeometryModel(pack) {
         explodeDir = [0, 0, 0.6];
         extraMeta.sharedCenterSlot = { xLeft: +xLeftWall.toFixed(1), xRight: +xRightWall.toFixed(1) };
       } else if (p.orient === 'DUTO_L2') {
-        const isH = (ac.slotOrient !== 'vertical');
-        const rp = ac.portRoutePlan || {};
-        const l1Eff = Math.max(t, Number(rp.l1Mm) || p.h);
-        const slotHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
-        const slotClear = isH ? (slotHole && slotHole.h ? slotHole.h : 55) : (slotHole && slotHole.w ? slotHole.w : 60);
-        const zL2 = +Math.max(t + slotClear, Math.min(D_ext - t - p.t, D_ext + portOff - l1Eff)).toFixed(1);
-        if (isH) {
-          const sh = slotHole && slotHole.h ? slotHole.h : 55;
-          const sx = slotHole && Number.isFinite(slotHole.xInt)
-            ? Math.max(t, Math.min(F - t - p.w, t + slotHole.xInt - p.w / 2))
-            : t;
-          const maxL2Y = Math.max(10, B - sh - p.t);
-          const l2Y = Math.min(p.h, maxL2Y);
-          origin = [+sx.toFixed(1), +(t + sh + p.t).toFixed(1), zL2];
-          size = [p.w, +l2Y.toFixed(1), p.t];
-        } else {
-          const sw = slotHole && slotHole.w ? slotHole.w : 60;
-          const sy = slotHole && Number.isFinite(slotHole.yInt)
-            ? Math.max(t, Math.min(E - t - p.w, t + slotHole.yInt - p.w / 2))
-            : t;
-          const maxL2X = Math.max(10, A - sw - p.t);
-          const l2X = Math.min(p.h, maxL2X);
-          origin = [+(t + sw + p.t).toFixed(1), +sy.toFixed(1), zL2];
-          size = [+l2X.toFixed(1), p.w, p.t];
-        }
-        explodeDir = [0, 0, -0.45];
+        const l2Res = bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff);
+        origin = l2Res.origin; size = l2Res.size; explodeDir = l2Res.explodeDir;
+        Object.assign(extraMeta, l2Res.extraMeta);
       } else if (isSlotP) {
         const isH = (ac.slotOrient !== 'vertical');
         const isSideSlotP = (ac.portRouting === 'side_firing' && ac.boxType === 'bass-reflex');
@@ -796,7 +776,7 @@ function buildPgsGeometryModel(pack) {
           extraMeta.sideFiring = true;
           ductAxis = '-X';
         } else {
-          const [zStartSlot, slotDrawLen] = clampSpan(D_ext + portOff, p.h);
+          const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(D_ext + portOff, p.h, t, ac, pack);
           if (isH) {
             const sh = slotHole && slotHole.h ? slotHole.h : 55;
             if (p.qty === 2 && ac.hasCenterDiv) {
@@ -866,8 +846,9 @@ function buildPgsGeometryModel(pack) {
         explodeDir = [0, 0, 0.75];
       } else {
         const px = F - t - p.w;
-        origin = [+px.toFixed(1), +(t + 40).toFixed(1), +zStart.toFixed(1)];
-        size = [p.w, p.w, p.h];
+        const rd = bfResolveRoundDuct3d(ac, p, t, D_ext, portOff);
+        origin = [+px.toFixed(1), +(t + 40).toFixed(1), rd.zStart];
+        size = [p.w, p.w, rd.lenZ];
         explodeDir = [0, 0, 0.75];
       }
       assemblyOrder = 5; frontFace = extraMeta.sideFiring ? '-X' : ((isBpTopSlotP || isBpTopRoundP) ? '-Y' : '+Z');

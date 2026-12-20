@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="89a5d248b931">
+<meta name="bf-build-id" content="b7cbb6d1dbbf">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -2406,7 +2406,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "89a5d248b931";
+const BF_BUILD_ID = "b7cbb6d1dbbf";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -11062,8 +11062,11 @@ function validateBuildGeometry(opts) {
       }
     }
   }
+  const routeDepthMm = (portRouting === 'l_bend' && portOffsetVal < 0)
+    ? Math.max(40, portLocalDepthMm + portOffsetVal)
+    : portLocalDepthMm;
   const routePlan = computePortRoutingPlan({
-    portRouting, portType, slotOrient, A, B, C_min: portLocalDepthMm, t,
+    portRouting, portType, slotOrient, A, B, C_min: routeDepthMm, t,
     lvMm: lvInternalCheck, slotHmm, slotWallThick: slotWallThick || t,
     odMm: ductHoleDia, numDucts, hasCenterDiv, minClearanceMm: minPortClearanceMm
   });
@@ -12053,9 +12056,12 @@ function updateWoodlock() {
         portBom.push(pLine);
       } else if (isDualVertSlot) {
         const portRoutingEff2V = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+        const depth2V = (portRoutingEff2V === 'l_bend' && portOffsetMm < 0)
+          ? Math.max(40, Math.min(C_top, D_bot) + portOffsetMm)
+          : Math.min(C_top, D_bot);
         const rp2V = computePortRoutingPlan({
           portRouting: portRoutingEff2V, portType, slotOrient: 'vertical', A, B,
-          C_min: Math.min(C_top, D_bot), t,
+          C_min: depth2V, t,
           lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 2, hasCenterDiv: true
         });
         if (portRoutingEff2V === 'l_bend' && rp2V.l2Mm >= 10) {
@@ -12076,9 +12082,11 @@ function updateWoodlock() {
       } else if (hasCenterDiv && slotOrient === 'horizontal') {
         const a4Mm = Math.max(50.0, (A - t) / 2.0);
         const portRoutingEff2H = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+        const depth2HBase = (slotOrient === 'horizontal' && D_bot > C_top + 0.5) ? D_bot : Math.min(C_top, D_bot);
+        const depth2H = (portRoutingEff2H === 'l_bend' && portOffsetMm < 0) ? Math.max(40, depth2HBase + portOffsetMm) : depth2HBase;
         const rp2H = computePortRoutingPlan({
-          portRouting: portRoutingEff2H, portType, slotOrient, A, B, C_min: Math.max(C_top, D_bot), t,
-          lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 2
+          portRouting: portRoutingEff2H, portType, slotOrient, A, B, C_min: depth2H, t,
+          lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 2, hasCenterDiv: true
         });
         if (portRoutingEff2H === 'l_bend' && rp2H.l2Mm >= 10) {
           const l1Cut = Math.round(rp2H.l1Mm), l2Cut = Math.round(rp2H.l2Mm);
@@ -12097,8 +12105,12 @@ function updateWoodlock() {
           : ((portType === 'slot_wall')
               ? ((slotOrient === 'horizontal') ? A : B)
               : ((slotOrient === 'horizontal') ? Math.min(A, slotW * 10.0) : Math.min(B, slotW * 10.0)));
+        const depthSlotBase = (slotOrient === 'horizontal' && D_bot > C_top + 0.5)
+          ? D_bot : Math.min(C_top, D_bot);
+        const depthSlotBom = (portRoutingEff === 'l_bend' && portOffsetMm < 0)
+          ? Math.max(40, depthSlotBase + portOffsetMm) : depthSlotBase;
         const rpSlot = computePortRoutingPlan({
-          portRouting: portRoutingEff, portType, slotOrient, A, B, C_min: Math.min(C_top, D_bot), t,
+          portRouting: portRoutingEff, portType, slotOrient, A, B, C_min: depthSlotBom, t,
           lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 1
         });
         if (portRoutingEff === 'l_bend' && rpSlot.l2Mm >= 10) {
@@ -12211,8 +12223,13 @@ function updateWoodlock() {
   const activeEnv = getAnalysisEnv();
   const simConstraints = currentCurves ? evaluatePhysicalConstraints(currentCurves, chartOpts.fMin, chartOpts.fMax) : [];
   const portRouting = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+  const isSlotPlan = (portType === 'slot' || portType === 'slot_wall');
+  const depthPlanBase = (!isBp && portRouting !== 'side_firing' && isSlotPlan && slotOrient === 'horizontal' && D_bot > C_top + 0.5)
+    ? D_bot : Math.min(C_top, D_bot);
+  const depthPlan = (portRouting === 'l_bend' && portOffsetMm < 0)
+    ? Math.max(40, depthPlanBase + portOffsetMm) : depthPlanBase;
   const portRoutePlan = computePortRoutingPlan({
-    portRouting, portType, slotOrient, A, B, C_min: Math.min(C_top, D_bot), t,
+    portRouting, portType, slotOrient, A, B, C_min: depthPlan, t,
     lvMm: Math.max(0, Math.round(lvCmCanon * 10) - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick,
     odMm: ductDia * 25.4 + 2.0 * ductThick, numDucts, hasCenterDiv
   });
@@ -12942,12 +12959,15 @@ function detectPgs3dCollisions(model, ac) {
   // 2. Colisão 3D Duto × Ímã/Cesta do Driver (quando montagem normal, ímã interno no baffle frontal)
   if (!isInverted) {
     const drvCyls = [];
+    const fpPart = parts.find(pt => pt.id === 'P_FRONT_BAFFLE');
+    const fpZ = (fpPart && Array.isArray(fpPart.origin)) ? Number(fpPart.origin[2]) : NaN;
+    const zFrontBack = Number.isFinite(fpZ) ? fpZ : (D_ext - t);
     cutouts.filter(c => c.kind === 'driver' && c.partId === 'P_FRONT_BAFFLE' && c.dia).forEach(dc => {
       const dcx = t + dc.xInt, dcy = t + dc.yInt, dd = dc.dia;
       const dBasket = Math.min(Math.max(40, C_min - 25), Math.min(110, dd * 0.28));
       const dMagnet = Math.min(Math.max(60, C_min - 30), dd * 0.56);
-      drvCyls.push({ id: dc.id, label: dc.label || 'Driver', part: 'cesta', axis: '+Z', cx: dcx, cy: dcy, r: dd * 0.50, z0: D_ext - t - dBasket, z1: D_ext - t });
-      drvCyls.push({ id: dc.id, label: dc.label || 'Driver', part: 'ímã', axis: '+Z', cx: dcx, cy: dcy, r: dd * 0.34, z0: D_ext - t - dMagnet, z1: D_ext - t });
+      drvCyls.push({ id: dc.id, label: dc.label || 'Driver', part: 'cesta', axis: '+Z', cx: dcx, cy: dcy, r: dd * 0.50, z0: zFrontBack - dBasket, z1: zFrontBack });
+      drvCyls.push({ id: dc.id, label: dc.label || 'Driver', part: 'ímã', axis: '+Z', cx: dcx, cy: dcy, r: dd * 0.34, z0: zFrontBack - dMagnet, z1: zFrontBack });
     });
     const reportedDrv = new Set();
     ductPrims.forEach(du => {
@@ -13387,7 +13407,7 @@ function buildPgsGeometryModel(pack) {
       } else if (isDualVertP) {
         const slotHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
         const sw = (slotHole && slotHole.w) ? slotHole.w : 60;
-        const [zStartSlot, slotDrawLen] = clampSpan(D_ext + portOff, p.h);
+        const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(D_ext + portOff, p.h, t, ac, pack);
         const xLeftWall = t + sw;
         const xRightWall = F - t - sw - p.t;
         origin = [+xLeftWall.toFixed(1), t, +zStartSlot.toFixed(1)];
@@ -13395,32 +13415,9 @@ function buildPgsGeometryModel(pack) {
         explodeDir = [0, 0, 0.6];
         extraMeta.sharedCenterSlot = { xLeft: +xLeftWall.toFixed(1), xRight: +xRightWall.toFixed(1) };
       } else if (p.orient === 'DUTO_L2') {
-        const isH = (ac.slotOrient !== 'vertical');
-        const rp = ac.portRoutePlan || {};
-        const l1Eff = Math.max(t, Number(rp.l1Mm) || p.h);
-        const slotHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
-        const slotClear = isH ? (slotHole && slotHole.h ? slotHole.h : 55) : (slotHole && slotHole.w ? slotHole.w : 60);
-        const zL2 = +Math.max(t + slotClear, Math.min(D_ext - t - p.t, D_ext + portOff - l1Eff)).toFixed(1);
-        if (isH) {
-          const sh = slotHole && slotHole.h ? slotHole.h : 55;
-          const sx = slotHole && Number.isFinite(slotHole.xInt)
-            ? Math.max(t, Math.min(F - t - p.w, t + slotHole.xInt - p.w / 2))
-            : t;
-          const maxL2Y = Math.max(10, B - sh - p.t);
-          const l2Y = Math.min(p.h, maxL2Y);
-          origin = [+sx.toFixed(1), +(t + sh + p.t).toFixed(1), zL2];
-          size = [p.w, +l2Y.toFixed(1), p.t];
-        } else {
-          const sw = slotHole && slotHole.w ? slotHole.w : 60;
-          const sy = slotHole && Number.isFinite(slotHole.yInt)
-            ? Math.max(t, Math.min(E - t - p.w, t + slotHole.yInt - p.w / 2))
-            : t;
-          const maxL2X = Math.max(10, A - sw - p.t);
-          const l2X = Math.min(p.h, maxL2X);
-          origin = [+(t + sw + p.t).toFixed(1), +sy.toFixed(1), zL2];
-          size = [+l2X.toFixed(1), p.w, p.t];
-        }
-        explodeDir = [0, 0, -0.45];
+        const l2Res = bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff);
+        origin = l2Res.origin; size = l2Res.size; explodeDir = l2Res.explodeDir;
+        Object.assign(extraMeta, l2Res.extraMeta);
       } else if (isSlotP) {
         const isH = (ac.slotOrient !== 'vertical');
         const isSideSlotP = (ac.portRouting === 'side_firing' && ac.boxType === 'bass-reflex');
@@ -13441,7 +13438,7 @@ function buildPgsGeometryModel(pack) {
           extraMeta.sideFiring = true;
           ductAxis = '-X';
         } else {
-          const [zStartSlot, slotDrawLen] = clampSpan(D_ext + portOff, p.h);
+          const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(D_ext + portOff, p.h, t, ac, pack);
           if (isH) {
             const sh = slotHole && slotHole.h ? slotHole.h : 55;
             if (p.qty === 2 && ac.hasCenterDiv) {
@@ -13511,8 +13508,9 @@ function buildPgsGeometryModel(pack) {
         explodeDir = [0, 0, 0.75];
       } else {
         const px = F - t - p.w;
-        origin = [+px.toFixed(1), +(t + 40).toFixed(1), +zStart.toFixed(1)];
-        size = [p.w, p.w, p.h];
+        const rd = bfResolveRoundDuct3d(ac, p, t, D_ext, portOff);
+        origin = [+px.toFixed(1), +(t + 40).toFixed(1), rd.zStart];
+        size = [p.w, p.w, rd.lenZ];
         explodeDir = [0, 0, 0.75];
       }
       assemblyOrder = 5; frontFace = extraMeta.sideFiring ? '-X' : ((isBpTopSlotP || isBpTopRoundP) ? '-Y' : '+Z');
@@ -14696,7 +14694,10 @@ function buildPlanarAcousticChannels(ac, dr, g) {
   const nBays = (Math.max(1, parseInt(dr && dr.nDrivers, 10) || 1) >= 2 || ac.hasCenterDiv) ? 2 : 1;
   const bayA = (nBays === 2) ? Math.max(120, (A - t) / 2.0) : A;
   const lvMm = Math.round(Number(pg.Lv_vent_mm));
-  const z1 = +(D_ext - t).toFixed(1);
+  const fpOriginZ = (partById && partById.P_FRONT_BAFFLE && Array.isArray(partById.P_FRONT_BAFFLE.origin))
+    ? Number(partById.P_FRONT_BAFFLE.origin[2])
+    : NaN;
+  const z1 = +(Number.isFinite(fpOriginZ) ? fpOriginZ : (D_ext - t)).toFixed(1);
   const slotHForZ = Math.max(15, B - (Number(pg.C4) || Math.round(B * 0.8)) - t);
   const z0 = (pg.lBend && pg.lBend.active)
     ? +Math.max(t + slotHForZ, z1 - Number(pg.lBend.l1Mm || lvMm)).toFixed(1)
@@ -14884,7 +14885,8 @@ function bfResolvePlanarDiv3d(p, ac, dm) {
   if (p.orient === 'PLANAR_DIV_R1') {
     const lb = pg.lBend || {};
     const slotClear = Math.max(15, lb.clearBackMm || (dm.B - c4Val - dm.t));
-    const zR1 = +Math.max(dm.t + slotClear, dm.D_ext - dm.t - (lb.l1Mm || p.h)).toFixed(1);
+    const zBaffleBack = dm.t + dm.D + planarOff;
+    const zR1 = +Math.max(dm.t + slotClear, zBaffleBack - (lb.l1Mm || p.h)).toFixed(1);
     const l2Y = Math.min(p.h, Math.max(10, dm.B - slotClear - dm.t));
     const r1Y = isTop ? Math.max(dm.t, divY - l2Y) : +(divY + dm.t).toFixed(1);
     return { id: 'P_PLANAR_DIV_R1', origin: [dm.t, +r1Y.toFixed(1), zR1], size: [p.w, +l2Y.toFixed(1), dm.t], frontFace: '+Z' };
@@ -15158,6 +15160,72 @@ function bfBindTouchOrbit3D(cv, getState, onChange, onReset) {
   cv.addEventListener('touchcancel', endTouch);
 }
 
+function bfResolveRoundDuct3d(ac, p, t, D_ext, portOff) {
+  const rp = ac && ac.portRoutePlan;
+  const zEnd = D_ext + portOff;
+  if (ac && ac.portRouting === 'l_bend' && rp && Number(rp.l2Mm) >= 10) {
+    const r = Math.max(10, (Number(p.w) || 100) * 0.5);
+    const l1 = Math.max(t, Number(rp.l1Mm) || p.h);
+    const rElb = Math.max(r * 1.15, Number(rp.rElbow) || r * 1.6);
+    const zStart = Math.max(t + rElb + r, zEnd - l1);
+    const lenZ = Math.max(10, zEnd - zStart);
+    return { zStart: +zStart.toFixed(1), lenZ: +lenZ.toFixed(1) };
+  }
+  return { zStart: +Math.max(t, zEnd - p.h).toFixed(1), lenZ: p.h };
+}
+
+function bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff) {
+  const isH = (ac.slotOrient !== 'vertical');
+  const rp = ac.portRoutePlan || {};
+  const l1Eff = Math.max(t, Number(rp.l1Mm) || p.h);
+  const slotHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
+  const slotClear = isH ? (slotHole && slotHole.h ? slotHole.h : 55) : (slotHole && slotHole.w ? slotHole.w : 60);
+  const zL2 = +Math.max(t + slotClear, Math.min(D_ext - t - p.t, D_ext + portOff - l1Eff)).toFixed(1);
+  const extraMeta = {};
+  let origin, size;
+  if (isH) {
+    const sh = slotHole && slotHole.h ? slotHole.h : 55;
+    const sx = slotHole && Number.isFinite(slotHole.xInt)
+      ? Math.max(t, Math.min(F - t - p.w, t + slotHole.xInt - p.w / 2))
+      : t;
+    const maxL2Y = Math.max(10, B - sh - p.t);
+    const l2Y = Math.min(p.h, maxL2Y);
+    origin = [+sx.toFixed(1), +(t + sh + p.t).toFixed(1), zL2];
+    size = [p.w, +l2Y.toFixed(1), p.t];
+  } else {
+    const sw = slotHole && slotHole.w ? slotHole.w : 60;
+    const sy = slotHole && Number.isFinite(slotHole.yInt)
+      ? Math.max(t, Math.min(E - t - p.w, t + slotHole.yInt - p.w / 2))
+      : t;
+    const chamberA = (ac.isDualVertSlot && p.qty === 2) ? Math.max(80, (A - t) / 2) : A;
+    const maxL2X = Math.max(10, chamberA - sw - p.t);
+    const l2X = Math.min(p.h, maxL2X);
+    if (ac.isDualVertSlot && p.qty === 2) {
+      const xLeft = +(t + sw + p.t).toFixed(1);
+      const xRight = +(F - t - sw - p.t - l2X).toFixed(1);
+      origin = [xLeft, +sy.toFixed(1), zL2];
+      size = [+l2X.toFixed(1), p.w, p.t];
+      extraMeta.sharedCenterSlot = { xLeft, xRight };
+    } else {
+      origin = [+(t + sw + p.t).toFixed(1), +sy.toFixed(1), zL2];
+      size = [+l2X.toFixed(1), p.w, p.t];
+    }
+  }
+  return { origin, size, explodeDir: [0, 0, -0.45], extraMeta };
+}
+
+function bfClampSlotL1Span(endPos, len, t, ac, pack) {
+  let minZ = t;
+  if (ac && ac.portRouting === 'l_bend' && ac.portRoutePlan && Number(ac.portRoutePlan.l2Mm) >= 10) {
+    const isH = (ac.slotOrient !== 'vertical');
+    const slotHole = (pack && pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
+    const slotClear = Number(ac.portRoutePlan.clearBackMm) || (isH ? (slotHole && slotHole.h ? slotHole.h : 55) : (slotHole && slotHole.w ? slotHole.w : 60));
+    minZ = t + slotClear;
+  }
+  const s = Math.max(minZ, endPos - len);
+  return [s, Math.max(10, endPos - s)];
+}
+
 // BassForge 06c: Motor WebGL 3D Nativo Zero-Dependência (v1.3.0)
 // Renderização com Z-buffer real, projeção perspectiva, recortes com espessura 18mm,
 // materiais procedurais GLSL (MDF / Naval / PU Preto), arestas CAD e sombra de estúdio.
@@ -15189,7 +15257,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
   const exp = maxD * 0.22 * er;
   const aoBlend = Math.max(0, 1 - er * 4);
   const isTrap3d = (env.shape === 'trapezoidal' && Math.abs((env.D || 0) - (env.C || 0)) > 0.5);
-  const zRt3d = isTrap3d ? (t + (env.D - env.C) * 0.22 + t) : t;
+  const zRt3d = isTrap3d ? (t + Math.max(0, (env.D || 0) - (env.C || 0))) : t;
   const zRb3d = t;
 
   const triPos = [];

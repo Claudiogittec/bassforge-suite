@@ -1,0 +1,250 @@
+#!/usr/bin/env node
+/**
+ * BassForge Forensic Audit — Lote 1: CAD/WebGL P0 (BF-FOR-F2-01..06)
+ *
+ * Uso: node tests/forensic-lote1-cad-p0.test.js
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const ROOT = path.resolve(__dirname, '..');
+const INDEX_PATH = path.join(ROOT, 'index.html');
+const html = fs.readFileSync(INDEX_PATH, 'utf8');
+
+const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>\s*<\/body>/i);
+assert(scriptMatch, 'Inline <script> not found in index.html');
+
+function createMockElement(tag = 'div', id = '') {
+  return {
+    tagName: tag.toUpperCase(),
+    id,
+    value: '',
+    textContent: '',
+    innerHTML: '',
+    checked: false,
+    disabled: false,
+    style: {},
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    addEventListener() {},
+    removeEventListener() {},
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    getBoundingClientRect() { return { width: 800, height: 600, top: 0, left: 0 }; },
+    getContext() {
+      return {
+        save() {}, restore() {}, clearRect() {}, fillRect() {}, strokeRect() {},
+        beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, stroke() {}, fill() {},
+        closePath() {}, fillText() {}, measureText() { return { width: 10 }; },
+        setLineDash() {}, translate() {}, rotate() {}, scale() {},
+      };
+    },
+    width: 800,
+    height: 600,
+    clientWidth: 800,
+    clientHeight: 600,
+  };
+}
+
+const elCache = new Map();
+const sandbox = {
+  console,
+  Math,
+  Number,
+  String,
+  Boolean,
+  Array,
+  Object,
+  JSON,
+  Set,
+  Map,
+  RegExp,
+  Error,
+  isNaN,
+  isFinite,
+  parseFloat,
+  parseInt,
+  setTimeout: () => 0,
+  clearTimeout: () => {},
+  requestAnimationFrame: () => 0,
+  addEventListener() {},
+  removeEventListener() {},
+  localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+  navigator: { userAgent: 'node-vm' },
+  location: { protocol: 'file:', hostname: '', href: 'file:///index.html', hash: '' },
+  document: {
+    getElementById(id) {
+      if (!elCache.has(id)) elCache.set(id, createMockElement('div', id));
+      return elCache.get(id);
+    },
+    createElement(tag) { return createMockElement(tag); },
+    querySelector() { return null; },
+    querySelectorAll() { return []; },
+    addEventListener() {},
+    body: createMockElement('body'),
+    head: createMockElement('head'),
+    documentElement: { style: {}, scrollWidth: 1280, clientWidth: 1280 },
+  },
+  window: null,
+};
+sandbox.window = sandbox;
+
+vm.runInNewContext(scriptMatch[1], sandbox, { filename: 'index.html' });
+
+let passed = 0;
+let failed = 0;
+
+function test(name, fn) {
+  try {
+    fn();
+    passed += 1;
+    console.log(`  [PASS] ${name}`);
+  } catch (err) {
+    failed += 1;
+    console.error(`  [FAIL] ${name}: ${err.message}`);
+  }
+}
+
+console.log('');
+console.log('===============================================================');
+console.log('  FORENSIC LOTE 1 — CAD / WEBGL P0 (BF-FOR-F2-01..06)');
+console.log('===============================================================');
+
+test('BF-FOR-F2-01: WebGL trapezoidal zRt3d matches PGS t + (D - C) without 0.22 factor', () => {
+  const env = { shape: 'trapezoidal', F: 556, E: 456, D_ext: 520.9, A: 520, B: 420, C: 372.3, D: 484.9 };
+  const pack = {
+    acoustics: { boxType: 'bass-reflex', portOffsetMm: 0 },
+    baffleHoles: [],
+    geometry: null,
+  };
+  const geom = {
+    envelope: env,
+    material: { thickness: 18 },
+    parts: [
+      { id: 'P_SIDES', name: 'Laterais (Esq/Dir)', kind: 'panel', orient: 'LATERAL', qty: 2, origin: [0, 18, 0], size: [18, 420, 520.9], cutSize: { w: 484.9, h: 420 }, explodeDir: [-1, 0, 0], explodeDist: 0, trapMeta: { cTop: 372.3, dBot: 484.9 } },
+    ],
+    ducts: [],
+    cutouts: [],
+  };
+  const mesh = sandbox.bfBuildWebglMeshData(pack, geom, 0);
+  assert(mesh && mesh.triPos.length > 0, 'WebGL mesh generated');
+  const expectedTopZ = 18 + (env.D - env.C);
+  let minTopZ = Infinity;
+  for (let i = 0; i < mesh.triPos.length; i += 3) {
+    const x = mesh.triPos[i], y = mesh.triPos[i + 1], z = mesh.triPos[i + 2];
+    if (x < 25 && Math.abs(y - (18 + 420)) < 1) {
+      if (z < minTopZ) minTopZ = z;
+    }
+  }
+  assert(Math.abs(minTopZ - expectedTopZ) <= 0.5, `minTopZ=${minTopZ} vs expected=${expectedTopZ}`);
+});
+
+test('BF-FOR-F2-02: Planar recessed baffle uses frontBaffle.origin[2] in channels, DIV_R1, and drvCyls', () => {
+  const recuoG = 200;
+  const D = 399.2, t = 18, D_ext = t + D + recuoG;
+  const ac = {
+    boxType: 'planar',
+    portOffsetMm: 0,
+    planarGeom: {
+      rearMode: 'vented',
+      ventTopology: 'bottomSlot',
+      Lv_vent_mm: 365,
+      Svent_cm2: 120,
+      C4: 340,
+      recuoG_mm: recuoG,
+      lBend: { active: true, l1Mm: 220, l2Mm: 145, clearBackMm: 52 },
+    },
+  };
+  const dr = { nDrivers: 1 };
+  const partById = {
+    P_FRONT_BAFFLE: { id: 'P_FRONT_BAFFLE', origin: [t, t, t + D], size: [400, 420, t] },
+  };
+  const channels = sandbox.buildPlanarAcousticChannels(ac, dr, { A: 400, B: 420, E: 456, D_ext, t, partById });
+  assert(channels.length === 1, 'Expected 1 bottomSlot channel');
+  const chZ1 = channels[0].z1_mm;
+  assert.strictEqual(chZ1, t + D, `Channel z1 (${chZ1}) must equal frontBaffle.origin[2] (${t + D})`);
+
+  const divR1 = sandbox.bfResolvePlanarDiv3d({ orient: 'PLANAR_DIV_R1', w: 400, h: 145 }, ac, { B: 420, E: 456, D, D_ext, t });
+  const expectedZR1 = +(Math.max(t + 52, (t + D) - 220)).toFixed(1);
+  assert.strictEqual(divR1.origin[2], expectedZR1, `PLANAR_DIV_R1 z (${divR1.origin[2]}) must anchor to t+D (${expectedZR1})`);
+
+  const planarModel = {
+    envelope: { F: 436, E: 456, A: 400, B: 420, C: 229.3, D: 229.3, D_ext: 465.3 },
+    material: { thickness: t },
+    drivers: [{ mountMode: 'normal' }],
+    parts: [
+      { id: 'P_FRONT_BAFFLE', kind: 'panel', origin: [t, t, 247.3], size: [400, 420, t] },
+      { id: 'P_PORT_1', kind: 'port', name: 'Duto', origin: [160, 170, 100], size: [80, 80, 147.3] },
+    ],
+    cutouts: [{ id: 'DRV_1', kind: 'driver', partId: 'P_FRONT_BAFFLE', xInt: 200, yInt: 210, dia: 300, label: 'Driver 12"' }],
+  };
+  const cols = sandbox.detectPgs3dCollisions(planarModel, { boxType: 'planar', portOffsetMm: 0 });
+  assert(cols.some(c => c.code === 'PORT_DRIVER_3D_COLLISION'), 'Planar Round port hitting recessed driver magnet must emit PORT_DRIVER_3D_COLLISION');
+});
+
+test('BF-FOR-F2-03: Trapezoidal horizontal slot l_bend uses consistent D_bot depth across 05b/05c', () => {
+  const depthPlan = sandbox.computePortRoutingPlan({
+    portRouting: 'l_bend', portType: 'slot_wall', slotOrient: 'horizontal',
+    A: 520, B: 420, C_min: 484.9, t: 18, lvMm: 714, slotHmm: 45, slotWallThick: 18, numDucts: 1,
+  });
+  const val = sandbox.validateBuildGeometry({
+    driverName: 'Test 12', tsDia: 12, Sd_cm2: 530, nDrivers: 1, boxType: 'bass-reflex',
+    portOffsetMm: 0, portRouting: 'l_bend',
+    A: 520, B: 420, C_top: 372.3, D_bot: 484.9, t: 18, F_ext: 556, E_ext: 456,
+    portType: 'slot_wall', numDucts: 1, slotW: 52, slotH: 4.5, slotWallThick: 18, slotOrient: 'horizontal',
+    LvCm: 71.4,
+  });
+  const issue = (val.issues || []).find(i => i.code === 'PORT_L_BEND_ACTIVE');
+  assert(issue, 'Expected PORT_L_BEND_ACTIVE diagnostic');
+  assert(issue.msg.includes(`Trecho 1 = ${Math.round(depthPlan.l1Mm)} mm`), `Validator msg "${issue.msg}" must match Trecho 1 = ${Math.round(depthPlan.l1Mm)} mm`);
+  assert(issue.msg.includes(`Trecho 2 = ${Math.round(depthPlan.l2Mm)} mm`), `Validator msg "${issue.msg}" must match Trecho 2 = ${Math.round(depthPlan.l2Mm)} mm`);
+});
+
+test('BF-FOR-F2-04: Round l_bend duct uses rp.l1Mm straight segment in 3D avoiding false DUCT_3D_COLLISION', () => {
+  const ac = {
+    boxType: 'bass-reflex',
+    portRouting: 'l_bend',
+    portOffsetMm: 0,
+    portRoutePlan: { l1Mm: 59, l2Mm: 216, rElbow: 68 },
+  };
+  const rd = sandbox.bfResolveRoundDuct3d(ac, { h: 415 }, 18, 241.5, 0);
+  assert.strictEqual(rd.lenZ, 59, `Straight segment lenZ must be rp.l1Mm (59), got ${rd.lenZ}`);
+  assert(rd.zStart >= 18 + 68, `zStart (${rd.zStart}) must clear rear wall + elbow (${18 + 68})`);
+});
+
+test('BF-FOR-F2-05: 2-sub dual vertical slot l_bend emits sharedCenterSlot for both chambers', () => {
+  const ac = {
+    boxType: 'bass-reflex',
+    portRouting: 'l_bend',
+    slotOrient: 'vertical',
+    isDualVertSlot: true,
+    portOffsetMm: 0,
+    portRoutePlan: { l1Mm: 180, l2Mm: 220, clearBackMm: 60 },
+  };
+  const pack = { baffleHoles: [{ kind: 'port', shape: 'slot', w: 60, h: 400, yInt: 200 }] };
+  const l2 = sandbox.bfResolveSlotL2Part(ac, { orient: 'DUTO_L2', qty: 2, w: 400, h: 600, t: 18 }, pack, 18, 996, 436, 960, 400, 300, 0);
+  assert(l2.extraMeta.sharedCenterSlot, 'sharedCenterSlot must be populated for 2-sub dual vertical slot DUTO_L2');
+  assert(l2.extraMeta.sharedCenterSlot.xRight > l2.extraMeta.sharedCenterSlot.xLeft, 'xRight > xLeft');
+  const chamberMaxL2 = (960 - 18) / 2 - 60 - 18;
+  assert(l2.size[0] <= chamberMaxL2 + 0.1, `l2.size[0] (${l2.size[0]}) must not cross P_CENTER_DIV (${chamberMaxL2})`);
+});
+
+test('BF-FOR-F2-06: Negative portOffsetMm on slot l_bend clamps P_PORT_1 to preserve clearBackMm behind port', () => {
+  const ac = {
+    boxType: 'bass-reflex',
+    portRouting: 'l_bend',
+    slotOrient: 'horizontal',
+    portRoutePlan: { l1Mm: 345, l2Mm: 200, clearBackMm: 45 },
+  };
+  const pack = { baffleHoles: [{ kind: 'port', shape: 'slot', w: 520, h: 45 }] };
+  const [zStart] = sandbox.bfClampSlotL1Span(400 - 18, 345, 18, ac, pack);
+  assert(zStart >= 18 + 45, `zStart (${zStart}) must preserve clearBackMm=45 behind P_PORT_1 (>= ${18 + 45})`);
+});
+
+console.log('---------------------------------------------------------------');
+console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
+console.log('---------------------------------------------------------------');
+process.exit(failed > 0 ? 1 : 0);

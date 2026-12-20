@@ -29,7 +29,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
   const exp = maxD * 0.22 * er;
   const aoBlend = Math.max(0, 1 - er * 4);
   const isTrap3d = (env.shape === 'trapezoidal' && Math.abs((env.D || 0) - (env.C || 0)) > 0.5);
-  const zRt3d = isTrap3d ? (t + (env.D - env.C) * 0.22 + t) : t;
+  const zRt3d = isTrap3d ? (t + Math.max(0, (env.D || 0) - (env.C || 0))) : t;
   const zRb3d = t;
 
   const triPos = [];

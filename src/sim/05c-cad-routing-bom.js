@@ -830,9 +830,12 @@ function updateWoodlock() {
         portBom.push(pLine);
       } else if (isDualVertSlot) {
         const portRoutingEff2V = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+        const depth2V = (portRoutingEff2V === 'l_bend' && portOffsetMm < 0)
+          ? Math.max(40, Math.min(C_top, D_bot) + portOffsetMm)
+          : Math.min(C_top, D_bot);
         const rp2V = computePortRoutingPlan({
           portRouting: portRoutingEff2V, portType, slotOrient: 'vertical', A, B,
-          C_min: Math.min(C_top, D_bot), t,
+          C_min: depth2V, t,
           lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 2, hasCenterDiv: true
         });
         if (portRoutingEff2V === 'l_bend' && rp2V.l2Mm >= 10) {
@@ -853,9 +856,11 @@ function updateWoodlock() {
       } else if (hasCenterDiv && slotOrient === 'horizontal') {
         const a4Mm = Math.max(50.0, (A - t) / 2.0);
         const portRoutingEff2H = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+        const depth2HBase = (slotOrient === 'horizontal' && D_bot > C_top + 0.5) ? D_bot : Math.min(C_top, D_bot);
+        const depth2H = (portRoutingEff2H === 'l_bend' && portOffsetMm < 0) ? Math.max(40, depth2HBase + portOffsetMm) : depth2HBase;
         const rp2H = computePortRoutingPlan({
-          portRouting: portRoutingEff2H, portType, slotOrient, A, B, C_min: Math.max(C_top, D_bot), t,
-          lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 2
+          portRouting: portRoutingEff2H, portType, slotOrient, A, B, C_min: depth2H, t,
+          lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 2, hasCenterDiv: true
         });
         if (portRoutingEff2H === 'l_bend' && rp2H.l2Mm >= 10) {
           const l1Cut = Math.round(rp2H.l1Mm), l2Cut = Math.round(rp2H.l2Mm);
@@ -874,8 +879,12 @@ function updateWoodlock() {
           : ((portType === 'slot_wall')
               ? ((slotOrient === 'horizontal') ? A : B)
               : ((slotOrient === 'horizontal') ? Math.min(A, slotW * 10.0) : Math.min(B, slotW * 10.0)));
+        const depthSlotBase = (slotOrient === 'horizontal' && D_bot > C_top + 0.5)
+          ? D_bot : Math.min(C_top, D_bot);
+        const depthSlotBom = (portRoutingEff === 'l_bend' && portOffsetMm < 0)
+          ? Math.max(40, depthSlotBase + portOffsetMm) : depthSlotBase;
         const rpSlot = computePortRoutingPlan({
-          portRouting: portRoutingEff, portType, slotOrient, A, B, C_min: Math.min(C_top, D_bot), t,
+          portRouting: portRoutingEff, portType, slotOrient, A, B, C_min: depthSlotBom, t,
           lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 1
         });
         if (portRoutingEff === 'l_bend' && rpSlot.l2Mm >= 10) {
@@ -988,8 +997,13 @@ function updateWoodlock() {
   const activeEnv = getAnalysisEnv();
   const simConstraints = currentCurves ? evaluatePhysicalConstraints(currentCurves, chartOpts.fMin, chartOpts.fMax) : [];
   const portRouting = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+  const isSlotPlan = (portType === 'slot' || portType === 'slot_wall');
+  const depthPlanBase = (!isBp && portRouting !== 'side_firing' && isSlotPlan && slotOrient === 'horizontal' && D_bot > C_top + 0.5)
+    ? D_bot : Math.min(C_top, D_bot);
+  const depthPlan = (portRouting === 'l_bend' && portOffsetMm < 0)
+    ? Math.max(40, depthPlanBase + portOffsetMm) : depthPlanBase;
   const portRoutePlan = computePortRoutingPlan({
-    portRouting, portType, slotOrient, A, B, C_min: Math.min(C_top, D_bot), t,
+    portRouting, portType, slotOrient, A, B, C_min: depthPlan, t,
     lvMm: Math.max(0, Math.round(lvCmCanon * 10) - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick,
     odMm: ductDia * 25.4 + 2.0 * ductThick, numDucts, hasCenterDiv
   });
