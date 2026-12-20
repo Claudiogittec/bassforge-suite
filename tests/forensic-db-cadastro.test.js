@@ -176,13 +176,13 @@ test('DB-CAD-005: Atmospheric labels match BF_ATMO_REF dry air (no ISO 9613-1)',
   assert(dbHtml.includes('c = 343.37 m/s · ρ = 1.2056 kg/m³'), 'Static atmospheric label must match BF_ATMO_REF');
 });
 
-test('Assisted Sd and Xmax estimators + underhung detection', () => {
+test('Assisted Sd (0.855xD) and Xmax estimators + underhung detection', () => {
   const { sb, ctx, els } = runDbScript();
   sb.resetForm();
   els.get('inp-dia').value = '15';
   sb.estimarSdPorDiametro();
   const sd = Number(els.get('inp-sd').value);
-  assert(sd >= 740 && sd <= 850, `Expected 15" estimated Sd near ~750-830 cm2, got ${sd}`);
+  assert(sd >= 820 && sd <= 845, `Expected 15" estimated Sd near ~833 cm2, got ${sd}`);
 
   els.get('inp-coils').value = '29 / 12';
   sb.estimarXmaxPorBobina();
@@ -194,6 +194,31 @@ test('Assisted Sd and Xmax estimators + underhung detection', () => {
   const calc = vm.runInContext('currentCalculation', ctx);
   assert.strictEqual(calc.isUnderhung, true, 'Hvc < Hgap must flag isUnderhung');
   assert(els.get('drv-xgeom').textContent.includes('underhung'));
+});
+
+test('Motional equivalent circuit (Ces, Les, Res) and deviation pills (#dev-mms, #dev-bl, #dev-xmax)', () => {
+  const { sb, ctx, els } = runDbScript();
+  const catalog = vm.runInContext('DRIVER_CATALOG', ctx);
+  const bfrd = catalog.find(d => d.reference_id === 'BFRD-01');
+  assert(bfrd, 'BFRD-01 must exist');
+  sb.carregarNoFormulario(bfrd);
+  const calc = vm.runInContext('currentCalculation', ctx);
+  assert(Math.abs(calc.R0 - (bfrd.re + calc.Res)) < 1e-6, 'R0 must equal Re + Res');
+  const fsFromLC = 1 / (2 * Math.PI * Math.sqrt((calc.Les_mH * 1e-3) * (calc.Ces_uF * 1e-6)));
+  assert(Math.abs(fsFromLC - bfrd.fs) / bfrd.fs < 0.001, `1/(2pi*sqrt(Les*Ces))=${fsFromLC} must match Fs=${bfrd.fs}`);
+  assert(els.get('drv-ces').textContent.endsWith('µF'), 'drv-ces must render µF');
+  assert(els.get('drv-les').textContent.endsWith('mH'), 'drv-les must render mH');
+  assert(els.get('drv-res').textContent.endsWith('Ω'), 'drv-res must render Ω');
+
+  // Deviation pills on optional Mms/Bl and Hvc/Hgap vs Xmax
+  els.get('inp-coils').value = '29 / 12';
+  els.get('inp-xmax').value = '10.6';
+  els.get('inp-mms').value = String((calc.Mms_g * 1.15).toFixed(1)); // +15% -> bad
+  els.get('inp-bl').value = String((calc.Bl * 1.07).toFixed(2));    // +7% -> warn
+  sb.onParamInput();
+  assert(els.get('dev-xmax').className.includes('bad'), 'dev-xmax +24.7% must be bad');
+  assert(els.get('dev-mms').className.includes('bad'), 'dev-mms +15% must be bad');
+  assert(els.get('dev-bl').className.includes('warn'), 'dev-bl +7% must be warn');
 });
 
 console.log('');

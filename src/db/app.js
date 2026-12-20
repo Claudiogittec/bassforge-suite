@@ -233,9 +233,12 @@
         const tau_e_ms = d.re > 0 ? (d.le / d.re) : 0; // ms
         const tau_m_ms = Math.pow(Bl, 2) > 0 ? ((Mms * d.re) / Math.pow(Bl, 2)) * 1000 : 0; // ms
 
-        // 4. Curva de Ressonância de Impedância
+        // 4. Curva de Ressonância de Impedância e Circuito Motricional
         const r0 = (d.qes > 0 && d.qms > 0) ? 1 + (d.qms / d.qes) : 1; // Razão de impedância
         const R0 = d.re * r0; // Impedância no pico de ressonância (Ω)
+        const Res = (d.re > 0 && d.qes > 0 && d.qms > 0) ? d.re * (d.qms / d.qes) : 0;
+        const Ces_uF = (Bl > 0 && Mms > 0) ? (Mms / (Bl * Bl)) * 1e6 : 0;
+        const Les_mH = (Bl > 0 && Cms > 0) ? (Cms * Bl * Bl) * 1e3 : 0;
         const delta_f = (d.fs > 0 && d.qms > 0) ? (d.fs * Math.sqrt(r0)) / d.qms : 0; // Largura de banda em Z12 = sqrt(Re * R0) (Hz)
         const f1 = delta_f > 0 ? (-delta_f + Math.sqrt(Math.pow(delta_f, 2) + 4 * Math.pow(d.fs, 2))) / 2 : 0;
         const f2 = f1 + delta_f;
@@ -270,6 +273,7 @@
 
         const dev_mms_pct = (hasMmsCat && Mms > 0) ? ((d.mms_cat - Mms * 1000) / (Mms * 1000)) * 100.0 : null;
         const dev_bl_pct = (hasBlCat && Bl > 0) ? ((d.bl_cat - Bl) / Bl) * 100.0 : null;
+        const dev_xmax_pct = (d.hvc > 0 && d.hgap > 0 && x_geom > 0 && d.xmax > 0) ? ((d.xmax - x_geom) / x_geom) * 100.0 : null;
 
         const p_atm = (rho * c * c) / gamma;
 
@@ -294,12 +298,12 @@
           radius_cm: a_m * 100, radius_mm: a_m * 1000,
           // Dinâmica & Motor
           bl2_re, accel_factor, f_breakup, tau_e_ms, tau_m_ms,
-          // Curva de Impedância
-          r0, R0, delta_f, f1, f2,
+          // Curva de Impedância & Circuito Motricional
+          r0, R0, Res, Ces_uF, Les_mH, delta_f, f1, f2,
           // Eficiência & SPL
           eta0, eta0_pct: eta0 * 100, SPL1W, SPL2_83, SPL_max_term, Pac_max, Vd, EBP, x_geom,
           // Auditoria
-          hasMmsCat, hasBlCat, hasCatalogAudit, dev_mms_pct, dev_bl_pct,
+          hasMmsCat, hasBlCat, hasCatalogAudit, dev_mms_pct, dev_bl_pct, dev_xmax_pct,
           fs_1, fs_2, fs_3, dev_1, dev_2, dev_3, worst_dev,
           veredito, vereditoClass, vereditoLabel
         };
@@ -418,6 +422,25 @@
       document.getElementById('drv-fbreak').textContent = c.f_breakup > 0 ? Math.round(c.f_breakup) + ' Hz' : '—';
       document.getElementById('drv-taue').textContent = d.re > 0 ? c.tau_e_ms.toFixed(2) + ' ms' : '—';
       document.getElementById('drv-taum').textContent = c.tau_m_ms > 0 ? c.tau_m_ms.toFixed(2) + ' ms' : '—';
+      const setOptText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      setOptText('drv-ces', c.Ces_uF > 0 ? c.Ces_uF.toFixed(1) + ' µF' : '—');
+      setOptText('drv-les', c.Les_mH > 0 ? c.Les_mH.toFixed(2) + ' mH' : '—');
+      setOptText('drv-res', c.Res > 0 ? c.Res.toFixed(1) + ' Ω' : '—');
+      const setDevPill = (id, pct) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (pct === null || !Number.isFinite(pct)) {
+          el.textContent = '';
+          el.className = 'dev-pill';
+          return;
+        }
+        const abs = Math.abs(pct);
+        el.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+        el.className = 'dev-pill ' + (abs <= 5 ? 'ok' : (abs <= 10 ? 'warn' : 'bad'));
+      };
+      setDevPill('dev-mms', c.dev_mms_pct);
+      setDevPill('dev-bl', c.dev_bl_pct);
+      setDevPill('dev-xmax', c.dev_xmax_pct);
 
       // 3. Eficiência & Limites
       document.getElementById('drv-eta').textContent = c.eta0 > 0 ? c.eta0_pct.toFixed(2) + ' %' : '—';
@@ -470,12 +493,12 @@
         showToast('Informe o diâmetro nominal (″) entre 1 e 48 para estimar Sd.');
         return;
       }
-      const dEffCm = 0.81 * dia * 2.54;
+      const dEffCm = 0.855 * dia * 2.54;
       const sdEst = Math.round(Math.PI * Math.pow(dEffCm / 2, 2));
       const el = document.getElementById('inp-sd');
       if (el) el.value = String(sdEst);
       onParamInput();
-      showToast(`Sd estimado: ${sdEst} cm² (pistão ~0,81×${dia}″). Confira com o datasheet.`);
+      showToast(`Sd estimado: ${sdEst} cm² (pistão ~0,855×${dia}″). Confira com o datasheet.`);
     }
 
     function estimarXmaxPorBobina() {
@@ -1188,6 +1211,7 @@
               <div><b>Cms / Rms:</b> ${fmtNumSafe(a.Cms_mm_N, 3)} mm/N / ${fmtNumSafe(a.Rms, 2)} kg/s</div>
               <div><b>Bl:</b> ${fmtNumSafe(a.Bl, 2)} T·m${d.bl_cat > 0 ? ` (Cat: ${fmtNumSafe(d.bl_cat, 2)} T·m | Δ ${fmtNumSafe(a.dev_bl_pct, 2)}%)` : ''} · <b>Bl²/Re:</b> ${fmtNumSafe(a.bl2_re, 1)} N²/W</div>
               <div><b>Γ (Acel.):</b> ${fmtNumSafe(a.accel_factor, 0)} m/s²/A · <b>Breakup:</b> ${fmtNumSafe(a.f_breakup, 0)} Hz · <b>τe/τm:</b> ${fmtNumSafe(a.tau_e_ms, 2)}/${fmtNumSafe(a.tau_m_ms, 2)} ms</div>
+              <div><b>Ces/Les/Res:</b> ${fmtNumSafe(a.Ces_uF, 1)} µF / ${fmtNumSafe(a.Les_mH, 2)} mH / ${fmtNumSafe(a.Res, 1)} Ω</div>
             </div>
           </div>
 

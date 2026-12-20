@@ -103,7 +103,7 @@
           <div class="field-group">
             <div class="field-label-row">
               <label class="field-label" for="inp-sd">SD (cm²) *</label>
-              <button type="button" class="btn-mini-est" id="btn-est-sd" onclick="estimarSdPorDiametro()" title="Estimar Sd aproximado a partir do diâmetro nominal (~0,81×D)">Estimar</button>
+              <button type="button" class="btn-mini-est" id="btn-est-sd" onclick="estimarSdPorDiametro()" title="Estimar Sd aproximado a partir do diâmetro nominal (~0,855×D)">Estimar</button>
             </div>
             <input type="number" id="inp-sd" class="field-input" value="841" min="1" max="10000" step="1" oninput="onParamInput()">
           </div>
@@ -156,18 +156,27 @@
             <input type="number" id="inp-le" class="field-input" value="2.79" min="0" max="500" step="0.01" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-coils">HVC / HGAP</label>
+            <div class="field-label-row">
+              <label class="field-label" for="inp-coils">HVC / HGAP</label>
+              <span id="dev-xmax" class="dev-pill" title="Desvio do Xmax declarado em relação ao Xmax geométrico"></span>
+            </div>
             <input type="text" id="inp-coils" class="field-input" value="29 / 12" placeholder="Hvc / Hgap" oninput="onParamInput()">
           </div>
         </div>
 
         <div class="field-grid-3">
           <div class="field-group">
-            <label class="field-label" for="inp-mms">MMS CAT. (g)</label>
+            <div class="field-label-row">
+              <label class="field-label" for="inp-mms">MMS CAT. (g)</label>
+              <span id="dev-mms" class="dev-pill" title="Desvio entre Mms de catálogo e Mms derivado"></span>
+            </div>
             <input type="number" id="inp-mms" class="field-input" value="" min="0" step="0.1" placeholder="Opcional" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-bl">BL CAT. (T·m)</label>
+            <div class="field-label-row">
+              <label class="field-label" for="inp-bl">BL CAT. (T·m)</label>
+              <span id="dev-bl" class="dev-pill" title="Desvio entre Bl de catálogo e Bl derivado"></span>
+            </div>
             <input type="number" id="inp-bl" class="field-input" value="" min="0" step="0.01" placeholder="Opcional" oninput="onParamInput()">
           </div>
           <div class="field-group">
@@ -220,6 +229,9 @@
             <div class="row-derived"><span>Breakup Cone (f_max):</span><span class="val-derived" id="drv-fbreak">1050 Hz</span></div>
             <div class="row-derived"><span>Constante Elétrica (τe):</span><span class="val-derived" id="drv-taue">0.82 ms</span></div>
             <div class="row-derived"><span>Constante Mecânica (τm):</span><span class="val-derived" id="drv-taum">1.22 ms</span></div>
+            <div class="row-derived"><span>Ces (Capac. Motric.):</span><span class="val-derived" id="drv-ces">—</span></div>
+            <div class="row-derived"><span>Les (Indut. Motric.):</span><span class="val-derived" id="drv-les">—</span></div>
+            <div class="row-derived"><span>Res (Resist. Motric.):</span><span class="val-derived" id="drv-res">—</span></div>
           </div>
         </div>
 
