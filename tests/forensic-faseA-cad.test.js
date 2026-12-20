@@ -133,9 +133,10 @@ test('BF-FOR-011: Forensic suites integrated into scripts/gate.js FULL_STEPS', (
   }
 });
 
-test('CAD-BUG-01: Raio-X getFaceCutoutLoops renders front slot cutout', () => {
+test('CAD-BUG-01: Raio-X getFaceCutoutLoops renders front slot cutout & matches WebGL 34-deg perspective camera', () => {
   const src06 = fs.readFileSync(path.join(ROOT, 'src/sim/06-cad-pgs-3d.js'), 'utf8');
   assert(src06.includes("c.partId === 'P_FRONT_BAFFLE' && c.shape === 'slot'"), 'Raio-X front face projects slot cutouts');
+  assert(src06.includes('camDist - rz') && src06.includes('h * 0.47'), 'Raio-X uses WebGL-matched 34-deg perspective camera');
 });
 
 test('CAD-BUG-02: 2x drivers independent chambers reject odd round port count & auto-design skips odd counts', () => {

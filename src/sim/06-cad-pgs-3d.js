@@ -1164,9 +1164,12 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   const cp = Math.cos(pitch), sp = Math.sin(pitch);
   const maxD = Math.max(F, E, D, 200);
   const exp = maxD * 0.22 * er;
-  const sc = (Math.min(w, h) * 0.62 / Math.max(1, maxD + 1.8 * exp)) * zoom;
+  const tanHalf = Math.tan((17 * Math.PI) / 180);
+  const minDim = Math.min(w, h);
+  const camDist = (maxD + 1.8 * exp) / (2.0 * tanHalf * 0.62 * zoom);
+  const focal = (minDim * 0.5) / tanHalf;
   const ox = w * 0.50;
-  const oy = h * 0.53;
+  const oy = h * 0.47;
 
   const project = (x, y, z) => {
     const px = x - F / 2, py = y - E / 2, pz = z - D / 2;
@@ -1174,7 +1177,8 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
     const rz1 = px * sy + pz * cy;
     const ry = py * cp - rz1 * sp;
     const rz = py * sp + rz1 * cp;
-    return { x: ox + rx * sc, y: oy - ry * sc, z: rz };
+    const pSc = focal / Math.max(10, camDist - rz);
+    return { x: ox + rx * pSc, y: oy - ry * pSc, z: rz };
   };
 
   // Iluminação 2 pontos + hemisfério no modo opaco (06b-cad-planar-channel.js)
