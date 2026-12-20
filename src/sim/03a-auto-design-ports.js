@@ -170,7 +170,8 @@ function synthesizeOptimalEnclosure(params) {
     fbSeed = fbK * (1.0 - u) + fbB * u;
     baseFamily = 'B4';
   } else {
-    vbSeed = Math.min(2.2 * Vas, 20.0 * Math.pow(qc, 2.87) * Vas);
+    const vbCapFactor = (profile === 'subgrave') ? 2.2 : 1.55;
+    vbSeed = Math.min(vbCapFactor * Vas, 20.0 * Math.pow(qc, 2.87) * Vas);
     fbSeed = Math.max(20.0, 0.42 * Math.pow(qc, -0.9) * Fs);
     baseFamily = 'C4/EBS';
   }
@@ -181,8 +182,9 @@ function synthesizeOptimalEnclosure(params) {
   const minVbByDia = nDrivers * (diaIn >= 21 ? 140 : (diaIn >= 18 ? 115 : (diaIn >= 15 ? 65 : (diaIn >= 12 ? 30 : (diaIn >= 10 ? 16 : (diaIn >= 8 ? 8 : 4))))));
   Vb = Math.max(Math.max(minVbByDia, Vas * 0.28), Math.min(Math.min(360.0 * nDrivers, Math.max(60.0 * nDrivers, Vas * 2.2)), vbSeed * volMult));
   const alpha = Vas / Vb;
-  const fMin = Math.max(18.0, fbSeed * fbMult * 0.74);
-  const fMax = Math.min(Fs * 1.9, fbSeed * fbMult * 1.26);
+  const fFloorMusical = (profile === 'musical') ? (Fs * 0.80) : 18.0;
+  const fMin = Math.max(18.0, fFloorMusical, fbSeed * fbMult * 0.74);
+  const fMax = Math.min(Fs * 1.9, Math.max(fMin + 2.0, fbSeed * fbMult * 1.26));
 
   let bestFb = Math.max(18.0, fbSeed * fbMult);
   let bestScore = Infinity;
@@ -260,7 +262,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const portLayoutNow = document.getElementById('wlPortLayout')?.value || 'independent';
     const isIndepDual = (boxTypeNow === 'bass-reflex' && nDrivers === 2 && portLayoutNow !== 'center_shared');
     const candidates = [[1, 1.5], [1, 2], [2, 1.5], [2, 2], [1, 2.5], [1, 3], [2, 2.5], [2, 3], [1, 4], [1, 5], [1, 6], [2, 4], [2, 5], [1, 8], [2, 6], [3, 4], [3, 5], [2, 8], [3, 6]];
-    let tier1 = null, tier2 = null, tier3 = null;
+    let tier1 = null, tier1b = null, tier2 = null, tier3 = null;
     for (const [tryN, tryD] of candidates) {
       if (isIndepDual && tryN % 2 !== 0) continue;
       const pg = computePortGeometry({ portType: pType, numDucts: tryN, ductDia: tryD, ductThick: dThick, Fb, Vb, c: cVal });
@@ -269,18 +271,21 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
         tier1 = [tryN, tryD, vel];
         break;
       }
+      if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= velCrit7) {
+        if (!tier1b || vel < tier1b[2]) tier1b = [tryN, tryD, vel];
+      }
       if (pg.LvCm >= 3.0 && pg.LvCm <= maxSafeLv) {
         if (!tier2 || vel < tier2[2]) tier2 = [tryN, tryD, vel];
       } else if (pg.LvCm >= 2.0) {
         if (!tier3 || pg.LvCm < tier3[3]) tier3 = [tryN, tryD, vel, pg.LvCm];
       }
     }
-    const chosen = tier1 || tier2 || tier3;
+    const chosen = tier1 || tier1b || tier2 || tier3;
     if (chosen) {
       nEl.value = String(chosen[0]);
       dEl.value = String(chosen[1]);
-      // Se nenhum tubo reto coube abaixo do limite laminar: promove p/ flared (7% Mach) ou slot_wall se ainda > 7% Mach * 1.12
-      if (!tier1 && allowFlaredUpgrade && pType === 'round' && chosen[2] > velWarn5 * 1.05 && pEl) {
+      // Se nenhum tubo reto coube dentro de 7% Mach: promove p/ flared ou slot_wall se ainda > 7% Mach * 1.12
+      if (!tier1 && !tier1b && allowFlaredUpgrade && pType === 'round' && chosen[2] > velCrit7 && pEl) {
         if (chosen[2] > velCrit7 * 1.12) {
           pEl.value = 'slot_wall';
           autoSizeBassReflexPort(velTarget, false);
@@ -498,22 +503,24 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
     if (origPassPk > Xmax_mm * 0.95) {
       let bestVb = plan.Vb, bestFb = plan.Fb, bestScore = Infinity;
       const minVbFloor = nDrivers * (dia >= 21 ? 140 : (dia >= 18 ? 115 : (dia >= 15 ? 65 : (dia >= 12 ? 28 : (dia >= 10 ? 16 : (dia >= 8 ? 8 : 4))))));
-      const vScales = [0.92, 0.84, 0.76];
-      const fScales = [1.03, 1.08, 1.14];
+      const vScales = [1.0, 0.92, 0.84];
+      const fScales = [1.0, 1.06, 1.12, 1.18, 1.24];
       for (const sv of vScales) {
         for (const sf of fScales) {
           const tryVb = Math.max(minVbFloor, +(plan.Vb * sv).toFixed(1));
-          const tryFb = Math.max(20.0, Math.min(95.0, +(plan.Fb * sf).toFixed(2)));
+          const tryFb = Math.max(20.0, Math.min(Math.min(95.0, Fs * 1.08), +(plan.Fb * sf).toFixed(2)));
           if (vbEl) vbEl.value = tryVb.toFixed(1);
           if (fbEl) fbEl.value = tryFb.toFixed(2);
           autoDesignExactFb = tryFb;
           autoDesignVbRef = tryVb;
           recalculate();
           const pkTry = getPassPeak();
-          const over = Math.max(0, pkTry - Xmax_mm * 0.94);
-          const f3Pen = Math.max(0, (currentCurves.meta?.F3 || tryFb) - plan.Fb * 1.35) * 0.08;
-          const devPen = (1.0 - sv) * 1.2 + (sf - 1.0) * 1.5;
-          const score = over * 20.0 + f3Pen + devPen;
+          const over = Math.max(0, pkTry - Xmax_mm * 0.98);
+          const respPk = Math.max(0, analyzeTransferAlignment({ boxType: 'bass-reflex', Fs, Qts, alpha: Vas / tryVb, Fb: tryFb, QL }).peakDb || 0);
+          const ripplePen = Math.max(0, respPk - 2.5) * 15.0;
+          const f3Pen = Math.max(0, (currentCurves.meta?.F3 || tryFb) - plan.Fb * 1.40) * 0.05;
+          const devPen = Math.abs(1.0 - sv) * 1.0 + Math.abs(sf - 1.0) * 1.2;
+          const score = over * 45.0 + ripplePen + f3Pen + devPen;
           if (pkTry < origPassPk * 0.97 && score < bestScore) {
             bestScore = score;
             bestVb = tryVb;

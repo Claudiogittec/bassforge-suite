@@ -14,6 +14,12 @@ const assert = require('assert');
 const ROOT = path.resolve(__dirname, '..');
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
+const noopCtx2d = new Proxy({
+  measureText: () => ({ width: 10 }),
+  createLinearGradient: () => ({ addColorStop() {} }),
+  createRadialGradient: () => ({ addColorStop() {} }),
+}, { get(t, k) { return k in t ? t[k] : () => {}; } });
+
 function makeMockEl(tag = 'div', id = '') {
   const classes = new Set();
   return {
@@ -25,9 +31,14 @@ function makeMockEl(tag = 'div', id = '') {
     disabled: false,
     checked: false,
     open: false,
-    options: [],
+    options: id === 'driverPreset' ? [{ text: 'Driver', value: '0' }] : [],
+    selectedIndex: id === 'driverPreset' ? 0 : -1,
     children: [],
     style: {},
+    width: 800,
+    height: 400,
+    clientWidth: 800,
+    clientHeight: 400,
     classList: {
       add(c) { classes.add(c); },
       remove(c) { classes.delete(c); },
@@ -40,8 +51,8 @@ function makeMockEl(tag = 'div', id = '') {
     appendChild(c) { this.children.push(c); if (tag === 'select' || tag === 'optgroup') this.options.push(c); return c; },
     querySelector() { return null; },
     querySelectorAll() { return []; },
-    getBoundingClientRect() { return { width: 800, height: 600 }; },
-    getContext() { return null; },
+    getBoundingClientRect() { return { width: 800, height: 600, left: 0, top: 0 }; },
+    getContext() { return noopCtx2d; },
   };
 }
 
@@ -208,6 +219,46 @@ test('AUTO-006: no hardcoded 18.0/27.0/19.5 m/s thresholds in port upgrade logic
   assert(!src03a.includes('vel > 18.0') && !src03a.includes('peakVel > 18.0'), 'Must use dynamic velWarn5*1.05 instead of 18.0');
   assert(!src03a.includes('> 27.0'), 'Must use dynamic velCrit7*1.12 instead of 27.0');
   assert(!src03a.includes('> 19.5'), 'Must use dynamic velWarn5*1.15 instead of 19.5');
+});
+
+test('AUTO-007: JBL 15SWT2200 musical auto-design keeps round port <=7% Mach and full Pe without derating', () => {
+  const { sb, ctx } = runSimScript();
+  const doc = sb.document;
+  doc.getElementById('boxType').value = 'bass-reflex';
+  doc.getElementById('simNumDrivers').value = '1';
+  doc.getElementById('autoDesignProfile').value = 'musical';
+  doc.getElementById('portType').value = 'round';
+  doc.getElementById('qlInput').value = '15';
+  doc.getElementById('tempInput').value = '20';
+  doc.getElementById('cabinLen').value = '3.4';
+  doc.getElementById('tsFs').value = '41';
+  doc.getElementById('tsQes').value = '0.45';
+  doc.getElementById('tsQms').value = '16.32';
+  doc.getElementById('tsVas').value = '76.3';
+  doc.getElementById('tsSd').value = '814';
+  doc.getElementById('tsXmax').value = '10.6';
+  doc.getElementById('tsPe').value = '1100';
+  doc.getElementById('tsRe').value = '3.39';
+  doc.getElementById('tsLe').value = '2.79';
+  doc.getElementById('tsDia').value = '15';
+  doc.getElementById('tsVsub').value = '6.5';
+  doc.getElementById('tsZnom').value = '4';
+
+  const plan = sb.runAutoDesignForCurrentState('manual', { enableHpfIfNeeded: true });
+  const vb = parseFloat(doc.getElementById('vbInput').value);
+  const fb = parseFloat(doc.getElementById('fbInput').value);
+  const portType = doc.getElementById('portType').value;
+  const cur = vm.runInContext('currentCurves', ctx);
+  const airVel = cur.meta?.airVel || 0;
+  const maxXpk = Math.max(...(cur.G8_ConeExcursion || [0]));
+  const velLimit7 = sb.speedOfSound(20) * 0.07;
+
+  assert(vb >= 90 && vb <= 120, `Vb=${vb}L should be in [90, 120]L`);
+  assert(fb >= 36 && fb <= 45, `Fb=${fb}Hz should be in [36, 45]Hz`);
+  assert.strictEqual(portType, 'round', `Expected round port, got ${portType}`);
+  assert(airVel <= velLimit7, `airVel=${airVel.toFixed(1)} m/s must stay <= ${velLimit7.toFixed(1)} m/s`);
+  assert(maxXpk <= 10.6 * 1.02, `maxXpk=${maxXpk.toFixed(2)} mm must not exceed Xmax (10.6 mm)`);
+  assert.strictEqual(plan.peLimitMech, null, `Expected peLimitMech=null (full 1100W), got ${plan.peLimitMech}`);
 });
 
 console.log('');
