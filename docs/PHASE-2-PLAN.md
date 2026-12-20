@@ -120,6 +120,7 @@ Conferir origem dos coeficientes empacotados (`03a` L288/882/891) contra `R-14`/
 
 #### WP-14 · P2 · Esforço S — Heurísticas rotuladas (`EQ-MET-05`, `EQ-MEC-05`)
 Limiares 1,12/0,92/1,18 (`08b-zma-metrology.js:349,366`) e `a_eff` de travamentos: rótulo + caso de teste sintético com curva ruidosa.
+**Estado (2026-12-20): concluído.** `auditEnclosureFromZma` (`08b`) passou a usar pré-suavização por mediana de 3 pontos na classificação de picos (`EQ-MET-05`) e expor `heuristic` + nota na UI; `wlSummaryBox` (`05c`) rotula `f11_braced` como estimativa heurística `a_eff` (`EQ-MEC-05`). Coberto por `tests/forensic-lote3-metrology-pwa.test.js` (curvas `.ZMA` selada e dutada com ruído ±5%/±10%).
 
 #### WP-15 · P3 · Esforço L — Fontes primárias `R-01…R-45`
 Baixar/conferir PDFs, preencher páginas e promover classes B→A em lote. Destrava o item 2 do §6.

@@ -170,7 +170,7 @@ function updateElectrical(fromUser) {
   // ELE-08: Circuito DC completo (ida positivo + retorno negativo/chassi = 2 × L) + ampacidade térmica do cobre
   const rPwr = (rho25 * 2.0 * pwrLen) / pwrGauge;
   const vDrop = iMax * rPwr;
-  const vAmp = vBat - vDrop;
+  const vAmp = Math.max(0, vBat - vDrop);
   const vDropPct = (vDrop / vBat) * 100.0;
   const sMin3Pct = (rho25 * 2.0 * pwrLen * iMax) / (0.03 * vBat);
   const maxAmp = 14.5 * Math.pow(pwrGauge, 0.62);

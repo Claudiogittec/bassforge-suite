@@ -8,16 +8,39 @@ let zmaLabBoxPts = null;
 let zmaLabBoxName = '';
 let lastZmaExtracted = null;
 
+function parseNumericRowCols(rawLine) {
+  const noComment = rawLine.replace(/\s+(#|\/\/).*$/, '').trim();
+  if (!noComment || !/^[+-]?\d/.test(noComment)) return null;
+  const tokens = /[\s;]/.test(noComment)
+    ? noComment.split(/[\s;]+/).map(tok => tok.replace(/(\d),(\d)/g, '$1.$2'))
+    : noComment.split(',').map(tok => tok.trim());
+  if (tokens.length < 2) return null;
+  const cols = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (!tokens[i]) continue;
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(tokens[i])) return null;
+    const val = Number(tokens[i]);
+    if (!Number.isFinite(val)) return null;
+    cols.push(val);
+  }
+  return cols.length >= 2 ? cols : null;
+}
+
 function parseZmaText(text) {
   if (typeof text !== 'string' || !text.trim()) return [];
   const pts = [];
   const lines = text.split(/\r?\n/);
+  let freqScale = 1.0;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
-    if (!line || !/^[+-]?\d/.test(line)) continue;
-    const cols = line.replace(/(\d),(\d)/g, '$1.$2').split(/[\s,;]+/).map(Number);
-    if (cols.length >= 2 && Number.isFinite(cols[0]) && Number.isFinite(cols[1])) {
-      const freq = cols[0];
+    if (!line) continue;
+    if (!/^[+-]?\d/.test(line)) {
+      if (/\bkhz\b/i.test(line)) freqScale = 1000.0;
+      continue;
+    }
+    const cols = parseNumericRowCols(line);
+    if (cols) {
+      const freq = cols[0] * freqScale;
       const mag = cols[1];
       const phaseDeg = (cols.length >= 3 && Number.isFinite(cols[2])) ? cols[2] : 0.0;
       if (freq > 0 && freq <= 200000 && mag > 0 && mag < 1e6) {
@@ -92,18 +115,38 @@ function refineExtremumLogQuad(pts, idx, isMin = false) {
   return { freq: Math.pow(10, xv), val: a * xv * xv + b * xv + c };
 }
 
+function findResonancePeakIdx(pts, maxFreqHz = 2500) {
+  let pkIdx = -1;
+  let pkMag = -1;
+  // Prefere máximo local interior em [8, maxFreqHz] para não travar na subida HF de Le
+  for (let i = 1; i < pts.length - 1; i++) {
+    const f = pts[i].freq;
+    if (f < 8 || f > maxFreqHz) continue;
+    if (pts[i].mag > pts[i - 1].mag && pts[i].mag >= pts[i + 1].mag && pts[i].mag > pkMag) {
+      pkMag = pts[i].mag;
+      pkIdx = i;
+    }
+  }
+  if (pkIdx >= 0) return pkIdx;
+  for (let i = 0; i < pts.length; i++) {
+    if (pts[i].freq >= 8 && pts[i].freq <= maxFreqHz && pts[i].mag > pkMag) {
+      pkMag = pts[i].mag;
+      pkIdx = i;
+    }
+  }
+  if (pkIdx >= 0) return pkIdx;
+  for (let i = 0; i < pts.length; i++) {
+    if (pts[i].mag > pkMag) { pkMag = pts[i].mag; pkIdx = i; }
+  }
+  return pkIdx;
+}
+
 function estimateReFromZma(pts, fPeakHint = null) {
   if (!Array.isArray(pts) || !pts.length) return 4.0;
   let fPk = fPeakHint;
   if (!(fPk > 0)) {
-    let best = -1;
-    for (let i = 0; i < pts.length; i++) {
-      if (pts[i].freq <= 1500 && pts[i].mag > best) {
-        best = pts[i].mag;
-        fPk = pts[i].freq;
-      }
-    }
-    if (!(fPk > 0)) fPk = pts[0].freq;
+    const idx = findResonancePeakIdx(pts, 1500);
+    fPk = (idx >= 0) ? pts[idx].freq : pts[0].freq;
   }
   const hasPhase = pts.some(pt => Math.abs(pt.phaseDeg) > 0.5);
   const effR = pt => (hasPhase ? Math.max(0.05, pt.mag * Math.cos((pt.phaseDeg * Math.PI) / 180.0)) : pt.mag);
@@ -124,19 +167,8 @@ function extractFreeAirTSFromZma(pts, opts = {}) {
   if (!Array.isArray(pts) || pts.length < 7) {
     return { valid: false, error: 'Curva .ZMA precisa de ao menos 7 pontos.' };
   }
-  let pkIdx = -1;
-  let pkMag = -1;
-  for (let i = 0; i < pts.length; i++) {
-    if (pts[i].freq >= 8 && pts[i].freq <= 2500 && pts[i].mag > pkMag) {
-      pkMag = pts[i].mag;
-      pkIdx = i;
-    }
-  }
-  if (pkIdx < 0) {
-    for (let i = 0; i < pts.length; i++) {
-      if (pts[i].mag > pkMag) { pkMag = pts[i].mag; pkIdx = i; }
-    }
-  }
+  const pkIdx = findResonancePeakIdx(pts, 2500);
+  const pkMag = pkIdx >= 0 ? pts[pkIdx].mag : -1;
   const refPk = refineExtremumLogQuad(pts, pkIdx, false);
   const fs = refPk.freq;
   const zMax = Math.max(pkMag, refPk.val);
@@ -265,13 +297,16 @@ function computeVasFromMethod(freeAir, method, params = {}) {
     const vtL = Number(params.vtL);
     const fct = Number(params.fct);
     const qect = Number(params.qect);
-    if (!(vtL > 0) || !(fct > Fs)) {
-      return { valid: false, error: 'Método Caixa de Teste exige Vt > 0 e Fct > Fs.' };
+    if (!Number.isFinite(vtL) || !(vtL > 0) || !Number.isFinite(fct) || !(fct > Fs)) {
+      return { valid: false, error: 'Método Caixa de Teste exige Vt > 0 e Fct > Fs finitos.' };
     }
-    const alphaRatio = (qect > 0)
+    if (params.qect !== undefined && params.qect !== '' && !Number.isFinite(qect)) {
+      return { valid: false, error: 'Qect inválido (não finito).' };
+    }
+    const alphaRatio = (Number.isFinite(qect) && qect > 0)
       ? ((fct * qect) / (Fs * Qes)) - 1.0
       : ((fct / Fs) * (fct / Fs)) - 1.0;
-    if (!(alphaRatio > 0)) {
+    if (!Number.isFinite(alphaRatio) || !(alphaRatio > 0)) {
       return { valid: false, error: 'Relação caixa/driver resultou em Vas ≤ 0.' };
     }
     Vas_L = vtL * alphaRatio;
@@ -280,8 +315,8 @@ function computeVasFromMethod(freeAir, method, params = {}) {
   } else if (method === 'added_mass') {
     const maG = Number(params.maG);
     const fsa = Number(params.fsa);
-    if (!(maG > 0) || !(fsa > 0 && fsa < Fs)) {
-      return { valid: false, error: 'Método Massa Adicionada exige Ma > 0 g e 0 < Fsa < Fs.' };
+    if (!Number.isFinite(maG) || !(maG > 0) || !Number.isFinite(fsa) || !(fsa > 0 && fsa < Fs)) {
+      return { valid: false, error: 'Método Massa Adicionada exige Ma > 0 g e 0 < Fsa < Fs finitos.' };
     }
     const denom = Math.pow(Fs / fsa, 2) - 1.0;
     Mms = (maG / 1000.0) / denom;
@@ -300,8 +335,8 @@ function computeVasFromMethod(freeAir, method, params = {}) {
     Mms = 1.0 / (ws * ws * Cms);
   } else if (method === 'mmd') {
     const mmdG = Number(params.mmdG);
-    if (!(mmdG > 0)) {
-      return { valid: false, error: 'Método Mmd exige massa móvel do diafragma > 0 g.' };
+    if (!Number.isFinite(mmdG) || !(mmdG > 0)) {
+      return { valid: false, error: 'Método Mmd exige massa móvel do diafragma > 0 g finito.' };
     }
     const a_m = Math.sqrt(Sd_m2 / Math.PI);
     const mmaAir = (8.0 / 3.0) * rho * Math.pow(a_m, 3);
@@ -317,6 +352,9 @@ function computeVasFromMethod(freeAir, method, params = {}) {
   const kSpl = (rho * c) / (2.0 * Math.PI * 4e-10);
   const spl1w = 10.0 * Math.log10(Math.max(1e-12, eta0) * kSpl);
   const spl283v = spl1w + 10.0 * Math.log10(8.0 / Math.max(0.5, zNom));
+  if (![Vas_L, Cms, Mms, Bl, eta0, spl1w, spl283v].every(Number.isFinite)) {
+    return { valid: false, error: 'Parâmetros resultaram em valores não finitos.' };
+  }
   return {
     valid: true,
     Vas_L,
@@ -343,16 +381,23 @@ function auditEnclosureFromZma(pts, opts = {}) {
     ? Number(opts.reOverride)
     : estimateReFromZma(band);
 
-  // Detecta picos locais relevantes (> Re * 1.12)
+  // Pré-suavização por mediana de 3 pontos para classificar picos sem confundir ruído (EQ-MET-05)
+  const smoothBand = band.map((pt, idx) => {
+    if (idx === 0 || idx === band.length - 1) return pt;
+    const trio = [band[idx - 1].mag, pt.mag, band[idx + 1].mag].sort((a, b) => a - b);
+    return { freq: pt.freq, mag: trio[1], phaseDeg: pt.phaseDeg };
+  });
+
+  // Detecta picos locais relevantes (> Re * 1.12 — limiar heurístico EQ-MET-05)
   const rawPeaks = [];
-  for (let i = 1; i < band.length - 1; i++) {
-    if (band[i].mag > band[i - 1].mag && band[i].mag >= band[i + 1].mag && band[i].mag > re * 1.12) {
+  for (let i = 1; i < smoothBand.length - 1; i++) {
+    if (smoothBand[i].mag > smoothBand[i - 1].mag && smoothBand[i].mag >= smoothBand[i + 1].mag && smoothBand[i].mag > re * 1.12) {
       const ref = refineExtremumLogQuad(band, i, false);
-      rawPeaks.push({ idx: i, freq: ref.freq, mag: Math.max(band[i].mag, ref.val) });
+      rawPeaks.push({ idx: i, freq: ref.freq, mag: Math.max(smoothBand[i].mag, ref.val) });
     }
   }
 
-  // Filtra picos com vale significativo entre eles (> 8% abaixo do menor pico) para evitar ruído
+  // Filtra picos com vale significativo entre eles (< 0,92 × menor pico e separação > 1,18× — EQ-MET-05 heurístico)
   const peaks = [];
   for (let i = 0; i < rawPeaks.length; i++) {
     const p = rawPeaks[i];
@@ -360,7 +405,7 @@ function auditEnclosureFromZma(pts, opts = {}) {
     const prev = peaks[peaks.length - 1];
     let minBetween = Infinity;
     for (let k = prev.idx; k <= p.idx; k++) {
-      if (band[k].mag < minBetween) minBetween = band[k].mag;
+      if (smoothBand[k].mag < minBetween) minBetween = smoothBand[k].mag;
     }
     const minPk = Math.min(prev.mag, p.mag);
     if (minBetween < minPk * 0.92 && (p.freq / prev.freq) > 1.18) {
@@ -369,6 +414,11 @@ function auditEnclosureFromZma(pts, opts = {}) {
       peaks[peaks.length - 1] = p;
     }
   }
+  const heuristicMeta = {
+    id: 'EQ-MET-05',
+    thresholds: { peakMinRatioRe: 1.12, valleyMaxRatioPeak: 0.92, minFreqSeparationRatio: 1.18 },
+    note: 'Classificação por limiares heurísticos (1,12·Re / vale 0,92 / separação 1,18×) — sem fonte normativa.'
+  };
 
   if (peaks.length >= 2) {
     // Escolhe o par dominante (dois maiores picos adjacentes em baixa frequência)
@@ -394,7 +444,8 @@ function auditEnclosureFromZma(pts, opts = {}) {
       fPeakHigh: pHigh.freq,
       zPeakHigh: pHigh.mag,
       fbMeasured: fbMeas,
-      zValley
+      zValley,
+      heuristic: heuristicMeta
     };
   }
 
@@ -408,7 +459,8 @@ function auditEnclosureFromZma(pts, opts = {}) {
     zMax: closedRes.Zmax,
     qmcMeasured: closedRes.Qms,
     qecMeasured: closedRes.Qes,
-    qtcMeasured: closedRes.Qts
+    qtcMeasured: closedRes.Qts,
+    heuristic: heuristicMeta
   };
 }
 
@@ -505,11 +557,18 @@ function onZmaSecondFile(input) {
   const reader = new FileReader();
   reader.onload = () => {
     const pts = parseZmaText(String(reader.result || ''));
-    if (pts.length < 7) return;
+    const out = document.getElementById('zmaTsOutput');
+    if (pts.length < 7) {
+      if (out) out.innerHTML = `<span style="color:var(--danger);">2ª curva .ZMA inválida (${escapeHtmlStr(file.name)}: &lt; 7 pontos).</span>`;
+      return;
+    }
     zmaLabSecondPts = pts;
     const reOv = parseFloat(document.getElementById('zmaReOverride')?.value);
     const res2 = extractFreeAirTSFromZma(pts, { reOverride: Number.isFinite(reOv) && reOv > 0 ? reOv : undefined });
-    if (!res2.valid) return;
+    if (!res2.valid) {
+      if (out) out.innerHTML = `<span style="color:var(--danger);">2ª curva .ZMA sem ressonância clara (${escapeHtmlStr(res2.error)}).</span>`;
+      return;
+    }
     const method = document.getElementById('zmaMethod')?.value || 'test_box';
     if (method === 'added_mass') {
       const fsaEl = document.getElementById('zmaFsaHz');
@@ -619,14 +678,16 @@ function recomputeZmaLabBoxAudit() {
     out.innerHTML =
       `<div><b>Topologia Detectada:</b> <span style="color:var(--accent);font-weight:700;">Caixa Dutada (2 Picos)</span> | <b>Re:</b> ${aud.Re.toFixed(2)} Ω</div>` +
       `<div><b>Sintonia Real Medida (Vale Fb):</b> <span style="color:var(--success);font-weight:700;">${aud.fbMeasured.toFixed(2)} Hz</span>${dFb} | <b>Z_vale:</b> ${aud.zValley.toFixed(2)} Ω</div>` +
-      `<div><b>Picos:</b> f_L = ${aud.fPeakLow.toFixed(1)} Hz (${aud.zPeakLow.toFixed(1)} Ω) | f_H = ${aud.fPeakHigh.toFixed(1)} Hz (${aud.zPeakHigh.toFixed(1)} Ω)</div>`;
+      `<div><b>Picos:</b> f_L = ${aud.fPeakLow.toFixed(1)} Hz (${aud.zPeakLow.toFixed(1)} Ω) | f_H = ${aud.fPeakHigh.toFixed(1)} Hz (${aud.zPeakHigh.toFixed(1)} Ω)</div>` +
+      `<div style="font-size:10.5px;color:var(--text-dim);margin-top:3px;">${escapeHtmlStr(aud.heuristic.note)}</div>`;
   } else {
     const fcRef = (m.boxType === 'sealed') ? m.fc : null;
     const dFc = fcRef ? ` (Δ vs simulação: ${(aud.fcMeasured - fcRef) >= 0 ? '+' : ''}${(aud.fcMeasured - fcRef).toFixed(2)} Hz)` : '';
     out.innerHTML =
       `<div><b>Topologia Detectada:</b> <span style="color:var(--accent);font-weight:700;">Caixa Selada (1 Pico)</span> | <b>Re:</b> ${aud.Re.toFixed(2)} Ω</div>` +
       `<div><b>Ressonância Medida (Fsc):</b> <span style="color:var(--success);font-weight:700;">${aud.fcMeasured.toFixed(2)} Hz</span>${dFc} | <b>Zmax:</b> ${aud.zMax.toFixed(1)} Ω</div>` +
-      `<div><b>Qtc Medido:</b> <span style="color:var(--accent);font-weight:700;">${aud.qtcMeasured.toFixed(3)}</span> | <b>Qec:</b> ${aud.qecMeasured.toFixed(3)} | <b>Qmc:</b> ${aud.qmcMeasured.toFixed(2)}</div>`;
+      `<div><b>Qtc Medido:</b> <span style="color:var(--accent);font-weight:700;">${aud.qtcMeasured.toFixed(3)}</span> | <b>Qec:</b> ${aud.qecMeasured.toFixed(3)} | <b>Qmc:</b> ${aud.qmcMeasured.toFixed(2)}</div>` +
+      `<div style="font-size:10.5px;color:var(--text-dim);margin-top:3px;">${escapeHtmlStr(aud.heuristic.note)}</div>`;
   }
 }
 

@@ -940,12 +940,17 @@ function parseRoomGainProfile(text) {
   if (typeof text !== 'string' || !text.trim()) return [];
   const pts = [];
   const lines = text.split(/\r?\n/);
+  let freqScale = 1.0;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
-    if (!line || /^[#*;\/A-Za-z]/.test(line)) continue;
-    const cols = line.replace(/(\d),(\d)/g, '$1.$2').split(/[\s,;]+/).map(Number);
-    if (cols.length >= 2 && Number.isFinite(cols[0]) && Number.isFinite(cols[1])) {
-      const f = cols[0];
+    if (!line) continue;
+    if (/^[#*;\/A-Za-z]/.test(line) || !/^[+-]?\d/.test(line)) {
+      if (/\bkhz\b/i.test(line)) freqScale = 1000.0;
+      continue;
+    }
+    const cols = typeof parseNumericRowCols === 'function' ? parseNumericRowCols(line) : null;
+    if (cols) {
+      const f = cols[0] * freqScale;
       const db = cols[1];
       if (f > 0 && f <= 200000 && db >= -60 && db <= 60) {
         pts.push({ freq: f, db });
