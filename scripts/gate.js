@@ -43,6 +43,7 @@ const FULL_STEPS = [
   { label: 'forensic-faseA-cad', script: 'tests/forensic-faseA-cad.test.js' },
   { label: 'forensic-smart-collider', script: 'tests/forensic-smart-collider.test.js' },
   { label: 'forensic-faseB', script: 'tests/forensic-faseB.test.js' },
+  { label: 'forensic-db-cadastro', script: 'tests/forensic-db-cadastro.test.js' },
   { label: 'guardian', script: 'tests/guardian.test.js' },
   { label: 'cad-matrix', script: 'tests/cad-matrix.test.js' },
 ];

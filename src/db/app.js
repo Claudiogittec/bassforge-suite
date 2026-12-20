@@ -57,7 +57,7 @@
           brand: String(driver.brand || '').trim(),
           model: String(driver.model || '').trim(),
           series: String(driver.series || '').trim(),
-          year: parseInt(driver.year, 10) || 2024,
+          year: parseInt(driver.year, 10) || new Date().getFullYear(),
           diameter_in: dia,
           znom: num(driver.znom, 0),
           pe: num(driver.pe, 0),
@@ -71,6 +71,7 @@
           le: num(driver.le, 1.0),
           hvc: num(driver.hvc, 0),
           hgap: num(driver.hgap, 0),
+          _coilsInvalid: Boolean(driver._coilsInvalid),
           mms_cat: num(driver.mms_cat ?? driver.mms, 0),
           bl_cat: num(driver.bl_cat ?? driver.bl, 0),
           vsub: rawVsub > 0 ? rawVsub : (dia > 0 ? this.estimateVsub(dia) : 0)
@@ -78,32 +79,36 @@
       },
       validate(driver) {
         const errors = [];
+        const invalidIds = [];
         const inRange = (v, lo, hi) => Number.isFinite(Number(v)) && Number(v) >= lo && Number(v) <= hi;
-        if (!driver || !String(driver.brand || '').trim()) errors.push('Marca é obrigatória');
-        if (!driver || !String(driver.model || '').trim()) errors.push('Modelo é obrigatório');
-        if (!inRange(driver?.diameter_in, 1, 48)) errors.push('Diâmetro deve ser entre 1 e 48″');
-        if (!inRange(driver?.znom, 0.2, 64)) errors.push('Znom deve ser entre 0,2 e 64 Ω');
-        if (!inRange(driver?.pe, 0.5, 50000)) errors.push('Pe deve ser entre 0,5 e 50000 W');
-        if (!inRange(driver?.xmax, 0.05, 150)) errors.push('Xmax deve ser entre 0,05 e 150 mm');
-        if (!inRange(driver?.fs, 5, 20000)) errors.push('Fs deve ser entre 5 e 20000 Hz');
-        if (!inRange(driver?.qes, 0.02, 10)) errors.push('Qes deve ser entre 0,02 e 10');
-        if (!inRange(driver?.qms, 0.2, 100)) errors.push('Qms deve ser entre 0,2 e 100');
-        if (!inRange(driver?.vas, 0.01, 50000)) errors.push('Vas deve ser entre 0,01 e 50000 L');
-        if (!inRange(driver?.sd, 1, 10000)) errors.push('Sd deve ser entre 1 e 10000 cm²');
-        if (!inRange(driver?.re, 0.1, 100)) errors.push('Re deve ser entre 0,1 e 100 Ω');
+        if (!driver || !String(driver.brand || '').trim()) { errors.push('Marca é obrigatória'); invalidIds.push('inp-brand'); }
+        if (!driver || !String(driver.model || '').trim()) { errors.push('Modelo é obrigatório'); invalidIds.push('inp-model'); }
+        if (!inRange(driver?.diameter_in, 1, 48)) { errors.push('Diâmetro deve ser entre 1 e 48″'); invalidIds.push('inp-dia'); }
+        if (!inRange(driver?.znom, 0.2, 64)) { errors.push('Znom deve ser entre 0,2 e 64 Ω'); invalidIds.push('inp-znom'); }
+        if (!inRange(driver?.pe, 0.5, 50000)) { errors.push('Pe deve ser entre 0,5 e 50000 W'); invalidIds.push('inp-pe'); }
+        if (!inRange(driver?.xmax, 0.05, 150)) { errors.push('Xmax deve ser entre 0,05 e 150 mm'); invalidIds.push('inp-xmax'); }
+        if (!inRange(driver?.fs, 5, 20000)) { errors.push('Fs deve ser entre 5 e 20000 Hz'); invalidIds.push('inp-fs'); }
+        if (!inRange(driver?.qes, 0.02, 10)) { errors.push('Qes deve ser entre 0,02 e 10'); invalidIds.push('inp-qes'); }
+        if (!inRange(driver?.qms, 0.2, 100)) { errors.push('Qms deve ser entre 0,2 e 100'); invalidIds.push('inp-qms'); }
+        if (!inRange(driver?.vas, 0.01, 50000)) { errors.push('Vas deve ser entre 0,01 e 50000 L'); invalidIds.push('inp-vas'); }
+        if (!inRange(driver?.sd, 1, 10000)) { errors.push('Sd deve ser entre 1 e 10000 cm²'); invalidIds.push('inp-sd'); }
+        if (!inRange(driver?.re, 0.1, 100)) { errors.push('Re deve ser entre 0,1 e 100 Ω'); invalidIds.push('inp-re'); }
         if (driver?.vsub !== undefined && driver?.vsub !== '' && (!Number.isFinite(Number(driver.vsub)) || Number(driver.vsub) < 0)) {
-          errors.push('Vsub deve ser ≥ 0');
+          errors.push('Vsub deve ser ≥ 0'); invalidIds.push('inp-vsub');
         }
         if (driver?.le !== undefined && driver?.le !== '' && (!Number.isFinite(Number(driver.le)) || Number(driver.le) < 0 || Number(driver.le) > 500)) {
-          errors.push('Le deve ser entre 0 e 500 mH');
+          errors.push('Le deve ser entre 0 e 500 mH'); invalidIds.push('inp-le');
+        }
+        if (driver?._coilsInvalid || Number(driver?.hvc) < 0 || Number(driver?.hgap) < 0) {
+          errors.push('Hvc / Hgap deve ser no formato "Hvc / Hgap" com valores ≥ 0'); invalidIds.push('inp-coils');
         }
         if (driver?.mms_cat !== undefined && driver?.mms_cat !== '' && (!Number.isFinite(Number(driver.mms_cat)) || Number(driver.mms_cat) < 0)) {
-          errors.push('Mms deve ser ≥ 0');
+          errors.push('Mms deve ser ≥ 0'); invalidIds.push('inp-mms');
         }
         if (driver?.bl_cat !== undefined && driver?.bl_cat !== '' && (!Number.isFinite(Number(driver.bl_cat)) || Number(driver.bl_cat) < 0)) {
-          errors.push('BL deve ser ≥ 0');
+          errors.push('BL deve ser ≥ 0'); invalidIds.push('inp-bl');
         }
-        return { valid: errors.length === 0, errors };
+        return { valid: errors.length === 0, errors, invalidIds };
       }
     };
 
@@ -201,7 +206,8 @@
         const { c, rho, gamma } = atmo;
         const Vas_m3 = (d.vas || 0) / 1000.0;
         const Sd_m2 = (d.sd || 0) / 10000.0;
-        const w0 = 2 * Math.PI * (d.fs || 40);
+        const hasCoreTS = d.fs > 0 && d.vas > 0 && d.qes > 0 && d.qms > 0 && d.sd > 0 && d.re > 0;
+        const w0 = d.fs > 0 ? 2 * Math.PI * d.fs : 0;
 
         // 1. Parâmetros Eletromecânicos Fundamentais
         const Qts = (d.qes > 0 && d.qms > 0) ? (d.qes * d.qms) / (d.qes + d.qms) : 0;
@@ -211,7 +217,7 @@
         const a_m = Sd_m2 > 0 ? Math.sqrt(Sd_m2 / Math.PI) : 0; // Raio do pistão em metros
         // Massa de radiação total em espaço livre 4π (ambos os lados = 2 * 4/3 * rho * a^3 = 8/3 * rho * a^3; Morse 1968)
         const Mma_free = (8.0 / 3.0) * rho * Math.pow(a_m, 3);
-        const Mmd = Math.max(Mms - Mma_free, 0.001);
+        const Mmd = Mms > 0 ? Math.max(Mms - Mma_free, 0) : 0;
         const Bl = (d.qes > 0 && Mms > 0 && d.re > 0) ? Math.sqrt((w0 * Mms * d.re) / d.qes) : 0;
         const Rms = (d.qms > 0 && Mms > 0) ? (w0 * Mms) / d.qms : 0;
 
@@ -228,21 +234,22 @@
         const tau_m_ms = Math.pow(Bl, 2) > 0 ? ((Mms * d.re) / Math.pow(Bl, 2)) * 1000 : 0; // ms
 
         // 4. Curva de Ressonância de Impedância
-        const r0 = d.qes > 0 ? 1 + (d.qms / d.qes) : 1; // Razão de impedância
+        const r0 = (d.qes > 0 && d.qms > 0) ? 1 + (d.qms / d.qes) : 1; // Razão de impedância
         const R0 = d.re * r0; // Impedância no pico de ressonância (Ω)
-        const delta_f = d.qms > 0 ? (d.fs * Math.sqrt(r0)) / d.qms : 0; // Largura de banda em Z12 = sqrt(Re * R0) (Hz)
-        const f1 = (-delta_f + Math.sqrt(Math.pow(delta_f, 2) + 4 * Math.pow(d.fs, 2))) / 2;
+        const delta_f = (d.fs > 0 && d.qms > 0) ? (d.fs * Math.sqrt(r0)) / d.qms : 0; // Largura de banda em Z12 = sqrt(Re * R0) (Hz)
+        const f1 = delta_f > 0 ? (-delta_f + Math.sqrt(Math.pow(delta_f, 2) + 4 * Math.pow(d.fs, 2))) / 2 : 0;
         const f2 = f1 + delta_f;
 
         // 5. Eficiência, Potência & Limites (First-Principles 2π sr @ p_ref = 20 µPa)
-        const eta0 = (c > 0 && d.qes > 0) ? ((4 * Math.pow(Math.PI, 2)) / Math.pow(c, 3)) * ((Math.pow(d.fs, 3) * Vas_m3) / d.qes) : 0;
+        const eta0 = (hasCoreTS && c > 0) ? ((4 * Math.pow(Math.PI, 2)) / Math.pow(c, 3)) * ((Math.pow(d.fs, 3) * Vas_m3) / d.qes) : 0;
         const k_spl = (rho * c) / (2 * Math.PI * 4e-10);
-        const SPL1W = 10 * Math.log10(k_spl * Math.max(eta0, 1e-12));
-        const SPL2_83 = d.re > 0 ? SPL1W + 10 * Math.log10(8.0 / d.re) : SPL1W;
-        const SPL_max_term = d.pe > 0 ? SPL1W + 10 * Math.log10(d.pe) : SPL1W;
-        const Pac_max = eta0 * (d.pe || 1);
+        const SPL1W = eta0 > 0 ? 10 * Math.log10(k_spl * eta0) : null;
+        const SPL2_83 = (SPL1W !== null && d.re > 0) ? SPL1W + 10 * Math.log10(8.0 / d.re) : SPL1W;
+        const SPL_max_term = (SPL1W !== null && d.pe > 0) ? SPL1W + 10 * Math.log10(d.pe) : SPL1W;
+        const Pac_max = eta0 > 0 ? eta0 * (d.pe || 1) : 0;
         const Vd = (d.sd * (d.xmax / 10.0)) / 1000.0;
         const EBP = d.qes > 0 ? d.fs / d.qes : 0;
+        const isUnderhung = d.hvc > 0 && d.hgap > 0 && d.hvc < d.hgap;
         const x_geom = (d.hvc > 0 && d.hgap > 0) ? Math.abs(d.hvc - d.hgap) / 2 : d.xmax;
 
         // 6. Rotas de Auditoria Classe I de Fs (Não-Tautológicas quando Mms/Bl de catálogo são informados)
@@ -253,26 +260,26 @@
         const Bl_audit = hasBlCat ? d.bl_cat : Bl;
 
         const fs_1 = (Mms_audit > 0 && Cms > 0) ? 1.0 / (2 * Math.PI * Math.sqrt(Mms_audit * Cms)) : 0;
-        const Cms_vas = (rho > 0 && c > 0 && Sd_m2 > 0) ? Vas_m3 / (rho * c * c * Sd_m2 * Sd_m2) : 0;
-        const fs_2 = (Mms_audit > 0 && Cms_vas > 0) ? 1.0 / (2 * Math.PI * Math.sqrt(Mms_audit * Cms_vas)) : 0;
-        const fs_3 = (Mms_audit > 0 && d.re > 0) ? (d.qes * Math.pow(Bl_audit, 2)) / (2 * Math.PI * Mms_audit * d.re) : 0;
+        const fs_2 = fs_1;
+        const fs_3 = (Mms_audit > 0 && d.re > 0 && d.qes > 0) ? (d.qes * Math.pow(Bl_audit, 2)) / (2 * Math.PI * Mms_audit * d.re) : 0;
 
-        const dev_1 = d.fs > 0 ? Math.abs((fs_1 - d.fs) / d.fs) * 100.0 : 0;
-        const dev_2 = d.fs > 0 ? Math.abs((fs_2 - d.fs) / d.fs) * 100.0 : 0;
-        const dev_3 = d.fs > 0 ? Math.abs((fs_3 - d.fs) / d.fs) * 100.0 : 0;
-        const worst_dev = Math.max(dev_1, dev_2, dev_3);
+        const dev_1 = (d.fs > 0 && fs_1 > 0) ? Math.abs((fs_1 - d.fs) / d.fs) * 100.0 : 0;
+        const dev_2 = dev_1;
+        const dev_3 = (d.fs > 0 && fs_3 > 0) ? Math.abs((fs_3 - d.fs) / d.fs) * 100.0 : 0;
+        const worst_dev = Math.max(dev_1, dev_3);
 
         const dev_mms_pct = (hasMmsCat && Mms > 0) ? ((d.mms_cat - Mms * 1000) / (Mms * 1000)) * 100.0 : null;
         const dev_bl_pct = (hasBlCat && Bl > 0) ? ((d.bl_cat - Bl) / Bl) * 100.0 : null;
 
-        const p_implied = (gamma > 0 && Sd_m2 > 0 && Cms > 0) ? Vas_m3 / (gamma * Math.pow(Sd_m2, 2) * Cms) : (rho * c * c / gamma);
         const p_atm = (rho * c * c) / gamma;
 
         let veredito = 'VERIFIED';
         let vereditoClass = 'good';
         let vereditoLabel = hasCatalogAudit ? 'Consistente (≤ 5%)' : 'T/S Derivado (sem Mms/Bl cat.)';
 
-        if (worst_dev > 10.0) {
+        if (!hasCoreTS) {
+          veredito = 'INCOMPLETE'; vereditoClass = 'warn'; vereditoLabel = 'Incompleto (preencha T/S)';
+        } else if (worst_dev > 10.0) {
           veredito = 'INCONSISTENT'; vereditoClass = 'bad'; vereditoLabel = 'Inconsistente (> 10%)';
         } else if (worst_dev > 5.0) {
           veredito = 'TOLERATED'; vereditoClass = 'warn'; vereditoLabel = 'Tolerado (5–10%)';
@@ -280,6 +287,7 @@
 
         return {
           atmo: { c, rho, gamma, p_atm },
+          hasCoreTS, isUnderhung,
           // Fundamentais
           Qts, Cms, Cms_mm_N: Cms * 1000, Kms, Kms_N_mm: Kms / 1000,
           Mms, Mms_g: Mms * 1000, Mmd_g: Mmd * 1000, Bl, Rms, Cas, Mas, Ras,
@@ -289,7 +297,7 @@
           // Curva de Impedância
           r0, R0, delta_f, f1, f2,
           // Eficiência & SPL
-          eta0, eta0_pct: eta0 * 100, SPL1W, SPL2_83, SPL_max_term, Pac_max, Vd, EBP, x_geom, p_implied,
+          eta0, eta0_pct: eta0 * 100, SPL1W, SPL2_83, SPL_max_term, Pac_max, Vd, EBP, x_geom,
           // Auditoria
           hasMmsCat, hasBlCat, hasCatalogAudit, dev_mms_pct, dev_bl_pct,
           fs_1, fs_2, fs_3, dev_1, dev_2, dev_3, worst_dev,
@@ -301,6 +309,33 @@
     let currentCalculation = null;
     let selectedDBId = null;
     let parsedTsvData = [];
+    let editingDriverMeta = null;
+
+    function updateFormModeBadge() {
+      const el = document.getElementById('form-mode-badge');
+      if (!el) return;
+      el.textContent = (editingDriverMeta && editingDriverMeta.id > 0) ? `Editando #${editingDriverMeta.id}` : 'Novo';
+    }
+
+    const FORM_FIELD_IDS = ['inp-brand', 'inp-model', 'inp-dia', 'inp-znom', 'inp-pe', 'inp-sd', 'inp-fs', 'inp-vas', 'inp-qes', 'inp-qms', 'inp-xmax', 'inp-re', 'inp-le', 'inp-coils', 'inp-mms', 'inp-bl', 'inp-vsub'];
+
+    function applyFormValidationUI(val) {
+      const invalidSet = new Set((val && val.invalidIds) || []);
+      FORM_FIELD_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.classList) el.classList.toggle('field-invalid', invalidSet.has(id));
+      });
+      const msgEl = document.getElementById('form-validation-msg');
+      if (msgEl) {
+        if (val && !val.valid && val.errors.length) {
+          msgEl.style.display = 'block';
+          msgEl.textContent = val.errors.join(' · ');
+        } else {
+          msgEl.style.display = 'none';
+          msgEl.textContent = '';
+        }
+      }
+    }
 
     window.addEventListener('DOMContentLoaded', () => {
       loadCatalogStorage();
@@ -313,23 +348,41 @@
     });
 
     function getFormValues() {
-      const g = id => parseFloat(document.getElementById(id)?.value) || 0;
-      const t = id => document.getElementById(id)?.value.trim() || '';
+      const raw = id => document.getElementById(id)?.value;
+      const g = id => parseFloat(raw(id)) || 0;
+      const t = id => String(raw(id) || '').trim();
 
       const coilsStr = t('inp-coils');
-      let hvc = 0, hgap = 0;
-      if (coilsStr.includes('/')) {
-        const parts = coilsStr.split('/');
-        hvc = parseFloat(parts[0]) || 0;
-        hgap = parseFloat(parts[1]) || 0;
+      let hvc = 0, hgap = 0, coilsInvalid = false;
+      if (coilsStr) {
+        if (!coilsStr.includes('/')) {
+          coilsInvalid = true;
+        } else {
+          const parts = coilsStr.split('/');
+          const p0 = parseFloat(parts[0]), p1 = parseFloat(parts[1]);
+          if (parts.length !== 2 || !Number.isFinite(p0) || !Number.isFinite(p1) || p0 < 0 || p1 < 0) {
+            coilsInvalid = true;
+          } else {
+            hvc = p0; hgap = p1;
+          }
+        }
       }
 
+      const rawLe = String(raw('inp-le') ?? '').trim();
+      const leVal = rawLe === '' ? undefined : rawLe;
+
       return CLAudioDatabaseAgent.sanitize({
+        id: editingDriverMeta?.id || 0,
+        reference_id: editingDriverMeta?.reference_id || '',
+        spec_version: editingDriverMeta?.spec_version || '',
+        spec_class: editingDriverMeta?.spec_class || '',
+        validated_domains: editingDriverMeta?.validated_domains || [],
+        pending_domains: editingDriverMeta?.pending_domains || [],
         brand: t('inp-brand'), model: t('inp-model'), series: t('inp-series'),
         year: g('inp-year'), diameter_in: g('inp-dia'), znom: g('inp-znom'),
         pe: g('inp-pe'), sd: g('inp-sd'), fs: g('inp-fs'), vas: g('inp-vas'),
         qes: g('inp-qes'), qms: g('inp-qms'), xmax: g('inp-xmax'), re: g('inp-re'),
-        le: g('inp-le'), hvc, hgap,
+        le: leVal, hvc, hgap, _coilsInvalid: coilsInvalid,
         mms_cat: g('inp-mms'), bl_cat: g('inp-bl'), vsub: g('inp-vsub'),
         origin: document.getElementById('inp-origin')?.value || 'datasheet'
       });
@@ -337,53 +390,60 @@
 
     function onParamInput() {
       const d = getFormValues();
+      const msgEl = document.getElementById('form-validation-msg');
+      if (msgEl && msgEl.style.display === 'block') {
+        applyFormValidationUI(CLAudioDatabaseAgent.validate(d));
+      }
       currentCalculation = CLAudioCrossValidation.audit(d);
       const c = currentCalculation;
 
       // 1. Mecânica & Acústica
-      document.getElementById('drv-qts').textContent = c.Qts.toFixed(3);
-      document.getElementById('drv-cms').textContent = c.Cms_mm_N.toFixed(3) + ' mm/N';
-      document.getElementById('drv-kms').textContent = c.Kms_N_mm.toFixed(1) + ' N/mm';
-      document.getElementById('drv-mms').textContent = c.Mms_g.toFixed(1) + ' g';
-      document.getElementById('drv-mmd').textContent = c.Mmd_g.toFixed(1) + ' g';
-      document.getElementById('drv-rms').textContent = c.Rms.toFixed(2) + ' kg/s';
-      document.getElementById('drv-cas').textContent = (c.Cas * 1e8).toFixed(2) + ' ×10⁻⁸';
-      document.getElementById('drv-mas').textContent = c.Mas.toFixed(1) + ' kg/m⁴';
-      document.getElementById('drv-ras').textContent = c.Ras.toFixed(0) + ' N·s/m⁵';
-      document.getElementById('drv-radius').textContent = c.radius_cm.toFixed(2) + ' cm';
-      document.getElementById('badge-ebp').textContent = 'EBP: ' + c.EBP.toFixed(1);
+      document.getElementById('drv-qts').textContent = c.Qts > 0 ? c.Qts.toFixed(3) : '—';
+      document.getElementById('drv-cms').textContent = c.Cms > 0 ? c.Cms_mm_N.toFixed(3) + ' mm/N' : '—';
+      document.getElementById('drv-kms').textContent = c.Kms > 0 ? c.Kms_N_mm.toFixed(1) + ' N/mm' : '—';
+      document.getElementById('drv-mms').textContent = c.Mms > 0 ? c.Mms_g.toFixed(1) + ' g' : '—';
+      document.getElementById('drv-mmd').textContent = c.Mms > 0 ? c.Mmd_g.toFixed(1) + ' g' : '—';
+      document.getElementById('drv-rms').textContent = c.Rms > 0 ? c.Rms.toFixed(2) + ' kg/s' : '—';
+      document.getElementById('drv-cas').textContent = c.Cas > 0 ? (c.Cas * 1e8).toFixed(2) + ' ×10⁻⁸' : '—';
+      document.getElementById('drv-mas').textContent = c.Mas > 0 ? c.Mas.toFixed(1) + ' kg/m⁴' : '—';
+      document.getElementById('drv-ras').textContent = c.Ras > 0 ? c.Ras.toFixed(0) + ' N·s/m⁵' : '—';
+      document.getElementById('drv-radius').textContent = c.radius_cm > 0 ? c.radius_cm.toFixed(2) + ' cm' : '—';
+      document.getElementById('badge-ebp').textContent = c.EBP > 0 ? 'EBP: ' + c.EBP.toFixed(1) : 'EBP: —';
 
       // 2. Dinâmica & Motor
-      document.getElementById('drv-bl').textContent = c.Bl.toFixed(2) + ' T·m';
-      document.getElementById('drv-bl2re').textContent = c.bl2_re.toFixed(1) + ' N²/W';
-      document.getElementById('drv-motor-dense').textContent = 'Bl²/Re: ' + c.bl2_re.toFixed(1) + ' N²/W';
-      document.getElementById('drv-accel').textContent = c.accel_factor.toFixed(1) + ' m/s²/A';
-      document.getElementById('drv-fbreak').textContent = Math.round(c.f_breakup) + ' Hz';
-      document.getElementById('drv-taue').textContent = c.tau_e_ms.toFixed(2) + ' ms';
-      document.getElementById('drv-taum').textContent = c.tau_m_ms.toFixed(2) + ' ms';
+      document.getElementById('drv-bl').textContent = c.Bl > 0 ? c.Bl.toFixed(2) + ' T·m' : '—';
+      document.getElementById('drv-bl2re').textContent = c.bl2_re > 0 ? c.bl2_re.toFixed(1) + ' N²/W' : '—';
+      document.getElementById('drv-motor-dense').textContent = c.bl2_re > 0 ? 'Bl²/Re: ' + c.bl2_re.toFixed(1) + ' N²/W' : 'Bl²/Re: —';
+      document.getElementById('drv-accel').textContent = c.accel_factor > 0 ? c.accel_factor.toFixed(1) + ' m/s²/A' : '—';
+      document.getElementById('drv-fbreak').textContent = c.f_breakup > 0 ? Math.round(c.f_breakup) + ' Hz' : '—';
+      document.getElementById('drv-taue').textContent = d.re > 0 ? c.tau_e_ms.toFixed(2) + ' ms' : '—';
+      document.getElementById('drv-taum').textContent = c.tau_m_ms > 0 ? c.tau_m_ms.toFixed(2) + ' ms' : '—';
 
       // 3. Eficiência & Limites
-      document.getElementById('drv-eta').textContent = c.eta0_pct.toFixed(2) + ' %';
-      document.getElementById('drv-spl1w').textContent = c.SPL1W.toFixed(1) + ' dB';
-      document.getElementById('drv-spl2v').textContent = c.SPL2_83.toFixed(1) + ' dB';
-      document.getElementById('drv-splmax').textContent = c.SPL_max_term.toFixed(1) + ' dB';
-      document.getElementById('drv-splmax-badge').textContent = 'SPL Max: ' + c.SPL_max_term.toFixed(1) + ' dB';
-      document.getElementById('drv-pac').textContent = c.Pac_max.toFixed(1) + ' W ac';
-      document.getElementById('drv-vd').textContent = c.Vd.toFixed(3) + ' L';
-      document.getElementById('drv-xgeom').textContent = c.x_geom.toFixed(2) + ' mm';
-      document.getElementById('drv-r0').textContent = c.R0.toFixed(1) + ' Ω';
+      document.getElementById('drv-eta').textContent = c.eta0 > 0 ? c.eta0_pct.toFixed(2) + ' %' : '—';
+      document.getElementById('drv-spl1w').textContent = c.SPL1W !== null ? c.SPL1W.toFixed(1) + ' dB' : '—';
+      document.getElementById('drv-spl2v').textContent = c.SPL2_83 !== null ? c.SPL2_83.toFixed(1) + ' dB' : '—';
+      document.getElementById('drv-splmax').textContent = (c.SPL_max_term !== null && d.pe > 0) ? c.SPL_max_term.toFixed(1) + ' dB' : '—';
+      document.getElementById('drv-splmax-badge').textContent = (c.SPL_max_term !== null && d.pe > 0) ? 'SPL Max: ' + c.SPL_max_term.toFixed(1) + ' dB' : 'SPL Max: —';
+      document.getElementById('drv-pac').textContent = (c.eta0 > 0 && d.pe > 0) ? c.Pac_max.toFixed(1) + ' W ac' : '—';
+      document.getElementById('drv-vd').textContent = c.Vd > 0 ? c.Vd.toFixed(3) + ' L' : '—';
+      document.getElementById('drv-xgeom').textContent = c.x_geom > 0 ? c.x_geom.toFixed(2) + ' mm' + (c.isUnderhung ? ' (underhung)' : '') : '—';
+      document.getElementById('drv-r0').textContent = c.R0 > 0 ? c.R0.toFixed(1) + ' Ω' : '—';
 
       // 4. Painel de Auditoria Cruzada
       const lblAtmo = document.getElementById('lbl-atmo-cond');
       if (lblAtmo && c.atmo) {
         lblAtmo.textContent = `c = ${c.atmo.c.toFixed(2)} m/s · ρ = ${c.atmo.rho.toFixed(4)} kg/m³ · P₀ = ${(c.atmo.p_atm / 100).toFixed(2)} hPa`;
       }
-      document.getElementById('aud-fs-1').textContent = `${c.fs_1.toFixed(2)} Hz (${c.dev_1.toFixed(1)}%)`;
-      document.getElementById('aud-fs-2').textContent = `${c.fs_2.toFixed(2)} Hz (${c.dev_2.toFixed(1)}%)`;
-      document.getElementById('aud-fs-3').textContent = `${c.fs_3.toFixed(2)} Hz (${c.dev_3.toFixed(1)}%)`;
-      document.getElementById('aud-r0').textContent = `${c.R0.toFixed(1)} Ω (r₀: ${c.r0.toFixed(1)})`;
-      document.getElementById('aud-deltaf').textContent = `${c.delta_f.toFixed(1)} Hz (${c.f1.toFixed(0)} - ${c.f2.toFixed(0)}Hz)`;
-      document.getElementById('aud-p-imp').textContent = Math.round(c.p_implied / 100) + ' hPa';
+      document.getElementById('aud-fs-1').textContent = c.hasMmsCat && c.fs_1 > 0 ? `${c.fs_1.toFixed(2)} Hz (${c.dev_1.toFixed(1)}%)` : '— (informe Mms cat.)';
+      document.getElementById('aud-fs-3').textContent = (c.hasBlCat || c.hasMmsCat) && c.fs_3 > 0 ? `${c.fs_3.toFixed(2)} Hz (${c.dev_3.toFixed(1)}%)` : '— (informe Bl/Mms cat.)';
+      const devParts = [];
+      if (c.dev_mms_pct !== null) devParts.push(`ΔMms ${c.dev_mms_pct >= 0 ? '+' : ''}${c.dev_mms_pct.toFixed(1)}%`);
+      if (c.dev_bl_pct !== null) devParts.push(`ΔBl ${c.dev_bl_pct >= 0 ? '+' : ''}${c.dev_bl_pct.toFixed(1)}%`);
+      document.getElementById('aud-fs-2').textContent = devParts.length ? devParts.join(' · ') : 'Modo derivado (sem cat.)';
+      document.getElementById('aud-r0').textContent = c.R0 > 0 ? `${c.R0.toFixed(1)} Ω (r₀: ${c.r0.toFixed(1)})` : '—';
+      document.getElementById('aud-deltaf').textContent = c.delta_f > 0 ? `${c.delta_f.toFixed(1)} Hz (${c.f1.toFixed(0)} - ${c.f2.toFixed(0)}Hz)` : '—';
+      document.getElementById('aud-p-imp').textContent = '20 °C · 1013.25 hPa (ar seco)';
 
       const vCard = document.getElementById('aud-veredito-card');
       const vColor = (c.vereditoClass === 'good' ? 'var(--status-ok)' : (c.vereditoClass === 'warn' ? 'var(--status-warn)' : 'var(--status-err)'));
@@ -393,11 +453,10 @@
       vTitle.textContent = c.vereditoLabel.toUpperCase();
       const vDot = document.getElementById('aud-ver-dot');
       if (vDot) vDot.style.background = vColor;
-      if (c.hasCatalogAudit) {
-        const parts = [];
-        if (c.dev_mms_pct !== null) parts.push(`ΔMms: ${c.dev_mms_pct >= 0 ? '+' : ''}${c.dev_mms_pct.toFixed(2)}%`);
-        if (c.dev_bl_pct !== null) parts.push(`ΔBl: ${c.dev_bl_pct >= 0 ? '+' : ''}${c.dev_bl_pct.toFixed(2)}%`);
-        document.getElementById('aud-ver-desc').textContent = `Auditoria independente (Mms/Bl) · Desvio máx. Fs: ${c.worst_dev.toFixed(1)}%${parts.length ? ' · ' + parts.join(' · ') : ''}`;
+      if (!c.hasCoreTS) {
+        document.getElementById('aud-ver-desc').textContent = 'Preencha os parâmetros T/S obrigatórios (Fs, Vas, Qes, Qms, Sd, Re) para calcular e auditar o transdutor.';
+      } else if (c.hasCatalogAudit) {
+        document.getElementById('aud-ver-desc').textContent = `Auditoria independente (Mms/Bl) · Desvio máx. Fs: ${c.worst_dev.toFixed(1)}%${devParts.length ? ' · ' + devParts.join(' · ') : ''}`;
         const secAud = document.getElementById('sec-audit-details');
         if (secAud && c.vereditoClass !== 'good') secAud.open = true;
       } else {
@@ -405,23 +464,75 @@
       }
     }
 
+    function estimarSdPorDiametro() {
+      const dia = parseFloat(document.getElementById('inp-dia')?.value);
+      if (!Number.isFinite(dia) || dia < 1 || dia > 48) {
+        showToast('Informe o diâmetro nominal (″) entre 1 e 48 para estimar Sd.');
+        return;
+      }
+      const dEffCm = 0.81 * dia * 2.54;
+      const sdEst = Math.round(Math.PI * Math.pow(dEffCm / 2, 2));
+      const el = document.getElementById('inp-sd');
+      if (el) el.value = String(sdEst);
+      onParamInput();
+      showToast(`Sd estimado: ${sdEst} cm² (pistão ~0,81×${dia}″). Confira com o datasheet.`);
+    }
+
+    function estimarXmaxPorBobina() {
+      const txt = String(document.getElementById('inp-coils')?.value || '').trim();
+      const parts = txt.split('/');
+      const hvc = parseFloat(parts[0]), hgap = parseFloat(parts[1]);
+      if (parts.length !== 2 || !Number.isFinite(hvc) || !Number.isFinite(hgap) || hvc <= 0 || hgap <= 0) {
+        showToast('Preencha HVC / HGAP (ex.: 29 / 12 mm) para calcular Xmax geométrico.');
+        return;
+      }
+      const xGeom = Math.abs(hvc - hgap) / 2;
+      const el = document.getElementById('inp-xmax');
+      if (el) el.value = xGeom.toFixed(2);
+      onParamInput();
+      showToast(hvc < hgap
+        ? `Xmax geométrico: ${xGeom.toFixed(2)} mm (bobina underhung: Hvc < Hgap).`
+        : `Xmax geométrico: ${xGeom.toFixed(2)} mm (|${hvc} − ${hgap}| / 2).`);
+    }
+
     function adicionarTabela() {
       const d = getFormValues();
       const val = CLAudioDatabaseAgent.validate(d);
+      applyFormValidationUI(val);
       if (!val.valid) {
-        alert('Erro ao salvar: ' + val.errors.join(', '));
+        showToast('Corrija os campos destacados antes de salvar.');
         return;
       }
 
-      const existingIndex = DRIVER_CATALOG.findIndex(x => CLAudioDatabaseAgent.driverKey(x.brand, x.model, x.znom, x.reference_id) === CLAudioDatabaseAgent.driverKey(d.brand, d.model, d.znom, d.reference_id));
-      if (existingIndex >= 0) {
-        d.id = DRIVER_CATALOG[existingIndex].id || CLAudioDatabaseAgent.nextId(DRIVER_CATALOG);
-        DRIVER_CATALOG[existingIndex] = d;
+      const dKey = CLAudioDatabaseAgent.driverKey(d.brand, d.model, d.znom, d.reference_id);
+      const keyIdx = DRIVER_CATALOG.findIndex(x => CLAudioDatabaseAgent.driverKey(x.brand, x.model, x.znom, x.reference_id) === dKey);
+      const editIdx = (editingDriverMeta && editingDriverMeta.id > 0)
+        ? DRIVER_CATALOG.findIndex(x => x.id === editingDriverMeta.id)
+        : -1;
+
+      if (keyIdx >= 0 && (editIdx < 0 || keyIdx === editIdx)) {
+        d.id = DRIVER_CATALOG[keyIdx].id || CLAudioDatabaseAgent.nextId(DRIVER_CATALOG);
+        DRIVER_CATALOG[keyIdx] = d;
+      } else if (editIdx >= 0 && keyIdx < 0) {
+        d.id = DRIVER_CATALOG[editIdx].id;
+        DRIVER_CATALOG[editIdx] = d;
+      } else if (keyIdx >= 0) {
+        d.id = DRIVER_CATALOG[keyIdx].id || CLAudioDatabaseAgent.nextId(DRIVER_CATALOG);
+        DRIVER_CATALOG[keyIdx] = d;
       } else {
         d.id = CLAudioDatabaseAgent.nextId(DRIVER_CATALOG);
         DRIVER_CATALOG.unshift(d);
       }
 
+      editingDriverMeta = {
+        id: d.id,
+        reference_id: d.reference_id || '',
+        spec_version: d.spec_version || '',
+        spec_class: d.spec_class || '',
+        validated_domains: Array.isArray(d.validated_domains) ? d.validated_domains.slice() : [],
+        pending_domains: Array.isArray(d.pending_domains) ? d.pending_domains.slice() : []
+      };
+      updateFormModeBadge();
       selectedDBId = d.id;
       saveCatalogStorage();
       const sorted = sortDriversByBrandModel(DRIVER_CATALOG);
@@ -624,27 +735,38 @@
     }
 
     function carregarNoFormulario(d) {
+      const numOrEmpty = v => (v !== undefined && v !== null && v !== '' && Number(v) > 0) ? v : '';
+      editingDriverMeta = {
+        id: Number(d.id) || 0,
+        reference_id: String(d.reference_id || ''),
+        spec_version: String(d.spec_version || ''),
+        spec_class: String(d.spec_class || ''),
+        validated_domains: Array.isArray(d.validated_domains) ? d.validated_domains.slice() : [],
+        pending_domains: Array.isArray(d.pending_domains) ? d.pending_domains.slice() : []
+      };
+      updateFormModeBadge();
       document.getElementById('inp-brand').value = d.brand || '';
       document.getElementById('inp-model').value = d.model || '';
       document.getElementById('inp-series').value = d.series || '';
-      document.getElementById('inp-year').value = d.year || 2024;
-      document.getElementById('inp-dia').value = d.diameter_in || 15;
-      document.getElementById('inp-znom').value = d.znom || 4;
-      document.getElementById('inp-pe').value = d.pe || 600;
-      document.getElementById('inp-sd').value = d.sd || 800;
-      document.getElementById('inp-fs').value = d.fs || 40;
-      document.getElementById('inp-vas').value = d.vas || 70;
-      document.getElementById('inp-qes').value = d.qes || 0.45;
-      document.getElementById('inp-qms').value = d.qms || 10;
-      document.getElementById('inp-xmax').value = d.xmax || 10;
-      document.getElementById('inp-re').value = d.re || 3.6;
-      document.getElementById('inp-le').value = (d.le !== undefined && d.le !== null && d.le !== '') ? d.le : 2.0;
+      document.getElementById('inp-year').value = numOrEmpty(d.year);
+      document.getElementById('inp-dia').value = numOrEmpty(d.diameter_in);
+      document.getElementById('inp-znom').value = numOrEmpty(d.znom);
+      document.getElementById('inp-pe').value = numOrEmpty(d.pe);
+      document.getElementById('inp-sd').value = numOrEmpty(d.sd);
+      document.getElementById('inp-fs').value = numOrEmpty(d.fs);
+      document.getElementById('inp-vas').value = numOrEmpty(d.vas);
+      document.getElementById('inp-qes').value = numOrEmpty(d.qes);
+      document.getElementById('inp-qms').value = numOrEmpty(d.qms);
+      document.getElementById('inp-xmax').value = numOrEmpty(d.xmax);
+      document.getElementById('inp-re').value = numOrEmpty(d.re);
+      document.getElementById('inp-le').value = (d.le !== undefined && d.le !== null && d.le !== '') ? d.le : '';
       document.getElementById('inp-coils').value = (d.hvc && d.hgap) ? `${d.hvc} / ${d.hgap}` : '';
       document.getElementById('inp-mms').value = (d.mms_cat || d.mms) ? (d.mms_cat || d.mms) : '';
       document.getElementById('inp-bl').value = (d.bl_cat || d.bl) ? (d.bl_cat || d.bl) : '';
       const vsubEl = document.getElementById('inp-vsub');
       if (vsubEl) vsubEl.value = d.vsub > 0 ? d.vsub : '';
       document.getElementById('inp-origin').value = d.origin || 'datasheet';
+      applyFormValidationUI({ valid: true, errors: [], invalidIds: [] });
       onParamInput();
       if (d.origin === 'placeholder_unverified') {
         showToast('Aviso: este registro usa parâmetros placeholder não verificados em datasheet.');
@@ -703,6 +825,18 @@
       });
       const orig = document.getElementById('inp-origin');
       if (orig) orig.value = 'datasheet';
+      editingDriverMeta = null;
+      selectedDBId = null;
+      updateFormModeBadge();
+      const bLoad = document.getElementById('btn-load-driver'); if (bLoad) bLoad.disabled = true;
+      const bDel = document.getElementById('btn-del-driver'); if (bDel) bDel.disabled = true;
+      const bSim = document.getElementById('btn-send-sim'); if (bSim) bSim.disabled = true;
+      const tbody = document.getElementById('db-table-body');
+      if (tbody && tbody.querySelector) {
+        const prev = tbody.querySelector('tr.selected');
+        if (prev && prev.classList) prev.classList.remove('selected');
+      }
+      applyFormValidationUI({ valid: true, errors: [], invalidIds: [] });
       onParamInput();
     }
 
@@ -718,8 +852,11 @@
           bl2_re: +a.bl2_re.toFixed(2), accel_factor: +a.accel_factor.toFixed(2),
           f_breakup: Math.round(a.f_breakup), tau_e_ms: +a.tau_e_ms.toFixed(3), tau_m_ms: +a.tau_m_ms.toFixed(3),
           r0: +a.r0.toFixed(2), R0: +a.R0.toFixed(2), delta_f: +a.delta_f.toFixed(2), f1: +a.f1.toFixed(2), f2: +a.f2.toFixed(2),
-          eta0_pct: +a.eta0_pct.toFixed(3), SPL1W: +a.SPL1W.toFixed(2), SPL2_83: +a.SPL2_83.toFixed(2),
-          SPL_max_term: +a.SPL_max_term.toFixed(2), Pac_max: +a.Pac_max.toFixed(2), Vd: +a.Vd.toFixed(4),
+          eta0_pct: +a.eta0_pct.toFixed(3),
+          SPL1W: a.SPL1W !== null ? +a.SPL1W.toFixed(2) : null,
+          SPL2_83: a.SPL2_83 !== null ? +a.SPL2_83.toFixed(2) : null,
+          SPL_max_term: a.SPL_max_term !== null ? +a.SPL_max_term.toFixed(2) : null,
+          Pac_max: +a.Pac_max.toFixed(2), Vd: +a.Vd.toFixed(4),
           EBP: +a.EBP.toFixed(2), x_geom: +a.x_geom.toFixed(2),
           worst_dev: +a.worst_dev.toFixed(2), veredito: a.veredito, vereditoLabel: a.vereditoLabel
         }
@@ -1023,7 +1160,7 @@
             <div style="background:#0f172a; color:#f8fafc; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
               <div>
                 <div style="font-size:16px; font-weight:700; letter-spacing:0.3px;">BassForge — Relatório Técnico de Transdutor (A4)</div>
-                <div style="font-size:10px; color:#94a3b8; font-family:monospace;">AUDITORIA FÍSICA, DINÂMICA DO MOTOR E VALIDAÇÃO CRUZADA ISO 9613-1</div>
+                <div style="font-size:10px; color:#94a3b8; font-family:monospace;">AUDITORIA FÍSICA, DINÂMICA DO MOTOR E VALIDAÇÃO CRUZADA (AR SECO 20 °C)</div>
               </div>
               <div style="text-align:right; font-size:10px; font-family:monospace;">
                 <div><b>${new Date().toLocaleDateString('pt-BR')}</b></div>
@@ -1063,10 +1200,9 @@
               <div><b>SPL Máx. Térmico:</b> ${fmtNumSafe(a.SPL_max_term, 1)} dB SPL · <b>Pac:</b> ${fmtNumSafe(a.Pac_max, 1)} W ac</div>
             </div>
             <div style="border:1px solid #cbd5e1; border-radius:4px; padding:10px 12px; background:#f8fafc;">
-              <h4 style="margin:0 0 6px 0; border-left:3px solid #0284c7; padding-left:6px; font-size:11px; text-transform:uppercase;">4. Auditoria Cruzada de Fs (ISO 9613-1)</h4>
-              <div><b>FS-01 (Mecânica Mms·Cms):</b> ${fmtNumSafe(a.fs_1, 2)} Hz (Δ ${fmtNumSafe(a.dev_1, 2)}%)</div>
-              <div><b>FS-02 (Acústica Vas·Sd):</b> ${fmtNumSafe(a.fs_2, 2)} Hz (Δ ${fmtNumSafe(a.dev_2, 2)}%)</div>
-              <div><b>FS-03 (Elétrica Bl·Re·Qes):</b> ${fmtNumSafe(a.fs_3, 2)} Hz (Δ ${fmtNumSafe(a.dev_3, 2)}%)</div>
+              <h4 style="margin:0 0 6px 0; border-left:3px solid #0284c7; padding-left:6px; font-size:11px; text-transform:uppercase;">4. Auditoria Cruzada de Fs (Ar Seco 20 °C)</h4>
+              <div><b>FS-01 (Mecânica Mms_cat·Cms):</b> ${a.hasMmsCat && a.fs_1 > 0 ? `${fmtNumSafe(a.fs_1, 2)} Hz (Δ ${fmtNumSafe(a.dev_1, 2)}%)` : '— (informe Mms cat.)'}</div>
+              <div><b>FS-02 (Elétrica Bl_cat·Re·Qes):</b> ${(a.hasBlCat || a.hasMmsCat) && a.fs_3 > 0 ? `${fmtNumSafe(a.fs_3, 2)} Hz (Δ ${fmtNumSafe(a.dev_3, 2)}%)` : '— (informe Bl/Mms cat.)'}</div>
               <div><b>Impedância R0:</b> ${fmtNumSafe(a.R0, 1)} Ω · <b>Δf:</b> ${fmtNumSafe(a.delta_f, 1)} Hz · <b>Veredito:</b> ${escapeHtmlStr(a.vereditoLabel)}</div>
             </div>
           </div>

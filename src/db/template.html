@@ -59,7 +59,7 @@
     <!-- ═══ PAINEL ESQUERDO: CADASTRO E DERIVAÇÃO DE PARÂMETROS ═══ -->
     <aside class="pane-form">
       <div class="pane-header">
-        <div class="pane-title">CADASTRO DO TRANSDUTOR</div>
+        <div class="pane-title">CADASTRO DO TRANSDUTOR <span id="form-mode-badge" class="form-mode-badge">Novo</span></div>
         <button type="button" class="btn" onclick="resetForm()">Limpar</button>
       </div>
 
@@ -86,23 +86,26 @@
             <input type="number" id="inp-year" class="field-input" value="2023" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-dia">DIÂMETRO (″)</label>
-            <input type="number" id="inp-dia" class="field-input" value="15" oninput="onParamInput()">
+            <label class="field-label" for="inp-dia">DIÂMETRO (″) *</label>
+            <input type="number" id="inp-dia" class="field-input" value="15" min="1" max="48" step="0.5" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-znom">ZNOM (Ω)</label>
-            <input type="number" id="inp-znom" class="field-input" value="4" oninput="onParamInput()">
+            <label class="field-label" for="inp-znom">ZNOM (Ω) *</label>
+            <input type="number" id="inp-znom" class="field-input" value="4" min="0.2" max="64" step="0.1" oninput="onParamInput()">
           </div>
         </div>
 
         <div class="field-grid-3">
           <div class="field-group">
             <label class="field-label" for="inp-pe">PE (W RMS) *</label>
-            <input type="number" id="inp-pe" class="field-input" value="1100" oninput="onParamInput()">
+            <input type="number" id="inp-pe" class="field-input" value="1100" min="0.5" max="50000" step="1" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-sd">SD (cm²) *</label>
-            <input type="number" id="inp-sd" class="field-input" value="841" oninput="onParamInput()">
+            <div class="field-label-row">
+              <label class="field-label" for="inp-sd">SD (cm²) *</label>
+              <button type="button" class="btn-mini-est" id="btn-est-sd" onclick="estimarSdPorDiametro()" title="Estimar Sd aproximado a partir do diâmetro nominal (~0,81×D)">Estimar</button>
+            </div>
+            <input type="number" id="inp-sd" class="field-input" value="841" min="1" max="10000" step="1" oninput="onParamInput()">
           </div>
           <div class="field-group">
             <label class="field-label" for="inp-origin">ORIGEM DADOS</label>
@@ -111,6 +114,7 @@
               <option value="measured">Medido (Lab)</option>
               <option value="hybrid">Híbrido</option>
               <option value="synthetic_reference">Referência sintética (BassForge)</option>
+              <option value="placeholder_unverified">Placeholder (não verificado)</option>
             </select>
           </div>
         </div>
@@ -119,34 +123,37 @@
         <div class="field-grid-4">
           <div class="field-group">
             <label class="field-label" for="inp-fs">FS (Hz) *</label>
-            <input type="number" id="inp-fs" class="field-input" value="41.0" step="0.1" oninput="onParamInput()">
+            <input type="number" id="inp-fs" class="field-input" value="41.0" min="5" max="20000" step="0.1" oninput="onParamInput()">
           </div>
           <div class="field-group">
             <label class="field-label" for="inp-vas">VAS (L) *</label>
-            <input type="number" id="inp-vas" class="field-input" value="76.3" step="0.1" oninput="onParamInput()">
+            <input type="number" id="inp-vas" class="field-input" value="76.3" min="0.01" max="50000" step="0.1" oninput="onParamInput()">
           </div>
           <div class="field-group">
             <label class="field-label" for="inp-qes">QES *</label>
-            <input type="number" id="inp-qes" class="field-input" value="0.45" step="0.01" oninput="onParamInput()">
+            <input type="number" id="inp-qes" class="field-input" value="0.45" min="0.02" max="10" step="0.01" oninput="onParamInput()">
           </div>
           <div class="field-group">
             <label class="field-label" for="inp-qms">QMS *</label>
-            <input type="number" id="inp-qms" class="field-input" value="16.32" step="0.01" oninput="onParamInput()">
+            <input type="number" id="inp-qms" class="field-input" value="16.32" min="0.2" max="100" step="0.01" oninput="onParamInput()">
           </div>
         </div>
 
         <div class="field-grid-4">
           <div class="field-group">
-            <label class="field-label" for="inp-xmax">XMAX (mm)</label>
-            <input type="number" id="inp-xmax" class="field-input" value="10.6" step="0.1" oninput="onParamInput()">
+            <div class="field-label-row">
+              <label class="field-label" for="inp-xmax">XMAX (mm) *</label>
+              <button type="button" class="btn-mini-est" id="btn-est-xmax" onclick="estimarXmaxPorBobina()" title="Calcular Xmax geométrico = |Hvc − Hgap| / 2">Hvc/Hgap</button>
+            </div>
+            <input type="number" id="inp-xmax" class="field-input" value="10.6" min="0.05" max="150" step="0.1" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-re">RE (Ω)</label>
-            <input type="number" id="inp-re" class="field-input" value="3.39" step="0.01" oninput="onParamInput()">
+            <label class="field-label" for="inp-re">RE (Ω) *</label>
+            <input type="number" id="inp-re" class="field-input" value="3.39" min="0.1" max="100" step="0.01" oninput="onParamInput()">
           </div>
           <div class="field-group">
-            <label class="field-label" for="inp-le">LE (mH)</label>
-            <input type="number" id="inp-le" class="field-input" value="2.79" step="0.01" oninput="onParamInput()">
+            <label class="field-label" for="inp-le" title="Indutância da bobina medida a 1 kHz (padrão AES2/IEC para subwoofers e woofers)">LE @1kHz (mH)</label>
+            <input type="number" id="inp-le" class="field-input" value="2.79" min="0" max="500" step="0.01" oninput="onParamInput()">
           </div>
           <div class="field-group">
             <label class="field-label" for="inp-coils">HVC / HGAP</label>
@@ -157,17 +164,19 @@
         <div class="field-grid-3">
           <div class="field-group">
             <label class="field-label" for="inp-mms">MMS CAT. (g)</label>
-            <input type="number" id="inp-mms" class="field-input" value="" step="0.1" placeholder="Opcional" oninput="onParamInput()">
+            <input type="number" id="inp-mms" class="field-input" value="" min="0" step="0.1" placeholder="Opcional" oninput="onParamInput()">
           </div>
           <div class="field-group">
             <label class="field-label" for="inp-bl">BL CAT. (T·m)</label>
-            <input type="number" id="inp-bl" class="field-input" value="" step="0.01" placeholder="Opcional" oninput="onParamInput()">
+            <input type="number" id="inp-bl" class="field-input" value="" min="0" step="0.01" placeholder="Opcional" oninput="onParamInput()">
           </div>
           <div class="field-group">
             <label class="field-label" for="inp-vsub">VSUB (L)</label>
-            <input type="number" id="inp-vsub" class="field-input" value="" step="0.1" placeholder="Auto" oninput="onParamInput()">
+            <input type="number" id="inp-vsub" class="field-input" value="" min="0" step="0.1" placeholder="Auto" oninput="onParamInput()">
           </div>
         </div>
+
+        <div id="form-validation-msg" class="form-val-msg" role="alert" style="display:none;"></div>
 
         <div class="field-grid-2">
           <button type="button" class="btn btn-primary" onclick="adicionarTabela()" style="width:100%; justify-content:center; height:30px;">
@@ -242,10 +251,10 @@
       <details class="sec-audit" id="sec-audit-details">
         <summary>
           <div style="font-family:var(--mono); font-weight:600; font-size:11px; color:var(--txt); display:flex; align-items:center; gap:6px;">
-            <span>AUDITORIA CRUZADA DE DATASHEET (ISO 9613-1)</span>
+            <span>AUDITORIA CRUZADA DE DATASHEET (AR SECO 20 °C)</span>
           </div>
           <div style="font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--txt3);" id="lbl-atmo-cond">
-            c = 343.21 m/s · ρ = 1.2041 kg/m³ · P₀ = 1013.25 hPa
+            c = 343.37 m/s · ρ = 1.2056 kg/m³ · P₀ = 1013.25 hPa
           </div>
         </summary>
 
@@ -253,11 +262,11 @@
           <!-- Card 1: Rotas Classe I de Fs -->
           <div class="audit-card">
             <div style="font-weight:600; color:var(--txt2); border-bottom:1px solid var(--border-subtle); padding-bottom:3px; margin-bottom:2px;">
-              01 · ROTAS INDEPENDENTES DE FS
+              01 · AUDITORIA INDEPENDENTE DE FS
             </div>
-            <div style="display:flex; justify-content:space-between;"><span>FS-01 (Mecânica Mms·Cms):</span><b id="aud-fs-1" style="color:var(--txt)">41.0 Hz (0.0%)</b></div>
-            <div style="display:flex; justify-content:space-between;"><span>FS-02 (Acústica Vas·Sd):</span><b id="aud-fs-2" style="color:var(--txt)">41.0 Hz (0.0%)</b></div>
-            <div style="display:flex; justify-content:space-between;"><span>FS-03 (Elétrica Bl·Re·Qes):</span><b id="aud-fs-3" style="color:var(--txt)">41.0 Hz (0.0%)</b></div>
+            <div style="display:flex; justify-content:space-between;"><span>FS-01 (Mecânica Mms_cat·Cms):</span><b id="aud-fs-1" style="color:var(--txt)">— (informe Mms cat.)</b></div>
+            <div style="display:flex; justify-content:space-between;"><span>FS-02 (Elétrica Bl_cat·Re·Qes):</span><b id="aud-fs-3" style="color:var(--txt)">— (informe Bl/Mms cat.)</b></div>
+            <div style="display:flex; justify-content:space-between;"><span>Desvio Catálogo (Mms / Bl):</span><b id="aud-fs-2" style="color:var(--txt)">Modo derivado (sem cat.)</b></div>
           </div>
 
           <!-- Card 2: Derivação Algébrica & Impedância -->
@@ -267,7 +276,7 @@
             </div>
             <div style="display:flex; justify-content:space-between;"><span>Pico Impedância (R0):</span><b id="aud-r0" style="color:var(--txt)">126.3 Ω</b></div>
             <div style="display:flex; justify-content:space-between;"><span>Largura Banda (Δf = f2 - f1):</span><b id="aud-deltaf" style="color:var(--acc)">15.3 Hz</b></div>
-            <div style="display:flex; justify-content:space-between;"><span>Pressão Atmosférica Implícita:</span><b id="aud-p-imp" style="color:var(--txt)">1013 hPa</b></div>
+            <div style="display:flex; justify-content:space-between;"><span>Referência Atmosférica:</span><b id="aud-p-imp" style="color:var(--txt)">20 °C · 1013.25 hPa (ar seco)</b></div>
           </div>
 
           <!-- Card 3: Veredito de Consistência -->

@@ -541,6 +541,54 @@
       color: #38bdf8 !important;
       box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
     }
+    .form-mode-badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--acc);
+      background: var(--accent-muted);
+      border: 1px solid var(--accent-border);
+      border-radius: 3px;
+      padding: 1px 6px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .btn-mini-est {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--acc);
+      background: var(--bg-input);
+      border: 1px solid var(--accent-border);
+      border-radius: 3px;
+      padding: 0 5px;
+      height: 15px;
+      line-height: 13px;
+      cursor: pointer;
+    }
+    .btn-mini-est:hover {
+      background: var(--accent-muted);
+    }
+    .field-input.field-invalid {
+      border-color: var(--status-err) !important;
+      box-shadow: 0 0 0 1px rgba(240, 104, 112, 0.35);
+    }
+    .form-val-msg {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--status-err);
+      background: rgba(240, 104, 112, 0.10);
+      border: 1px solid rgba(240, 104, 112, 0.35);
+      border-radius: 4px;
+      padding: 6px 8px;
+      line-height: 1.35;
+    }
     @media (max-width: 640px) {
       .brand-sub, .brand-sep { display: none; }
       .suite-pill { padding: 3px 7px; font-size: 10.5px; }
