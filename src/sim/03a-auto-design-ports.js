@@ -937,7 +937,7 @@ function computePortGeometry(opts) {
     const nTri = Math.max(1, Math.min(8, parseInt(opts.triCount) || 4));
     const aCm = Math.max(1.5, parseFloat(opts.triA) || 14.0);
     const bCm = Math.max(1.5, parseFloat(opts.triB) || 14.0);
-    const tCm = 1.8;
+    const tCm = (Math.max(1.0, parseFloat(opts.t || opts.slotWallThick) || 18.0)) / 10.0;
     const extAreaCm2 = nTri * (0.5 * aCm * bCm + hypCm * tCm);
     vDuto = (extAreaCm2 * Math.max(1.0, LvCm)) / 1000.0;
   } else if (isSlot) {

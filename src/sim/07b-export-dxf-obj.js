@@ -80,7 +80,9 @@ function buildPgsDxfString(pack) {
 
   // HEADER (R12 AC1009, mm + estilo de cota em mm)
   const appVerDxf = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
-  push(999, `BassForge SUITE v${appVerDxf} — DXF 2D R12 (mm)`);
+  const buildIdDxf = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev');
+  const contractDxf = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4');
+  push(999, `BassForge SUITE v${appVerDxf} (${buildIdDxf} ${contractDxf}) — DXF 2D R12 (mm)`);
   push(
     0, 'SECTION', 2, 'HEADER',
     9, '$ACADVER', 1, 'AC1009',
@@ -155,7 +157,12 @@ function buildPgsDxfString(pack) {
   }
   // Divisória interna BP4/BP6
   if (ac.bpChambers && ac.bpChambers.isBp) {
-    addRect('PECAS_CORTE', bx0 + t + ac.bpChambers.A_rear, by0 + t, t, B);
+    if (ac.bpChambers.dualDiv) {
+      addRect('PECAS_CORTE', bx0 + t + ac.bpChambers.A_rear_side, by0 + t, t, B);
+      addRect('PECAS_CORTE', bx0 + t + A - t - ac.bpChambers.A_rear_side, by0 + t, t, B);
+    } else {
+      addRect('PECAS_CORTE', bx0 + t + ac.bpChambers.A_rear, by0 + t, t, B);
+    }
   }
   // Furos reais no painel frontal (exclui divisórias internas BP, tampo superior e lateral_dir Side-Firing)
   (pack.baffleHoles || []).filter(hl => !String(hl.panel || '').startsWith('divisoria') && hl.panel !== 'topo' && hl.panel !== 'lateral_dir').forEach(hl => {
@@ -463,7 +470,9 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
 
   // HEADER (AC1009, mm)
   const appVerDxf3d = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
-  push(999, `BassForge SUITE v${appVerDxf3d} — DXF 3D R12 (mm)`);
+  const buildIdDxf3d = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev');
+  const contractDxf3d = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4');
+  push(999, `BassForge SUITE v${appVerDxf3d} (${buildIdDxf3d} ${contractDxf3d}) — DXF 3D R12 (mm)`);
   push(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$MEASUREMENT', 70, 1, 0, 'ENDSEC');
 
   // TABLES: LAYER + VPORT (*ACTIVE em vista isométrica 3D)
@@ -549,25 +558,41 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
         addBox3d('DIVISORIAS_3D', ox, yj + ey, zsh + ez, dx, dy, Math.max(10, env.D_ext - t - zsh));
       }
     } else if (p.id === 'P_PLANAR_CHAMFER' && ac3d.planarGeom && ac3d.planarGeom.Z_leg > 0) {
-      const zl = ac3d.planarGeom.Z_leg, inv = 1 / Math.SQRT2;
-      const diag = [
-        [[t, t + zl], [t + zl, t], [1, 1]],
-        [[t + env.A - zl, t], [t + env.A, t + zl], [-1, 1]],
-        [[t, t + env.B - zl], [t + zl, t + env.B], [1, -1]],
-        [[t + env.A - zl, t + env.B], [t + env.A, t + env.B - zl], [-1, -1]]
-      ];
-      diag.forEach(([p1, p2, n]) => {
-        const ux = n[0] * inv * t, uy = n[1] * inv * t;
-        addPrismXYDxf('DIVISORIAS_3D', [[p1[0] + ex, p1[1] + ey], [p2[0] + ex, p2[1] + ey], [p2[0] - ux + ex, p2[1] - uy + ey], [p1[0] - ux + ex, p1[1] - uy + ey]], oz, oz + dz);
+      const zlBase = ac3d.planarGeom.Z_leg, inv = 1 / Math.SQRT2;
+      const bays = p.dualPlanarTri ? [[t, (env.A - t) / 2], [t + (env.A - t) / 2 + t, (env.A - t) / 2]] : [[t, env.A]];
+      bays.forEach(([oxB, bayW]) => {
+        const zl = p.dualPlanarTri ? Math.min(zlBase, bayW * 0.28) : zlBase;
+        const diag = [
+          [[oxB, t + zl], [oxB + zl, t], [1, 1]],
+          [[oxB + bayW - zl, t], [oxB + bayW, t + zl], [-1, 1]],
+          [[oxB, t + env.B - zl], [oxB + zl, t + env.B], [1, -1]],
+          [[oxB + bayW - zl, t + env.B], [oxB + bayW, t + env.B - zl], [-1, -1]]
+        ];
+        diag.forEach(([p1, p2, n]) => {
+          const ux = n[0] * inv * t, uy = n[1] * inv * t;
+          addPrismXYDxf('DIVISORIAS_3D', [[p1[0] + ex, p1[1] + ey], [p2[0] + ex, p2[1] + ey], [p2[0] - ux + ex, p2[1] - uy + ey], [p1[0] - ux + ex, p1[1] - uy + ey]], oz, oz + dz);
+        });
       });
     } else if (p.kind === 'divider') {
-      if ((isTrap3d || p.trapezoid) && (p.id === 'P_CENTER_DIV' || String(p.id).startsWith('P_BP_DIVIDER'))) {
+      if (p.splitByCenterDiv) {
+        addBox3d('DIVISORIAS_3D', p.splitByCenterDiv.xLeft + ex, oy, oz, dx, dy, dz);
+        addBox3d('DIVISORIAS_3D', p.splitByCenterDiv.xRight + ex, oy, oz, dx, dy, dz);
+      } else if ((isTrap3d || p.trapezoid) && (p.id === 'P_CENTER_DIV' || String(p.id).startsWith('P_BP_DIVIDER'))) {
         addPrismYZDxf('DIVISORIAS_3D', ox, dx, [[oy, zRb3d + ez], [oy, oz + dz], [oy + dy, oz + dz], [oy + dy, zRt3d + ez]]);
       } else {
         addBox3d('DIVISORIAS_3D', ox, oy, oz, dx, dy, dz);
       }
     } else if (p.kind === 'batten') {
-      addBox3d('TRAVAMENTOS_3D', ox, oy, oz, dx, dy, dz);
+      if (!p.braceMeta && p.qty > 1) {
+        const q = Math.max(1, parseInt(p.qty) || 1);
+        for (let bi = 0; bi < q; bi++) {
+          addBox3d('TRAVAMENTOS_3D', t + ((bi + 1) / (q + 1)) * env.A - dx / 2 + ex, t + ey, t + ez, dx, Math.min(dy, env.B), t);
+        }
+      } else if ((isTrap3d || p.trapezoid) && p.id === 'P_BRACE_CROSS') {
+        addPrismYZDxf('TRAVAMENTOS_3D', ox, dx, [[oy, zRb3d + ez], [oy, oz + dz], [oy + dy, oz + dz], [oy + dy, zRt3d + ez]]);
+      } else {
+        addBox3d('TRAVAMENTOS_3D', ox, oy, oz, dx, dy, dz);
+      }
     } else if (p.kind === 'port') {
       if (p.area <= 0) {
         if (p.bpTopRound) {
@@ -684,11 +709,13 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
           addLine3d('FURACAO_3D', a, b); addLine3d('FURACAO_3D', b, d); addLine3d('FURACAO_3D', d, e); addLine3d('FURACAO_3D', e, a);
         } else if (c.shape === 'triangle' && c.triA && c.triB) {
           const ta = c.triA, tb = c.triB, ci = ((c.cornerIdx || 0) % 4 + 4) % 4;
+          const xL = t + (Number.isFinite(c.x0) ? c.x0 : 0);
+          const xR = t + (Number.isFinite(c.x1) ? c.x1 : env.A);
           const tc = [
-            [[t, t], [t + ta, t], [t, t + tb]],
-            [[t + env.A, t], [t + env.A - ta, t], [t + env.A, t + tb]],
-            [[t, t + env.B], [t + ta, t + env.B], [t, t + env.B - tb]],
-            [[t + env.A, t + env.B], [t + env.A - ta, t + env.B], [t + env.A, t + env.B - tb]]
+            [[xL, t], [xL + ta, t], [xL, t + tb]],
+            [[xR, t], [xR - ta, t], [xR, t + tb]],
+            [[xL, t + env.B], [xL + ta, t + env.B], [xL, t + env.B - tb]],
+            [[xR, t + env.B], [xR - ta, t + env.B], [xR, t + env.B - tb]]
           ][ci].map(([x, y]) => pt(x + ex, y + ey, zFront));
           addLine3d('FURACAO_3D', tc[0], tc[1]); addLine3d('FURACAO_3D', tc[1], tc[2]); addLine3d('FURACAO_3D', tc[2], tc[0]);
         }
@@ -745,8 +772,10 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
   const F = env.F, t = geom.material.thickness;
   const er = Math.max(0, Math.min(1, Number.isFinite(explodeRatio) ? explodeRatio : 0.0));
   const appVerObj = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
+  const buildIdObj = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev');
+  const contractObj = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4');
   const out = [
-    `# BassForge SUITE v${appVerObj} — Wavefront OBJ 3D Solido (unidades: mm, Y-up)`,
+    `# BassForge SUITE v${appVerObj} (${buildIdObj} ${contractObj}) — Wavefront OBJ 3D Solido (unidades: mm, Y-up)`,
     `# Driver: ${pack.driver.name} | Topologia: ${pack.acoustics.boxType.toUpperCase()} | Explosao: ${Math.round(er * 100)}%`,
     `# Externo: F=${env.F} x E=${env.E} x D_ext=${env.D_ext} mm | MDF ${t} mm`,
     ''
@@ -953,18 +982,30 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
         addBox(`P_MATRIX_H_${j}`, ox, yj + ey, zsh + ez, dx, dy, Math.max(10, env.D_ext - t - zsh));
       }
     } else if (p.id === 'P_PLANAR_CHAMFER' && acObj.planarGeom && acObj.planarGeom.Z_leg > 0) {
-      const zl = acObj.planarGeom.Z_leg, inv = 1 / Math.SQRT2;
-      const diag = [
-        [[t, t + zl], [t + zl, t], [1, 1]],
-        [[t + env.A - zl, t], [t + env.A, t + zl], [-1, 1]],
-        [[t, t + env.B - zl], [t + zl, t + env.B], [1, -1]],
-        [[t + env.A - zl, t + env.B], [t + env.A, t + env.B - zl], [-1, -1]]
-      ];
-      diag.forEach(([p1, p2, n], idx) => {
-        const ux = n[0] * inv * t, uy = n[1] * inv * t;
-        addPrismXYObj(`P_PLANAR_CHAMFER_${idx + 1}`, [[p1[0] + ex, p1[1] + ey], [p2[0] + ex, p2[1] + ey], [p2[0] - ux + ex, p2[1] - uy + ey], [p1[0] - ux + ex, p1[1] - uy + ey]], oz, oz + dz);
+      const zlBase = acObj.planarGeom.Z_leg, inv = 1 / Math.SQRT2;
+      const bays = p.dualPlanarTri ? [[t, (env.A - t) / 2], [t + (env.A - t) / 2 + t, (env.A - t) / 2]] : [[t, env.A]];
+      bays.forEach(([oxB, bayW], bIdx) => {
+        const zl = p.dualPlanarTri ? Math.min(zlBase, bayW * 0.28) : zlBase;
+        const diag = [
+          [[oxB, t + zl], [oxB + zl, t], [1, 1]],
+          [[oxB + bayW - zl, t], [oxB + bayW, t + zl], [-1, 1]],
+          [[oxB, t + env.B - zl], [oxB + zl, t + env.B], [1, -1]],
+          [[oxB + bayW - zl, t + env.B], [oxB + bayW, t + env.B - zl], [-1, -1]]
+        ];
+        diag.forEach(([p1, p2, n], idx) => {
+          const ux = n[0] * inv * t, uy = n[1] * inv * t;
+          addPrismXYObj(`P_PLANAR_CHAMFER_${bIdx + 1}_${idx + 1}`, [[p1[0] + ex, p1[1] + ey], [p2[0] + ex, p2[1] + ey], [p2[0] - ux + ex, p2[1] - uy + ey], [p1[0] - ux + ex, p1[1] - uy + ey]], oz, oz + dz);
+        });
       });
-    } else if ((isTrapObj || p.trapezoid) && (p.id === 'P_CENTER_DIV' || String(p.id).startsWith('P_BP_DIVIDER'))) {
+    } else if (p.splitByCenterDiv) {
+      addBox(`${p.id}_L`, p.splitByCenterDiv.xLeft + ex, oy, oz, dx, dy, dz);
+      addBox(`${p.id}_R`, p.splitByCenterDiv.xRight + ex, oy, oz, dx, dy, dz);
+    } else if (p.kind === 'batten' && !p.braceMeta && p.qty > 1) {
+      const q = Math.max(1, parseInt(p.qty) || 1);
+      for (let bi = 0; bi < q; bi++) {
+        addBox(`${p.id}_${bi + 1}`, t + ((bi + 1) / (q + 1)) * env.A - dx / 2 + ex, t + ey, t + ez, dx, Math.min(dy, env.B), t);
+      }
+    } else if ((isTrapObj || p.trapezoid) && (p.id === 'P_CENTER_DIV' || p.id === 'P_BRACE_CROSS' || String(p.id).startsWith('P_BP_DIVIDER'))) {
       addPrismYZObj(p.id, ox, dx, [[oy, zRbObj + ez], [oy, oz + dz], [oy + dy, oz + dz], [oy + dy, zRtObj + ez]]);
     } else if (p.kind === 'port') {
       if (p.area <= 0) {

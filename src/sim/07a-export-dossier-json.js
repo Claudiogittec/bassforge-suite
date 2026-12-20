@@ -353,7 +353,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   </div>
 
   <div class="doc-foot">
-    <span>BassForge SUITE v${escapeHtmlStr(appVer)} · Engenharia Eletroacústica</span>
+    <span>BassForge SUITE v${escapeHtmlStr(appVer)} (${escapeHtmlStr((typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev'))} · ${escapeHtmlStr((typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4'))}) · Engenharia Eletroacústica</span>
     <span>Código: ${escapeHtmlStr(docCode)} · Gerado em ${escapeHtmlStr(dateBr)}</span>
   </div>
 </body>

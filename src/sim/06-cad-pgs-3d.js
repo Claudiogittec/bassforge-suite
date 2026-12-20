@@ -174,7 +174,7 @@ function detectPgs3dCollisions(model, ac) {
       if (drv.axis === '-X') {
         const qy = clampVal(drv.cy, du.y0, du.y1);
         const qx = clampVal(du.cx, drv.x0, drv.x1);
-        return Math.hypot(qx - du.cx, qy - drv.cy, du.cz - drv.cz) < (du.r + drv.r - tol);
+        return Math.abs(qx - du.cx) < (du.r - tol) && Math.abs(qy - drv.cy) < (drv.r - tol) && Math.abs(du.cz - drv.cz) < (du.r + drv.r - tol);
       }
       const qy = clampVal(drv.cy, du.y0, du.y1);
       const qz = clampVal(du.cz, drv.z0, drv.z1);
@@ -273,7 +273,7 @@ function detectPgs3dCollisions(model, ac) {
   // Colisões entre travas eixo-X e divisórias internas Band-Pass (P_BP_DIVIDER*)
   const bpDivs = parts.filter(p => String(p.id || '').startsWith('P_BP_DIVIDER'));
   if (bpDivs.length > 0) {
-    const xBraces = parts.filter(p => p.id === 'P_BRACE_LR' || p.id === 'P_BRACE_BAFFLE' || p.id === 'P_BRACE_REAR');
+    const xBraces = parts.filter(p => p.kind === 'batten' && p.braceMeta);
     xBraces.forEach(br => {
       const [bx, by, bz] = br.origin, [bdx, bdy, bdz] = br.size;
       const bBox = [bx, bx + bdx, by, by + bdy, bz, bz + bdz];
@@ -681,8 +681,8 @@ function buildPgsGeometryModel(pack) {
         explodeDir = [0, 0.3, 0.6];
         extraMeta.braceMeta = { code: 'BAFFLE', axis: 'Y', isWindow: false, holesAreaMm2: 0 };
       } else if (bCode === 'REAR') {
-        const zRearBrace = isTrapModel ? (t + (D - C) * 0.22 + t) : (t + t);
         const yRear = clampHy(t + B * 0.22 - 25);
+        const zRearBrace = isTrapModel ? (t + ((yRear + 50 - t) / Math.max(1, B)) * (D - C) + t) : (t + t);
         origin = [t, +yRear.toFixed(1), +zRearBrace.toFixed(1)];
         size = [A, 50, t];
         explodeDir = [0, 0.3, -0.5];
@@ -948,7 +948,7 @@ function buildPgsGeometryModel(pack) {
   const internalDivCnt = isBp ? (ac.bpChambers.dualDiv ? 2 : 1) : (ac.hasCenterDiv ? 1 : 0);
   const A_net = Math.max(100, A - internalDivCnt * t);
   const VgrossFromParts = isFreeAirModel ? 0 : +((A_net * B * C_med) / 1e6).toFixed(2);
-  const VnetVerified = isFreeAirModel ? 0 : +(VgrossFromParts - ac.Vsub - ac.Vduto - ac.Vbracing).toFixed(2);
+  const VnetVerified = isFreeAirModel ? 0 : +(VgrossFromParts - ac.Vsub - ac.Vduto - ac.Vbracing - (ac.Vmatrix || 0) - (ac.VwheelArch || 0)).toFixed(2);
   const targetNet = isFreeAirModel ? 0 : +(ac.Vb + (ac.Vr || 0)).toFixed(2);
 
   const sheetLayout = computeSheetNesting2D(parts, 2750, 1830, 3);

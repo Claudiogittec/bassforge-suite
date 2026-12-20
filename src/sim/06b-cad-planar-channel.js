@@ -248,7 +248,8 @@ function drawWoodlockNesting2D(pack, targetCanvas) {
 
   ctx.fillStyle = '#e2e8f0';
   ctx.font = 'bold 11px var(--font)';
-  ctx.fillText(`CHAPA MDF ${nest.sheetW}×${nest.sheetH} mm (Kerf ${nest.kerfMm}mm) — ${nest.sheetsCount} chapa(s) · Aproveitamento: ${nest.utilizationPct}%`, 12, 17);
+  const sheetNote = nest.sheetsCount > 1 ? ` (exibindo chapa 1/${nest.sheetsCount})` : '';
+  ctx.fillText(`CHAPA MDF ${nest.sheetW}×${nest.sheetH} mm (Kerf ${nest.kerfMm}mm) — ${nest.sheetsCount} chapa(s)${sheetNote} · Aproveitamento: ${nest.utilizationPct}%`, 12, 17);
 
   const pad = 16;
   const sc = Math.min((w - 2 * pad) / nest.sheetW, (h - 40) / nest.sheetH);
@@ -556,4 +557,21 @@ function bfClampSlotL1Span(endPos, len, t, ac, pack) {
   }
   const s = Math.max(minZ, endPos - len);
   return [s, Math.max(10, endPos - s)];
+}
+
+function bfAppendBpDividerDriverCyls(drvCyls, parts, cutouts, t, C_min) {
+  const bpDivs = (parts || []).filter(pt => pt.id && pt.id.startsWith('P_BP_DIVIDER'));
+  if (!bpDivs.length) return;
+  (cutouts || []).filter(c => c.kind === 'driver' && String(c.partId || '').startsWith('P_BP_DIVIDER') && c.dia).forEach(dc => {
+    const divPt = bpDivs.find(pt => pt.id === dc.partId) || bpDivs[0];
+    if (!divPt || !Array.isArray(divPt.origin)) return;
+    const divX = Number(divPt.origin[0]);
+    const dd = dc.dia;
+    const dBasket = Math.min(Math.max(40, C_min - 25), Math.min(110, dd * 0.28));
+    const dMagnet = Math.min(Math.max(60, C_min - 30), dd * 0.56);
+    const cy = t + dc.yInt;
+    const cz = t + dc.xInt;
+    drvCyls.push({ id: dc.id, label: dc.label || 'Driver BP', part: 'cesta', axis: '-X', cy, cz, r: dd * 0.50, x0: divX - dBasket, x1: divX });
+    drvCyls.push({ id: dc.id, label: dc.label || 'Driver BP', part: 'ímã', axis: '-X', cy, cz, r: dd * 0.34, x0: divX - dMagnet, x1: divX });
+  });
 }

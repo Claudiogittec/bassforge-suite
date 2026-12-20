@@ -83,7 +83,11 @@ function updateDesktopStatusBar(s) {
   const sbPort = document.getElementById('sbPort');
   const sbEpdr = document.getElementById('sbEpdr');
   const sbTh = document.getElementById('sbThermal');
-  if (sbDrv) sbDrv.textContent = `${dName.slice(0, 26)}${s.nDrivers > 1 ? ` (${s.nDrivers}x)` : ''}`;
+  if (sbDrv) {
+    const fullDrv = `${dName}${s.nDrivers > 1 ? ` (${s.nDrivers}x)` : ''}`;
+    sbDrv.textContent = fullDrv;
+    sbDrv.title = fullDrv;
+  }
   if (sbBox) {
     if (s.boxType === 'bass-reflex') sbBox.textContent = `Dutada ${s.Vb.toFixed(1)}L @ ${s.Fb.toFixed(1)}Hz · F3 ${s.F3.toFixed(1)}Hz`;
     else if (s.boxType === 'bp4') sbBox.textContent = `BP4 VR=${(s.Vr||0).toFixed(0)}L / VF=${s.Vb.toFixed(0)}L @ ${s.Fb.toFixed(1)}Hz`;
@@ -637,6 +641,9 @@ function initBassForgePwaShell() {
   }
 }
 
+if (typeof location !== 'undefined' && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  const ml = document.createElement('link'); ml.rel = 'manifest'; ml.href = './manifest.webmanifest'; document.head.appendChild(ml);
+}
 async function toggleAppFullscreen() {
   try {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {

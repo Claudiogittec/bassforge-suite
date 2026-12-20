@@ -513,7 +513,11 @@ function loadPreset(opts = {}) {
 
 function switchTab(tabId) {
   const btns = document.querySelectorAll('.tab-btn');
-  btns.forEach(b => b.classList.remove('active'));
+  const activeIdx = ({ grid: 0, expanded: 1, woodlock: 2, electrical: 3, audit: 4 })[tabId];
+  btns.forEach((b, idx) => {
+    b.classList.remove('active');
+    b.setAttribute('aria-selected', idx === activeIdx ? 'true' : 'false');
+  });
   document.getElementById('tabGrid').style.display = (tabId === 'grid' ? 'grid' : 'none');
   document.getElementById('tabExpanded').style.display = (tabId === 'expanded' ? 'flex' : 'none');
   document.getElementById('tabWoodlock').style.display = (tabId === 'woodlock' ? 'flex' : 'none');

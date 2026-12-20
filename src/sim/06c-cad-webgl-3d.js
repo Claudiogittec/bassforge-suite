@@ -393,7 +393,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
           else holes.push([[xR, yT], [xR - ta, yT], [xR, yT - tb]]);
         }
       });
-      if (ac.planarGeom && ac.planarGeom.style === 'triangle' && ac.planarGeom.Z_leg && !fpOffZ) {
+      if (ac.planarGeom && ac.planarGeom.style === 'triangle' && ac.planarGeom.Z_leg) {
         const bx0 = xMin + 0.5, bx1 = xMax - 0.5;
         const zl = Math.min(ac.planarGeom.Z_leg, (bx1 - bx0) * 0.35);
         holes.push([[bx0, t + ey + 0.5], [bx0 + zl, t + ey + 0.5], [bx0, t + ey + zl]]);
@@ -515,7 +515,12 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
       const xR = F - t + p.explodeDist * er;
       if (isTrap3d) {
         pushTrapSide(oxP, oyP, ozP + p.size[2], dyL, p.size[0], rgb, lrgb, cls, p.id);
-        pushTrapSide(xR, oyP, ozP + p.size[2], dyR, p.size[0], rgb, lrgb, cls, p.id);
+        const sideHsTrap = resolveSlabHoles('P_SIDES', xR, xR + p.size[0], ex, ey, ez);
+        if (sideHsTrap.length > 0 && pushPerforatedSlab(zRt3d, ozP + p.size[2], oyP, oyP + dyR, xR, xR + p.size[0], sideHsTrap, (u, v, w) => [w, v, u], [1, 0, 0], [-1, 0, 0], rgb, lrgb, cls, p.id, xR)) {
+          // perforated trapezoidal side wall rendered with cutout
+        } else {
+          pushTrapSide(xR, oyP, ozP + p.size[2], dyR, p.size[0], rgb, lrgb, cls, p.id);
+        }
       } else {
         pushBox(oxP, oyP, ozP, p.size[0], dyL, p.size[2], rgb, lrgb, cls, p.id);
         const sideHs = resolveSlabHoles('P_SIDES', xR, xR + p.size[0], ex, ey, ez);
@@ -582,13 +587,15 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
     } else if (p.kind === 'batten' && !p.braceMeta && p.qty > 1) {
       const q = Math.max(1, parseInt(p.qty) || 1);
       for (let i = 0; i < q; i++) pushBox(t + ((i + 1) / (q + 1)) * env.A - p.size[0] / 2 + ex, t + ey, t + ez, p.size[0], Math.min(p.size[1], env.B), t, rgb, lrgb, cls, p.id);
-    } else if ((p.id.startsWith('P_BP_DIVIDER') || p.id === 'P_CENTER_DIV' || p.id === 'P_BRACE_CROSS') && isTrap3d) {
-      pushTrapSide(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, lrgb, cls, p.id);
     } else if (p.id && p.id.startsWith('P_BP_DIVIDER')) {
       const divHs = resolveSlabHoles(p.id, oxP, oxP + p.size[0], ex, ey, ez);
-      if (!pushPerforatedSlab(ozP, ozP + p.size[2], oyP, oyP + p.size[1], oxP, oxP + p.size[0], divHs, (u, v, w) => [w, v, u], [1, 0, 0], [-1, 0, 0], rgb, lrgb, cls, p.id, oxP)) {
-        pushBox(oxP, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, lrgb, cls, p.id);
+      const uStart = isTrap3d ? zRt3d : ozP;
+      if (!pushPerforatedSlab(uStart, ozP + p.size[2], oyP, oyP + p.size[1], oxP, oxP + p.size[0], divHs, (u, v, w) => [w, v, u], [1, 0, 0], [-1, 0, 0], rgb, lrgb, cls, p.id, oxP)) {
+        if (isTrap3d) pushTrapSide(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, lrgb, cls, p.id);
+        else pushBox(oxP, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, lrgb, cls, p.id);
       }
+    } else if ((p.id === 'P_CENTER_DIV' || p.id === 'P_BRACE_CROSS') && isTrap3d) {
+      pushTrapSide(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, lrgb, cls, p.id);
     } else {
       pushBox(oxP, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, lrgb, cls, p.id);
     }

@@ -14,8 +14,10 @@ function buildFreeCadMacroString(pack, explodeRatio = 0.0) {
     .replace(/'''/g, "\\u0027\\u0027\\u0027");
   const expVal = Math.max(0, Math.min(1, Number(explodeRatio) || 0)).toFixed(2);
   const appVerFc = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
+  const buildIdFc = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev');
+  const contractFc = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4');
   return `"""
-BassForge SUITE v${appVerFc} — Macro Autocontida FreeCAD 1.1+ (PGS bassforge-pgs/v1)
+BassForge SUITE v${appVerFc} (${buildIdFc} · ${contractFc}) — Macro Autocontida FreeCAD 1.1+ (PGS bassforge-pgs/v1)
 Projeto: ${safeTitle} | Topologia: ${safeTopo}
 """
 import json
@@ -328,10 +330,10 @@ def build_all():
                 add_solid(tn, "mdf", ts, p, MDF_MAIN, transp=55)
             continue
 
-        if pid == "P_PLANAR_DIV" and p.get("splitByCenterDiv"):
+        if (pid == "P_PLANAR_DIV" or pid == "P_PLANAR_DIV_R1") and p.get("splitByCenterDiv"):
             sp = p["splitByCenterDiv"]
-            add_solid("P_PLANAR_DIV_L", "divider", make_box(float(sp["xLeft"]), oy, oz, dx, dy, dz), p, DIV_COL)
-            add_solid("P_PLANAR_DIV_R", "divider", make_box(float(sp["xRight"]), oy, oz, dx, dy, dz), p, DIV_COL)
+            add_solid(f"{pid}_L", "divider", make_box(float(sp["xLeft"]), oy, oz, dx, dy, dz), p, DIV_COL)
+            add_solid(f"{pid}_R", "divider", make_box(float(sp["xRight"]), oy, oz, dx, dy, dz), p, DIV_COL)
             continue
 
         if pid == "P_PLANAR_CHAMFER":
@@ -495,29 +497,19 @@ def build_all():
                 tc = make_box(tbx0 - 0.05, t - 1.0, t - 1.0, 50.1, B + 2.0, D_ext) if has_tb else None
                 sb = None
                 if bc == "CROSS":
-                    sb = make_window_brace(cx0, t, z_rb, z_rt, D_ext - t, B, t, is_trap, float(bm.get("holeDiaMm") or 80.0))
+                    sb = make_window_brace(ox, oy, z_rb, z_rt, D_ext - t, dy, dx, is_trap, float(bm.get("holeDiaMm") or 80.0))
                 elif bc == "TB":
-                    sb = make_trapezoid_batten(tbx0, t, z_rb, z_rt, 50.0, B, t) if is_trap else make_box(tbx0, t, t, 50.0, B, t)
+                    sb = make_trapezoid_batten(ox, oy, z_rb, z_rt, dx, dy, dz) if is_trap else make_box(ox, oy, oz, dx, dy, dz)
                 elif bc == "LR":
-                    zlr = (z_rt + D_ext - t) / 2.0
-                    if max_dd > 0 and not is_inv:
-                        zlr = max(z_rt + t + 12.0, min(zlr, (D_ext - t) - min(max(60.0, D_ext - 2.0 * t - 45.0), max_dd * 0.56) - t))
-                    sb = make_box(t, t + B * 0.5 - 25.0, zlr - t / 2.0, A, 50.0, t)
+                    sb = make_box(ox, oy, oz, dx, dy, dz)
                     if sb and cc: sb = sb.cut(cc)
                 elif bc == "FF":
-                    zf = z_ry(t + 20.0 + t) + t
-                    xff = t + A * 0.78 - 25.0
-                    if not is_inv:
-                        for dc in drv_fc:
-                            if math.hypot((xff + 25.0) - (t + float(dc["xInt"])), (t + 20.0 + t * 0.5) - (t + float(dc["yInt"]))) < float(dc["dia"]) * 0.50 + 35.0:
-                                xff = F - t - 58.0
-                    sb = make_box(xff, t + 20.0, zf, 50.0, t, max(20.0, (D_ext - t) - zf))
+                    sb = make_box(ox, oy, oz, dx, dy, dz)
                 elif bc == "BAFFLE":
-                    sb = make_box(t, E - t - 50.0, D_ext - 2.0 * t, A, 50.0, t)
+                    sb = make_box(ox, oy, oz, dx, dy, dz)
                     if sb and cc: sb = sb.cut(cc)
                 elif bc == "REAR":
-                    yr = t + B * 0.22 - 25.0
-                    sb = make_box(t, yr, z_ry(yr + 50.0) + t, A, 50.0, t)
+                    sb = make_box(ox, oy, oz, dx, dy, dz)
                     if sb and cc: sb = sb.cut(cc)
                     if sb and tc: sb = sb.cut(tc)
                 add_solid(pid, "batten", cut_ko(cut_wa(sb)), p, BATTEN_COL)

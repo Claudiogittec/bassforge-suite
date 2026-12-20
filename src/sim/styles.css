@@ -453,6 +453,7 @@
   }
   .sb-group { display: flex; align-items: center; gap: 10px; overflow: hidden; }
   .sb-item { display: inline-flex; align-items: center; gap: 4px; }
+  #sbDriver { display: inline-block; max-width: 240px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
   .sb-sep { color: var(--border-strong); }
   .sb-ok { color: var(--success); font-weight: 600; }
 
@@ -709,7 +710,7 @@
     min-width: 0;
     overflow: hidden;
   }
-  @media (max-width: 1180px) {
+  @media (max-width: 1440px) {
     .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   .kpi-card.warn { border-color: rgba(212, 148, 42, 0.45); }
@@ -1043,8 +1044,12 @@
     .menubar-left, .menubar-right { flex-wrap: wrap; gap: 4px; max-width: 100%; }
     .app-container { flex-direction: column; overflow-y: auto; }
     .sidebar { width: 100%; height: auto; }
-    main { height: auto; }
-    .tabs-bar { flex-wrap: wrap; }
+    main { height: auto; max-width: 100%; overflow-x: hidden; }
+    .tabs-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+    .tabs-bar [role="tablist"] { flex-shrink: 0; }
+    .insights-bar { flex-wrap: wrap; height: auto; overflow-x: visible; white-space: normal; }
+    #sbBox, #sbPort, #sbEpdr, #sbThermal, .desktop-statusbar .sb-sep { display: none; }
+    #sbDriver { max-width: 62vw; }
   }
   .app-ver {
     font-family: var(--mono);

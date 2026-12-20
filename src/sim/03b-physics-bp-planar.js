@@ -265,7 +265,7 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
     const zlBay = (nBays === 2)
       ? Math.min(Z_leg, isAutoZLeg ? bayA_mm * 0.28 : Math.floor(bayA_mm * 0.45))
       : Z_leg;
-    if (nBays === 2 && !isAutoZLeg) Z_leg = Math.round(zlBay);
+    if (nBays === 2) Z_leg = Math.round(zlBay);
     S_side = Math.round(Math.max(40, B_mm - 2 * Z_leg));
     Z_hyp = Math.round(Z_leg * Math.SQRT2);
     const a_m = bayA_mm / 1000.0;

@@ -310,7 +310,7 @@ function updateWoodlock() {
   const VbpRear = isBp ? (parseFloat(document.getElementById('vrInput')?.value) || 0) : 0;
   if (isVented) {
     portGeom = computePortGeometry({
-      portType, numDucts, ductDia, ductThick, slotW, slotH, slotWallThick,
+      portType, numDucts, ductDia, ductThick, slotW, slotH, slotWallThick, t,
       triCount: (hasCenterDiv && portType === 'triangle') ? (triCount * 2) : triCount,
       triA, triB, Fb, Vb, c: cVal
     });
@@ -330,7 +330,7 @@ function updateWoodlock() {
     if (isBp6Parallel && VbpRear > 0) {
       portGeomRear = computePortGeometry({
         portType: isSlotType ? portType : (portType === 'flared' ? 'flared' : 'round'),
-        numDucts: numDuctsVr, ductDia: ductDiaVr, ductThick: ductThickVr, slotW, slotH, slotWallThick,
+        numDucts: numDuctsVr, ductDia: ductDiaVr, ductThick: ductThickVr, slotW, slotH, slotWallThick, t,
         triCount, triA, triB, Fb: fbVr, Vb: VbpRear, c: cVal
       });
       const intFracR = (portOffsetMm > 0 && portGeomRear.LvCm > 0) ? Math.max(0, 1.0 - (portOffsetMm / 10.0) / portGeomRear.LvCm) : 1.0;
@@ -403,12 +403,17 @@ function updateWoodlock() {
     }
     return 50.0 * t * Math.max(50.0, d.lenFn(a, b, cValMm));
   };
+  const matrixAreaMm2 = (matrixCols > 1 || matrixRows > 1)
+    ? Math.max(0, ((matrixCols - 1) * B + (matrixRows - 1) * A - (matrixCols - 1) * (matrixRows - 1) * t) * t)
+    : 0.0;
+  const wheelArchVolL = hasWheelArch ? ((2.0 * wheelK * wheelH * wheelJ) / 1e6) : 0.0;
   const Vbracing = isFreeAir
     ? 0.0
     : (activeBraces.length > 0
         ? activeBraces.reduce((acc, d) => acc + braceVolMm3(d, A, B, cEst) / 1e6, 0.0)
         : ((battens * 50.0 * t * B) / 1e6));
-  const Vbruto = isFreeAir ? 0.0 : (baseVolNoBrace + Vbracing);
+  const VmatrixEst = isFreeAir ? 0.0 : ((matrixAreaMm2 * cEst) / 1e6);
+  const Vbruto = isFreeAir ? 0.0 : (baseVolNoBrace + Vbracing + VmatrixEst + wheelArchVolL);
   const C_med = isFreeAir ? t : ((Vbruto * 1e6) / Math.max(1.0, A_net_vol * B));
 
   // Recalcula Vbracing final com C_med exato para fechamento perfeito G07
@@ -425,7 +430,8 @@ function updateWoodlock() {
     : (finalBraces.length > 0
         ? finalBraces.reduce((acc, d) => acc + Math.max(50.0 * d.lenMm, d.wMm * d.lenMm - d.holesAreaMm2) * t / 1e6, 0.0)
         : Vbracing);
-  const VbrutoExact = isFreeAir ? 0.0 : (baseVolNoBrace + VbracingExact);
+  const VmatrixExact = isFreeAir ? 0.0 : ((matrixAreaMm2 * C_med) / 1e6);
+  const VbrutoExact = isFreeAir ? 0.0 : (baseVolNoBrace + VbracingExact + VmatrixExact + wheelArchVolL);
   const C_medExact = isFreeAir ? t : ((VbrutoExact * 1e6) / Math.max(1.0, A_net_vol * B));
 
   let bpChambers = null;
@@ -1046,7 +1052,8 @@ function updateWoodlock() {
     },
     acoustics: {
       boxType, Vb, Vr: VbpRear, Fb: meta.Fb || Fb, F3: meta.F3 || 0, FH: meta.FH || 0,
-      fc: meta.fc || 0, hpfEnabled: isHpfEnabled, hpfHz: meta.hpfHz || 0,
+      fc: meta.fc || 0, F100: meta.F100 || 0, hpfEnabled: isHpfEnabled, hpfHz: meta.hpfHz || 0,
+      Vmatrix: +VmatrixExact.toFixed(3), VwheelArch: +wheelArchVolL.toFixed(3),
       deltaT: Number.isFinite(meta.deltaT) ? meta.deltaT : 0,
       analysisEnv: activeEnv,
       mountMode,

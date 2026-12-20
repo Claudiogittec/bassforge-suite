@@ -1,3 +1,6 @@
+    if (typeof location !== 'undefined' && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      var ml = document.createElement('link'); ml.rel = 'manifest'; ml.href = './manifest.webmanifest'; document.head.appendChild(ml);
+    }
     const STORAGE_DB_KEY = 'BASSFORGE_DRIVER_DB_V1';
     const STORAGE_ACTIVE_KEY = 'BASSFORGE_ACTIVE_DRIVER_V1';
     const FACTORY_CATALOG = (window.CL_DRIVERS_CATALOG || window.DRIVERS_CATALOG || []).slice();
