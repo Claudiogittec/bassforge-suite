@@ -4194,6 +4194,56 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
     `42.17: baffle 18" + 3x Ø6" deve conservar área frontal (obtido ${multiHoleCheck.frontTriArea.toFixed(0)} vs esperado ${multiHoleCheck.expectedArea.toFixed(0)}, razão=${multiHoleCheck.ratio.toFixed(3)})`);
 });
 
+// SUITE 43: Auditoria numérica ao vivo (populateAuditTable) e resiliência WebGL
+runSuite('43. Auditoria Numérica ao Vivo & Resiliência WebGL (context loss/restore)', () => {
+  const { ctx: s43Ctx, elements: s43Els } = buildMockDom(indexHtml);
+
+  const rows = vm.runInContext('computeAuditRows()', s43Ctx);
+  assert(Array.isArray(rows) && rows.length === 15, `43.1: computeAuditRows deve retornar 15 linhas (obtido ${rows && rows.length})`);
+  assert(rows.every(r => r.ok === true), `43.1: todas as linhas devem convergir dentro da tolerância (falhas: ${rows.filter(r => !r.ok).map(r => r.name).join(', ')})`);
+  const byName = n => rows.find(r => r.name === n) || {};
+  assert.strictEqual(byName('Ponto de Corte F3 (-3 dB)').val, '42.90 Hz', '43.1: F3 deve ser o valor real do núcleo (42.90 Hz)');
+  assert.strictEqual(byName('Comprimento Cortado Duto (Lv)').val, '30.94 cm', '43.1: Lv deve ser o comprimento real atual (30.94 cm)');
+  assert.strictEqual(byName('Volume Total do Gabinete (Vtotal)').val, '150.82 L', '43.1: Vtotal deve ser o volume real atual (150.82 L)');
+  assert.strictEqual(byName('Ressonância Selada Alumapro (Fc)').val, '46.51 Hz', '43.1: Fc selada deve usar Vas/Vb atuais (46.51 Hz)');
+  assert.strictEqual(byName('Frequência Ganho Máx Selada (FGMax)').val, '63.62 Hz', '43.1: FGMax deve ser 63.62 Hz');
+  assert.strictEqual(byName('Frequência Excursão Máx (FXMax)').val, '34.01 Hz', '43.1: FXMax deve ser 34.01 Hz');
+  const stale = ['46.71 Hz', '25.44 cm', '9.73 L', '148.73 L', '35.45 Hz', '79.50 Hz', '15.81 Hz', '1256.7'];
+  const allVals = rows.map(r => `${r.ref}|${r.val}|${r.diff}`).join(' ');
+  for (const s of stale) {
+    assert(!allVals.includes(s), `43.1: valor estático obsoleto "${s}" não pode reaparecer na auditoria`);
+  }
+
+  vm.runInContext('populateAuditTable()', s43Ctx);
+  const tbodyHtml = s43Els.get('auditTableBody').innerHTML;
+  assert(tbodyHtml.includes('42.90 Hz') && tbodyHtml.includes('Conforme'), '43.2: populateAuditTable deve injetar valores calculados e status Conforme');
+  assert(!tbodyHtml.includes('Divergente'), '43.2: nenhuma linha deve estar Divergente nos casos-base');
+
+  const ev = vm.runInContext(`(() => {
+    const handlers = {};
+    const fake = { addEventListener: (name, fn) => { handlers[name] = fn; } };
+    const origWarn = console.warn;
+    console.warn = () => {};
+    try {
+      _bfWebglBound = false; _bfWebglLost = false; _bfWebglFailed = false;
+      bfBindWebglContextEvents(fake);
+      let prevented = false;
+      handlers['webglcontextlost']({ preventDefault: () => { prevented = true; } });
+      const lost = _bfWebglLost;
+      const blocksRender = bfRenderWoodlockWebGL(null, null, { ctx: { drawImage() {} } }, {});
+      handlers['webglcontextrestored']();
+      return { prevented, lost, blocksRender, restoredLost: _bfWebglLost, restoredFailed: _bfWebglFailed };
+    } finally {
+      console.warn = origWarn;
+    }
+  })()`, s43Ctx);
+  assert.strictEqual(ev.prevented, true, '43.3: webglcontextlost deve chamar preventDefault()');
+  assert.strictEqual(ev.lost, true, '43.3: webglcontextlost deve ativar fallback 2D');
+  assert.strictEqual(ev.blocksRender, false, '43.3: render WebGL deve recusar desenhar enquanto o contexto estiver perdido');
+  assert.strictEqual(ev.restoredLost, false, '43.3: webglcontextrestored deve limpar o estado de perda');
+  assert.strictEqual(ev.restoredFailed, false, '43.3: webglcontextrestored deve permitir reconstruir o pipeline');
+});
+
 // BFRD-01 catálogo canônico (sub-suíte externa).
 {
   const catalogTest = require('./bfrd-catalog.test.js');

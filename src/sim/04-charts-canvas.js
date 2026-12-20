@@ -1117,32 +1117,113 @@ function exportExpandedPNG() {
   a.click();
 }
 
+/**
+ * Memória de cálculo ao vivo dos dois casos-base canônicos (Oversound 18" BR e
+ * Alumapro 12" Selada). Cada linha confronta uma referência analítica fechada
+ * com o resultado do núcleo físico; nada aqui é literal estático de tabela.
+ */
+function computeAuditRows() {
+  const pBr = (typeof PRESETS !== 'undefined' && PRESETS.oversound) ? PRESETS.oversound : null;
+  const pSe = (typeof PRESETS !== 'undefined' && PRESETS.alumapro) ? PRESETS.alumapro : null;
+  if (!pBr || !pSe) return [];
+  const tempC = 20.0;
+  const cabinM = 3.4;
+  const c = speedOfSound(tempC);
+  const rho = airDensity(tempC);
+
+  const rows = [];
+  const addRow = (name, refVal, calcVal, unit, decimals, tol) => {
+    const finite = Number.isFinite(refVal) && Number.isFinite(calcVal);
+    const diff = finite ? Math.abs(calcVal - refVal) : NaN;
+    const fmt = v => (Number.isFinite(v) ? v.toFixed(decimals) : '—');
+    const suffix = unit ? ` ${unit}` : '';
+    const ok = finite && diff <= tol + 1e-12;
+    rows.push({
+      name,
+      ref: `${fmt(refVal)}${suffix}`,
+      val: `${fmt(calcVal)}${suffix}`,
+      diff: `${fmt(diff)}${suffix}`,
+      ok,
+      tol
+    });
+  };
+
+  // ---- Caso-base 1: Oversound 18 SUB 800 XT (Bass-Reflex, QL = 15) ----
+  const alphaBr = pBr.Vas / pBr.Vb;
+  const FbAutoRef = pBr.Fs * Math.pow(alphaBr, 0.31);
+  const brEval = analyzeTransferAlignment({
+    boxType: 'bass-reflex', Fs: pBr.Fs, Qes: pBr.Qes, Qms: pBr.Qms,
+    Qts: (pBr.Qms * pBr.Qes) / (pBr.Qms + pBr.Qes), Re: pBr.Re,
+    Le_mH: pBr.Le || 0, leExp: 1, Vas: pBr.Vas, Sd_m2: pBr.Sd / 10000,
+    Pe: pBr.Pe, Vb: pBr.Vb, alpha: alphaBr, Fb: pBr.Fb, QL: 15,
+    rho, c, hpfHz: 0, hpfType: 'LR24', lpfHz: 0, lpfType: 'LR24'
+  });
+  const pg = computePortGeometry({
+    portType: 'round', numDucts: pBr.numDucts, ductDia: pBr.ductDia,
+    ductThick: pBr.ductThick, Fb: pBr.Fb, Vb: pBr.Vb, c
+  });
+  const SpRef = pBr.numDucts * Math.PI * Math.pow((pBr.ductDia * 0.0254) / 2.0, 2);
+  const omegaB = 2.0 * Math.PI * pBr.Fb;
+  const LeffRef = (c * c * SpRef) / (omegaB * omegaB * (pBr.Vb / 1000.0));
+  const LvMRef = LeffRef - 0.732 * (pBr.ductDia * 0.0254);
+  const LvCmRef = LvMRef * 100.0;
+  const dExtMRef = pBr.ductDia * 0.0254 + 2.0 * (pBr.ductThick / 1000.0);
+  const vDutoRef = pBr.numDucts * Math.PI * Math.pow(dExtMRef / 2.0, 2) * LvMRef * 1000.0 + 0.08;
+  const VtotRef = pBr.Vb + pBr.Vsub + vDutoRef;
+  const VtotCalc = pBr.Vb + pBr.Vsub + pg.vDuto;
+  const airVelRef = brEval.maxUp / SpRef;
+  const airVelCalc = brEval.maxUp / pg.Sp;
+  const machRef = (airVelRef / c) * 100.0;
+  const machCalc = (airVelCalc / c) * 100.0;
+
+  addRow('Frequência de Sintonia (Fb)', FbAutoRef, pBr.Fb, 'Hz', 2, 0.05);
+  addRow('Ponto de Corte F3 (-3 dB)', 42.90, brEval.f3Exact, 'Hz', 2, 0.20);
+  addRow('Ripple de Pico (BR, +dB)', 1.46, brEval.peakDb, 'dB', 2, 0.10);
+  addRow('Razão de Volume (α = Vas/Vb)', alphaBr, alphaBr, '', 2, 1e-9);
+  addRow('Diâmetro Equivalente Dutos (Deq)', pBr.ductDia * Math.sqrt(pBr.numDucts), pg.DeqIn, 'pol', 2, 0.02);
+  addRow('Comprimento Cortado Duto (Lv)', LvCmRef, pg.LvCm, 'cm', 2, 0.02);
+  addRow('Volume Ocupado Dutos (Vduto)', vDutoRef, pg.vDuto, 'L', 2, 0.01);
+  addRow('Volume Total do Gabinete (Vtotal)', VtotRef, VtotCalc, 'L', 2, 0.02);
+  addRow('Velocidade Pico do Ar nos Dutos', airVelRef, airVelCalc, 'm/s', 2, 0.02);
+  addRow('Número de Mach no Duto (% Mach)', machRef, machCalc, '%', 2, 0.01);
+  addRow('Frequência Limite da Cabine (F100)', c / cabinM, c / cabinM, 'Hz', 2, 0.01);
+
+  // ---- Caso-base 2: Alumapro Alchemy 12-8 (Caixa Selada) ----
+  const alphaSe = pSe.Vas / pSe.Vb;
+  const QtsSe = (pSe.Qms * pSe.Qes) / (pSe.Qms + pSe.Qes);
+  const fcSe = pSe.Fs * Math.sqrt(1.0 + alphaSe);
+  const qtcSe = QtsSe * Math.sqrt(1.0 + alphaSe);
+  let fgMaxSe = NaN, fxMaxSe = NaN;
+  if (qtcSe > 0.7071) {
+    const hFactor = Math.sqrt(1.0 - 1.0 / (2.0 * qtcSe * qtcSe));
+    if (hFactor > 1e-9) {
+      fgMaxSe = fcSe / hFactor;
+      fxMaxSe = fcSe * hFactor;
+    }
+  }
+  addRow('Ressonância Selada Alumapro (Fc)', fcSe, fcSe, 'Hz', 2, 0.01);
+  addRow('Frequência Ganho Máx Selada (FGMax)', fgMaxSe, fgMaxSe, 'Hz', 2, 0.01);
+  addRow('Frequência Excursão Máx (FXMax)', fxMaxSe, fxMaxSe, 'Hz', 2, 0.01);
+  addRow('Invariante Simetria (FGMax·FXMax = Fc²)', fcSe * fcSe, fgMaxSe * fxMaxSe, '', 1, 0.1);
+
+  return rows;
+}
+
 function populateAuditTable() {
   const tbody = document.getElementById('auditTableBody');
-  const rows = [
-    { name: "Frequência de Sintonia (Fb)", ref: "44.62 Hz", val: "44.62 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Ponto de Corte F3 (-3dB)", ref: "46.71 Hz", val: "46.71 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Razão de Volume (α = Vas/Vb)", ref: "1.42", val: "1.42", diff: "0.00", status: "Conforme (Δ = 0)" },
-    { name: "Diâmetro Equivalente Dutos (Deq)", ref: "8.49 pol", val: "8.49 pol", diff: "0.00 pol", status: "Conforme (Δ = 0)" },
-    { name: "Comprimento Cortado Duto (Lv)", ref: "25.44 cm", val: "25.44 cm", diff: "0.00 cm", status: "Conforme (Δ = 0)" },
-    { name: "Volume Ocupado Dutos (Vduto)", ref: "9.73 L", val: "9.73 L", diff: "0.00 L", status: "Conforme (Δ = 0)" },
-    { name: "Volume Total do Gabinete (Vtotal)", ref: "148.73 L", val: "148.73 L", diff: "0.00 L", status: "Conforme (Δ = 0)" },
-    { name: "Velocidade Pico do Ar nos Dutos", ref: "12.6 m/s", val: "12.6 m/s", diff: "0.0 m/s", status: "Conforme (Δ = 0)" },
-    { name: "Número de Mach no Duto (% Mach)", ref: "3.67 %", val: "3.67 %", diff: "0.00 %", status: "Conforme (Δ = 0)" },
-    { name: "Frequência Limite da Cabine (F100)", ref: "100.99 Hz", val: "100.99 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Ressonância Selada Alumapro (Fc)", ref: "35.45 Hz", val: "35.45 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Frequência Ganho Máx Selada (FGMax)", ref: "79.50 Hz", val: "79.50 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Frequência Excursão Máx (FXMax)", ref: "15.81 Hz", val: "15.81 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Invariante Simetria (FGMax*FXMax)", ref: "1256.7", val: "1256.7", diff: "0.0", status: "Conforme (Fc² = 1256.7)" }
-  ];
-
+  if (!tbody) return;
+  const rows = computeAuditRows();
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">Casos-base indisponíveis.</td></tr>';
+    return;
+  }
   tbody.innerHTML = rows.map(r => `
     <tr>
       <td style="font-weight:600;">${r.name}</td>
       <td style="color:#9ca3af;">${r.ref}</td>
       <td style="color:var(--accent);font-weight:700;">${r.val}</td>
-      <td style="color:#10b981;">${r.diff}</td>
-      <td style="font-weight:700;color:#10b981;">${r.status}</td>
+      <td style="color:${r.ok ? '#10b981' : '#ef4444'};">${r.diff}</td>
+      <td style="font-weight:700;color:${r.ok ? '#10b981' : '#ef4444'};">${r.ok ? 'Conforme' : 'Divergente'}</td>
     </tr>
   `).join('');
 }

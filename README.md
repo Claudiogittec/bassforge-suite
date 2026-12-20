@@ -54,7 +54,7 @@ node scripts/version-info.js show
 node scripts/gate.js --bfrd
 node tools/bfrd-reference/generate-report.js
 
-# Rodar todas as 42 suítes do BassForge Engineering Guardian (+ 3 sub-suítes BFRD-01)
+# Rodar todas as 43 suítes do BassForge Engineering Guardian (+ 3 sub-suítes BFRD-01)
 node tests/guardian.test.js
 ```
 

@@ -6,6 +6,9 @@
 let wl3dMaterial = 'mdf';
 let _bfWebglCtx = null;
 let _bfWebglCanvas = null;
+let _bfWebglBound = false;
+let _bfWebglLost = false;
+let _bfWebglFailed = false;
 
 function setWoodlock3dMaterial(mat) {
   const m = (mat === 'naval' || mat === 'pu') ? mat : 'mdf';
@@ -711,19 +714,39 @@ function bfInitWebglPipeline(gl) {
   `;
   const compile = (type, src) => {
     const sh = gl.createShader(type);
+    if (!sh) return null;
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.warn('[BassForge WebGL] Falha ao compilar shader:', gl.getShaderInfoLog(sh) || 'sem log');
+      gl.deleteShader(sh);
+      return null;
+    }
     return sh;
   };
   const vs = compile(gl.VERTEX_SHADER, vsSrc);
   const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-  if (!vs || !fs) return null;
+  if (!vs || !fs) {
+    if (vs) gl.deleteShader(vs);
+    if (fs) gl.deleteShader(fs);
+    return null;
+  }
   const prog = gl.createProgram();
+  if (!prog) {
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return null;
+  }
   gl.attachShader(prog, vs);
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    console.warn('[BassForge WebGL] Falha ao linkar programa:', gl.getProgramInfoLog(prog) || 'sem log');
+    gl.deleteProgram(prog);
+    return null;
+  }
   return {
     gl, prog,
     aPos: gl.getAttribLocation(prog, 'aPos'),
@@ -745,16 +768,44 @@ function bfInitWebglPipeline(gl) {
   };
 }
 
+function bfBindWebglContextEvents(canvas) {
+  if (_bfWebglBound || !canvas || typeof canvas.addEventListener !== 'function') return;
+  _bfWebglBound = true;
+  canvas.addEventListener('webglcontextlost', e => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    _bfWebglLost = true;
+    _bfWebglCtx = null;
+    console.warn('[BassForge WebGL] Contexto perdido; renderização em Canvas 2D ativada até a restauração.');
+    if (typeof renderActiveWoodlockCanvas === 'function') renderActiveWoodlockCanvas();
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    _bfWebglLost = false;
+    _bfWebglFailed = false;
+    _bfWebglCtx = null;
+    if (typeof renderActiveWoodlockCanvas === 'function') renderActiveWoodlockCanvas();
+  });
+}
+
 function bfRenderWoodlockWebGL(pack, geom, setup, opts) {
   if (typeof document === 'undefined' || !setup || !setup.ctx) return false;
+  if (_bfWebglLost || _bfWebglFailed) return false;
   if (!_bfWebglCanvas) {
     _bfWebglCanvas = document.createElement('canvas');
   }
   if (!_bfWebglCtx && _bfWebglCanvas && typeof _bfWebglCanvas.getContext === 'function') {
     const gl = _bfWebglCanvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true }) ||
                _bfWebglCanvas.getContext('experimental-webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
-    if (!gl || typeof gl.createShader !== 'function' || typeof gl.createProgram !== 'function') return false;
+    if (!gl || typeof gl.createShader !== 'function' || typeof gl.createProgram !== 'function') {
+      _bfWebglFailed = true;
+      return false;
+    }
+    bfBindWebglContextEvents(_bfWebglCanvas);
     _bfWebglCtx = bfInitWebglPipeline(gl);
+    if (!_bfWebglCtx) {
+      _bfWebglFailed = true;
+      console.warn('[BassForge WebGL] Pipeline indisponível; usando fallback Canvas 2D.');
+      return false;
+    }
   }
   const st = _bfWebglCtx;
   if (!st || !st.gl) return false;

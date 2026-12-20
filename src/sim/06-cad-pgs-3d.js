@@ -1130,12 +1130,17 @@ function bindWoodlock3dOrbit() {
  */
 function initWoodlockCanvas(targetCanvas, defW, defH) {
   const cv = targetCanvas || document.getElementById('woodlockCanvas');
-  if (!cv) return null;
+  if (!cv || typeof cv.getContext !== 'function') return null;
   const ctx = cv.getContext('2d');
+  if (!ctx) return null;
   const dpr = targetCanvas ? 1 : (window.devicePixelRatio || 1);
   const w = targetCanvas ? (targetCanvas.width || 920) : (cv.clientWidth || defW);
   const h = targetCanvas ? (targetCanvas.height || 360) : (cv.clientHeight || defH);
-  if (!targetCanvas) { cv.width = w * dpr; cv.height = h * dpr; ctx.scale(dpr, dpr); }
+  if (!targetCanvas) {
+    cv.width = Math.max(1, Math.round(w * dpr));
+    cv.height = Math.max(1, Math.round(h * dpr));
+    ctx.scale(dpr, dpr);
+  }
   ctx.fillStyle = '#060911';
   ctx.fillRect(0, 0, w, h);
   return { cv, ctx, w, h };

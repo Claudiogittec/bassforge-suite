@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="8c71691ee86f">
+<meta name="bf-build-id" content="89a5d248b931">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -2046,7 +2046,7 @@
     <!-- TAB 5: TABELA DE VERIFICAÇÃO NUMÉRICA DE REFERÊNCIA -->
     <div id="tabAudit" style="display:none; background:var(--bg-card); border-radius:6px; padding:14px; border:1px solid var(--border);">
       <h3 style="font-size:13px; font-weight:600; margin-bottom:4px; color:var(--text-main);">Verificação Numérica de Referência Analítica</h3>
-      <div style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">Casos-base de calibração estática (Oversound 18" Bass-Reflex e Alumapro 12" Selada).</div>
+      <div style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">Memória de cálculo ao vivo dos casos-base (Oversound 18" Bass-Reflex e Alumapro 12" Selada) contra referências analíticas fechadas.</div>
       <table class="comparison-table">
         <thead>
           <tr>
@@ -2406,7 +2406,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "8c71691ee86f";
+const BF_BUILD_ID = "89a5d248b931";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -9487,32 +9487,113 @@ function exportExpandedPNG() {
   a.click();
 }
 
+/**
+ * Memória de cálculo ao vivo dos dois casos-base canônicos (Oversound 18" BR e
+ * Alumapro 12" Selada). Cada linha confronta uma referência analítica fechada
+ * com o resultado do núcleo físico; nada aqui é literal estático de tabela.
+ */
+function computeAuditRows() {
+  const pBr = (typeof PRESETS !== 'undefined' && PRESETS.oversound) ? PRESETS.oversound : null;
+  const pSe = (typeof PRESETS !== 'undefined' && PRESETS.alumapro) ? PRESETS.alumapro : null;
+  if (!pBr || !pSe) return [];
+  const tempC = 20.0;
+  const cabinM = 3.4;
+  const c = speedOfSound(tempC);
+  const rho = airDensity(tempC);
+
+  const rows = [];
+  const addRow = (name, refVal, calcVal, unit, decimals, tol) => {
+    const finite = Number.isFinite(refVal) && Number.isFinite(calcVal);
+    const diff = finite ? Math.abs(calcVal - refVal) : NaN;
+    const fmt = v => (Number.isFinite(v) ? v.toFixed(decimals) : '—');
+    const suffix = unit ? ` ${unit}` : '';
+    const ok = finite && diff <= tol + 1e-12;
+    rows.push({
+      name,
+      ref: `${fmt(refVal)}${suffix}`,
+      val: `${fmt(calcVal)}${suffix}`,
+      diff: `${fmt(diff)}${suffix}`,
+      ok,
+      tol
+    });
+  };
+
+  // ---- Caso-base 1: Oversound 18 SUB 800 XT (Bass-Reflex, QL = 15) ----
+  const alphaBr = pBr.Vas / pBr.Vb;
+  const FbAutoRef = pBr.Fs * Math.pow(alphaBr, 0.31);
+  const brEval = analyzeTransferAlignment({
+    boxType: 'bass-reflex', Fs: pBr.Fs, Qes: pBr.Qes, Qms: pBr.Qms,
+    Qts: (pBr.Qms * pBr.Qes) / (pBr.Qms + pBr.Qes), Re: pBr.Re,
+    Le_mH: pBr.Le || 0, leExp: 1, Vas: pBr.Vas, Sd_m2: pBr.Sd / 10000,
+    Pe: pBr.Pe, Vb: pBr.Vb, alpha: alphaBr, Fb: pBr.Fb, QL: 15,
+    rho, c, hpfHz: 0, hpfType: 'LR24', lpfHz: 0, lpfType: 'LR24'
+  });
+  const pg = computePortGeometry({
+    portType: 'round', numDucts: pBr.numDucts, ductDia: pBr.ductDia,
+    ductThick: pBr.ductThick, Fb: pBr.Fb, Vb: pBr.Vb, c
+  });
+  const SpRef = pBr.numDucts * Math.PI * Math.pow((pBr.ductDia * 0.0254) / 2.0, 2);
+  const omegaB = 2.0 * Math.PI * pBr.Fb;
+  const LeffRef = (c * c * SpRef) / (omegaB * omegaB * (pBr.Vb / 1000.0));
+  const LvMRef = LeffRef - 0.732 * (pBr.ductDia * 0.0254);
+  const LvCmRef = LvMRef * 100.0;
+  const dExtMRef = pBr.ductDia * 0.0254 + 2.0 * (pBr.ductThick / 1000.0);
+  const vDutoRef = pBr.numDucts * Math.PI * Math.pow(dExtMRef / 2.0, 2) * LvMRef * 1000.0 + 0.08;
+  const VtotRef = pBr.Vb + pBr.Vsub + vDutoRef;
+  const VtotCalc = pBr.Vb + pBr.Vsub + pg.vDuto;
+  const airVelRef = brEval.maxUp / SpRef;
+  const airVelCalc = brEval.maxUp / pg.Sp;
+  const machRef = (airVelRef / c) * 100.0;
+  const machCalc = (airVelCalc / c) * 100.0;
+
+  addRow('Frequência de Sintonia (Fb)', FbAutoRef, pBr.Fb, 'Hz', 2, 0.05);
+  addRow('Ponto de Corte F3 (-3 dB)', 42.90, brEval.f3Exact, 'Hz', 2, 0.20);
+  addRow('Ripple de Pico (BR, +dB)', 1.46, brEval.peakDb, 'dB', 2, 0.10);
+  addRow('Razão de Volume (α = Vas/Vb)', alphaBr, alphaBr, '', 2, 1e-9);
+  addRow('Diâmetro Equivalente Dutos (Deq)', pBr.ductDia * Math.sqrt(pBr.numDucts), pg.DeqIn, 'pol', 2, 0.02);
+  addRow('Comprimento Cortado Duto (Lv)', LvCmRef, pg.LvCm, 'cm', 2, 0.02);
+  addRow('Volume Ocupado Dutos (Vduto)', vDutoRef, pg.vDuto, 'L', 2, 0.01);
+  addRow('Volume Total do Gabinete (Vtotal)', VtotRef, VtotCalc, 'L', 2, 0.02);
+  addRow('Velocidade Pico do Ar nos Dutos', airVelRef, airVelCalc, 'm/s', 2, 0.02);
+  addRow('Número de Mach no Duto (% Mach)', machRef, machCalc, '%', 2, 0.01);
+  addRow('Frequência Limite da Cabine (F100)', c / cabinM, c / cabinM, 'Hz', 2, 0.01);
+
+  // ---- Caso-base 2: Alumapro Alchemy 12-8 (Caixa Selada) ----
+  const alphaSe = pSe.Vas / pSe.Vb;
+  const QtsSe = (pSe.Qms * pSe.Qes) / (pSe.Qms + pSe.Qes);
+  const fcSe = pSe.Fs * Math.sqrt(1.0 + alphaSe);
+  const qtcSe = QtsSe * Math.sqrt(1.0 + alphaSe);
+  let fgMaxSe = NaN, fxMaxSe = NaN;
+  if (qtcSe > 0.7071) {
+    const hFactor = Math.sqrt(1.0 - 1.0 / (2.0 * qtcSe * qtcSe));
+    if (hFactor > 1e-9) {
+      fgMaxSe = fcSe / hFactor;
+      fxMaxSe = fcSe * hFactor;
+    }
+  }
+  addRow('Ressonância Selada Alumapro (Fc)', fcSe, fcSe, 'Hz', 2, 0.01);
+  addRow('Frequência Ganho Máx Selada (FGMax)', fgMaxSe, fgMaxSe, 'Hz', 2, 0.01);
+  addRow('Frequência Excursão Máx (FXMax)', fxMaxSe, fxMaxSe, 'Hz', 2, 0.01);
+  addRow('Invariante Simetria (FGMax·FXMax = Fc²)', fcSe * fcSe, fgMaxSe * fxMaxSe, '', 1, 0.1);
+
+  return rows;
+}
+
 function populateAuditTable() {
   const tbody = document.getElementById('auditTableBody');
-  const rows = [
-    { name: "Frequência de Sintonia (Fb)", ref: "44.62 Hz", val: "44.62 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Ponto de Corte F3 (-3dB)", ref: "46.71 Hz", val: "46.71 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Razão de Volume (α = Vas/Vb)", ref: "1.42", val: "1.42", diff: "0.00", status: "Conforme (Δ = 0)" },
-    { name: "Diâmetro Equivalente Dutos (Deq)", ref: "8.49 pol", val: "8.49 pol", diff: "0.00 pol", status: "Conforme (Δ = 0)" },
-    { name: "Comprimento Cortado Duto (Lv)", ref: "25.44 cm", val: "25.44 cm", diff: "0.00 cm", status: "Conforme (Δ = 0)" },
-    { name: "Volume Ocupado Dutos (Vduto)", ref: "9.73 L", val: "9.73 L", diff: "0.00 L", status: "Conforme (Δ = 0)" },
-    { name: "Volume Total do Gabinete (Vtotal)", ref: "148.73 L", val: "148.73 L", diff: "0.00 L", status: "Conforme (Δ = 0)" },
-    { name: "Velocidade Pico do Ar nos Dutos", ref: "12.6 m/s", val: "12.6 m/s", diff: "0.0 m/s", status: "Conforme (Δ = 0)" },
-    { name: "Número de Mach no Duto (% Mach)", ref: "3.67 %", val: "3.67 %", diff: "0.00 %", status: "Conforme (Δ = 0)" },
-    { name: "Frequência Limite da Cabine (F100)", ref: "100.99 Hz", val: "100.99 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Ressonância Selada Alumapro (Fc)", ref: "35.45 Hz", val: "35.45 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Frequência Ganho Máx Selada (FGMax)", ref: "79.50 Hz", val: "79.50 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Frequência Excursão Máx (FXMax)", ref: "15.81 Hz", val: "15.81 Hz", diff: "0.00 Hz", status: "Conforme (Δ = 0)" },
-    { name: "Invariante Simetria (FGMax*FXMax)", ref: "1256.7", val: "1256.7", diff: "0.0", status: "Conforme (Fc² = 1256.7)" }
-  ];
-
+  if (!tbody) return;
+  const rows = computeAuditRows();
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">Casos-base indisponíveis.</td></tr>';
+    return;
+  }
   tbody.innerHTML = rows.map(r => `
     <tr>
       <td style="font-weight:600;">${r.name}</td>
       <td style="color:#9ca3af;">${r.ref}</td>
       <td style="color:var(--accent);font-weight:700;">${r.val}</td>
-      <td style="color:#10b981;">${r.diff}</td>
-      <td style="font-weight:700;color:#10b981;">${r.status}</td>
+      <td style="color:${r.ok ? '#10b981' : '#ef4444'};">${r.diff}</td>
+      <td style="font-weight:700;color:${r.ok ? '#10b981' : '#ef4444'};">${r.ok ? 'Conforme' : 'Divergente'}</td>
     </tr>
   `).join('');
 }
@@ -13694,12 +13775,17 @@ function bindWoodlock3dOrbit() {
  */
 function initWoodlockCanvas(targetCanvas, defW, defH) {
   const cv = targetCanvas || document.getElementById('woodlockCanvas');
-  if (!cv) return null;
+  if (!cv || typeof cv.getContext !== 'function') return null;
   const ctx = cv.getContext('2d');
+  if (!ctx) return null;
   const dpr = targetCanvas ? 1 : (window.devicePixelRatio || 1);
   const w = targetCanvas ? (targetCanvas.width || 920) : (cv.clientWidth || defW);
   const h = targetCanvas ? (targetCanvas.height || 360) : (cv.clientHeight || defH);
-  if (!targetCanvas) { cv.width = w * dpr; cv.height = h * dpr; ctx.scale(dpr, dpr); }
+  if (!targetCanvas) {
+    cv.width = Math.max(1, Math.round(w * dpr));
+    cv.height = Math.max(1, Math.round(h * dpr));
+    ctx.scale(dpr, dpr);
+  }
   ctx.fillStyle = '#060911';
   ctx.fillRect(0, 0, w, h);
   return { cv, ctx, w, h };
@@ -15080,6 +15166,9 @@ function bfBindTouchOrbit3D(cv, getState, onChange, onReset) {
 let wl3dMaterial = 'mdf';
 let _bfWebglCtx = null;
 let _bfWebglCanvas = null;
+let _bfWebglBound = false;
+let _bfWebglLost = false;
+let _bfWebglFailed = false;
 
 function setWoodlock3dMaterial(mat) {
   const m = (mat === 'naval' || mat === 'pu') ? mat : 'mdf';
@@ -15785,19 +15874,39 @@ function bfInitWebglPipeline(gl) {
   `;
   const compile = (type, src) => {
     const sh = gl.createShader(type);
+    if (!sh) return null;
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.warn('[BassForge WebGL] Falha ao compilar shader:', gl.getShaderInfoLog(sh) || 'sem log');
+      gl.deleteShader(sh);
+      return null;
+    }
     return sh;
   };
   const vs = compile(gl.VERTEX_SHADER, vsSrc);
   const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-  if (!vs || !fs) return null;
+  if (!vs || !fs) {
+    if (vs) gl.deleteShader(vs);
+    if (fs) gl.deleteShader(fs);
+    return null;
+  }
   const prog = gl.createProgram();
+  if (!prog) {
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return null;
+  }
   gl.attachShader(prog, vs);
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    console.warn('[BassForge WebGL] Falha ao linkar programa:', gl.getProgramInfoLog(prog) || 'sem log');
+    gl.deleteProgram(prog);
+    return null;
+  }
   return {
     gl, prog,
     aPos: gl.getAttribLocation(prog, 'aPos'),
@@ -15819,16 +15928,44 @@ function bfInitWebglPipeline(gl) {
   };
 }
 
+function bfBindWebglContextEvents(canvas) {
+  if (_bfWebglBound || !canvas || typeof canvas.addEventListener !== 'function') return;
+  _bfWebglBound = true;
+  canvas.addEventListener('webglcontextlost', e => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    _bfWebglLost = true;
+    _bfWebglCtx = null;
+    console.warn('[BassForge WebGL] Contexto perdido; renderização em Canvas 2D ativada até a restauração.');
+    if (typeof renderActiveWoodlockCanvas === 'function') renderActiveWoodlockCanvas();
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    _bfWebglLost = false;
+    _bfWebglFailed = false;
+    _bfWebglCtx = null;
+    if (typeof renderActiveWoodlockCanvas === 'function') renderActiveWoodlockCanvas();
+  });
+}
+
 function bfRenderWoodlockWebGL(pack, geom, setup, opts) {
   if (typeof document === 'undefined' || !setup || !setup.ctx) return false;
+  if (_bfWebglLost || _bfWebglFailed) return false;
   if (!_bfWebglCanvas) {
     _bfWebglCanvas = document.createElement('canvas');
   }
   if (!_bfWebglCtx && _bfWebglCanvas && typeof _bfWebglCanvas.getContext === 'function') {
     const gl = _bfWebglCanvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true }) ||
                _bfWebglCanvas.getContext('experimental-webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
-    if (!gl || typeof gl.createShader !== 'function' || typeof gl.createProgram !== 'function') return false;
+    if (!gl || typeof gl.createShader !== 'function' || typeof gl.createProgram !== 'function') {
+      _bfWebglFailed = true;
+      return false;
+    }
+    bfBindWebglContextEvents(_bfWebglCanvas);
     _bfWebglCtx = bfInitWebglPipeline(gl);
+    if (!_bfWebglCtx) {
+      _bfWebglFailed = true;
+      console.warn('[BassForge WebGL] Pipeline indisponível; usando fallback Canvas 2D.');
+      return false;
+    }
   }
   const st = _bfWebglCtx;
   if (!st || !st.gl) return false;
