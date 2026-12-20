@@ -180,4 +180,11 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
 - [x] **F2.4/WP-13** boca planar exata opt-in (`KB-05-EQ-005`): `planarRadiationImpedance` em `03b` (J1/Struve, série + assintótica) e espelho `planar-horn.js` (`geometry.planar_radiation`); UI `wlPlanarRadiation`; `beranek` permanece default. Desvio medido em `docs/PLANAR-RADIATION.md` (`tools/planar-radiation-deviation.js`, 8 casos: ref −1,29 dB @200 Hz, −1,89 dB @300 Hz; R −21,2% @ka=1, −35,5% @ka=2); `tests/planar-radiation.test.js` + etapa `planar-radiation` no gate (19/19 PASS). `R-27` segue 2ª mão; trocar o default exige decisão explícita.
 - [ ] **F2.3** WP-02 ampacidade normativa (`EQ-ELE-03`), WP-10 SOA/limiter (norma/datasheet), WP-09 `R-115`/`R-116`.
 - [ ] **F2.4** WP-14 heurísticas `EQ-MET-05`/`EQ-MEC-05`, WP-15 fontes primárias `R-01…R-45`.
-- [ ] **Bloqueios externos**: `R-112` (Munjal), `R-115`, `R-116`, `R-103`/`R-123` e tabela normativa de ampacidade — alternativas registradas no Anexo B do plano.
+- [ ] **Bloqueios externos**: `R-112` (Munjal), `R-115`, `R-116`, `R-103`/`R-123` e tabela normativa de ampacidade - alternativas registradas no Anexo B do plano.
+
+## Auditoria de Render 2D/3D & Execução (2026-12-20)
+
+- [x] **Aba Verificação (`populateAuditTable`)**: substituída tabela estática hardcoded por `computeAuditRows()` ao vivo (casos-base Oversound BR e Alumapro Selada via `analyzeTransferAlignment`/`computePortGeometry`), com diferença real e status Conforme/Divergente por tolerância. Valores atualizados: F3 42,90 Hz, Lv 30,94 cm, Vduto 11,82 L, Vtotal 150,82 L, ar 15,40 m/s, Fc 46,51 Hz, FGMax 63,62 Hz, FXMax 34,01 Hz.
+- [x] **WebGL (`06c`)**: listeners `webglcontextlost`/`webglcontextrestored` em `bfBindWebglContextEvents`, fallback 2D automático na perda, cache de falha (`_bfWebglFailed`) sem retry por frame, logs de diagnóstico em falha de shader/link e `deleteShader`/`deleteProgram` sem vazamento.
+- [x] **Canvas (`06`)**: `initWoodlockCanvas` valida contexto 2D e arredonda bitmap HiDPI.
+- [x] **Guardian Suíte 43** (43/43 PASS, README atualizado) + gate completo 19/19 PASS; commit `bfcba17` sincronizado com `origin/main`.
