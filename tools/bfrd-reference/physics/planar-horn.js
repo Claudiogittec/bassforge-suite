@@ -207,11 +207,12 @@ function effectiveParams(p, derived, geometry, env) {
   };
 }
 
-// Resistência de radiação pura de duto circular/equivalente em 2π (ω²ρ/(2πc))
+// Resistência de radiação de duto em 2π limitada pelo teto físico ρ0·c0/Sp
 function rearVentRadiationR(f, vent, rho0, c0) {
   if (!vent) return 0;
   const w = 2 * Math.PI * f;
-  return (rho0 * w * w) / (2 * Math.PI * c0);
+  const area = Math.max(1e-9, vent.area_m2 || (vent.portLike && vent.portLike.Sp) || 0.01);
+  return Math.min((rho0 * w * w) / (2 * Math.PI * c0), (rho0 * c0) / area);
 }
 
 // Resistência viscosa opt-in do duto traseiro (mesma fórmula do Módulo 3).

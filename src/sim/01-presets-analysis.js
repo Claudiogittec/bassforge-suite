@@ -387,7 +387,8 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
       badge: `St ${m.minStrouhal.toFixed(2)}`, value: m.minStrouhal, limit: 1.0, freq: stF,
       message: `Indicador heurístico de Strouhal no duto (St = ${m.minStrouhal.toFixed(2)} < 1.0${stF ? ` em ${stF.toFixed(0)} Hz` : ''}): deslocamento acústico excede o raio efetivo. Não é fronteira física — risco de vórtice depende de R_curv da boca (${pt}, R_curv ≈ ${rCurvMm} mm). Avaliar medição de ruído de porta (R-17).`
     });
-  } else if (m.boxType === 'bp6' && Number.isFinite(m.minStrouhalVr) && m.minStrouhalVr < 1.0) {
+  }
+  if (m.boxType === 'bp6' && Number.isFinite(m.minStrouhalVr) && m.minStrouhalVr < 1.0) {
     const stVrF = Number.isFinite(m.minStrouhalVrFreq) ? m.minStrouhalVrFreq : null;
     const rCurvVrMm = (Number.isFinite(m.rCurvVrM) ? m.rCurvVrM * 1000.0 : 0).toFixed(1);
     const ptVr = m.portTypeVr || 'round';

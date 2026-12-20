@@ -517,6 +517,7 @@ function recalculate() {
     !isPosFin(Pe_single) ||
     !isPosFin(Sd_single_m2) ||
     !isPosFin(Xmax_mm) ||
+    !Number.isFinite(Vsub_single) || Vsub_single < 0 ||
     !isPosFin(QL) ||
     !isPosFin(cabinM) ||
     !Number.isFinite(tempC) || tempC <= -273.15 ||
@@ -824,9 +825,10 @@ function recalculate() {
         portType: vrPortType, numDucts: numDVr, ductDia: dDiaVr, ductThick: dThickVr,
         slotW, slotH, slotWallThick, triCount, triA, triB, Fb: FbVr, Vb: Vr, c
       });
+      const kVelRef = Math.sqrt(c / (2.0 * Math.PI * rho));
       airVelVr = (bpEval && Number.isFinite(bpEval.maxUpr))
         ? (bpEval.maxUpr / Math.max(1e-6, portGeomVr.Sp))
-        : (5.36 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeomVr.Sp) * Math.max(1.0, FbVr)));
+        : (kVelRef * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeomVr.Sp) * Math.max(1.0, FbVr)));
     }
     DeqIn = portGeom.DeqIn;
     LvCm = portGeom.LvCm;
@@ -834,13 +836,14 @@ function recalculate() {
     velLimit = portGeom.velLimit;
     Vtot = Vb + (isBP ? Vr : 0) + Vsub + portGeom.vDuto + (portGeomVr ? portGeomVr.vDuto : 0);
 
+    const kVelMain = Math.sqrt(c / (2.0 * Math.PI * rho));
     airVel = (isBP && bpEval && Number.isFinite(bpEval.maxUpf))
       ? (bpEval.maxUpf / Math.max(1e-6, portGeom.Sp))
       : ((boxType === 'planar' && planarEval && Number.isFinite(planarEval.maxUp))
         ? (planarEval.maxUp / Math.max(1e-6, portGeom.Sp))
         : ((boxType === 'bass-reflex' && brEvalRef && Number.isFinite(brEvalRef.maxUp) && brEvalRef.maxUp > 0)
           ? (brEvalRef.maxUp / Math.max(1e-6, portGeom.Sp))
-          : (5.36 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeom.Sp) * Math.max(1.0, Fb)))));
+          : (kVelMain * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeom.Sp) * Math.max(1.0, Fb)))));
     machPct = (airVel / c) * 100.0;
 
     const ptBox = document.getElementById('portTelemetryBox');
@@ -1456,14 +1459,17 @@ function generateSimulationData(p) {
       if (pathDelayM > 0) {
         const delta = (w * pathDelayM) / c_val;
         const nSumRe = (rw4 - h * rw2) + (h * rw2) * Math.cos(delta);
-        const nSumIm = -(h * rw2) * Math.sin(delta);
+        const nSumIm = -(sh / QL_s) * rw2 * rel_w - (h * rw2) * Math.sin(delta);
         const hRe = (nSumRe * den_re + nSumIm * den_im) / den_mag2;
         const hIm = (nSumIm * den_re - nSumRe * den_im) / den_mag2;
         g_mag_db = 10.0 * Math.log10(Math.max(1e-12, hRe * hRe + hIm * hIm)) + tot_db;
         rawSumPhi = Math.atan2(hIm, hRe);
       } else {
-        g_mag_db = 10.0 * Math.log10(Math.max(1e-12, (rw4 * rw4) / den_mag2)) + tot_db;
-        rawSumPhi = -Math.atan2(den_im, den_re);
+        const n0Im = -(sh / QL_s) * rw2 * rel_w;
+        const hRe = (rw4 * den_re + n0Im * den_im) / den_mag2;
+        const hIm = (n0Im * den_re - rw4 * den_im) / den_mag2;
+        g_mag_db = 10.0 * Math.log10(Math.max(1e-12, hRe * hRe + hIm * hIm)) + tot_db;
+        rawSumPhi = Math.atan2(hIm, hRe);
       }
       G4.push(g_mag_db);
       G4_raw.push(g_mag_db - tot_db);
@@ -1735,13 +1741,28 @@ function generateSimulationData(p) {
   const G6_maxReal = G6.map((splTh, i) => {
     const pMech = G1[i] != null ? G1[i] : peSafeG6;
     let pLimit = Math.min(peSafeG6, pMech);
+    let splBase = splTh;
     if (applyAmpLimits) {
       const zI = Math.max(0.2, (G11[i] != null ? G11[i] * ampZScale : zRefAmp));
-      const pAmpAtF = Math.min(ampPSafe, vAmpMax2 / zI, iAmpMax2 * zI);
-      pLimit = Math.min(pLimit, pAmpAtF);
+      const pVoltLim = vAmpMax2 / zI;
+      const pCurrLim = iAmpMax2 * zI;
+      const pAmpAtF = Math.min(ampPSafe, pVoltLim, pCurrLim);
+      if (pAmpAtF < pLimit) {
+        pLimit = pAmpAtF;
+        // Se limitado por corrente ou potência de placa (não por Vmax), compensa a atenuação de cabo já aplicada em splTh
+        if (pCurrLim <= pVoltLim || ampPSafe <= pVoltLim) {
+          const cblDb = evalCableTransfer(
+            G11_re[i] != null ? G11_re[i] : zRefAmp,
+            G11_im[i] != null ? G11_im[i] : 0
+          ).db;
+          if (Number.isFinite(cblDb) && cblDb !== 0) {
+            splBase = splTh - cblDb;
+          }
+        }
+      }
     }
     const pMax = Math.max(1e-6, pLimit);
-    return splTh + 10.0 * Math.log10(pMax / peSafeG6);
+    return splBase + 10.0 * Math.log10(pMax / peSafeG6);
   });
 
   // Modelo físico de sala (Architectural): Boundary Loading (Waterhouse) + Zona de Pressão + Modos L×W×H (RT60)
@@ -1823,10 +1844,11 @@ function generateSimulationData(p) {
     const needsPassbandRef = isBpSys || lpfOn || ltActive || maxHiDeltaDb > 0.35;
     let refDb = 0.0;
     let peakIdx = freqs.length - 1;
+    const fPassHi = Math.min(1000, Math.max(250, (p.hpfHz || 0) * 2.5, (p.Fb || 0) * 1.5));
     if (needsPassbandRef) {
       refDb = -1e9;
       for (let i = 0; i < freqs.length; i++) {
-        if (freqs[i] >= 15 && freqs[i] <= 250 && G4[i] > refDb) {
+        if (freqs[i] >= 15 && freqs[i] <= fPassHi && G4[i] > refDb) {
           refDb = G4[i];
           peakIdx = i;
         }
@@ -1834,7 +1856,7 @@ function generateSimulationData(p) {
       if (!Number.isFinite(refDb) || refDb < -100) refDb = 0.0;
     } else {
       for (let i = 0; i < freqs.length; i++) {
-        if (freqs[i] <= 250) peakIdx = i;
+        if (freqs[i] <= fPassHi) peakIdx = i;
       }
     }
     const targetDb = refDb - 3.0;

@@ -56,8 +56,7 @@ function calcFb(port, Vb_m3, rho0, c0 /* , Sd_m2 — não usado: Helmholtz é ac
 //   Rap_rad = rho0·c0·(k·a)² / (2·Sp_total)
 function portRadiationResistance(f_Hz, port, rho0, c0) {
   const w = 2 * Math.PI * f_Hz;
-  const ka = (w / c0) * port.a_each;
-  return (rho0 * c0 * ka * ka) / (2 * port.Sp);
+  return Math.min((rho0 * w * w) / (2 * Math.PI * c0), (rho0 * c0) / Math.max(1e-9, port.Sp));
 }
 
 // Resistência viscosa de camada-limite em duto cilíndrico (Rayleigh/Beranek/Keefe):

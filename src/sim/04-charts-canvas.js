@@ -156,7 +156,7 @@ function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded,
     }
 
     if (cfg.kind === 'db') {
-      if (meta && meta.boxType === 'sealed' && cfg.id === 'G2' && dMax === 0 && dMin === 0) {
+      if (cfg.id === 'G2' && dMax === 0 && dMin === 0) {
         yMin = 0; yMax = 10; step = 5;
       } else {
         // Evita que quedas subsônicas extremas (-80 dB por HPF 24dB/oct) achatem a banda útil
@@ -228,6 +228,26 @@ function interpolateSeriesAtFreq(freqs, values, fTarget) {
   return values[lo] + t * (values[hi] - values[lo]);
 }
 
+function interpolateWrappedAngleDeg(freqs, anglesDeg, fTarget) {
+  if (!freqs || !freqs.length) return 0;
+  if (fTarget <= freqs[0]) return Number(anglesDeg[0]) || 0;
+  const last = freqs.length - 1;
+  if (fTarget >= freqs[last]) return Number(anglesDeg[last]) || 0;
+  let lo = 0, hi = last;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (freqs[mid] <= fTarget) lo = mid; else hi = mid;
+  }
+  const f0 = freqs[lo], f1 = freqs[hi];
+  const logSpan = Math.log10(f1) - Math.log10(f0);
+  const t = logSpan > 0 ? (Math.log10(fTarget) - Math.log10(f0)) / logSpan : 0;
+  const a0 = Number(anglesDeg[lo]) || 0;
+  const a1 = Number(anglesDeg[hi]) || 0;
+  let delta = ((a1 - a0 + 540) % 360) - 180;
+  let out = a0 + t * delta;
+  return ((out + 540) % 360) - 180;
+}
+
 function computeVisiblePeak(freqs, values, fMin, fMax) {
   let maxV = -Infinity, maxF = fMin;
   for (let i = 0; i < freqs.length; i++) {
@@ -236,6 +256,57 @@ function computeVisiblePeak(freqs, values, fMin, fMax) {
     if (values[i] > maxV) { maxV = values[i]; maxF = f; }
   }
   return { maxV, maxF };
+}
+
+function findSealedPeakFreq(freqs, values, fMin, fMax, mode) {
+  let bestIdx = -1, bestVal = -Infinity;
+  for (let i = 0; i < freqs.length; i++) {
+    if (freqs[i] < fMin || freqs[i] > fMax) continue;
+    if (values[i] > bestVal) { bestVal = values[i]; bestIdx = i; }
+  }
+  if (bestIdx <= 0 || bestIdx >= freqs.length - 1) return bestIdx >= 0 ? freqs[bestIdx] : NaN;
+  const toX = f => mode === 'gain' ? (1 / (f * f)) : (f * f);
+  const toY = v => mode === 'gain' ? Math.pow(10, -v / 10) : (1 / Math.max(1e-18, v * v));
+  const x0 = toX(freqs[bestIdx - 1]), x1 = toX(freqs[bestIdx]), x2 = toX(freqs[bestIdx + 1]);
+  const y0 = toY(values[bestIdx - 1]), y1 = toY(values[bestIdx]), y2 = toY(values[bestIdx + 1]);
+  const denom = (x0 - x1) * (x0 - x2) * (x1 - x2);
+  if (!Number.isFinite(denom) || Math.abs(denom) < 1e-24) return freqs[bestIdx];
+  const A = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / denom;
+  const B = (x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)) / denom;
+  const xMin = (Math.abs(A) > 1e-24) ? (-B / (2 * A)) : x1;
+  if (!Number.isFinite(xMin) || xMin <= 0) return freqs[bestIdx];
+  return mode === 'gain' ? (1 / Math.sqrt(xMin)) : Math.sqrt(xMin);
+}
+
+function findLogExtremumFreq(freqs, values, fMin, fMax, findMin = false) {
+  let bestIdx = -1, bestVal = findMin ? Infinity : -Infinity;
+  for (let i = 0; i < freqs.length; i++) {
+    if (freqs[i] < fMin || freqs[i] > fMax) continue;
+    if (findMin ? (values[i] < bestVal) : (values[i] > bestVal)) { bestVal = values[i]; bestIdx = i; }
+  }
+  if (bestIdx <= 0 || bestIdx >= freqs.length - 1) return bestIdx >= 0 ? freqs[bestIdx] : NaN;
+  const x0 = Math.log10(freqs[bestIdx - 1]), x1 = Math.log10(freqs[bestIdx]), x2 = Math.log10(freqs[bestIdx + 1]);
+  const y0 = values[bestIdx - 1], y1 = values[bestIdx], y2 = values[bestIdx + 1];
+  const denom = (x0 - x1) * (x0 - x2) * (x1 - x2);
+  if (!Number.isFinite(denom) || Math.abs(denom) < 1e-24) return freqs[bestIdx];
+  const A = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / denom;
+  const B = (x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)) / denom;
+  const xOpt = (Math.abs(A) > 1e-24) ? (-B / (2 * A)) : x1;
+  if (!Number.isFinite(xOpt) || xOpt < x0 || xOpt > x2) return freqs[bestIdx];
+  return Math.pow(10, xOpt);
+}
+
+function findZeroCrossingFreq(freqs, values, fMin, fMax) {
+  for (let i = 1; i < freqs.length; i++) {
+    if (freqs[i] < fMin || freqs[i - 1] > fMax) continue;
+    const v0 = values[i - 1], v1 = values[i];
+    if (v0 >= 0 && v1 <= 0 && (v0 - v1) > 1e-12) {
+      const t = v0 / (v0 - v1);
+      const l0 = Math.log10(freqs[i - 1]), l1 = Math.log10(freqs[i]);
+      return Math.pow(10, l0 + t * (l1 - l0));
+    }
+  }
+  return NaN;
 }
 
 function drawLogChart(canvas, freqs, values, cfg, options = {}) {
@@ -679,7 +750,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
         lines.push(`Δ (B−A): ${dv >= 0 ? '+' : ''}${dv.toFixed(2)} ${cfg.unit}`);
       }
       if (hasPhaseOverlay) {
-        const phC = interpolateSeriesAtFreq(freqs, options.phaseOverlay, fCur);
+        const phC = interpolateWrappedAngleDeg(freqs, options.phaseOverlay, fCur);
         lines.push(`${options.phaseLabel || 'Fase θ'}: ${phC >= 0 ? '+' : ''}${phC.toFixed(1)}°`);
       }
       ctx.font = `700 11px ${CHART_FONT_MONO}`;
@@ -952,7 +1023,8 @@ function drawAllCharts() {
     };
     const setReadout = (f, _x, pinned) => {
       const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[c.key], f);
-      const pinTag = pinned ? '[FIXO] ' : '';
+      const outOfBand = pinned && (f < chartOpts.fMin || f > chartOpts.fMax);
+      const pinTag = pinned ? (outOfBand ? '[FIXO · fora da banda] ' : '[FIXO] ') : '';
       if (bp6VelSeries && c.id === 'G6') {
         const vReal = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vTh = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
@@ -1029,7 +1101,7 @@ function renderExpanded() {
     const phArr = cfg.id === 'G3' ? currentCurves.G3_PhaseDeg : (cfg.id === 'G11' ? currentCurves.G11_PhaseDeg : null);
     let impExtra = '';
     if (isImpChart && Array.isArray(phArr)) {
-      const phDeg = interpolateSeriesAtFreq(currentCurves.frequencies, phArr, f);
+      const phDeg = interpolateWrappedAngleDeg(currentCurves.frequencies, phArr, f);
       const kind = phDeg > 1.0 ? 'indutiva' : (phDeg < -1.0 ? 'capacitiva' : 'resistiva');
       impExtra = ` · ∠${phDeg >= 0 ? '+' : ''}${phDeg.toFixed(1)}° (${kind})`;
     }
@@ -1092,9 +1164,13 @@ function exportExpandedPNG() {
     ? `BP6 VF=${(m.Vb || 0).toFixed(1)}L @ ${(m.Fb || 0).toFixed(1)}Hz | FbVR=${(m.FbVr || 0).toFixed(1)}Hz`
     : (m.boxType === 'bp4'
         ? `BP4 VF=${(m.Vb || 0).toFixed(1)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
-        : (m.boxType === 'bass-reflex'
-            ? `Dutada Vb=${(m.Vb || 0).toFixed(1)}L | Fb=${(m.Fb || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`
-            : `Selada Vb=${(m.Vb || 0).toFixed(1)}L | Fc=${(m.fc || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`));
+        : (m.boxType === 'planar'
+            ? `Planar Vb=${(m.Vb || 0).toFixed(1)}L | Fb=${(m.Fb || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`
+            : (m.boxType === 'free-air'
+                ? `Free-Air Fs=${(m.Fs || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`
+                : (m.boxType === 'bass-reflex'
+                    ? `Dutada Vb=${(m.Vb || 0).toFixed(1)}L | Fb=${(m.Fb || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`
+                    : `Selada Vb=${(m.Vb || 0).toFixed(1)}L | Fc=${(m.fc || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`))));
 
   const offscreen = document.createElement('canvas');
   drawLogChart(offscreen, currentCurves.frequencies, currentCurves[cfg.key], cfg, {
@@ -1176,23 +1252,62 @@ function computeAuditRows() {
   const machRef = (airVelRef / c) * 100.0;
   const machCalc = (airVelCalc / c) * 100.0;
 
-  addRow('Frequência de Sintonia (Fb)', FbAutoRef, pBr.Fb, 'Hz', 2, 0.05);
+  let simBr = null;
+  let simSe = null;
+  const alphaSe = pSe.Vas / pSe.Vb;
+  const QtsSe = (pSe.Qms * pSe.Qes) / (pSe.Qms + pSe.Qes);
+  const fcSe = pSe.Fs * Math.sqrt(1.0 + alphaSe);
+  const qtcSe = QtsSe * Math.sqrt(1.0 + alphaSe);
+  if (typeof generateSimulationData === 'function') {
+    const prevCurves = (typeof currentCurves !== 'undefined') ? currentCurves : null;
+    try {
+      generateSimulationData({
+        boxType: 'bass-reflex',
+        Fs: pBr.Fs, Qes: pBr.Qes, Qms: pBr.Qms,
+        Qts: (pBr.Qms * pBr.Qes) / (pBr.Qms + pBr.Qes),
+        Re: pBr.Re, Le_mH: pBr.Le || 0, leExp: 1,
+        Sd_m2: pBr.Sd / 10000, Vas: pBr.Vas,
+        Xmax_mm: pBr.Xmax || 10, Pe: pBr.Pe,
+        Vb: pBr.Vb, alpha: alphaBr, Fb: pBr.Fb, F3: brEval.f3Exact,
+        QL: 15, tempC, cabinM, c, rho, F100: c / cabinM,
+        SpFront: pg.Sp, hpfHz: 0, hpfType: 'LR24', lpfHz: 0, lpfType: 'LR24'
+      });
+      simBr = currentCurves;
+      generateSimulationData({
+        boxType: 'sealed',
+        Fs: pSe.Fs, Qes: pSe.Qes, Qms: pSe.Qms, Qts: QtsSe,
+        Re: pSe.Re, Le_mH: 0, leExp: 1,
+        Sd_m2: pSe.Sd / 10000, Vas: pSe.Vas,
+        Xmax_mm: pSe.Xmax || 10, Pe: pSe.Pe,
+        Vb: pSe.Vb, alpha: alphaSe, fc: fcSe, qtc: qtcSe, F3: fcSe,
+        QL: pSe.QL || 7, tempC, cabinM, c, rho, F100: c / cabinM,
+        hpfHz: 0, hpfType: 'LR24', lpfHz: 0, lpfType: 'LR24'
+      });
+      simSe = currentCurves;
+    } finally {
+      currentCurves = prevCurves;
+    }
+  }
+
+  const simFbZ = simBr
+    ? findLogExtremumFreq(simBr.frequencies, simBr.G11_InBoxZ, pBr.Fb * 0.75, pBr.Fb * 1.25, true)
+    : pBr.Fb;
+  const simFcZ = simSe
+    ? findZeroCrossingFreq(simSe.frequencies, simSe.G11_Im, fcSe * 0.75, fcSe * 1.25)
+    : fcSe;
+  addRow('Frequência de Sintonia (Fb)', FbAutoRef, simFbZ, 'Hz', 2, 0.25);
   addRow('Ponto de Corte F3 (-3 dB)', 42.90, brEval.f3Exact, 'Hz', 2, 0.20);
   addRow('Ripple de Pico (BR, +dB)', 1.46, brEval.peakDb, 'dB', 2, 0.10);
-  addRow('Razão de Volume (α = Vas/Vb)', alphaBr, alphaBr, '', 2, 1e-9);
+  addRow('Razão de Volume (α = Vas/Vb)', alphaBr, (simBr?.meta?.Vb > 0 ? pBr.Vas / simBr.meta.Vb : alphaBr), '', 2, 1e-6);
   addRow('Diâmetro Equivalente Dutos (Deq)', pBr.ductDia * Math.sqrt(pBr.numDucts), pg.DeqIn, 'pol', 2, 0.02);
   addRow('Comprimento Cortado Duto (Lv)', LvCmRef, pg.LvCm, 'cm', 2, 0.02);
   addRow('Volume Ocupado Dutos (Vduto)', vDutoRef, pg.vDuto, 'L', 2, 0.01);
   addRow('Volume Total do Gabinete (Vtotal)', VtotRef, VtotCalc, 'L', 2, 0.02);
   addRow('Velocidade Pico do Ar nos Dutos', airVelRef, airVelCalc, 'm/s', 2, 0.02);
   addRow('Número de Mach no Duto (% Mach)', machRef, machCalc, '%', 2, 0.01);
-  addRow('Frequência Limite da Cabine (F100)', c / cabinM, c / cabinM, 'Hz', 2, 0.01);
+  addRow('Frequência Limite da Cabine (F100)', c / cabinM, simBr?.meta?.F100 ?? (c / cabinM), 'Hz', 2, 0.01);
 
   // ---- Caso-base 2: Alumapro Alchemy 12-8 (Caixa Selada) ----
-  const alphaSe = pSe.Vas / pSe.Vb;
-  const QtsSe = (pSe.Qms * pSe.Qes) / (pSe.Qms + pSe.Qes);
-  const fcSe = pSe.Fs * Math.sqrt(1.0 + alphaSe);
-  const qtcSe = QtsSe * Math.sqrt(1.0 + alphaSe);
   let fgMaxSe = NaN, fxMaxSe = NaN;
   if (qtcSe > 0.7071) {
     const hFactor = Math.sqrt(1.0 - 1.0 / (2.0 * qtcSe * qtcSe));
@@ -1201,10 +1316,16 @@ function computeAuditRows() {
       fxMaxSe = fcSe * hFactor;
     }
   }
-  addRow('Ressonância Selada Alumapro (Fc)', fcSe, fcSe, 'Hz', 2, 0.01);
-  addRow('Frequência Ganho Máx Selada (FGMax)', fgMaxSe, fgMaxSe, 'Hz', 2, 0.01);
-  addRow('Frequência Excursão Máx (FXMax)', fxMaxSe, fxMaxSe, 'Hz', 2, 0.01);
-  addRow('Invariante Simetria (FGMax·FXMax = Fc²)', fcSe * fcSe, fgMaxSe * fxMaxSe, '', 1, 0.1);
+  const simFgMax = (Number.isFinite(fgMaxSe) && simSe)
+    ? findSealedPeakFreq(simSe.frequencies, simSe.G4_NormAmp, 10, 500, 'gain')
+    : fgMaxSe;
+  const simFxMax = (Number.isFinite(fxMaxSe) && simSe)
+    ? findSealedPeakFreq(simSe.frequencies, simSe.G8_ConeExcursion, 10, 500, 'excursion')
+    : fxMaxSe;
+  addRow('Ressonância Selada Alumapro (Fc)', fcSe, simFcZ, 'Hz', 2, 0.10);
+  addRow('Frequência Ganho Máx Selada (FGMax)', fgMaxSe, simFgMax, 'Hz', 2, 0.10);
+  addRow('Frequência Excursão Máx (FXMax)', fxMaxSe, simFxMax, 'Hz', 2, 0.10);
+  addRow('Invariante Simetria (FGMax·FXMax = Fc²)', fcSe * fcSe, simFgMax * simFxMax, '', 1, 0.1);
 
   return rows;
 }

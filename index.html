@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="d5c4d53dfbb1">
+<meta name="bf-build-id" content="c93cd31a3299">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -2406,7 +2406,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "d5c4d53dfbb1";
+const BF_BUILD_ID = "c93cd31a3299";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -2862,7 +2862,8 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
       badge: `St ${m.minStrouhal.toFixed(2)}`, value: m.minStrouhal, limit: 1.0, freq: stF,
       message: `Indicador heurístico de Strouhal no duto (St = ${m.minStrouhal.toFixed(2)} < 1.0${stF ? ` em ${stF.toFixed(0)} Hz` : ''}): deslocamento acústico excede o raio efetivo. Não é fronteira física — risco de vórtice depende de R_curv da boca (${pt}, R_curv ≈ ${rCurvMm} mm). Avaliar medição de ruído de porta (R-17).`
     });
-  } else if (m.boxType === 'bp6' && Number.isFinite(m.minStrouhalVr) && m.minStrouhalVr < 1.0) {
+  }
+  if (m.boxType === 'bp6' && Number.isFinite(m.minStrouhalVr) && m.minStrouhalVr < 1.0) {
     const stVrF = Number.isFinite(m.minStrouhalVrFreq) ? m.minStrouhalVrFreq : null;
     const rCurvVrMm = (Number.isFinite(m.rCurvVrM) ? m.rCurvVrM * 1000.0 : 0).toFixed(1);
     const ptVr = m.portTypeVr || 'round';
@@ -4715,7 +4716,9 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     : Math.max(20, diaInPort * 2.54 * 1.06 + 3.5);
   const estCcm = (Vb * 1000.0) / Math.max(100, estAcm * estBcm);
   const maxSafeLv = Math.min(48.0, Math.max(12.0, estCcm - 5.5));
-  const spMinLaminarM2 = (5.36 * Math.sqrt(noFrac * Pe)) / (Math.max(8.0, velTarget) * Math.max(10.0, Fb));
+  const rhoVal = (typeof airDensity === 'function') ? airDensity(20) : 1.205585;
+  const kVel = Math.sqrt(cVal / (2.0 * Math.PI * rhoVal));
+  const spMinLaminarM2 = (kVel * Math.sqrt(noFrac * Pe)) / (Math.max(8.0, velTarget) * Math.max(10.0, Fb));
 
   if (pType === 'round' || pType === 'flared') {
     const nEl = document.getElementById('numDucts');
@@ -4726,7 +4729,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     let tier1 = null, tier2 = null, tier3 = null;
     for (const [tryN, tryD] of candidates) {
       const pg = computePortGeometry({ portType: pType, numDucts: tryN, ductDia: tryD, ductThick: dThick, Fb, Vb, c: cVal });
-      const vel = (5.36 * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
+      const vel = (kVel * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
       if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= velTarget * 1.08) {
         tier1 = [tryN, tryD, vel];
         break;
@@ -4791,14 +4794,20 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const spMaxTriCm2 = Math.max(20.0, uMaxT * uMaxT * 10000.0);
     const spTriTarget = Math.min(spMaxTriCm2, Math.max(20.0, spMinLaminarM2 * 10000.0));
     let leg = Math.max(1.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
+    const wlA = parseFloat(document.getElementById('wlWidthA')?.value) || 0;
+    const wlB = parseFloat(document.getElementById('wlHeightB')?.value) || 0;
+    const aCurMm = wlA > 0 ? Math.min(wlA, estAcm * 10) : (estAcm * 10);
+    const bCurMm = wlB > 0 ? Math.min(wlB, estBcm * 10) : (estBcm * 10);
+    const tCurMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
+    const halfW = nDrivers === 2 ? (aCurMm * 0.25) : (aCurMm * 0.5);
+    const halfH = bCurMm * 0.5;
+    const rCut = diaInPort * 25.4 * 0.46;
+    const capLegAabb = Math.max(1.5, Math.floor((Math.min(halfW, halfH) - (rCut + 6) / Math.SQRT2 - tCurMm * 0.5) / 5) * 0.5);
     const brSpec = (typeof getTopologySpec === 'function') ? getTopologySpec('bass-reflex') : null;
-    if (brSpec && typeof brSpec.maxTriangleLegCm === 'function') {
-      const aCurMm = Math.max(parseFloat(document.getElementById('wlWidthA')?.value) || 0, estAcm * 10);
-      const bCurMm = Math.max(parseFloat(document.getElementById('wlHeightB')?.value) || 0, estBcm * 10);
-      const tCurMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
-      const capLeg = brSpec.maxTriangleLegCm({ A_mm: aCurMm, B_mm: bCurMm, t_mm: tCurMm, nDrivers, flangeOD_mm: diaInPort * 25.4 + 28 });
-      leg = Math.min(leg, capLeg);
-    }
+    const capLegSpec = (brSpec && typeof brSpec.maxTriangleLegCm === 'function')
+      ? brSpec.maxTriangleLegCm({ A_mm: aCurMm, B_mm: bCurMm, t_mm: tCurMm, nDrivers, flangeOD_mm: diaInPort * 25.4 + 28 })
+      : Infinity;
+    leg = Math.min(leg, capLegSpec, capLegAabb);
     aEl.value = leg.toFixed(1);
     bEl.value = leg.toFixed(1);
   }
@@ -4817,11 +4826,14 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
   const freqs = currentCurves.frequencies;
   const g8 = currentCurves.G8_ConeExcursion;
   const curHpf = (currentCurves.meta && currentCurves.meta.hpfHz > 0) ? currentCurves.meta.hpfHz : 0;
+  const activeHpfType = (currentCurves.meta && currentCurves.meta.hpfType) || document.getElementById('hpfType')?.value || 'LR24';
+  const hasEvalFlt = (typeof evalFilterComplex === 'function');
   // Reconstroi excursão bruta sem HPF para avaliar necessidade real de filtro subsônico e simetria dos dois picos
   const rawG8 = freqs.map((f, i) => {
     if (curHpf > 0) {
-      const r4 = Math.pow(f / curHpf, 4);
-      const hLin = r4 / (r4 + 1.0);
+      const hLin = hasEvalFlt
+        ? evalFilterComplex(f, curHpf, 'hpf', activeHpfType).mag
+        : (Math.pow(f / curHpf, 4) / (Math.pow(f / curHpf, 4) + 1.0));
       return hLin > 1e-4 ? g8[i] / hLin : g8[i];
     }
     return g8[i];
@@ -4856,8 +4868,10 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
     for (let i = 0; i < freqs.length; i++) {
       const f = freqs[i];
       if (f < 10 || f > fSubHi) continue;
-      const r4 = Math.pow(f / fTry, 4);
-      const x = rawG8[i] * (r4 / (r4 + 1.0));
+      const hTry = hasEvalFlt
+        ? evalFilterComplex(f, fTry, 'hpf', activeHpfType).mag
+        : (Math.pow(f / fTry, 4) / (Math.pow(f / fTry, 4) + 1.0));
+      const x = rawG8[i] * hTry;
       if (x > peak) peak = x;
     }
     if (peak <= subCeiling) {
@@ -6979,6 +6993,7 @@ function recalculate() {
     !isPosFin(Pe_single) ||
     !isPosFin(Sd_single_m2) ||
     !isPosFin(Xmax_mm) ||
+    !Number.isFinite(Vsub_single) || Vsub_single < 0 ||
     !isPosFin(QL) ||
     !isPosFin(cabinM) ||
     !Number.isFinite(tempC) || tempC <= -273.15 ||
@@ -7286,9 +7301,10 @@ function recalculate() {
         portType: vrPortType, numDucts: numDVr, ductDia: dDiaVr, ductThick: dThickVr,
         slotW, slotH, slotWallThick, triCount, triA, triB, Fb: FbVr, Vb: Vr, c
       });
+      const kVelRef = Math.sqrt(c / (2.0 * Math.PI * rho));
       airVelVr = (bpEval && Number.isFinite(bpEval.maxUpr))
         ? (bpEval.maxUpr / Math.max(1e-6, portGeomVr.Sp))
-        : (5.36 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeomVr.Sp) * Math.max(1.0, FbVr)));
+        : (kVelRef * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeomVr.Sp) * Math.max(1.0, FbVr)));
     }
     DeqIn = portGeom.DeqIn;
     LvCm = portGeom.LvCm;
@@ -7296,13 +7312,14 @@ function recalculate() {
     velLimit = portGeom.velLimit;
     Vtot = Vb + (isBP ? Vr : 0) + Vsub + portGeom.vDuto + (portGeomVr ? portGeomVr.vDuto : 0);
 
+    const kVelMain = Math.sqrt(c / (2.0 * Math.PI * rho));
     airVel = (isBP && bpEval && Number.isFinite(bpEval.maxUpf))
       ? (bpEval.maxUpf / Math.max(1e-6, portGeom.Sp))
       : ((boxType === 'planar' && planarEval && Number.isFinite(planarEval.maxUp))
         ? (planarEval.maxUp / Math.max(1e-6, portGeom.Sp))
         : ((boxType === 'bass-reflex' && brEvalRef && Number.isFinite(brEvalRef.maxUp) && brEvalRef.maxUp > 0)
           ? (brEvalRef.maxUp / Math.max(1e-6, portGeom.Sp))
-          : (5.36 * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeom.Sp) * Math.max(1.0, Fb)))));
+          : (kVelMain * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeom.Sp) * Math.max(1.0, Fb)))));
     machPct = (airVel / c) * 100.0;
 
     const ptBox = document.getElementById('portTelemetryBox');
@@ -7918,14 +7935,17 @@ function generateSimulationData(p) {
       if (pathDelayM > 0) {
         const delta = (w * pathDelayM) / c_val;
         const nSumRe = (rw4 - h * rw2) + (h * rw2) * Math.cos(delta);
-        const nSumIm = -(h * rw2) * Math.sin(delta);
+        const nSumIm = -(sh / QL_s) * rw2 * rel_w - (h * rw2) * Math.sin(delta);
         const hRe = (nSumRe * den_re + nSumIm * den_im) / den_mag2;
         const hIm = (nSumIm * den_re - nSumRe * den_im) / den_mag2;
         g_mag_db = 10.0 * Math.log10(Math.max(1e-12, hRe * hRe + hIm * hIm)) + tot_db;
         rawSumPhi = Math.atan2(hIm, hRe);
       } else {
-        g_mag_db = 10.0 * Math.log10(Math.max(1e-12, (rw4 * rw4) / den_mag2)) + tot_db;
-        rawSumPhi = -Math.atan2(den_im, den_re);
+        const n0Im = -(sh / QL_s) * rw2 * rel_w;
+        const hRe = (rw4 * den_re + n0Im * den_im) / den_mag2;
+        const hIm = (n0Im * den_re - rw4 * den_im) / den_mag2;
+        g_mag_db = 10.0 * Math.log10(Math.max(1e-12, hRe * hRe + hIm * hIm)) + tot_db;
+        rawSumPhi = Math.atan2(hIm, hRe);
       }
       G4.push(g_mag_db);
       G4_raw.push(g_mag_db - tot_db);
@@ -8197,13 +8217,28 @@ function generateSimulationData(p) {
   const G6_maxReal = G6.map((splTh, i) => {
     const pMech = G1[i] != null ? G1[i] : peSafeG6;
     let pLimit = Math.min(peSafeG6, pMech);
+    let splBase = splTh;
     if (applyAmpLimits) {
       const zI = Math.max(0.2, (G11[i] != null ? G11[i] * ampZScale : zRefAmp));
-      const pAmpAtF = Math.min(ampPSafe, vAmpMax2 / zI, iAmpMax2 * zI);
-      pLimit = Math.min(pLimit, pAmpAtF);
+      const pVoltLim = vAmpMax2 / zI;
+      const pCurrLim = iAmpMax2 * zI;
+      const pAmpAtF = Math.min(ampPSafe, pVoltLim, pCurrLim);
+      if (pAmpAtF < pLimit) {
+        pLimit = pAmpAtF;
+        // Se limitado por corrente ou potência de placa (não por Vmax), compensa a atenuação de cabo já aplicada em splTh
+        if (pCurrLim <= pVoltLim || ampPSafe <= pVoltLim) {
+          const cblDb = evalCableTransfer(
+            G11_re[i] != null ? G11_re[i] : zRefAmp,
+            G11_im[i] != null ? G11_im[i] : 0
+          ).db;
+          if (Number.isFinite(cblDb) && cblDb !== 0) {
+            splBase = splTh - cblDb;
+          }
+        }
+      }
     }
     const pMax = Math.max(1e-6, pLimit);
-    return splTh + 10.0 * Math.log10(pMax / peSafeG6);
+    return splBase + 10.0 * Math.log10(pMax / peSafeG6);
   });
 
   // Modelo físico de sala (Architectural): Boundary Loading (Waterhouse) + Zona de Pressão + Modos L×W×H (RT60)
@@ -8285,10 +8320,11 @@ function generateSimulationData(p) {
     const needsPassbandRef = isBpSys || lpfOn || ltActive || maxHiDeltaDb > 0.35;
     let refDb = 0.0;
     let peakIdx = freqs.length - 1;
+    const fPassHi = Math.min(1000, Math.max(250, (p.hpfHz || 0) * 2.5, (p.Fb || 0) * 1.5));
     if (needsPassbandRef) {
       refDb = -1e9;
       for (let i = 0; i < freqs.length; i++) {
-        if (freqs[i] >= 15 && freqs[i] <= 250 && G4[i] > refDb) {
+        if (freqs[i] >= 15 && freqs[i] <= fPassHi && G4[i] > refDb) {
           refDb = G4[i];
           peakIdx = i;
         }
@@ -8296,7 +8332,7 @@ function generateSimulationData(p) {
       if (!Number.isFinite(refDb) || refDb < -100) refDb = 0.0;
     } else {
       for (let i = 0; i < freqs.length; i++) {
-        if (freqs[i] <= 250) peakIdx = i;
+        if (freqs[i] <= fPassHi) peakIdx = i;
       }
     }
     const targetDb = refDb - 3.0;
@@ -8577,7 +8613,7 @@ function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded,
     }
 
     if (cfg.kind === 'db') {
-      if (meta && meta.boxType === 'sealed' && cfg.id === 'G2' && dMax === 0 && dMin === 0) {
+      if (cfg.id === 'G2' && dMax === 0 && dMin === 0) {
         yMin = 0; yMax = 10; step = 5;
       } else {
         // Evita que quedas subsônicas extremas (-80 dB por HPF 24dB/oct) achatem a banda útil
@@ -8649,6 +8685,26 @@ function interpolateSeriesAtFreq(freqs, values, fTarget) {
   return values[lo] + t * (values[hi] - values[lo]);
 }
 
+function interpolateWrappedAngleDeg(freqs, anglesDeg, fTarget) {
+  if (!freqs || !freqs.length) return 0;
+  if (fTarget <= freqs[0]) return Number(anglesDeg[0]) || 0;
+  const last = freqs.length - 1;
+  if (fTarget >= freqs[last]) return Number(anglesDeg[last]) || 0;
+  let lo = 0, hi = last;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (freqs[mid] <= fTarget) lo = mid; else hi = mid;
+  }
+  const f0 = freqs[lo], f1 = freqs[hi];
+  const logSpan = Math.log10(f1) - Math.log10(f0);
+  const t = logSpan > 0 ? (Math.log10(fTarget) - Math.log10(f0)) / logSpan : 0;
+  const a0 = Number(anglesDeg[lo]) || 0;
+  const a1 = Number(anglesDeg[hi]) || 0;
+  let delta = ((a1 - a0 + 540) % 360) - 180;
+  let out = a0 + t * delta;
+  return ((out + 540) % 360) - 180;
+}
+
 function computeVisiblePeak(freqs, values, fMin, fMax) {
   let maxV = -Infinity, maxF = fMin;
   for (let i = 0; i < freqs.length; i++) {
@@ -8657,6 +8713,57 @@ function computeVisiblePeak(freqs, values, fMin, fMax) {
     if (values[i] > maxV) { maxV = values[i]; maxF = f; }
   }
   return { maxV, maxF };
+}
+
+function findSealedPeakFreq(freqs, values, fMin, fMax, mode) {
+  let bestIdx = -1, bestVal = -Infinity;
+  for (let i = 0; i < freqs.length; i++) {
+    if (freqs[i] < fMin || freqs[i] > fMax) continue;
+    if (values[i] > bestVal) { bestVal = values[i]; bestIdx = i; }
+  }
+  if (bestIdx <= 0 || bestIdx >= freqs.length - 1) return bestIdx >= 0 ? freqs[bestIdx] : NaN;
+  const toX = f => mode === 'gain' ? (1 / (f * f)) : (f * f);
+  const toY = v => mode === 'gain' ? Math.pow(10, -v / 10) : (1 / Math.max(1e-18, v * v));
+  const x0 = toX(freqs[bestIdx - 1]), x1 = toX(freqs[bestIdx]), x2 = toX(freqs[bestIdx + 1]);
+  const y0 = toY(values[bestIdx - 1]), y1 = toY(values[bestIdx]), y2 = toY(values[bestIdx + 1]);
+  const denom = (x0 - x1) * (x0 - x2) * (x1 - x2);
+  if (!Number.isFinite(denom) || Math.abs(denom) < 1e-24) return freqs[bestIdx];
+  const A = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / denom;
+  const B = (x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)) / denom;
+  const xMin = (Math.abs(A) > 1e-24) ? (-B / (2 * A)) : x1;
+  if (!Number.isFinite(xMin) || xMin <= 0) return freqs[bestIdx];
+  return mode === 'gain' ? (1 / Math.sqrt(xMin)) : Math.sqrt(xMin);
+}
+
+function findLogExtremumFreq(freqs, values, fMin, fMax, findMin = false) {
+  let bestIdx = -1, bestVal = findMin ? Infinity : -Infinity;
+  for (let i = 0; i < freqs.length; i++) {
+    if (freqs[i] < fMin || freqs[i] > fMax) continue;
+    if (findMin ? (values[i] < bestVal) : (values[i] > bestVal)) { bestVal = values[i]; bestIdx = i; }
+  }
+  if (bestIdx <= 0 || bestIdx >= freqs.length - 1) return bestIdx >= 0 ? freqs[bestIdx] : NaN;
+  const x0 = Math.log10(freqs[bestIdx - 1]), x1 = Math.log10(freqs[bestIdx]), x2 = Math.log10(freqs[bestIdx + 1]);
+  const y0 = values[bestIdx - 1], y1 = values[bestIdx], y2 = values[bestIdx + 1];
+  const denom = (x0 - x1) * (x0 - x2) * (x1 - x2);
+  if (!Number.isFinite(denom) || Math.abs(denom) < 1e-24) return freqs[bestIdx];
+  const A = (x2 * (y1 - y0) + x1 * (y0 - y2) + x0 * (y2 - y1)) / denom;
+  const B = (x2 * x2 * (y0 - y1) + x1 * x1 * (y2 - y0) + x0 * x0 * (y1 - y2)) / denom;
+  const xOpt = (Math.abs(A) > 1e-24) ? (-B / (2 * A)) : x1;
+  if (!Number.isFinite(xOpt) || xOpt < x0 || xOpt > x2) return freqs[bestIdx];
+  return Math.pow(10, xOpt);
+}
+
+function findZeroCrossingFreq(freqs, values, fMin, fMax) {
+  for (let i = 1; i < freqs.length; i++) {
+    if (freqs[i] < fMin || freqs[i - 1] > fMax) continue;
+    const v0 = values[i - 1], v1 = values[i];
+    if (v0 >= 0 && v1 <= 0 && (v0 - v1) > 1e-12) {
+      const t = v0 / (v0 - v1);
+      const l0 = Math.log10(freqs[i - 1]), l1 = Math.log10(freqs[i]);
+      return Math.pow(10, l0 + t * (l1 - l0));
+    }
+  }
+  return NaN;
 }
 
 function drawLogChart(canvas, freqs, values, cfg, options = {}) {
@@ -9100,7 +9207,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
         lines.push(`Δ (B−A): ${dv >= 0 ? '+' : ''}${dv.toFixed(2)} ${cfg.unit}`);
       }
       if (hasPhaseOverlay) {
-        const phC = interpolateSeriesAtFreq(freqs, options.phaseOverlay, fCur);
+        const phC = interpolateWrappedAngleDeg(freqs, options.phaseOverlay, fCur);
         lines.push(`${options.phaseLabel || 'Fase θ'}: ${phC >= 0 ? '+' : ''}${phC.toFixed(1)}°`);
       }
       ctx.font = `700 11px ${CHART_FONT_MONO}`;
@@ -9373,7 +9480,8 @@ function drawAllCharts() {
     };
     const setReadout = (f, _x, pinned) => {
       const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[c.key], f);
-      const pinTag = pinned ? '[FIXO] ' : '';
+      const outOfBand = pinned && (f < chartOpts.fMin || f > chartOpts.fMax);
+      const pinTag = pinned ? (outOfBand ? '[FIXO · fora da banda] ' : '[FIXO] ') : '';
       if (bp6VelSeries && c.id === 'G6') {
         const vReal = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vTh = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
@@ -9450,7 +9558,7 @@ function renderExpanded() {
     const phArr = cfg.id === 'G3' ? currentCurves.G3_PhaseDeg : (cfg.id === 'G11' ? currentCurves.G11_PhaseDeg : null);
     let impExtra = '';
     if (isImpChart && Array.isArray(phArr)) {
-      const phDeg = interpolateSeriesAtFreq(currentCurves.frequencies, phArr, f);
+      const phDeg = interpolateWrappedAngleDeg(currentCurves.frequencies, phArr, f);
       const kind = phDeg > 1.0 ? 'indutiva' : (phDeg < -1.0 ? 'capacitiva' : 'resistiva');
       impExtra = ` · ∠${phDeg >= 0 ? '+' : ''}${phDeg.toFixed(1)}° (${kind})`;
     }
@@ -9513,9 +9621,13 @@ function exportExpandedPNG() {
     ? `BP6 VF=${(m.Vb || 0).toFixed(1)}L @ ${(m.Fb || 0).toFixed(1)}Hz | FbVR=${(m.FbVr || 0).toFixed(1)}Hz`
     : (m.boxType === 'bp4'
         ? `BP4 VF=${(m.Vb || 0).toFixed(1)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
-        : (m.boxType === 'bass-reflex'
-            ? `Dutada Vb=${(m.Vb || 0).toFixed(1)}L | Fb=${(m.Fb || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`
-            : `Selada Vb=${(m.Vb || 0).toFixed(1)}L | Fc=${(m.fc || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`));
+        : (m.boxType === 'planar'
+            ? `Planar Vb=${(m.Vb || 0).toFixed(1)}L | Fb=${(m.Fb || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`
+            : (m.boxType === 'free-air'
+                ? `Free-Air Fs=${(m.Fs || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`
+                : (m.boxType === 'bass-reflex'
+                    ? `Dutada Vb=${(m.Vb || 0).toFixed(1)}L | Fb=${(m.Fb || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`
+                    : `Selada Vb=${(m.Vb || 0).toFixed(1)}L | Fc=${(m.fc || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`))));
 
   const offscreen = document.createElement('canvas');
   drawLogChart(offscreen, currentCurves.frequencies, currentCurves[cfg.key], cfg, {
@@ -9597,23 +9709,62 @@ function computeAuditRows() {
   const machRef = (airVelRef / c) * 100.0;
   const machCalc = (airVelCalc / c) * 100.0;
 
-  addRow('Frequência de Sintonia (Fb)', FbAutoRef, pBr.Fb, 'Hz', 2, 0.05);
+  let simBr = null;
+  let simSe = null;
+  const alphaSe = pSe.Vas / pSe.Vb;
+  const QtsSe = (pSe.Qms * pSe.Qes) / (pSe.Qms + pSe.Qes);
+  const fcSe = pSe.Fs * Math.sqrt(1.0 + alphaSe);
+  const qtcSe = QtsSe * Math.sqrt(1.0 + alphaSe);
+  if (typeof generateSimulationData === 'function') {
+    const prevCurves = (typeof currentCurves !== 'undefined') ? currentCurves : null;
+    try {
+      generateSimulationData({
+        boxType: 'bass-reflex',
+        Fs: pBr.Fs, Qes: pBr.Qes, Qms: pBr.Qms,
+        Qts: (pBr.Qms * pBr.Qes) / (pBr.Qms + pBr.Qes),
+        Re: pBr.Re, Le_mH: pBr.Le || 0, leExp: 1,
+        Sd_m2: pBr.Sd / 10000, Vas: pBr.Vas,
+        Xmax_mm: pBr.Xmax || 10, Pe: pBr.Pe,
+        Vb: pBr.Vb, alpha: alphaBr, Fb: pBr.Fb, F3: brEval.f3Exact,
+        QL: 15, tempC, cabinM, c, rho, F100: c / cabinM,
+        SpFront: pg.Sp, hpfHz: 0, hpfType: 'LR24', lpfHz: 0, lpfType: 'LR24'
+      });
+      simBr = currentCurves;
+      generateSimulationData({
+        boxType: 'sealed',
+        Fs: pSe.Fs, Qes: pSe.Qes, Qms: pSe.Qms, Qts: QtsSe,
+        Re: pSe.Re, Le_mH: 0, leExp: 1,
+        Sd_m2: pSe.Sd / 10000, Vas: pSe.Vas,
+        Xmax_mm: pSe.Xmax || 10, Pe: pSe.Pe,
+        Vb: pSe.Vb, alpha: alphaSe, fc: fcSe, qtc: qtcSe, F3: fcSe,
+        QL: pSe.QL || 7, tempC, cabinM, c, rho, F100: c / cabinM,
+        hpfHz: 0, hpfType: 'LR24', lpfHz: 0, lpfType: 'LR24'
+      });
+      simSe = currentCurves;
+    } finally {
+      currentCurves = prevCurves;
+    }
+  }
+
+  const simFbZ = simBr
+    ? findLogExtremumFreq(simBr.frequencies, simBr.G11_InBoxZ, pBr.Fb * 0.75, pBr.Fb * 1.25, true)
+    : pBr.Fb;
+  const simFcZ = simSe
+    ? findZeroCrossingFreq(simSe.frequencies, simSe.G11_Im, fcSe * 0.75, fcSe * 1.25)
+    : fcSe;
+  addRow('Frequência de Sintonia (Fb)', FbAutoRef, simFbZ, 'Hz', 2, 0.25);
   addRow('Ponto de Corte F3 (-3 dB)', 42.90, brEval.f3Exact, 'Hz', 2, 0.20);
   addRow('Ripple de Pico (BR, +dB)', 1.46, brEval.peakDb, 'dB', 2, 0.10);
-  addRow('Razão de Volume (α = Vas/Vb)', alphaBr, alphaBr, '', 2, 1e-9);
+  addRow('Razão de Volume (α = Vas/Vb)', alphaBr, (simBr?.meta?.Vb > 0 ? pBr.Vas / simBr.meta.Vb : alphaBr), '', 2, 1e-6);
   addRow('Diâmetro Equivalente Dutos (Deq)', pBr.ductDia * Math.sqrt(pBr.numDucts), pg.DeqIn, 'pol', 2, 0.02);
   addRow('Comprimento Cortado Duto (Lv)', LvCmRef, pg.LvCm, 'cm', 2, 0.02);
   addRow('Volume Ocupado Dutos (Vduto)', vDutoRef, pg.vDuto, 'L', 2, 0.01);
   addRow('Volume Total do Gabinete (Vtotal)', VtotRef, VtotCalc, 'L', 2, 0.02);
   addRow('Velocidade Pico do Ar nos Dutos', airVelRef, airVelCalc, 'm/s', 2, 0.02);
   addRow('Número de Mach no Duto (% Mach)', machRef, machCalc, '%', 2, 0.01);
-  addRow('Frequência Limite da Cabine (F100)', c / cabinM, c / cabinM, 'Hz', 2, 0.01);
+  addRow('Frequência Limite da Cabine (F100)', c / cabinM, simBr?.meta?.F100 ?? (c / cabinM), 'Hz', 2, 0.01);
 
   // ---- Caso-base 2: Alumapro Alchemy 12-8 (Caixa Selada) ----
-  const alphaSe = pSe.Vas / pSe.Vb;
-  const QtsSe = (pSe.Qms * pSe.Qes) / (pSe.Qms + pSe.Qes);
-  const fcSe = pSe.Fs * Math.sqrt(1.0 + alphaSe);
-  const qtcSe = QtsSe * Math.sqrt(1.0 + alphaSe);
   let fgMaxSe = NaN, fxMaxSe = NaN;
   if (qtcSe > 0.7071) {
     const hFactor = Math.sqrt(1.0 - 1.0 / (2.0 * qtcSe * qtcSe));
@@ -9622,10 +9773,16 @@ function computeAuditRows() {
       fxMaxSe = fcSe * hFactor;
     }
   }
-  addRow('Ressonância Selada Alumapro (Fc)', fcSe, fcSe, 'Hz', 2, 0.01);
-  addRow('Frequência Ganho Máx Selada (FGMax)', fgMaxSe, fgMaxSe, 'Hz', 2, 0.01);
-  addRow('Frequência Excursão Máx (FXMax)', fxMaxSe, fxMaxSe, 'Hz', 2, 0.01);
-  addRow('Invariante Simetria (FGMax·FXMax = Fc²)', fcSe * fcSe, fgMaxSe * fxMaxSe, '', 1, 0.1);
+  const simFgMax = (Number.isFinite(fgMaxSe) && simSe)
+    ? findSealedPeakFreq(simSe.frequencies, simSe.G4_NormAmp, 10, 500, 'gain')
+    : fgMaxSe;
+  const simFxMax = (Number.isFinite(fxMaxSe) && simSe)
+    ? findSealedPeakFreq(simSe.frequencies, simSe.G8_ConeExcursion, 10, 500, 'excursion')
+    : fxMaxSe;
+  addRow('Ressonância Selada Alumapro (Fc)', fcSe, simFcZ, 'Hz', 2, 0.10);
+  addRow('Frequência Ganho Máx Selada (FGMax)', fgMaxSe, simFgMax, 'Hz', 2, 0.10);
+  addRow('Frequência Excursão Máx (FXMax)', fxMaxSe, simFxMax, 'Hz', 2, 0.10);
+  addRow('Invariante Simetria (FGMax·FXMax = Fc²)', fcSe * fcSe, simFgMax * simFxMax, '', 1, 0.1);
 
   return rows;
 }

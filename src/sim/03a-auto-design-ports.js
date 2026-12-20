@@ -241,7 +241,9 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     : Math.max(20, diaInPort * 2.54 * 1.06 + 3.5);
   const estCcm = (Vb * 1000.0) / Math.max(100, estAcm * estBcm);
   const maxSafeLv = Math.min(48.0, Math.max(12.0, estCcm - 5.5));
-  const spMinLaminarM2 = (5.36 * Math.sqrt(noFrac * Pe)) / (Math.max(8.0, velTarget) * Math.max(10.0, Fb));
+  const rhoVal = (typeof airDensity === 'function') ? airDensity(20) : 1.205585;
+  const kVel = Math.sqrt(cVal / (2.0 * Math.PI * rhoVal));
+  const spMinLaminarM2 = (kVel * Math.sqrt(noFrac * Pe)) / (Math.max(8.0, velTarget) * Math.max(10.0, Fb));
 
   if (pType === 'round' || pType === 'flared') {
     const nEl = document.getElementById('numDucts');
@@ -252,7 +254,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     let tier1 = null, tier2 = null, tier3 = null;
     for (const [tryN, tryD] of candidates) {
       const pg = computePortGeometry({ portType: pType, numDucts: tryN, ductDia: tryD, ductThick: dThick, Fb, Vb, c: cVal });
-      const vel = (5.36 * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
+      const vel = (kVel * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
       if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= velTarget * 1.08) {
         tier1 = [tryN, tryD, vel];
         break;
@@ -317,14 +319,20 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const spMaxTriCm2 = Math.max(20.0, uMaxT * uMaxT * 10000.0);
     const spTriTarget = Math.min(spMaxTriCm2, Math.max(20.0, spMinLaminarM2 * 10000.0));
     let leg = Math.max(1.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
+    const wlA = parseFloat(document.getElementById('wlWidthA')?.value) || 0;
+    const wlB = parseFloat(document.getElementById('wlHeightB')?.value) || 0;
+    const aCurMm = wlA > 0 ? Math.min(wlA, estAcm * 10) : (estAcm * 10);
+    const bCurMm = wlB > 0 ? Math.min(wlB, estBcm * 10) : (estBcm * 10);
+    const tCurMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
+    const halfW = nDrivers === 2 ? (aCurMm * 0.25) : (aCurMm * 0.5);
+    const halfH = bCurMm * 0.5;
+    const rCut = diaInPort * 25.4 * 0.46;
+    const capLegAabb = Math.max(1.5, Math.floor((Math.min(halfW, halfH) - (rCut + 6) / Math.SQRT2 - tCurMm * 0.5) / 5) * 0.5);
     const brSpec = (typeof getTopologySpec === 'function') ? getTopologySpec('bass-reflex') : null;
-    if (brSpec && typeof brSpec.maxTriangleLegCm === 'function') {
-      const aCurMm = Math.max(parseFloat(document.getElementById('wlWidthA')?.value) || 0, estAcm * 10);
-      const bCurMm = Math.max(parseFloat(document.getElementById('wlHeightB')?.value) || 0, estBcm * 10);
-      const tCurMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
-      const capLeg = brSpec.maxTriangleLegCm({ A_mm: aCurMm, B_mm: bCurMm, t_mm: tCurMm, nDrivers, flangeOD_mm: diaInPort * 25.4 + 28 });
-      leg = Math.min(leg, capLeg);
-    }
+    const capLegSpec = (brSpec && typeof brSpec.maxTriangleLegCm === 'function')
+      ? brSpec.maxTriangleLegCm({ A_mm: aCurMm, B_mm: bCurMm, t_mm: tCurMm, nDrivers, flangeOD_mm: diaInPort * 25.4 + 28 })
+      : Infinity;
+    leg = Math.min(leg, capLegSpec, capLegAabb);
     aEl.value = leg.toFixed(1);
     bEl.value = leg.toFixed(1);
   }
@@ -343,11 +351,14 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
   const freqs = currentCurves.frequencies;
   const g8 = currentCurves.G8_ConeExcursion;
   const curHpf = (currentCurves.meta && currentCurves.meta.hpfHz > 0) ? currentCurves.meta.hpfHz : 0;
+  const activeHpfType = (currentCurves.meta && currentCurves.meta.hpfType) || document.getElementById('hpfType')?.value || 'LR24';
+  const hasEvalFlt = (typeof evalFilterComplex === 'function');
   // Reconstroi excursão bruta sem HPF para avaliar necessidade real de filtro subsônico e simetria dos dois picos
   const rawG8 = freqs.map((f, i) => {
     if (curHpf > 0) {
-      const r4 = Math.pow(f / curHpf, 4);
-      const hLin = r4 / (r4 + 1.0);
+      const hLin = hasEvalFlt
+        ? evalFilterComplex(f, curHpf, 'hpf', activeHpfType).mag
+        : (Math.pow(f / curHpf, 4) / (Math.pow(f / curHpf, 4) + 1.0));
       return hLin > 1e-4 ? g8[i] / hLin : g8[i];
     }
     return g8[i];
@@ -382,8 +393,10 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
     for (let i = 0; i < freqs.length; i++) {
       const f = freqs[i];
       if (f < 10 || f > fSubHi) continue;
-      const r4 = Math.pow(f / fTry, 4);
-      const x = rawG8[i] * (r4 / (r4 + 1.0));
+      const hTry = hasEvalFlt
+        ? evalFilterComplex(f, fTry, 'hpf', activeHpfType).mag
+        : (Math.pow(f / fTry, 4) / (Math.pow(f / fTry, 4) + 1.0));
+      const x = rawG8[i] * hTry;
       if (x > peak) peak = x;
     }
     if (peak <= subCeiling) {
