@@ -53,13 +53,15 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   const lvMmVal = Number.isFinite(ac.lvMm) ? ac.lvMm : Math.round((ac.LvCm || 0) * 10.0);
   const lvCmVal = fmtNumSafe(lvMmVal / 10.0, 1);
   const vSubVal = Number.isFinite(ac.Vsub) ? ac.Vsub : ((Number(d.Vsub) || 0) * (Number(d.nDrivers) || 1));
-  const vBracingRaw = (Number(ac.Vbruto) || 0) - (Number(ac.Vb) || 0) - (Number(ac.Vr) || 0) - vSubVal - (Number(ac.Vduto) || 0);
+  const vMatrixVal = Number.isFinite(ac.Vmatrix) ? ac.Vmatrix : 0;
+  const vWheelVal = Number.isFinite(ac.VwheelArch) ? ac.VwheelArch : 0;
+  const vBracingRaw = (Number(ac.Vbruto) || 0) - (Number(ac.Vb) || 0) - (Number(ac.Vr) || 0) - vSubVal - (Number(ac.Vduto) || 0) - vMatrixVal - vWheelVal;
   const vBracingVal = Number.isFinite(ac.Vbracing) ? ac.Vbracing : Math.max(0, Number.isFinite(vBracingRaw) ? +vBracingRaw.toFixed(2) : 0);
-  const volBalanceTxt = `Vb ${fmtNumSafe(ac.Vb, 1)} L${ac.Vr > 0 ? ` + VR ${fmtNumSafe(ac.Vr, 1)} L` : ''} + Vsub ${fmtNumSafe(vSubVal, 1)} L + Vduto ${fmtNumSafe(ac.Vduto || 0, 2)} L + Vtravas ${fmtNumSafe(vBracingVal, 2)} L = ${fmtNumSafe(ac.Vbruto, 2)} L brutos`;
+  const volBalanceTxt = `Vb ${fmtNumSafe(ac.Vb, 1)} L${ac.Vr > 0 ? ` + VR ${fmtNumSafe(ac.Vr, 1)} L` : ''} + Vsub ${fmtNumSafe(vSubVal, 1)} L + Vduto ${fmtNumSafe(ac.Vduto || 0, 2)} L + Vtravas ${fmtNumSafe(vBracingVal, 2)} L${vMatrixVal > 0.001 ? ` + Vmatriz ${fmtNumSafe(vMatrixVal, 2)} L` : ''}${vWheelVal > 0.001 ? ` + Vroda ${fmtNumSafe(vWheelVal, 2)} L` : ''} = ${fmtNumSafe(ac.Vbruto, 2)} L brutos`;
   const docCode = 'BF-' + pack.generatedAt.slice(0, 10).replace(/-/g, '') + '-' + ac.boxType.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   const dateBr = pack.generatedAt.slice(0, 16).replace('T', ' ');
 
-  const piecesRows = pack.pieces.map(p => `
+  const piecesRows = (pack.pieces || []).flatMap(p => Array.isArray(p.asymmetricCut) ? p.asymmetricCut : [p]).map(p => `
     <tr>
       <td><b>${escapeHtmlStr(p.name)}</b></td>
       <td class="num">${p.qty}x</td>
@@ -418,6 +420,7 @@ function generateBuildPackHtml() {
   bpCanvas.height = 360;
   const dm = lastBuildPack.dimensions;
   drawWoodlockBlueprint({
+    boxType: ac.boxType,
     A: dm.A, B: dm.B, C_top: dm.C_top, D_bot: dm.D_bot, F_ext: dm.F_ext, E_ext: dm.E_ext, t: dm.t,
     isTrap: dm.shape === 'trapezoidal',
     isVented: ['bass-reflex', 'bp4', 'bp6'].includes(ac.boxType),
@@ -447,11 +450,16 @@ function generateBuildPackHtml() {
   return { ok: true, validation: lastBuildPack.validation, html, pack: lastBuildPack };
 }
 
-function printBuildPackA4() {
+function printBuildPackA4(opts) {
   const res = generateBuildPackHtml();
   if (!res.ok) {
     const msgs = res.validation ? res.validation.issues.filter(i => i.level === 'critical').map(i => '- ' + i.msg).join('\n') : 'Geometria inválida.';
     alert('Impressão bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de imprimir.');
+    return false;
+  }
+  const gate = checkCadExportGate(res.pack, opts);
+  if (!gate.ok) {
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert(gate.msg);
     return false;
   }
   const win = (typeof window !== 'undefined' && typeof window.open === 'function') ? window.open('', '_blank') : null;
@@ -460,10 +468,27 @@ function printBuildPackA4() {
     win.document.write(res.html);
     win.document.close();
     win.focus();
-    setTimeout(() => { try { win.print(); } catch (err) { console.warn('[BassForge] Falha ao acionar impressão A4:', err); } }, 350);
+    const imgs = Array.from(win.document.images || []).filter(img => !img.complete);
+    let printed = false;
+    const doPrint = () => {
+      if (printed) return;
+      printed = true;
+      try { win.print(); } catch (err) { console.warn('[BassForge] Falha ao acionar impressão A4:', err); }
+    };
+    if (imgs.length === 0) {
+      setTimeout(doPrint, 120);
+    } else {
+      let pending = imgs.length;
+      const onDone = () => { if (--pending <= 0) doPrint(); };
+      imgs.forEach(img => {
+        img.addEventListener('load', onDone, { once: true });
+        img.addEventListener('error', onDone, { once: true });
+      });
+      setTimeout(doPrint, 1500);
+    }
     return true;
   }
-  return exportBuildPackHtml();
+  return exportBuildPackHtml(opts);
 }
 
 // CAD-06: Gate centralizado de exportação CAD (bloqueia erro crítico P0 e exige confirmação explícita em sopro/chuffing v_ar > velLimit)
@@ -511,7 +536,8 @@ function exportBuildPackHtml(opts) {
 }
 
 function exportBuildPackJson(opts) {
-  if (!lastBuildPack) updateWoodlock();
+  if (typeof updateWoodlock === 'function' && typeof document !== 'undefined' && document.getElementById('boxType')) updateWoodlock();
+  else if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
     if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');

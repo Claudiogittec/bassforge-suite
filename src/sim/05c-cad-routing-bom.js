@@ -94,7 +94,7 @@ function computePortRoutingPlan(opts) {
 function computeSmartPortSuggestion(pack) {
   if (!pack || !pack.acoustics || pack.acoustics.boxType !== 'bass-reflex') return null;
   const ac = pack.acoustics;
-  const dims = pack.dims || {};
+  const dims = pack.dimensions || pack.dims || {};
   const C_avail = Math.max(80, Math.min(dims.C_top || 350, dims.D_bot || 350) - 45);
   const Vb = ac.Vb || 70;
   const Fb = ac.Fb || 40;
@@ -212,6 +212,16 @@ function applyPortFix(action) {
   }
 }
 
+function bfExpandPartCuts(p) {
+  if (!p || !Array.isArray(p.asymmetricCut) || !p.asymmetricCut.length) return [p];
+  return p.asymmetricCut.map((s, i) => ({
+    ...s,
+    id: `${p.id || p.name}_${i + 1}`,
+    kind: p.kind,
+    area: (Number(s.w) * Number(s.h)) / 1e6
+  }));
+}
+
 function updateWoodlock() {
   const shapeEl = document.getElementById('wlShape');
   if (!shapeEl) return;
@@ -251,7 +261,7 @@ function updateWoodlock() {
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || isSlotType));
   const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && isSlotType && slotOrient === 'vertical');
   const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
-  const numDucts = isSharedCenterPort && portType === 'round' ? 1 : (parseInt(document.getElementById('numDucts').value) || 2);
+  const numDucts = isSharedCenterPort && portType === 'round' ? 1 : (parseInt(document.getElementById('numDucts').value) || 1);
   const ductDia = parseFloat(document.getElementById('ductDia').value) || 6.0;
   const ductThick = parseFloat(document.getElementById('ductThick').value) || 1.5;
   const numDuctsVrRaw = Math.max(1, parseInt(document.getElementById('numDuctsVr')?.value) || 1);
@@ -632,7 +642,7 @@ function updateWoodlock() {
         { kind: 'mdf', orient: 'BASE', name: "Base Inferior [BASE]", qty: 1, w: F_ext, h: D_ext_bot, t, bev: bev, area: (F_ext * D_ext_bot) / 1e6, note: isPlanar ? `Base completa câmara + boca planar (F × DG_ext=${D_ext_bot.toFixed(0)} mm)` : "Base estrutural completa (F × D_ext)" },
         { kind: 'mdf', orient: 'FRENTE', name: isSharedSlotVert ? "Baffles Frontais Duplos [2× A2×B]" : (isSlotFrontReduced ? "Painel Frontal Reduzido [Baffle A×C4]" : (isPlanar ? (isPlanarSealedMode ? "Baffle Planar Selado [A×B]" : (planarGeom.style === 'triangle' ? "Baffle Octogonal Planar [4×45°]" : "Baffle Planar Recuado [A×C4]")) : "Painel Frontal [FRENTE / Baffle]")), qty: frontQty, w: frontW, h: frontH, t, bev: (isPlanar && !isPlanarSealedMode && planarGeom.style === 'triangle') ? 45.0 : 0.0, area: (frontQty * frontW * frontH) / 1e6, note: frontNote },
         { kind: 'mdf', orient: 'TRÁS', name: "Painel Traseiro [TRÁS]", qty: 1, w: F_ext, h: rearH, t, bev: bev, area: (F_ext * rearH) / 1e6, note: isTrap ? "Inclinado com chanfro superior/inferior" : `Corte reto 90° (F × B = ${F_ext.toFixed(0)} × ${rearH.toFixed(0)} mm)` },
-        { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: (isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B, h: Math.max(depthForShellTop, depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0), t, bev: bev, area: 2.0 * (((isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B) * (0.5 * (depthForShellTop + depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0))) / 1e6, note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar${isTrap ? ` · C_top=${depthForShellTop.toFixed(0)} / D_bot=${depthForShellBot.toFixed(0)} mm` : ''})` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm${isTrap ? ` · C_top=${C_top.toFixed(0)} / D_bot=${D_bot.toFixed(0)} mm` : ''}) fechando as quinas para baffle embutido/recuado` : (isBpSlot ? (isBp6Parallel ? `2× Laterais estendidas BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : (!isBpDualSlot ? `1× Esq. B=${B.toFixed(0)} mm + 1× Dir. estendida BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : `Embutidas B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm`)) : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C_top=${C_top.toFixed(0)}/D_bot=${D_bot.toFixed(0)} mm)`)) }
+        { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: (isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B, h: Math.max(depthForShellTop, depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0), t, bev: bev, area: (isBpSlot && !isBp6Parallel && !isBpDualSlot) ? ((B + (B + t)) * (0.5 * (depthForShellTop + depthForShellBot)) / 1e6) : (2.0 * (((isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B) * (0.5 * (depthForShellTop + depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0))) / 1e6), ...((isBpSlot && !isBp6Parallel && !isBpDualSlot) ? { asymmetricCut: [{ name: 'Lateral Esquerda BP [B×C]', qty: 1, w: B, h: Math.max(depthForShellTop, depthForShellBot), t, bev, note: `Lateral esquerda padrão (B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` }, { name: 'Lateral Direita BP Estendida [BM×C]', qty: 1, w: B + t, h: Math.max(depthForShellTop, depthForShellBot), t, bev, note: `Lateral direita estendida BM=B+t=${(B + t).toFixed(0)} mm para apoio do duto topo` }] } : {}), note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar${isTrap ? ` · C_top=${depthForShellTop.toFixed(0)} / D_bot=${depthForShellBot.toFixed(0)} mm` : ''})` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm${isTrap ? ` · C_top=${C_top.toFixed(0)} / D_bot=${D_bot.toFixed(0)} mm` : ''}) fechando as quinas para baffle embutido/recuado` : (isBpSlot ? (isBp6Parallel ? `2× Laterais estendidas BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : (!isBpDualSlot ? `1× Esq. B=${B.toFixed(0)} mm + 1× Dir. estendida BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : `Embutidas B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm`)) : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C_top=${C_top.toFixed(0)}/D_bot=${D_bot.toFixed(0)} mm)`)) }
       ];
 
   // Em Planar Horn (apenas modo ventilado): adiciona peças exclusivas da boca (Divisória A4×R no Quadrado ou 4×/8× Paredes Triangulares V×Z no Triângulo)
@@ -1150,6 +1160,14 @@ function updateWoodlock() {
       msg: `Colisão 3D detectada: ${g08Check.detail}.`
     });
   }
+  const g09Check = pgsChecks.find(c => c.code === 'G09');
+  if (g09Check && !g09Check.pass && !validation.issues.some(i => i.code === 'PORT_LV_NEGATIVE' || i.code === 'PORT_LV_SHORTER_THAN_WALL')) {
+    validation.issues.push({
+      level: 'critical',
+      code: 'PGS_G09_PORT_INVALID',
+      msg: `Duto / canal acústico reprovado no PGS (G09): ${g09Check.detail}.`
+    });
+  }
   validation.criticalCount = validation.issues.filter(i => i.level === 'critical').length;
   validation.warnCount = validation.issues.filter(i => i.level === 'warn').length;
   validation.valid = (validation.criticalCount === 0);
@@ -1157,7 +1175,7 @@ function updateWoodlock() {
   const summaryBox = document.getElementById('wlSummaryBox');
   if (summaryBox) {
     summaryBox.innerHTML = `
-      <div><b>Balanço Volumétrico:</b> ${isFreeAir ? '<span style="color:var(--accent);font-weight:700;">Baffle Infinito (Vb → ∞ · Painel Único)</span>' : `Vb=${Vb.toFixed(1)}L${VbpRear > 0 ? ` + VR=${VbpRear.toFixed(1)}L` : ''} + Vsub=${Vsub.toFixed(1)}L + Vduto=${(Vduto + VdutoRear).toFixed(2)}L + Vtravas=${VbracingExact.toFixed(2)}L = <span style="color:var(--accent);font-weight:700;">${VbrutoExact.toFixed(2)} L Brutos</span>${planarGeom ? ` · V_guia=${planarGeom.Vguia_L.toFixed(1)} L (frontal)` : ''}`}</div>
+      <div><b>Balanço Volumétrico:</b> ${isFreeAir ? '<span style="color:var(--accent);font-weight:700;">Baffle Infinito (Vb → ∞ · Painel Único)</span>' : `Vb=${Vb.toFixed(1)}L${VbpRear > 0 ? ` + VR=${VbpRear.toFixed(1)}L` : ''} + Vsub=${Vsub.toFixed(1)}L + Vduto=${(Vduto + VdutoRear).toFixed(2)}L + Vtravas=${VbracingExact.toFixed(2)}L${VmatrixExact > 0.001 ? ` + Vmatriz=${VmatrixExact.toFixed(2)}L` : ''}${wheelArchVolL > 0.001 ? ` + Vroda=${wheelArchVolL.toFixed(2)}L` : ''} = <span style="color:var(--accent);font-weight:700;">${VbrutoExact.toFixed(2)} L Brutos</span>${planarGeom ? ` · V_guia=${planarGeom.Vguia_L.toFixed(1)} L (frontal)` : ''}`}</div>
       <div><b>Cotas Internas ${isFreeAir ? '[Painel A×B]' : '[A×B×C/D]'}:</b> A=${A.toFixed(0)} mm | B=${B.toFixed(0)} mm${isFreeAir ? '' : ` | C=${C_top.toFixed(1)} mm | D=${D_bot.toFixed(1)} mm`}${planarGeom ? ` | <span style="color:var(--accent);">CG=${planarGeom.CG} mm (Boca G=${planarGeom.recuoG} mm)</span>` : ''}</div>
       <div><b>Cotas Externas [F×E]:</b> F=${F_ext.toFixed(0)} mm | E=${E_ext.toFixed(0)} mm | Vol. Externo=${V_ext.toFixed(1)} L</div>
       <div><b>Modo Fundamental Painel (f₁₁):</b> s/ travas=${f11_unbraced.toFixed(0)} Hz → <span style="color:var(--success);font-weight:700;">c/ travas=${f11_braced.toFixed(0)} Hz</span> <span style="color:var(--text-dim);font-size:10.5px;">(estimativa heurística a_eff)</span></div>
@@ -1334,7 +1352,8 @@ function updateWoodlock() {
 
   const tbody = document.getElementById('cutSheetTableBody');
   if (tbody) {
-    tbody.innerHTML = pieces.map(p => `
+    const bomRows = pieces.flatMap(bfExpandPartCuts);
+    tbody.innerHTML = bomRows.map(p => `
       <tr>
         <td style="font-weight:600; color:${p.kind === 'port' ? '#fb923c' : (p.kind === 'batten' ? '#a78bfa' : '#fff')};">${escapeHtmlStr(p.name)}</td>
         <td>${p.qty}x</td>

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="8b6a9e618653">
+<meta name="bf-build-id" content="732a8f806b91">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -2413,7 +2413,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "8b6a9e618653";
+const BF_BUILD_ID = "732a8f806b91";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -7178,10 +7178,13 @@ function recalculate() {
     });
   }
 
-  const numD = parseInt(document.getElementById('numDucts').value) || 1;
+  const portLayoutSim = document.getElementById('wlPortLayout')?.value || 'independent';
+  const isSharedCenterRoundSim = (boxType === 'bass-reflex' && nDrivers === 2 && portLayoutSim === 'center_shared' && portType === 'round');
+  const numD = isSharedCenterRoundSim ? 1 : (parseInt(document.getElementById('numDucts').value) || 1);
   const dDia = parseFloat(document.getElementById('ductDia').value) || 4.0;
   const dThick = parseFloat(document.getElementById('ductThick').value) || 1.5;
-  const numDVr = Math.max(1, parseInt(document.getElementById('numDuctsVr')?.value) || 1);
+  const numDVrRaw = Math.max(1, parseInt(document.getElementById('numDuctsVr')?.value) || 1);
+  const numDVr = (boxType === 'bp6' && nDrivers === 2) ? Math.max(2, numDVrRaw % 2 === 0 ? numDVrRaw : numDVrRaw + 1) : numDVrRaw;
   const dDiaVr = Math.max(1.0, parseFloat(document.getElementById('ductDiaVr')?.value) || 4.0);
   const dThickVr = Math.max(0.5, parseFloat(document.getElementById('ductThickVr')?.value) || 1.5);
   const slotW = parseFloat(document.getElementById('slotW')?.value) || 35.0;
@@ -11744,7 +11747,7 @@ function computePortRoutingPlan(opts) {
 function computeSmartPortSuggestion(pack) {
   if (!pack || !pack.acoustics || pack.acoustics.boxType !== 'bass-reflex') return null;
   const ac = pack.acoustics;
-  const dims = pack.dims || {};
+  const dims = pack.dimensions || pack.dims || {};
   const C_avail = Math.max(80, Math.min(dims.C_top || 350, dims.D_bot || 350) - 45);
   const Vb = ac.Vb || 70;
   const Fb = ac.Fb || 40;
@@ -11862,6 +11865,16 @@ function applyPortFix(action) {
   }
 }
 
+function bfExpandPartCuts(p) {
+  if (!p || !Array.isArray(p.asymmetricCut) || !p.asymmetricCut.length) return [p];
+  return p.asymmetricCut.map((s, i) => ({
+    ...s,
+    id: `${p.id || p.name}_${i + 1}`,
+    kind: p.kind,
+    area: (Number(s.w) * Number(s.h)) / 1e6
+  }));
+}
+
 function updateWoodlock() {
   const shapeEl = document.getElementById('wlShape');
   if (!shapeEl) return;
@@ -11901,7 +11914,7 @@ function updateWoodlock() {
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || isSlotType));
   const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && isSlotType && slotOrient === 'vertical');
   const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
-  const numDucts = isSharedCenterPort && portType === 'round' ? 1 : (parseInt(document.getElementById('numDucts').value) || 2);
+  const numDucts = isSharedCenterPort && portType === 'round' ? 1 : (parseInt(document.getElementById('numDucts').value) || 1);
   const ductDia = parseFloat(document.getElementById('ductDia').value) || 6.0;
   const ductThick = parseFloat(document.getElementById('ductThick').value) || 1.5;
   const numDuctsVrRaw = Math.max(1, parseInt(document.getElementById('numDuctsVr')?.value) || 1);
@@ -12282,7 +12295,7 @@ function updateWoodlock() {
         { kind: 'mdf', orient: 'BASE', name: "Base Inferior [BASE]", qty: 1, w: F_ext, h: D_ext_bot, t, bev: bev, area: (F_ext * D_ext_bot) / 1e6, note: isPlanar ? `Base completa câmara + boca planar (F × DG_ext=${D_ext_bot.toFixed(0)} mm)` : "Base estrutural completa (F × D_ext)" },
         { kind: 'mdf', orient: 'FRENTE', name: isSharedSlotVert ? "Baffles Frontais Duplos [2× A2×B]" : (isSlotFrontReduced ? "Painel Frontal Reduzido [Baffle A×C4]" : (isPlanar ? (isPlanarSealedMode ? "Baffle Planar Selado [A×B]" : (planarGeom.style === 'triangle' ? "Baffle Octogonal Planar [4×45°]" : "Baffle Planar Recuado [A×C4]")) : "Painel Frontal [FRENTE / Baffle]")), qty: frontQty, w: frontW, h: frontH, t, bev: (isPlanar && !isPlanarSealedMode && planarGeom.style === 'triangle') ? 45.0 : 0.0, area: (frontQty * frontW * frontH) / 1e6, note: frontNote },
         { kind: 'mdf', orient: 'TRÁS', name: "Painel Traseiro [TRÁS]", qty: 1, w: F_ext, h: rearH, t, bev: bev, area: (F_ext * rearH) / 1e6, note: isTrap ? "Inclinado com chanfro superior/inferior" : `Corte reto 90° (F × B = ${F_ext.toFixed(0)} × ${rearH.toFixed(0)} mm)` },
-        { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: (isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B, h: Math.max(depthForShellTop, depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0), t, bev: bev, area: 2.0 * (((isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B) * (0.5 * (depthForShellTop + depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0))) / 1e6, note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar${isTrap ? ` · C_top=${depthForShellTop.toFixed(0)} / D_bot=${depthForShellBot.toFixed(0)} mm` : ''})` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm${isTrap ? ` · C_top=${C_top.toFixed(0)} / D_bot=${D_bot.toFixed(0)} mm` : ''}) fechando as quinas para baffle embutido/recuado` : (isBpSlot ? (isBp6Parallel ? `2× Laterais estendidas BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : (!isBpDualSlot ? `1× Esq. B=${B.toFixed(0)} mm + 1× Dir. estendida BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : `Embutidas B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm`)) : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C_top=${C_top.toFixed(0)}/D_bot=${D_bot.toFixed(0)} mm)`)) }
+        { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: (isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B, h: Math.max(depthForShellTop, depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0), t, bev: bev, area: (isBpSlot && !isBp6Parallel && !isBpDualSlot) ? ((B + (B + t)) * (0.5 * (depthForShellTop + depthForShellBot)) / 1e6) : (2.0 * (((isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B) * (0.5 * (depthForShellTop + depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0))) / 1e6), ...((isBpSlot && !isBp6Parallel && !isBpDualSlot) ? { asymmetricCut: [{ name: 'Lateral Esquerda BP [B×C]', qty: 1, w: B, h: Math.max(depthForShellTop, depthForShellBot), t, bev, note: `Lateral esquerda padrão (B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` }, { name: 'Lateral Direita BP Estendida [BM×C]', qty: 1, w: B + t, h: Math.max(depthForShellTop, depthForShellBot), t, bev, note: `Lateral direita estendida BM=B+t=${(B + t).toFixed(0)} mm para apoio do duto topo` }] } : {}), note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar${isTrap ? ` · C_top=${depthForShellTop.toFixed(0)} / D_bot=${depthForShellBot.toFixed(0)} mm` : ''})` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm${isTrap ? ` · C_top=${C_top.toFixed(0)} / D_bot=${D_bot.toFixed(0)} mm` : ''}) fechando as quinas para baffle embutido/recuado` : (isBpSlot ? (isBp6Parallel ? `2× Laterais estendidas BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : (!isBpDualSlot ? `1× Esq. B=${B.toFixed(0)} mm + 1× Dir. estendida BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : `Embutidas B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm`)) : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C_top=${C_top.toFixed(0)}/D_bot=${D_bot.toFixed(0)} mm)`)) }
       ];
 
   // Em Planar Horn (apenas modo ventilado): adiciona peças exclusivas da boca (Divisória A4×R no Quadrado ou 4×/8× Paredes Triangulares V×Z no Triângulo)
@@ -12800,6 +12813,14 @@ function updateWoodlock() {
       msg: `Colisão 3D detectada: ${g08Check.detail}.`
     });
   }
+  const g09Check = pgsChecks.find(c => c.code === 'G09');
+  if (g09Check && !g09Check.pass && !validation.issues.some(i => i.code === 'PORT_LV_NEGATIVE' || i.code === 'PORT_LV_SHORTER_THAN_WALL')) {
+    validation.issues.push({
+      level: 'critical',
+      code: 'PGS_G09_PORT_INVALID',
+      msg: `Duto / canal acústico reprovado no PGS (G09): ${g09Check.detail}.`
+    });
+  }
   validation.criticalCount = validation.issues.filter(i => i.level === 'critical').length;
   validation.warnCount = validation.issues.filter(i => i.level === 'warn').length;
   validation.valid = (validation.criticalCount === 0);
@@ -12807,7 +12828,7 @@ function updateWoodlock() {
   const summaryBox = document.getElementById('wlSummaryBox');
   if (summaryBox) {
     summaryBox.innerHTML = `
-      <div><b>Balanço Volumétrico:</b> ${isFreeAir ? '<span style="color:var(--accent);font-weight:700;">Baffle Infinito (Vb → ∞ · Painel Único)</span>' : `Vb=${Vb.toFixed(1)}L${VbpRear > 0 ? ` + VR=${VbpRear.toFixed(1)}L` : ''} + Vsub=${Vsub.toFixed(1)}L + Vduto=${(Vduto + VdutoRear).toFixed(2)}L + Vtravas=${VbracingExact.toFixed(2)}L = <span style="color:var(--accent);font-weight:700;">${VbrutoExact.toFixed(2)} L Brutos</span>${planarGeom ? ` · V_guia=${planarGeom.Vguia_L.toFixed(1)} L (frontal)` : ''}`}</div>
+      <div><b>Balanço Volumétrico:</b> ${isFreeAir ? '<span style="color:var(--accent);font-weight:700;">Baffle Infinito (Vb → ∞ · Painel Único)</span>' : `Vb=${Vb.toFixed(1)}L${VbpRear > 0 ? ` + VR=${VbpRear.toFixed(1)}L` : ''} + Vsub=${Vsub.toFixed(1)}L + Vduto=${(Vduto + VdutoRear).toFixed(2)}L + Vtravas=${VbracingExact.toFixed(2)}L${VmatrixExact > 0.001 ? ` + Vmatriz=${VmatrixExact.toFixed(2)}L` : ''}${wheelArchVolL > 0.001 ? ` + Vroda=${wheelArchVolL.toFixed(2)}L` : ''} = <span style="color:var(--accent);font-weight:700;">${VbrutoExact.toFixed(2)} L Brutos</span>${planarGeom ? ` · V_guia=${planarGeom.Vguia_L.toFixed(1)} L (frontal)` : ''}`}</div>
       <div><b>Cotas Internas ${isFreeAir ? '[Painel A×B]' : '[A×B×C/D]'}:</b> A=${A.toFixed(0)} mm | B=${B.toFixed(0)} mm${isFreeAir ? '' : ` | C=${C_top.toFixed(1)} mm | D=${D_bot.toFixed(1)} mm`}${planarGeom ? ` | <span style="color:var(--accent);">CG=${planarGeom.CG} mm (Boca G=${planarGeom.recuoG} mm)</span>` : ''}</div>
       <div><b>Cotas Externas [F×E]:</b> F=${F_ext.toFixed(0)} mm | E=${E_ext.toFixed(0)} mm | Vol. Externo=${V_ext.toFixed(1)} L</div>
       <div><b>Modo Fundamental Painel (f₁₁):</b> s/ travas=${f11_unbraced.toFixed(0)} Hz → <span style="color:var(--success);font-weight:700;">c/ travas=${f11_braced.toFixed(0)} Hz</span> <span style="color:var(--text-dim);font-size:10.5px;">(estimativa heurística a_eff)</span></div>
@@ -12984,7 +13005,8 @@ function updateWoodlock() {
 
   const tbody = document.getElementById('cutSheetTableBody');
   if (tbody) {
-    tbody.innerHTML = pieces.map(p => `
+    const bomRows = pieces.flatMap(bfExpandPartCuts);
+    tbody.innerHTML = bomRows.map(p => `
       <tr>
         <td style="font-weight:600; color:${p.kind === 'port' ? '#fb923c' : (p.kind === 'batten' ? '#a78bfa' : '#fff')};">${escapeHtmlStr(p.name)}</td>
         <td>${p.qty}x</td>
@@ -13095,11 +13117,7 @@ function resolveCutPieceHoleLocal(pack, piece, h) {
 let wlViewMode = 'exploded';
 let wlExplodeRatio = 0.0;
 
-// ============================================================================
-// PGS — PARAMETRIC GEOMETRY SPECIFICATION & MANUFACTURING ENGINE (bassforge-pgs/v1)
-// Fonte Única de Verdade (XYZ Cartesiano em mm, origem: ext-bottom-left-rear).
-// Funções 100% puras: NÃO acessam o DOM, NÃO alteram o Physics Core.
-// ============================================================================
+// PGS — Parametric Geometry Specification (bassforge-pgs/v1, XYZ em mm)
 function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3, margin = 10) {
   const flatItems = [];
   const oversizedParts = [];
@@ -13107,7 +13125,7 @@ function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3, ma
   const m = Math.max(0, Number(margin) || 0);
   const useW = Math.max(1, sheetW - 2 * m);
   const useH = Math.max(1, sheetH - 2 * m);
-  (parts || []).forEach(p => {
+  (parts || []).flatMap(p => (typeof bfExpandPartCuts === 'function' ? bfExpandPartCuts(p) : [p])).forEach(p => {
     if (p.kind === 'port' && p.area <= 0 && !/mdf|parede|régua|regua|triângulo|triangulo|quadrado/i.test(p.name || '')) return; // apenas tubos PVC não entram na chapa MDF
     const w = p.cutSize ? p.cutSize.w : p.w;
     const h = p.cutSize ? p.cutSize.h : p.h;
@@ -13991,6 +14009,7 @@ function buildPgsGeometryModel(pack) {
       material: p.kind === 'port' && p.area <= 0 ? 'PVC/ABS' : `MDF ${p.t}mm`,
       thickness: p.t, origin, size,
       cutSize: { w: +p.w.toFixed(1), h: +p.h.toFixed(1), bevelDeg: +p.bev.toFixed(1) },
+      ...(Array.isArray(p.asymmetricCut) ? { asymmetricCut: p.asymmetricCut } : {}),
       rotation: [0, 0, 0], frontFace, explodeDir, explodeDist, assemblyOrder,
       cutoutIds: [], jointIds: [], area: p.area, note: p.note, ...extraMeta
     });
@@ -14127,6 +14146,7 @@ function renderActiveWoodlockCanvas() {
     drawWoodlockNesting2D(lastBuildPack);
   } else {
     drawWoodlockBlueprint({
+      boxType: ac.boxType,
       A: dm.A, B: dm.B, C_top: dm.C_top, D_bot: dm.D_bot, F_ext: dm.F_ext, E_ext: dm.E_ext, t: dm.t,
       isTrap: dm.shape === 'trapezoidal',
       isVented: ['bass-reflex', 'bp4', 'bp6'].includes(ac.boxType),
@@ -14857,10 +14877,10 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   const sideX0 = pad + 10;
   const sideY0 = pad + 14;
   const isFaView = (g.boxType === 'free-air');
-  const wTopPx = isFaView ? tSidePx : ((cTopShell + 2 * g.t) * scaleSide);
-  const wBotPx = isFaView ? tSidePx : ((dBotShell + 2 * g.t) * scaleSide);
   const hExtPx = g.E_ext * scaleSide;
   const tSidePx = Math.max(2, g.t * scaleSide);
+  const wTopPx = isFaView ? tSidePx : ((cTopShell + 2 * g.t) * scaleSide);
+  const wBotPx = isFaView ? tSidePx : ((dBotShell + 2 * g.t) * scaleSide);
 
   ctx.strokeStyle = '#38bdf8';
   ctx.lineWidth = 2;
@@ -17148,13 +17168,15 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   const lvMmVal = Number.isFinite(ac.lvMm) ? ac.lvMm : Math.round((ac.LvCm || 0) * 10.0);
   const lvCmVal = fmtNumSafe(lvMmVal / 10.0, 1);
   const vSubVal = Number.isFinite(ac.Vsub) ? ac.Vsub : ((Number(d.Vsub) || 0) * (Number(d.nDrivers) || 1));
-  const vBracingRaw = (Number(ac.Vbruto) || 0) - (Number(ac.Vb) || 0) - (Number(ac.Vr) || 0) - vSubVal - (Number(ac.Vduto) || 0);
+  const vMatrixVal = Number.isFinite(ac.Vmatrix) ? ac.Vmatrix : 0;
+  const vWheelVal = Number.isFinite(ac.VwheelArch) ? ac.VwheelArch : 0;
+  const vBracingRaw = (Number(ac.Vbruto) || 0) - (Number(ac.Vb) || 0) - (Number(ac.Vr) || 0) - vSubVal - (Number(ac.Vduto) || 0) - vMatrixVal - vWheelVal;
   const vBracingVal = Number.isFinite(ac.Vbracing) ? ac.Vbracing : Math.max(0, Number.isFinite(vBracingRaw) ? +vBracingRaw.toFixed(2) : 0);
-  const volBalanceTxt = `Vb ${fmtNumSafe(ac.Vb, 1)} L${ac.Vr > 0 ? ` + VR ${fmtNumSafe(ac.Vr, 1)} L` : ''} + Vsub ${fmtNumSafe(vSubVal, 1)} L + Vduto ${fmtNumSafe(ac.Vduto || 0, 2)} L + Vtravas ${fmtNumSafe(vBracingVal, 2)} L = ${fmtNumSafe(ac.Vbruto, 2)} L brutos`;
+  const volBalanceTxt = `Vb ${fmtNumSafe(ac.Vb, 1)} L${ac.Vr > 0 ? ` + VR ${fmtNumSafe(ac.Vr, 1)} L` : ''} + Vsub ${fmtNumSafe(vSubVal, 1)} L + Vduto ${fmtNumSafe(ac.Vduto || 0, 2)} L + Vtravas ${fmtNumSafe(vBracingVal, 2)} L${vMatrixVal > 0.001 ? ` + Vmatriz ${fmtNumSafe(vMatrixVal, 2)} L` : ''}${vWheelVal > 0.001 ? ` + Vroda ${fmtNumSafe(vWheelVal, 2)} L` : ''} = ${fmtNumSafe(ac.Vbruto, 2)} L brutos`;
   const docCode = 'BF-' + pack.generatedAt.slice(0, 10).replace(/-/g, '') + '-' + ac.boxType.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   const dateBr = pack.generatedAt.slice(0, 16).replace('T', ' ');
 
-  const piecesRows = pack.pieces.map(p => `
+  const piecesRows = (pack.pieces || []).flatMap(p => Array.isArray(p.asymmetricCut) ? p.asymmetricCut : [p]).map(p => `
     <tr>
       <td><b>${escapeHtmlStr(p.name)}</b></td>
       <td class="num">${p.qty}x</td>
@@ -17513,6 +17535,7 @@ function generateBuildPackHtml() {
   bpCanvas.height = 360;
   const dm = lastBuildPack.dimensions;
   drawWoodlockBlueprint({
+    boxType: ac.boxType,
     A: dm.A, B: dm.B, C_top: dm.C_top, D_bot: dm.D_bot, F_ext: dm.F_ext, E_ext: dm.E_ext, t: dm.t,
     isTrap: dm.shape === 'trapezoidal',
     isVented: ['bass-reflex', 'bp4', 'bp6'].includes(ac.boxType),
@@ -17542,11 +17565,16 @@ function generateBuildPackHtml() {
   return { ok: true, validation: lastBuildPack.validation, html, pack: lastBuildPack };
 }
 
-function printBuildPackA4() {
+function printBuildPackA4(opts) {
   const res = generateBuildPackHtml();
   if (!res.ok) {
     const msgs = res.validation ? res.validation.issues.filter(i => i.level === 'critical').map(i => '- ' + i.msg).join('\n') : 'Geometria inválida.';
     alert('Impressão bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de imprimir.');
+    return false;
+  }
+  const gate = checkCadExportGate(res.pack, opts);
+  if (!gate.ok) {
+    if (gate.reason === 'GEOMETRY_CRITICAL') alert(gate.msg);
     return false;
   }
   const win = (typeof window !== 'undefined' && typeof window.open === 'function') ? window.open('', '_blank') : null;
@@ -17555,10 +17583,27 @@ function printBuildPackA4() {
     win.document.write(res.html);
     win.document.close();
     win.focus();
-    setTimeout(() => { try { win.print(); } catch (err) { console.warn('[BassForge] Falha ao acionar impressão A4:', err); } }, 350);
+    const imgs = Array.from(win.document.images || []).filter(img => !img.complete);
+    let printed = false;
+    const doPrint = () => {
+      if (printed) return;
+      printed = true;
+      try { win.print(); } catch (err) { console.warn('[BassForge] Falha ao acionar impressão A4:', err); }
+    };
+    if (imgs.length === 0) {
+      setTimeout(doPrint, 120);
+    } else {
+      let pending = imgs.length;
+      const onDone = () => { if (--pending <= 0) doPrint(); };
+      imgs.forEach(img => {
+        img.addEventListener('load', onDone, { once: true });
+        img.addEventListener('error', onDone, { once: true });
+      });
+      setTimeout(doPrint, 1500);
+    }
     return true;
   }
-  return exportBuildPackHtml();
+  return exportBuildPackHtml(opts);
 }
 
 // CAD-06: Gate centralizado de exportação CAD (bloqueia erro crítico P0 e exige confirmação explícita em sopro/chuffing v_ar > velLimit)
@@ -17606,7 +17651,8 @@ function exportBuildPackHtml(opts) {
 }
 
 function exportBuildPackJson(opts) {
-  if (!lastBuildPack) updateWoodlock();
+  if (typeof updateWoodlock === 'function' && typeof document !== 'undefined' && document.getElementById('boxType')) updateWoodlock();
+  else if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
     if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
@@ -17939,7 +17985,8 @@ function buildPgsDxfString(pack) {
 }
 
 function exportBuildPackDxf(opts) {
-  if (!lastBuildPack) updateWoodlock();
+  if (typeof updateWoodlock === 'function' && typeof document !== 'undefined' && document.getElementById('boxType')) updateWoodlock();
+  else if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
     if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
@@ -18372,7 +18419,8 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
 }
 
 function exportBuildPackDxf3d(opts) {
-  if (!lastBuildPack) updateWoodlock();
+  if (typeof updateWoodlock === 'function' && typeof document !== 'undefined' && document.getElementById('boxType')) updateWoodlock();
+  else if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
     if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
@@ -18756,7 +18804,8 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
 }
 
 function exportBuildPackObj(opts) {
-  if (!lastBuildPack) updateWoodlock();
+  if (typeof updateWoodlock === 'function' && typeof document !== 'undefined' && document.getElementById('boxType')) updateWoodlock();
+  else if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
     if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
@@ -19397,7 +19446,8 @@ build_all()
 }
 
 function exportBuildPackFreeCadMacro(opts) {
-  if (!lastBuildPack) updateWoodlock();
+  if (typeof updateWoodlock === 'function' && typeof document !== 'undefined' && document.getElementById('boxType')) updateWoodlock();
+  else if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
     if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');

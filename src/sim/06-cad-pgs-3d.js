@@ -1,8 +1,4 @@
-// ============================================================================
-// PGS — PARAMETRIC GEOMETRY SPECIFICATION & MANUFACTURING ENGINE (bassforge-pgs/v1)
-// Fonte Única de Verdade (XYZ Cartesiano em mm, origem: ext-bottom-left-rear).
-// Funções 100% puras: NÃO acessam o DOM, NÃO alteram o Physics Core.
-// ============================================================================
+// PGS — Parametric Geometry Specification (bassforge-pgs/v1, XYZ em mm)
 function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3, margin = 10) {
   const flatItems = [];
   const oversizedParts = [];
@@ -10,7 +6,7 @@ function computeSheetNesting2D(parts, sheetW = 2750, sheetH = 1830, kerf = 3, ma
   const m = Math.max(0, Number(margin) || 0);
   const useW = Math.max(1, sheetW - 2 * m);
   const useH = Math.max(1, sheetH - 2 * m);
-  (parts || []).forEach(p => {
+  (parts || []).flatMap(p => (typeof bfExpandPartCuts === 'function' ? bfExpandPartCuts(p) : [p])).forEach(p => {
     if (p.kind === 'port' && p.area <= 0 && !/mdf|parede|régua|regua|triângulo|triangulo|quadrado/i.test(p.name || '')) return; // apenas tubos PVC não entram na chapa MDF
     const w = p.cutSize ? p.cutSize.w : p.w;
     const h = p.cutSize ? p.cutSize.h : p.h;
@@ -894,6 +890,7 @@ function buildPgsGeometryModel(pack) {
       material: p.kind === 'port' && p.area <= 0 ? 'PVC/ABS' : `MDF ${p.t}mm`,
       thickness: p.t, origin, size,
       cutSize: { w: +p.w.toFixed(1), h: +p.h.toFixed(1), bevelDeg: +p.bev.toFixed(1) },
+      ...(Array.isArray(p.asymmetricCut) ? { asymmetricCut: p.asymmetricCut } : {}),
       rotation: [0, 0, 0], frontFace, explodeDir, explodeDist, assemblyOrder,
       cutoutIds: [], jointIds: [], area: p.area, note: p.note, ...extraMeta
     });
@@ -1030,6 +1027,7 @@ function renderActiveWoodlockCanvas() {
     drawWoodlockNesting2D(lastBuildPack);
   } else {
     drawWoodlockBlueprint({
+      boxType: ac.boxType,
       A: dm.A, B: dm.B, C_top: dm.C_top, D_bot: dm.D_bot, F_ext: dm.F_ext, E_ext: dm.E_ext, t: dm.t,
       isTrap: dm.shape === 'trapezoidal',
       isVented: ['bass-reflex', 'bp4', 'bp6'].includes(ac.boxType),
@@ -1760,10 +1758,10 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   const sideX0 = pad + 10;
   const sideY0 = pad + 14;
   const isFaView = (g.boxType === 'free-air');
-  const wTopPx = isFaView ? tSidePx : ((cTopShell + 2 * g.t) * scaleSide);
-  const wBotPx = isFaView ? tSidePx : ((dBotShell + 2 * g.t) * scaleSide);
   const hExtPx = g.E_ext * scaleSide;
   const tSidePx = Math.max(2, g.t * scaleSide);
+  const wTopPx = isFaView ? tSidePx : ((cTopShell + 2 * g.t) * scaleSide);
+  const wBotPx = isFaView ? tSidePx : ((dBotShell + 2 * g.t) * scaleSide);
 
   ctx.strokeStyle = '#38bdf8';
   ctx.lineWidth = 2;

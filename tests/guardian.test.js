@@ -1024,7 +1024,7 @@ runSuite('20. Árvore Completa 01..08 (2 Subs, Duto Único, BP Duto Quadrado, Tr
   elements.get('wlAngle').value = '12';
   elements.get('wlPlanarStyle').value = 'square';
   elements.get('vbInput').value = '140';
-  vm.runInContext("selectTopology('planar'); recalculate(); autofixWoodlockGeometry('s20_pt'); updateWoodlock();", ctx);
+  vm.runInContext("setTuningMode(true); selectTopology('planar'); recalculate(); autofixWoodlockGeometry('s20_pt'); updateWoodlock();", ctx);
   const ptPack = vm.runInContext('lastBuildPack', ctx);
   assert.strictEqual(ptPack.validation.valid, true, 'Planar Quadrado Trapezoidal deve ser válido');
   assert.strictEqual(ptPack.geometry.envelope.shape, 'trapezoidal', 'Planar Trapezoidal deve preservar envelope trapezoidal');

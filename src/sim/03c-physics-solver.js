@@ -563,10 +563,13 @@ function recalculate() {
     });
   }
 
-  const numD = parseInt(document.getElementById('numDucts').value) || 1;
+  const portLayoutSim = document.getElementById('wlPortLayout')?.value || 'independent';
+  const isSharedCenterRoundSim = (boxType === 'bass-reflex' && nDrivers === 2 && portLayoutSim === 'center_shared' && portType === 'round');
+  const numD = isSharedCenterRoundSim ? 1 : (parseInt(document.getElementById('numDucts').value) || 1);
   const dDia = parseFloat(document.getElementById('ductDia').value) || 4.0;
   const dThick = parseFloat(document.getElementById('ductThick').value) || 1.5;
-  const numDVr = Math.max(1, parseInt(document.getElementById('numDuctsVr')?.value) || 1);
+  const numDVrRaw = Math.max(1, parseInt(document.getElementById('numDuctsVr')?.value) || 1);
+  const numDVr = (boxType === 'bp6' && nDrivers === 2) ? Math.max(2, numDVrRaw % 2 === 0 ? numDVrRaw : numDVrRaw + 1) : numDVrRaw;
   const dDiaVr = Math.max(1.0, parseFloat(document.getElementById('ductDiaVr')?.value) || 4.0);
   const dThickVr = Math.max(0.5, parseFloat(document.getElementById('ductThickVr')?.value) || 1.5);
   const slotW = parseFloat(document.getElementById('slotW')?.value) || 35.0;

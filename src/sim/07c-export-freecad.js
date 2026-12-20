@@ -618,7 +618,8 @@ build_all()
 }
 
 function exportBuildPackFreeCadMacro(opts) {
-  if (!lastBuildPack) updateWoodlock();
+  if (typeof updateWoodlock === 'function' && typeof document !== 'undefined' && document.getElementById('boxType')) updateWoodlock();
+  else if (!lastBuildPack) updateWoodlock();
   const gate = checkCadExportGate(lastBuildPack, opts);
   if (!gate.ok) {
     if (gate.reason === 'GEOMETRY_CRITICAL') alert('Exportação bloqueada: corrija os erros críticos de geometria na aba Marcenaria CAD.');
