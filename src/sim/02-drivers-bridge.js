@@ -18,14 +18,20 @@ function estimateVsubByDia(dia) {
 
 function dbDriverId(drv) {
   const base = `${drv.brand || ''}_${drv.model || ''}`.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  let key = 'db_' + (base || String(drv.id || Date.now()));
-  const rawName = `${drv.brand || ''} ${drv.model || ''}`.trim().toLowerCase();
+  const ref = String(drv.reference_id || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const z = Number(drv.znom ?? drv.Znom);
+  const variant = ref ? `__ref_${ref}` : (Number.isFinite(z) && z > 0 ? `__z${Math.round(z * 10)}` : '');
+  let key = 'db_' + (base || String(drv.id || Date.now())) + variant;
+  const rawName = `${drv.brand || ''} ${drv.model || ''}${variant}`.trim().toLowerCase();
   if (DB_DRIVERS_MAP[key]) {
     const prev = DB_DRIVERS_MAP[key];
-    const prevName = `${prev.brand || ''} ${prev.model || ''}`.trim().toLowerCase();
+    const prevRef = String(prev.reference_id || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    const prevZ = Number(prev.znom ?? prev.Znom);
+    const prevVar = prevRef ? `__ref_${prevRef}` : (Number.isFinite(prevZ) && prevZ > 0 ? `__z${Math.round(prevZ * 10)}` : '');
+    const prevName = `${prev.brand || ''} ${prev.model || ''}${prevVar}`.trim().toLowerCase();
     if (prevName !== rawName) {
       let n = 2;
-      while (DB_DRIVERS_MAP[`${key}_${n}`] && `${DB_DRIVERS_MAP[`${key}_${n}`].brand || ''} ${DB_DRIVERS_MAP[`${key}_${n}`].model || ''}`.trim().toLowerCase() !== rawName) n++;
+      while (DB_DRIVERS_MAP[`${key}_${n}`]) n++;
       key = `${key}_${n}`;
     }
   }
@@ -100,7 +106,14 @@ function refreshCustomDriversDropdown() {
   if (!grp) return;
   const sel = document.getElementById('driverPreset');
   const prev = sel ? sel.value : '';
-  const keys = Object.keys(DB_DRIVERS_MAP);
+  const keys = Object.keys(DB_DRIVERS_MAP).sort((ka, kb) => {
+    const da = DB_DRIVERS_MAP[ka], db = DB_DRIVERS_MAP[kb];
+    const na = String(da.name || `${da.brand || ''} ${da.model || ''}`.trim());
+    const nb = String(db.name || `${db.brand || ''} ${db.model || ''}`.trim());
+    const cmp = na.localeCompare(nb, 'pt-BR', { numeric: true, sensitivity: 'base' });
+    if (cmp !== 0) return cmp;
+    return (Number(da.znom) || 0) - (Number(db.znom) || 0);
+  });
   grp.innerHTML = '';
   if (keys.length === 0) {
     const opt = document.createElement('option');
@@ -113,7 +126,7 @@ function refreshCustomDriversDropdown() {
       const opt = document.createElement('option');
       opt.value = k;
       const title = d.name || `${d.brand || ''} ${d.model || ''}`.trim();
-      opt.textContent = `${title} (${d.diameter_in || '?'}″ · ${d.pe || '?'}W · Fs ${d.fs}Hz)`;
+      opt.textContent = `${title} (${d.diameter_in || '?'}″ · ${d.znom || '?'}Ω · ${d.pe || '?'}W · Fs ${d.fs}Hz)`;
       grp.appendChild(opt);
     });
   }
@@ -162,19 +175,14 @@ function syncSimZnomToElec() {
 }
 
 function validateBridgeDriver(drv) {
-  if (!drv || typeof drv !== 'object') return false;
-  const ok = (v, lo, hi) => Number.isFinite(Number(v)) && Number(v) > lo && Number(v) <= hi;
-  return ok(drv.fs, 0, 20000) && ok(drv.qes, 0, 20) && ok(drv.qms, 0, 100)
-    && ok(drv.re, 0, 100) && ok(drv.vas, 0, 50000) && ok(drv.pe, 0, 50000)
-    && ok(drv.sd, 0, 10000) && ok(drv.xmax, 0, 150)
-    && (drv.le === undefined || drv.le === '' || (Number.isFinite(Number(drv.le)) && Number(drv.le) >= 0));
+  return validateImportedDriver(drv);
 }
 
 function applyDbDriver(rawDrv) {
   const drv = normalizeBridgeDriver(rawDrv);
   if (!validateBridgeDriver(drv)) {
-    const stEl = document.getElementById('statusText');
-    if (stEl) stEl.textContent = 'Driver inválido rejeitado (parâmetros T/S fora da faixa física)';
+    const stEl = document.getElementById('driverInsightsBar') || document.getElementById('statusText');
+    if (stEl) stEl.textContent = '⚠ Driver inválido rejeitado (parâmetros T/S fora da faixa física)';
     return false;
   }
   const posNum = (v, fb) => { const n = parseFloat(v); return (Number.isFinite(n) && n > 0) ? n : fb; };
@@ -238,6 +246,10 @@ function applyDbDriver(rawDrv) {
   document.getElementById('boxType').value = bestTopo;
   const ptResetEl = document.getElementById('portType');
   if (ptResetEl) ptResetEl.value = 'round';
+  const dtEl = document.getElementById('thermalDeltaT');
+  if (dtEl) dtEl.value = 0;
+  if (typeof setLpfEnabled === 'function') setLpfEnabled(false, false);
+  if (typeof setLinkwitzEnabled === 'function') setLinkwitzEnabled(false, false);
   lastActiveTopology = bestTopo;
   isAutoTune = true;
   if (typeof runAutoDesignForCurrentState === 'function') {
@@ -246,6 +258,7 @@ function applyDbDriver(rawDrv) {
     setTuningMode(true);
     autofixWoodlockGeometry('driver do Banco DB', { resetToMin: true });
   }
+  if (typeof updateElectrical === 'function') updateElectrical();
 }
 
 function importDriversJsonFile(input) {
@@ -276,10 +289,26 @@ function importDriversJsonFile(input) {
           }
         } catch (e2) { console.warn('[BassForge] Falha ao ler factoryCount prévio do localStorage:', e2); }
         const factoryCount = Number.isFinite(parsed?.factoryCount) ? parsed.factoryCount : prevFactoryCount;
+        const driversOut = Object.values(DB_DRIVERS_MAP);
+        const usedIds = new Set();
+        let maxId = 0;
+        driversOut.forEach(d => {
+          const nid = parseInt(d.id, 10);
+          if (nid > 0 && !usedIds.has(nid)) {
+            d.id = nid;
+            usedIds.add(nid);
+            if (nid > maxId) maxId = nid;
+          } else {
+            d.id = 0;
+          }
+        });
+        driversOut.forEach(d => {
+          if (!d.id) { d.id = ++maxId; usedIds.add(d.id); }
+        });
         const payload = {
           schema: 'bassforge-driver-db/v1',
           updatedAt: new Date().toISOString(),
-          drivers: Object.values(DB_DRIVERS_MAP)
+          drivers: driversOut
         };
         if (factoryCount !== null) payload.factoryCount = factoryCount;
         localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(payload));
@@ -301,19 +330,19 @@ function updateSimAdvancedTelemetry(s) {
   const setTxt = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
   const Vas_m3 = (s.Vas || 0) / 1000.0;
   const Cms = (s.rho > 0 && s.c > 0 && s.Sd_m2 > 0) ? Vas_m3 / (s.rho * s.c * s.c * s.Sd_m2 * s.Sd_m2) : 0;
-  const w0 = 2 * Math.PI * (s.Fs || 0);
+  const w0 = s.Fs > 0 ? 2 * Math.PI * s.Fs : 0;
   const Mms = (w0 > 0 && Cms > 0) ? 1.0 / (w0 * w0 * Cms) : 0;
   const a_m = s.Sd_m2 > 0 ? Math.sqrt(s.Sd_m2 / Math.PI) : 0;
   const Mma_free = (8.0 / 3.0) * s.rho * Math.pow(a_m, 3);
-  const Mmd = Math.max(Mms - Mma_free, 0.001);
+  const Mmd = Mms > 0 ? Math.max(Mms - Mma_free, 0) : 0;
   const Bl = (s.Qes > 0 && Mms > 0 && s.Re > 0) ? Math.sqrt((w0 * Mms * s.Re) / s.Qes) : 0;
   const Rms = (s.Qms > 0 && Mms > 0) ? (w0 * Mms) / s.Qms : 0;
   const bl2_re = s.Re > 0 ? (Bl * Bl) / s.Re : 0;
   const k_spl = (s.rho * s.c) / (2 * Math.PI * 4e-10);
-  const eta0 = Math.max(s.no_frac || 0, 1e-12);
-  const spl1w_exact = 10 * Math.log10(k_spl * eta0);
-  const spl2v = s.Re > 0 ? spl1w_exact + 10 * Math.log10(8.0 / s.Re) : spl1w_exact;
-  const r0 = s.Qes > 0 ? 1 + (s.Qms / s.Qes) : 1;
+  const eta0 = (s.no_frac > 0) ? s.no_frac : 0;
+  const spl1w_exact = eta0 > 0 ? 10 * Math.log10(k_spl * eta0) : null;
+  const spl2v = (spl1w_exact !== null && s.Re > 0) ? spl1w_exact + 10 * Math.log10(8.0 / s.Re) : spl1w_exact;
+  const r0 = (s.Qes > 0 && s.Qms > 0) ? 1 + (s.Qms / s.Qes) : 1;
   const R0 = s.Re * r0;
 
   const coilsStr = document.getElementById('tsCoils')?.value || '';
@@ -323,28 +352,28 @@ function updateSimAdvancedTelemetry(s) {
     if (hvc > 0 && hgap > 0) xGeom = Math.abs(hvc - hgap) / 2.0;
   }
 
-  setTxt('sim-qts', s.Qts.toFixed(3));
-  setTxt('sim-ebp', s.EBP.toFixed(1));
-  setTxt('sim-mms', (Mms * 1000).toFixed(1) + ' g');
-  setTxt('sim-mmd', (Mmd * 1000).toFixed(1) + ' g');
-  setTxt('sim-cms', (Cms * 1000).toFixed(3) + ' mm/N');
-  setTxt('sim-rms', Rms.toFixed(2) + ' kg/s');
-  setTxt('sim-bl', Bl.toFixed(2) + ' T·m');
-  setTxt('sim-bl2re', bl2_re.toFixed(1) + ' N²/W');
-  setTxt('sim-eta0', (eta0 * 100).toFixed(2) + ' %');
-  setTxt('sim-spl1w', `${spl1w_exact.toFixed(1)} / ${spl2v.toFixed(1)} dB`);
+  setTxt('sim-qts', s.Qts > 0 ? s.Qts.toFixed(3) : '—');
+  setTxt('sim-ebp', s.EBP > 0 ? s.EBP.toFixed(1) : '—');
+  setTxt('sim-mms', Mms > 0 ? (Mms * 1000).toFixed(1) + ' g' : '—');
+  setTxt('sim-mmd', Mms > 0 ? (Mmd * 1000).toFixed(1) + ' g' : '—');
+  setTxt('sim-cms', Cms > 0 ? (Cms * 1000).toFixed(3) + ' mm/N' : '—');
+  setTxt('sim-rms', Rms > 0 ? Rms.toFixed(2) + ' kg/s' : '—');
+  setTxt('sim-bl', Bl > 0 ? Bl.toFixed(2) + ' T·m' : '—');
+  setTxt('sim-bl2re', bl2_re > 0 ? bl2_re.toFixed(1) + ' N²/W' : '—');
+  setTxt('sim-eta0', eta0 > 0 ? (eta0 * 100).toFixed(2) + ' %' : '—');
+  setTxt('sim-spl1w', spl1w_exact !== null ? `${spl1w_exact.toFixed(1)} / ${spl2v.toFixed(1)} dB` : '—');
   setTxt('sim-vd', `${s.Vd.toFixed(3)} L / ${xGeom.toFixed(1)} mm`);
-  setTxt('sim-r0', R0.toFixed(1) + ' Ω');
+  setTxt('sim-r0', R0 > 0 ? R0.toFixed(1) + ' Ω' : '—');
 
   const mmsCat = parseFloat(document.getElementById('tsMmsCat')?.value) || 0;
   const blCat = parseFloat(document.getElementById('tsBlCat')?.value) || 0;
   const audEl = document.getElementById('sim-audit');
   if (audEl) {
-    if (mmsCat > 0 || blCat > 0) {
+    if ((mmsCat > 0 || blCat > 0) && Cms > 0 && s.Fs > 0 && s.Re > 0) {
       const mmsUse = mmsCat > 0 ? mmsCat / 1000 : Mms;
       const blUse = blCat > 0 ? blCat : Bl;
-      const fs1 = 1 / (2 * Math.PI * Math.sqrt(mmsUse * Cms));
-      const fs3 = (s.Qes * blUse * blUse) / (2 * Math.PI * mmsUse * s.Re);
+      const fs1 = mmsUse > 0 ? 1 / (2 * Math.PI * Math.sqrt(mmsUse * Cms)) : 0;
+      const fs3 = mmsUse > 0 ? (s.Qes * blUse * blUse) / (2 * Math.PI * mmsUse * s.Re) : 0;
       const wDev = Math.max(Math.abs(fs1 - s.Fs) / s.Fs, Math.abs(fs3 - s.Fs) / s.Fs) * 100;
       const color = wDev <= 5 ? '#4ade80' : (wDev <= 10 ? '#facc15' : '#f87171');
       audEl.innerHTML = `<span style="color:${color};font-weight:700;">Auditoria Catálogo: desvio máx. Fs = ${wDev.toFixed(1)}%</span>`;
@@ -364,9 +393,14 @@ function checkIncomingDriverLink() {
         const sel = document.getElementById('driverPreset');
         if (sel) sel.value = keys[0];
         loadPreset();
+        try {
+          if (typeof history !== 'undefined' && history.replaceState) {
+            history.replaceState(null, '', (window.location.pathname || '') + (window.location.search || ''));
+          }
+        } catch (histErr) { console.debug('[BassForge] hash clear:', histErr); }
         return true;
       }
-      const st = document.getElementById('statusBarText') || document.getElementById('driverInsightsBar');
+      const st = document.getElementById('driverInsightsBar') || document.getElementById('statusBarText');
       if (st) st.textContent = '⚠ Driver recebido via link rejeitado: parâmetros T/S fora dos limites físicos.';
       console.warn('[BassForge] Driver recebido via #driver= rejeitado por validação física.');
     } catch (e) { console.warn('[BassForge] Link #driver= inválido ou corrompido:', e); }
@@ -409,13 +443,30 @@ function initUI() {
   buildChartGridForEnv();
   loadDriversFromStorage();
   if (!checkIncomingDriverLink()) {
+    let urlPreset = null;
     try {
-      const urlPreset = new URLSearchParams(window.location.search).get('preset');
+      urlPreset = new URLSearchParams(window.location.search).get('preset');
       const sel = document.getElementById('driverPreset');
       if (urlPreset && typeof PRESETS !== 'undefined' && PRESETS[urlPreset] && sel) {
         sel.value = urlPreset;
       }
     } catch (e) { console.warn('[BassForge] Parâmetro ?preset= inválido:', e); }
+    if (!urlPreset) {
+      try {
+        const rawActive = localStorage.getItem(DB_ACTIVE_KEY);
+        if (rawActive) {
+          localStorage.removeItem(DB_ACTIVE_KEY);
+          const drv = JSON.parse(rawActive);
+          const keys = upsertDbDrivers([drv]);
+          if (keys.length) {
+            const sel = document.getElementById('driverPreset');
+            if (sel) sel.value = keys[0];
+            loadPreset();
+            return;
+          }
+        }
+      } catch (e) { console.warn('[BassForge] Falha ao consumir driver ativo do localStorage:', e); }
+    }
     loadPreset({ autoDesign: false });
   }
 }
