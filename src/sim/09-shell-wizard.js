@@ -227,16 +227,24 @@ function selectWizardGoal(goal, btnEl) {
 }
 
 function computeWizardPlan() {
-  const Fs = parseFloat(document.getElementById('tsFs').value) || 40;
-  const Qes = parseFloat(document.getElementById('tsQes').value) || 0.45;
-  const Qms = parseFloat(document.getElementById('tsQms').value) || 7.2;
-  const VasSingle = parseFloat(document.getElementById('tsVas').value) || 100;
-  const PeSingle = parseFloat(document.getElementById('tsPe').value) || 500;
-  const SdSingle = (parseFloat(document.getElementById('tsSd').value) || 500) / 10000.0;
-  const Xmax = parseFloat(document.getElementById('tsXmax').value) || 10;
+  const Fs = Math.max(10, parseFloat(document.getElementById('tsFs').value) || 40);
+  const Qes_nom = Math.max(0.05, parseFloat(document.getElementById('tsQes').value) || 0.45);
+  const Qms = Math.max(0.5, parseFloat(document.getElementById('tsQms').value) || 7.2);
+  const deltaT = Math.max(0, parseFloat(document.getElementById('thermalDeltaT')?.value) || 0);
+  const Qes = Qes_nom * (1.0 + 0.00393 * deltaT);
+  const VasSingle = Math.max(1.0, parseFloat(document.getElementById('tsVas').value) || 100);
+  const PeSingle = Math.max(10, parseFloat(document.getElementById('tsPe').value) || 500);
+  const SdSingle = Math.max(10, parseFloat(document.getElementById('tsSd').value) || 500) / 10000.0;
+  const Xmax = Math.max(1.0, parseFloat(document.getElementById('tsXmax').value) || 10);
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
+  const dia = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
+  const QL = Math.max(3.0, parseFloat(document.getElementById('qlInput')?.value) || 15);
   const tempC = parseFloat(document.getElementById('tempInput').value) || 20;
   const c = speedOfSound(tempC);
+  const rho = (typeof airDensity === 'function') ? airDensity(tempC) : 1.205585;
+  const kVel = Math.sqrt(c / (2.0 * Math.PI * rho));
+  const velWarn5 = c * 0.05;
+  const velCrit7 = c * 0.07;
 
   const Qts = (Qms * Qes) / (Qms + Qes);
   const EBP = Fs / Qes;
@@ -245,6 +253,7 @@ function computeWizardPlan() {
   const Sd = SdSingle * nDrivers;
   const override = document.getElementById('wizBoxOverride')?.value || 'auto';
   const portPref = document.getElementById('wizPortPref')?.value || 'round';
+  const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
   const g = activeWizardGoal || 'optimum';
 
   let boxType = override;
@@ -255,107 +264,181 @@ function computeWizardPlan() {
     else boxType = 'bass-reflex';
   }
 
-  let Vb = Vas * 0.7, Vr = Vas * 0.5, Fb = Fs, FbVr = Math.max(25, Math.round(Fs * 0.85));
-  let hpf = Math.max(18, Math.round(Fs * 0.7));
-  let portType = portPref;
-  let numDucts = 2, ductDia = 4.0, slotW = 35.0, slotH = 6.0, triCount = 4, triA = 14.0, triB = 14.0;
-  let LvCm = 0, airVel = 0, fPipe1 = 0, alignDesc = '', warnNote = '';
-
   const goalMap = {
-    optimum: { kVol: 0.90, kFb: 1.00, vel: 13.5, label: 'Equilibrado (Flat)' },
-    lowbass: { kVol: 1.25, kFb: 0.86, vel: 12.0, label: 'Subgrave Estendido' },
-    attack:  { kVol: 0.80, kFb: 1.06, vel: 14.5, label: 'Ataque / Transiente' },
-    trio:    { kVol: 0.70, kFb: 1.28, vel: 16.0, label: 'Trio (70–110 Hz)' },
-    subext:  { kVol: 1.35, kFb: 0.78, vel: 13.5, label: 'Subgrave Profundo (30–40 Hz)', warn: '⚠ Sintonia dedicada a subgrave (30–40 Hz); inadequada para resposta musical plena.' },
-    spl:     { kVol: 1.10, kFb: 1.18, vel: 17.0, label: 'SPL Máximo (Pico)', warn: '⚠ Perfil de pico estreito com ganho elevado na sintonia.' }
+    optimum: { profile: 'musical', kVol: 1.00, kFb: 1.00, vel: velWarn5, label: 'Equilibrado (Flat)' },
+    lowbass: { profile: 'subgrave', kVol: 1.00, kFb: 1.00, vel: velWarn5 * 0.88, label: 'Subgrave Estendido' },
+    attack:  { profile: 'musical', kVol: 0.86, kFb: 1.08, vel: velWarn5, label: 'Ataque / Transiente' },
+    trio:    { profile: 'spl', kVol: 0.88, kFb: 1.15, vel: velCrit7 * 0.92, label: 'Trio (70–110 Hz)' },
+    subext:  { profile: 'subgrave', kVol: 1.08, kFb: 0.92, vel: velWarn5 * 0.90, label: 'Subgrave Profundo (30–40 Hz)', warn: '⚠ Sintonia dedicada a subgrave (30–40 Hz); inadequada para resposta musical plena.' },
+    spl:     { profile: 'spl', kVol: 1.00, kFb: 1.06, vel: velCrit7 * 0.95, label: 'SPL Máximo (Pico)', warn: '⚠ Perfil de pico estreito com ganho elevado na sintonia.' }
   };
   const cfg = goalMap[g] || goalMap.optimum;
-  warnNote = cfg.warn || '';
+  const warnNote = cfg.warn || '';
+  const minVbByDia = nDrivers * (dia >= 21 ? 140 : (dia >= 18 ? 115 : (dia >= 15 ? 65 : (dia >= 12 ? 30 : (dia >= 10 ? 16 : (dia >= 8 ? 8 : 4))))));
 
-  let keepAutoTune = false;
+  const synth = (typeof synthesizeOptimalEnclosure === 'function')
+    ? synthesizeOptimalEnclosure({ Fs, Qes, Qms, Qts, Vas, QL, nDrivers, dia, tempC, boxType, planarRearMode, profile: cfg.profile })
+    : { Vb: Vas * 0.8, Vr: Vas * 0.5, Fb: Fs, FbVr: Math.max(20, Fs * 0.85), velTarget: velWarn5, alignTag: boxType };
 
-  if (boxType === 'sealed' || boxType === 'planar') {
-    const qTarget = g === 'lowbass' ? 0.62 : (g === 'optimum' ? 0.7071 : (g === 'attack' ? 0.85 : 0.95));
-    const ratio2 = Math.pow(qTarget / Math.max(0.15, Qts), 2);
-    const alpha = Math.max(0.35, Math.min(4.0, ratio2 - 1.0));
-    Vb = Math.max(10, Math.round((Vas / alpha) * 10) / 10);
+  let Vb = synth.Vb;
+  let Vr = synth.Vr || 0;
+  let Fb = synth.Fb;
+  let FbVr = synth.FbVr || 0;
+  let hpf = Math.max(18, Math.round(Fs * 0.72));
+  let portType = portPref;
+  let numDucts = 2, ductDia = 4.0, slotW = 35.0, slotH = 6.0, triCount = 4, triA = 14.0, triB = 14.0;
+  let LvCm = 0, airVel = 0, fPipe1 = 0, f3Est = 0, alignDesc = '';
+  const keepAutoTune = false;
+  const isPlanarSealed = (boxType === 'planar' && planarRearMode === 'sealed');
+
+  if (boxType === 'sealed' || isPlanarSealed) {
+    Vb = Math.max(Math.max(10, minVbByDia * 0.55), Math.round(synth.Vb * cfg.kVol * 10) / 10);
     const fc = Fs * Math.sqrt(1 + Vas / Vb);
     const qtcActual = Qts * Math.sqrt(1 + Vas / Vb);
+    if (typeof analyzeTransferAlignment === 'function') {
+      const ev = analyzeTransferAlignment({ boxType: 'sealed', Fs, Qts, alpha: Vas / Vb, QL });
+      if (ev && ev.f3Exact > 0) f3Est = ev.f3Exact;
+    }
+    if (!(f3Est > 0)) f3Est = fc;
     hpf = Math.max(18, Math.round(fc * (boxType === 'planar' ? 0.65 : 0.45)));
-    alignDesc = `${boxType === 'planar' ? 'Planar Horn' : 'Caixa Selada'} · ${cfg.label} (Qtc=${qtcActual.toFixed(2)}, Fc=${fc.toFixed(1)} Hz)`;
+    alignDesc = `${boxType === 'planar' ? 'Planar Selada + λ/4' : 'Caixa Selada'} · ${cfg.label} (Qtc=${qtcActual.toFixed(2)}, Fc=${fc.toFixed(1)} Hz)`;
   } else {
-    const vbBase = Math.max(Vas * 0.35, Math.min(Vas * 2.2, 15.0 * Math.pow(Math.min(0.65, Math.max(0.25, Qts)), 2.8) * Vas));
-    Vb = Math.max(15, Math.round(vbBase * cfg.kVol));
-    const alpha = Vas / Vb;
-    const fbOpt = Fs * Math.pow(alpha, 0.31);
+    let brEvalRef = null;
     if (boxType === 'bp4') {
-      Vr = Math.max(15, Math.round(Vb * 0.75));
-      Vb = Math.max(15, Math.round(Vb * 0.65));
-      const alphaR = Vas / Vr;
-      const fcR = Fs * Math.sqrt(1.0 + alphaR);
-      const fbOptBp4 = fcR;
-      Fb = Math.round(Math.max(30, fbOptBp4 * cfg.kFb) * 10) / 10;
-      keepAutoTune = (g === 'optimum');
-      hpf = Math.max(22, Math.round(fcR * 0.65));
-      alignDesc = `BP4 (VR=${Vr}L / VF=${Vb}L) · ${cfg.label}`;
+      Vr = Math.max(15, Math.round((synth.Vr || Vb * 0.85) * cfg.kVol * 10) / 10);
+      Vb = Math.max(15, Math.round(synth.Vb * cfg.kVol * 10) / 10);
+      const fcR = Fs * Math.sqrt(1.0 + Vas / Vr);
+      Fb = Math.round(Math.max(30, synth.Fb * cfg.kFb) * 100) / 100;
+      hpf = Math.max(22, Math.round(fcR * 0.68));
+      alignDesc = `BP4 (VR=${Vr.toFixed(0)}L / VF=${Vb.toFixed(0)}L) · ${cfg.label}`;
     } else if (boxType === 'bp6') {
-      Vr = Math.max(20, Math.round(Vb * 0.85));
-      Vb = Math.max(15, Math.round(Vb * 0.60));
-      const alphaR = Vas / Vr;
-      const alphaF = Vas / Vb;
-      const fbVrOpt = Math.max(18.0, Fs * Math.pow(Math.max(0.2, alphaR), 0.31) * 0.88);
-      FbVr = Math.max(18, Math.round(fbVrOpt * (g === 'subext' ? 0.88 : 1.0) * 10) / 10);
-      const baseRatio = 1.80;
-      const fbOptBp6 = Math.max(FbVr * baseRatio, FbVr * (baseRatio - 0.12 + 0.18 * Math.pow(Math.max(0.25, alphaF), 0.31)));
-      Fb = Math.round(Math.max(FbVr * 1.55, fbOptBp6 * cfg.kFb) * 10) / 10;
-      keepAutoTune = (g === 'optimum');
+      Vr = Math.max(20, Math.round((synth.Vr || Vb * 0.9) * cfg.kVol * 10) / 10);
+      Vb = Math.max(15, Math.round(synth.Vb * cfg.kVol * 10) / 10);
+      FbVr = Math.round(Math.max(18, (synth.FbVr || Fs * 0.85) * (g === 'subext' ? 0.92 : 1.0)) * 10) / 10;
+      Fb = Math.round(Math.max(FbVr * 1.55, synth.Fb * cfg.kFb) * 100) / 100;
       hpf = Math.max(20, Math.round(FbVr * 0.78));
-      alignDesc = `BP6 Paralela (${FbVr}/${Fb} Hz) · ${cfg.label}`;
+      alignDesc = `BP6 Paralela (${FbVr.toFixed(1)}/${Fb.toFixed(1)} Hz) · ${cfg.label}`;
     } else {
-      Fb = Math.round(Math.max(24, fbOpt * cfg.kFb) * 10) / 10;
-      if (g === 'subext') Fb = Math.min(40, Math.max(30, Fb));
-      keepAutoTune = (g === 'optimum');
-      hpf = Math.max(20, Math.round(Fb * 0.78));
-      alignDesc = `Bass-Reflex · ${cfg.label}`;
+      Vb = Math.max(Math.max(minVbByDia, Vas * 0.28), Math.round(synth.Vb * cfg.kVol * 10) / 10);
+      Fb = Math.round(Math.max(20, Math.min(Fs * 1.35, synth.Fb * cfg.kFb)) * 100) / 100;
+      if (g === 'subext') Fb = Math.round(Math.min(40, Math.max(26, Fb)) * 100) / 100;
+      hpf = Math.max(20, Math.round(Fb * 0.76));
+      if (typeof analyzeTransferAlignment === 'function') {
+        const hpfTypeNow = document.getElementById('hpfType')?.value || 'LR24';
+        brEvalRef = analyzeTransferAlignment({ boxType: 'bass-reflex', Fs, Qts, Qes, alpha: Vas / Vb, Fb, QL, Vas, Sd_m2: Sd, Pe, rho, c, hpfHz: hpf, hpfType: hpfTypeNow });
+        if (brEvalRef && brEvalRef.f3Exact > 0) f3Est = brEvalRef.f3Exact;
+      }
+      alignDesc = `${boxType === 'planar' ? 'Planar Horn (Dutada + λ/4)' : 'Bass-Reflex'} · ${cfg.label}`;
     }
 
     const no_frac = (4.0 * Math.PI * Math.PI / Math.pow(c, 3)) * (Math.pow(Fs, 3) * (Vas / 1000.0) / Qes);
-    const spMinM2 = Math.max(0.8 * Fb * Sd * (Xmax / 1000.0), (5.36 * Math.sqrt(no_frac * Pe)) / (cfg.vel * Fb));
+    const hasExactMaxUp = (boxType === 'bass-reflex' && brEvalRef && Number.isFinite(brEvalRef.maxUp) && brEvalRef.maxUp > 0);
+    const calcPortVel = (spM2) => hasExactMaxUp
+      ? (brEvalRef.maxUp / Math.max(1e-6, spM2))
+      : ((kVel * Math.sqrt(no_frac * Pe)) / (Math.max(1e-6, spM2) * Math.max(10.0, Fb)));
+    const spMinLaminarM2 = hasExactMaxUp
+      ? (brEvalRef.maxUp / Math.max(8.0, cfg.vel))
+      : ((kVel * Math.sqrt(no_frac * Pe)) / (Math.max(8.0, cfg.vel) * Math.max(10.0, Fb)));
+    const spMinM2 = Math.max(0.8 * Fb * Sd * (Xmax / 1000.0), spMinLaminarM2);
     const spMinCm2 = spMinM2 * 10000.0;
+
+    const isSlotP = (portPref === 'slot_wall');
+    const estAcm = isSlotP
+      ? Math.max(22, (dia * 2.54 * 1.06 + 3.0) * (nDrivers > 1 ? 1.9 : 1.0))
+      : Math.max(24, (dia * 2.54 * 1.06 + 13.0) * (nDrivers > 1 ? 1.85 : 1.0));
+    const estBcm = isSlotP
+      ? Math.max(22, dia * 2.54 * 1.06 + 7.5)
+      : Math.max(20, dia * 2.54 * 1.06 + 3.5);
+    const estCcm = (Vb * 1000.0) / Math.max(100, estAcm * estBcm);
+    const maxSafeLv = Math.min(48.0, Math.max(12.0, estCcm - 5.5));
+    const portLayoutNow = document.getElementById('wlPortLayout')?.value || 'standard';
+    const isIndepDual = (boxType === 'bass-reflex' && nDrivers === 2 && portLayoutNow !== 'center_shared');
 
     if (portPref === 'triangle' && boxType === 'bass-reflex') {
       portType = 'triangle';
-      triCount = 4;
-      const side = Math.max(8, Math.ceil(Math.sqrt((2.0 * spMinCm2) / (nDrivers === 2 ? triCount * 2 : triCount))));
-      triA = side; triB = side;
-      const pg = computePortGeometry({ portType, triCount: (nDrivers === 2 ? triCount * 2 : triCount), triA, triB, Fb, Vb, c });
+      triCount = Math.max(1, Math.min(4, parseInt(document.getElementById('triCount')?.value) || 4));
+      const nTriTotal = triCount * (nDrivers === 2 ? 2 : 1);
+      const wTri = 2.0 * Math.PI * Fb;
+      const aCT = (c * c) / (wTri * wTri * (Vb / 1000.0));
+      const bCT = (portEndCorrection('triangle') * 2.0) / Math.sqrt(Math.PI * nTriTotal);
+      const uMaxT = (bCT + Math.sqrt(bCT * bCT + 4.0 * aCT * (maxSafeLv / 100.0))) / (2.0 * aCT);
+      const spMaxTriCm2 = Math.max(20.0, uMaxT * uMaxT * 10000.0);
+      const spTriTarget = Math.min(spMaxTriCm2, Math.max(20.0, spMinCm2));
+      let leg = Math.max(1.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
+      const aCurMm = estAcm * 10, bCurMm = estBcm * 10;
+      const tCurMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
+      const halfW = nDrivers === 2 ? (aCurMm * 0.25) : (aCurMm * 0.5);
+      const halfH = bCurMm * 0.5;
+      const rCut = dia * 25.4 * 0.46;
+      const capLegAabb = Math.max(1.5, Math.floor((Math.min(halfW, halfH) - (rCut + 6) / Math.SQRT2 - tCurMm * 0.5) / 5) * 0.5);
+      const brSpec = (typeof getTopologySpec === 'function') ? getTopologySpec('bass-reflex') : null;
+      const capLegSpec = (brSpec && typeof brSpec.maxTriangleLegCm === 'function')
+        ? brSpec.maxTriangleLegCm({ A_mm: aCurMm, B_mm: bCurMm, t_mm: tCurMm, nDrivers, flangeOD_mm: dia * 25.4 + 28 })
+        : Infinity;
+      leg = Math.min(leg, capLegSpec, capLegAabb);
+      triA = leg; triB = leg;
+      const pg = computePortGeometry({ portType, triCount: nTriTotal, triA, triB, Fb, Vb, c });
       LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
-      airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
+      airVel = calcPortVel(pg.Sp);
     } else if (portPref === 'slot_wall') {
       portType = 'slot_wall';
-      slotW = Math.max(20, Math.round(Math.sqrt(spMinCm2 * 5.0)));
-      slotH = Math.max(3.5, Math.round((spMinCm2 / slotW) * 2) / 2);
-      const pg = computePortGeometry({ portType, slotW, slotH, slotWallThick: 18, Fb, Vb, c });
+      const slotOrientNow = document.getElementById('wlSlotOrient')?.value || 'vertical';
+      const spanCm = (slotOrientNow === 'vertical') ? estBcm : (isIndepDual ? estAcm * 0.5 : estAcm);
+      slotW = Math.max(10, Math.min(80, Math.round(spanCm * 2) / 2));
+      const kEnd = portEndCorrection('slot_wall');
+      const w = 2.0 * Math.PI * Fb;
+      const aC = (c * c) / (w * w * (Vb / 1000.0));
+      const bC = kEnd * 2.0 / Math.sqrt(Math.PI);
+      const uMax = (bC + Math.sqrt(bC * bC + 4.0 * aC * (maxSafeLv / 100.0))) / (2.0 * aC);
+      const spMaxCm2 = uMax * uMax * 10000.0;
+      const spTarget = Math.min(spMaxCm2, Math.max(20.0, spMinCm2));
+      slotH = Math.max(1.5, Math.min(18, Math.round((spTarget / slotW) * 10) / 10));
+      let pg = computePortGeometry({ portType, slotW, slotH, slotWallThick: 18, Fb, Vb, c });
+      const shMaxPhys = Math.min(26, Math.max(18, Math.floor(estBcm * 0.42 * 2) / 2));
+      while (pg.LvCm < 2.8 && slotH < shMaxPhys) {
+        slotH = +(slotH + 0.5).toFixed(1);
+        pg = computePortGeometry({ portType, slotW, slotH, slotWallThick: 18, Fb, Vb, c });
+      }
       LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
-      airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
+      airVel = calcPortVel(pg.Sp);
     } else {
       portType = 'round';
-      const diaOpts = [3, 4, 6];
-      let chosen = { n: 2, d: 6 };
-      outer: for (const d of diaOpts) {
-        const a1 = Math.PI * Math.pow((d * 2.54) / 2, 2);
-        for (let n = 1; n <= 4; n++) {
-          if (n * a1 >= spMinCm2) { chosen = { n, d }; break outer; }
+      const candidates = [[1, 2], [2, 2], [1, 2.5], [1, 3], [2, 2.5], [2, 3], [1, 4], [1, 5], [1, 6], [2, 4], [2, 5], [3, 4], [2, 6], [3, 5], [1, 8], [3, 6]];
+      let tier1 = null, tier1b = null, tier2 = null, tier3 = null;
+      for (const [tryN, tryD] of candidates) {
+        if (isIndepDual && tryN % 2 !== 0) continue;
+        const pg = computePortGeometry({ portType: 'round', numDucts: tryN, ductDia: tryD, ductThick: 1.5, Fb, Vb, c });
+        const vel = calcPortVel(pg.Sp);
+        if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= cfg.vel * 1.08) {
+          tier1 = [tryN, tryD, vel, pg];
+          break;
+        }
+        if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= velCrit7) {
+          if (!tier1b || vel < tier1b[2]) tier1b = [tryN, tryD, vel, pg];
+        }
+        if (pg.LvCm >= 3.0 && pg.LvCm <= maxSafeLv) {
+          if (!tier2 || vel < tier2[2]) tier2 = [tryN, tryD, vel, pg];
+        } else if (pg.LvCm >= 2.0) {
+          if (!tier3 || pg.LvCm < tier3[3].LvCm) tier3 = [tryN, tryD, vel, pg];
         }
       }
-      numDucts = chosen.n; ductDia = chosen.d;
-      const pg = computePortGeometry({ portType, numDucts, ductDia, ductThick: 1.5, Fb, Vb, c });
-      LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
-      airVel = 5.36 * Math.sqrt(no_frac * Pe) / (pg.Sp * Fb);
+      const chosen = tier1 || tier1b || tier2 || tier3;
+      if (chosen) {
+        numDucts = chosen[0];
+        ductDia = chosen[1];
+        airVel = chosen[2];
+        LvCm = chosen[3].LvCm;
+        fPipe1 = chosen[3].fPipe1;
+      } else {
+        const pg = computePortGeometry({ portType: 'round', numDucts, ductDia, ductThick: 1.5, Fb, Vb, c });
+        LvCm = pg.LvCm; fPipe1 = pg.fPipe1;
+        airVel = calcPortVel(pg.Sp);
+      }
     }
   }
 
-  return { boxType, Vb, Vr, Fb, FbVr, hpf, portType, numDucts, ductDia, slotW, slotH, triCount, triA, triB, LvCm, airVel, fPipe1, EBP, Qts, nDrivers, alignDesc, warnNote, keepAutoTune };
+  const velPctMach = (airVel / Math.max(1, c)) * 100.0;
+  return { boxType, Vb, Vr, Fb, FbVr, hpf, portType, numDucts, ductDia, slotW, slotH, triCount, triA, triB, LvCm, airVel, velPctMach, fPipe1, f3Est, EBP, Qts, nDrivers, alignDesc, warnNote, keepAutoTune };
 }
 
 function updateWizardPreview() {
@@ -372,10 +455,12 @@ function updateWizardPreview() {
       `<div><b>Diagnóstico EBP:</b> <span style="color:var(--accent);font-weight:700;">${p.EBP.toFixed(1)}</span> | <b>Qts:</b> ${p.Qts.toFixed(3)} → <span style="color:var(--success);">${ebpVerdict}</span></div>`;
   }
   if (prevEl) {
-    if (p.boxType === 'sealed' || p.boxType === 'planar') {
+    const f3Txt = (p.f3Est > 0) ? ` | <b>F3:</b> ${p.f3Est.toFixed(1)} Hz` : '';
+    const isSealedPreview = (p.boxType === 'sealed' || (p.boxType === 'planar' && document.getElementById('wlPlanarRearMode')?.value === 'sealed'));
+    if (isSealedPreview) {
       prevEl.innerHTML =
         `<div><b>Alinhamento:</b> ${p.alignDesc}</div>` +
-        `<div><b>Volume Útil (Vb):</b> <span style="color:var(--text-main);font-weight:700;">${p.Vb.toFixed(1)} L</span> | <b>HPF recomendado:</b> ${p.hpf} Hz</div>` +
+        `<div><b>Volume Útil (Vb):</b> <span style="color:var(--text-main);font-weight:700;">${p.Vb.toFixed(1)} L</span>${f3Txt} | <b>HPF recomendado:</b> ${p.hpf} Hz</div>` +
         (p.warnNote ? `<div style="color:var(--warning);margin-top:4px;">${p.warnNote}</div>` : '');
     } else {
       const dutoTxt = p.portType === 'triangle'
@@ -383,11 +468,12 @@ function updateWizardPreview() {
         : (p.portType === 'slot_wall'
           ? `Duto Régua em Parede ${p.slotW}×${p.slotH} cm (Lv = ${p.LvCm.toFixed(1)} cm)`
           : `${p.numDucts}× Cilíndrico ${p.ductDia}" (Lv = ${p.LvCm.toFixed(1)} cm)`);
+      const machColor = p.velPctMach > 7.0 ? 'var(--danger)' : (p.velPctMach > 5.0 ? 'var(--warning)' : 'var(--success)');
       prevEl.innerHTML =
         `<div><b>Alinhamento:</b> ${p.alignDesc}</div>` +
-        `<div><b>Volume &amp; Sintonia:</b> <span style="color:var(--text-main);font-weight:700;">${(p.boxType==='bp4'||p.boxType==='bp6') ? `VR=${p.Vr}L / VF=${p.Vb}L` : `Vb=${p.Vb.toFixed(1)}L`} @ Fb=${p.Fb.toFixed(1)} Hz</span> | <b>HPF:</b> ${p.hpf} Hz</div>` +
+        `<div><b>Volume &amp; Sintonia:</b> <span style="color:var(--text-main);font-weight:700;">${(p.boxType==='bp4'||p.boxType==='bp6') ? `VR=${p.Vr.toFixed(1)}L / VF=${p.Vb.toFixed(1)}L` : `Vb=${p.Vb.toFixed(1)}L`} @ Fb=${p.Fb.toFixed(1)} Hz</span>${f3Txt} | <b>HPF:</b> ${p.hpf} Hz</div>` +
         `<div><b>Duto:</b> ${dutoTxt}</div>` +
-        `<div><b>Aerodinâmica:</b> Vel. Ar = <b>${p.airVel.toFixed(1)} m/s</b> | Ressonância de tubo f₁ = <b>${p.fPipe1.toFixed(0)} Hz</b></div>` +
+        `<div><b>Aerodinâmica:</b> Vel. Ar = <b style="color:${machColor};">${p.airVel.toFixed(1)} m/s (${p.velPctMach.toFixed(1)}% Mach)</b> | Ressonância de tubo f₁ = <b>${p.fPipe1.toFixed(0)} Hz</b></div>` +
         (p.warnNote ? `<div style="color:var(--warning);margin-top:4px;">${p.warnNote}</div>` : '');
     }
   }
@@ -396,7 +482,13 @@ function updateWizardPreview() {
 function applyWizardRecommendation() {
   if (!activeWizardPlan) activeWizardPlan = computeWizardPlan();
   const p = activeWizardPlan;
+  if (typeof autoDesignExactFb !== 'undefined') autoDesignExactFb = null;
+  if (typeof autoDesignVbRef !== 'undefined') autoDesignVbRef = null;
+  if (typeof lastActiveTopology !== 'undefined') lastActiveTopology = p.boxType;
+
   document.getElementById('boxType').value = p.boxType;
+  if (typeof sanitizeTopologyState === 'function') sanitizeTopologyState(p.boxType);
+
   document.getElementById('vbInput').value = p.Vb;
   const vbR = document.getElementById('vbRange');
   if (vbR) {
@@ -407,13 +499,14 @@ function applyWizardRecommendation() {
   document.getElementById('hpfCutoff').value = p.hpf;
   if (p.boxType === 'bp4' || p.boxType === 'bp6') {
     const vrEl = document.getElementById('vrInput');
-    if (vrEl) vrEl.value = p.Vr;
+    if (vrEl) { vrEl.value = p.Vr; if (typeof syncSliderRange === 'function') syncSliderRange('vrRange', p.Vr, 5); }
     if (p.boxType === 'bp6') {
       const fbVrEl = document.getElementById('fbVrInput');
-      if (fbVrEl) fbVrEl.value = p.FbVr;
+      if (fbVrEl) { fbVrEl.value = p.FbVr; if (typeof syncSliderRange === 'function') syncSliderRange('fbVrRange', p.FbVr, 15); }
     }
   }
-  if (p.boxType === 'bass-reflex' || p.boxType === 'bp4' || p.boxType === 'bp6') {
+  const isPlanarVentedApply = (p.boxType === 'planar' && document.getElementById('wlPlanarRearMode')?.value !== 'sealed');
+  if (p.boxType === 'bass-reflex' || p.boxType === 'bp4' || p.boxType === 'bp6' || isPlanarVentedApply) {
     document.getElementById('fbInput').value = p.Fb;
     syncSliderRange('fbRange', p.Fb, 10);
     document.getElementById('portType').value = p.portType;
@@ -428,9 +521,31 @@ function applyWizardRecommendation() {
       document.getElementById('numDucts').value = p.numDucts;
       document.getElementById('ductDia').value = p.ductDia;
     }
-    setTuningMode(!!p.keepAutoTune);
+    setTuningMode(false);
   } else {
     recalculate();
+  }
+
+  const xmaxVal = Math.max(1.0, parseFloat(document.getElementById('tsXmax')?.value) || 10);
+  if (typeof setHpfEnabled === 'function') {
+    setHpfEnabled(false, false);
+    if (typeof computeOptimalHpfHz === 'function' && p.boxType !== 'sealed') {
+      const hpfPlan = computeOptimalHpfHz(p.boxType, p.Fb, p.FbVr, currentCurves?.meta?.fc || p.Fb, xmaxVal);
+      if (hpfPlan && hpfPlan.needed) {
+        const hpfEl = document.getElementById('hpfCutoff');
+        if (hpfEl) hpfEl.value = String(hpfPlan.hpfHz);
+        setHpfEnabled(true, false);
+      }
+    }
+    recalculate();
+  }
+
+  if (typeof autofixWoodlockGeometry === 'function') {
+    autofixWoodlockGeometry(`wizard ${p.boxType}`, { resetToMin: true });
+    if (p.boxType === 'bass-reflex' && document.getElementById('portType')?.value === 'slot_wall' && typeof syncSlotWidthToBoxSpan === 'function' && syncSlotWidthToBoxSpan()) {
+      recalculate();
+      updateWoodlock();
+    }
   }
   closeConfigModals();
 }
