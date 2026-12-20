@@ -1971,19 +1971,34 @@ runSuite('29. Lote P0-B CAD 3D (CAD-03 Collisions, CAD-04 Side-Firing, CAD-06 Ae
   const sfFc = vm.runInContext('buildFreeCadMacroString(lastBuildPack, 0)', ctx);
   assert(sfFc.includes('c.get("panel") == "lateral_dir"') && sfFc.includes('{pid}_SIDE_') && sfFc.includes('"portRouting":"side_firing"'), 'CAD-04/CAD-14: FreeCAD macro deve cortar P_SIDE_RIGHT e extrudar dutos side_firing em +X');
 
-  // --- 29.3 CAD-06: Velocidade do ar (17 m/s reto / 24 m/s flared) no gate de validação e exportação CAD ---
+  // --- 29.3 CAD-06: Velocidade do ar (5%–7% Mach amarelo liberado / > 7% Mach bloqueado com override explícito) ---
+  const cad06Moderate = vm.runInContext(`validateBuildGeometry({
+    A: 700, B: 520, C_top: 420, D_bot: 420, t: 18, nDrivers: 1, tsDia: 15, Sd_cm2: 855,
+    boxType: 'bass-reflex', portType: 'round', numDucts: 1, ductDia: 4, ductThick: 1.5, LvCm: 15.0,
+    airVel: 21.5
+  })`, ctx);
+  assert.strictEqual(cad06Moderate.aeroBlocked, false, 'CAD-06: 21.5 m/s (5%–7% Mach) não deve bloquear exportação CAD por padrão');
+  assert(cad06Moderate.issues.some(i => i.code === 'PORT_AIR_VELOCITY_MODERATE' && i.requiresConfirm === false), 'CAD-06: faixa 5%–7% Mach deve emitir PORT_AIR_VELOCITY_MODERATE sem exigir confirmação');
+
   const cad06StraightOver = vm.runInContext(`validateBuildGeometry({
+    A: 700, B: 520, C_top: 420, D_bot: 420, t: 18, nDrivers: 1, tsDia: 15, Sd_cm2: 855,
+    boxType: 'bass-reflex', portType: 'round', numDucts: 1, ductDia: 4, ductThick: 1.5, LvCm: 15.0,
+    airVel: 25.0
+  })`, ctx);
+  assert.strictEqual(cad06StraightOver.aeroBlocked, true, 'CAD-06: duto reto com 25.0 m/s (> 7% Mach) deve marcar aeroBlocked=true');
+  assert(cad06StraightOver.issues.some(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL' && i.requiresConfirm === true), 'CAD-06: deve emitir PORT_AIR_VELOCITY_CRITICAL com requiresConfirm=true');
+
+  const cad06ExplicitOverride = vm.runInContext(`validateBuildGeometry({
     A: 700, B: 520, C_top: 420, D_bot: 420, t: 18, nDrivers: 1, tsDia: 15, Sd_cm2: 855,
     boxType: 'bass-reflex', portType: 'round', numDucts: 1, ductDia: 4, ductThick: 1.5, LvCm: 15.0,
     airVel: 21.5, velLimit: 17.0
   })`, ctx);
-  assert.strictEqual(cad06StraightOver.aeroBlocked, true, 'CAD-06: duto reto com 21.5 m/s (> 17 m/s) deve marcar aeroBlocked=true');
-  assert(cad06StraightOver.issues.some(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL' && i.requiresConfirm === true), 'CAD-06: deve emitir PORT_AIR_VELOCITY_CRITICAL com requiresConfirm=true');
+  assert.strictEqual(cad06ExplicitOverride.aeroBlocked, true, 'CAD-06: velLimit explícito 17.0 deve ser respeitado quando fornecido');
 
   const gateBlocked = vm.runInContext(`checkCadExportGate({ validation: validateBuildGeometry({
     A: 700, B: 520, C_top: 420, D_bot: 420, t: 18, nDrivers: 1, tsDia: 15, Sd_cm2: 855,
     boxType: 'bass-reflex', portType: 'round', numDucts: 1, ductDia: 4, ductThick: 1.5, LvCm: 15.0,
-    airVel: 21.5, velLimit: 17.0
+    airVel: 25.0
   }) }, { noPrompt: true })`, ctx);
   assert.strictEqual(gateBlocked.ok, false, 'CAD-06: checkCadExportGate sem confirmação deve bloquear exportação');
   assert.strictEqual(gateBlocked.reason, 'CAD_06_AIR_VELOCITY_BLOCKED', 'CAD-06: reason deve ser CAD_06_AIR_VELOCITY_BLOCKED');
@@ -1991,7 +2006,7 @@ runSuite('29. Lote P0-B CAD 3D (CAD-03 Collisions, CAD-04 Side-Firing, CAD-06 Ae
   const gateConfirmed = vm.runInContext(`checkCadExportGate({ validation: validateBuildGeometry({
     A: 700, B: 520, C_top: 420, D_bot: 420, t: 18, nDrivers: 1, tsDia: 15, Sd_cm2: 855,
     boxType: 'bass-reflex', portType: 'round', numDucts: 1, ductDia: 4, ductThick: 1.5, LvCm: 15.0,
-    airVel: 21.5, velLimit: 17.0
+    airVel: 25.0
   }) }, { confirmAeroOverride: true })`, ctx);
   assert.strictEqual(gateConfirmed.ok, true, 'CAD-06: checkCadExportGate com confirmAeroOverride=true deve liberar exportação');
 
@@ -2000,14 +2015,14 @@ runSuite('29. Lote P0-B CAD 3D (CAD-03 Collisions, CAD-04 Side-Firing, CAD-06 Ae
     boxType: 'bass-reflex', portType: 'flared', numDucts: 1, ductDia: 4, ductThick: 1.5, LvCm: 15.0,
     airVel: 21.5
   })`, ctx);
-  assert.strictEqual(cad06FlaredOk.aeroBlocked, false, 'CAD-06: duto flared com 21.5 m/s (<= 24 m/s) não pode bloquear');
+  assert.strictEqual(cad06FlaredOk.aeroBlocked, false, 'CAD-06: duto flared com 21.5 m/s (<= 7% Mach) não pode bloquear');
 
   const cad06FlaredOver = vm.runInContext(`validateBuildGeometry({
     A: 700, B: 520, C_top: 420, D_bot: 420, t: 18, nDrivers: 1, tsDia: 15, Sd_cm2: 855,
     boxType: 'bass-reflex', portType: 'flared', numDucts: 1, ductDia: 4, ductThick: 1.5, LvCm: 15.0,
     airVel: 26.0
   })`, ctx);
-  assert.strictEqual(cad06FlaredOver.aeroBlocked, true, 'CAD-06: duto flared com 26.0 m/s (> 24 m/s) deve marcar aeroBlocked=true');
+  assert.strictEqual(cad06FlaredOver.aeroBlocked, true, 'CAD-06: duto flared com 26.0 m/s (> 7% Mach) deve marcar aeroBlocked=true');
 
   // --- 29.4 CAD-14: Paridade 3D completa (numDucts > 1, triMeta, l_bend) em OBJ, DXF 3D, DXF 2D e FreeCAD ---
   // 29.4A: numDucts = 3 (múltiplos dutos cilíndricos retos)

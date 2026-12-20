@@ -496,16 +496,38 @@ function validateBuildGeometry(opts) {
           : [bpChambers.A_rear / 2];
         const effNumDuctsVr = bpChambers.dualDiv ? Math.max(2, numDuctsVr % 2 === 0 ? numDuctsVr : numDuctsVr + 1) : numDuctsVr;
         const vrPerSide = bpChambers.dualDiv ? Math.max(1, effNumDuctsVr / 2) : effNumDuctsVr;
+        const rVr = ductHoleDiaVr / 2;
+        const dBasketBp = Math.min(Math.max(40, C_min - 25), Math.min(110, cutoutDia * 0.28));
+        const dMagnetBp = Math.min(Math.max(60, C_min - 30), cutoutDia * 0.56);
+        const rBasketBp = cutoutDia * 0.50;
+        const rMagnetBp = cutoutDia * 0.34;
+        const zDrvBp = C_min / 2;
+        const yDrvBp = B / 2;
         let vrIdxGlobal = 0;
-        rearXs.forEach(rx => {
+        rearXs.forEach((rx, sideIdx) => {
+          const wallDist = bpChambers.dualDiv
+            ? ((sideIdx === 0) ? (bpChambers.A_rear_side - rx) : (rx - (A - bpChambers.A_rear_side)))
+            : (bpChambers.A_rear - rx);
+          const xReach = wallDist - rVr - 2;
+          const entersY = (B - bpChambers.lvRearMm) < (yDrvBp + rBasketBp - 2);
+          const hitsBasketX = entersY && xReach < dBasketBp;
+          const hitsMagnetX = entersY && xReach < dMagnetBp;
+          const zBlockR = hitsBasketX ? (rBasketBp + rVr + 4) : (hitsMagnetX ? (rMagnetBp + rVr + 4) : 0);
           for (let j = 0; j < vrPerSide; j++) {
             vrIdxGlobal++;
+            const zMinVr = Math.min(C_min / 2, t + edgeMargin + rVr);
+            const zMaxVr = Math.max(zMinVr + 10, C_min - edgeMargin - rVr);
             let ry;
             if (vrPerSide === 1) {
-              ry = C_min / 2;
+              ry = zDrvBp;
+              if (zBlockR > 0) {
+                const candLo = zDrvBp - zBlockR;
+                const candHi = zDrvBp + zBlockR;
+                if (candLo >= zMinVr) ry = candLo;
+                else if (candHi <= zMaxVr) ry = candHi;
+                else ry = (Math.abs(zMinVr - zDrvBp) >= Math.abs(zMaxVr - zDrvBp)) ? zMinVr : zMaxVr;
+              }
             } else {
-              const zMinVr = t + edgeMargin + ductHoleDiaVr / 2;
-              const zMaxVr = Math.max(zMinVr + 10, C_min - edgeMargin - ductHoleDiaVr / 2);
               ry = zMinVr + (j / (vrPerSide - 1)) * (zMaxVr - zMinVr);
             }
             holes.push({
@@ -884,16 +906,21 @@ function validateBuildGeometry(opts) {
     msg: `Recorte (${cutoutDia} mm) e flange (${flangeOD} mm) estimados para ${effectiveDiaIn}″ — confirme no datasheet físico antes de furar.`
   });
 
-  // CAD-06: Velocidade do ar no duto (v_ar > velLimit: 17 m/s liso / 24 m/s flared) no gate de validação/exportação CAD
+  // CAD-06: Velocidade do ar no duto (5%–7% Mach amarelo sem bloqueio; > 7% Mach ~24.0 m/s exige confirmação CAD)
   let aeroBlocked = false;
   let aeroInfo = null;
   if (isVented) {
     const velConstraint = Array.isArray(opts.simConstraints)
       ? opts.simConstraints.find(c => c && c.code === 'PORT_VELOCITY_OVER_LIMIT')
       : null;
+    const defaultMach7 = +(speedOfSound(20) * 0.07).toFixed(1);
+    const defaultMach5 = +(speedOfSound(20) * 0.05).toFixed(1);
     const velLimitEff = Number.isFinite(opts.velLimit) && opts.velLimit > 0
       ? opts.velLimit
-      : (velConstraint && Number.isFinite(velConstraint.limit) ? velConstraint.limit : ((portType === 'flared') ? 24.0 : 17.0));
+      : (velConstraint && Number.isFinite(velConstraint.limit) ? velConstraint.limit : ((portType === 'flared') ? Math.max(24.0, defaultMach7) : defaultMach7));
+    const velWarnEff = (Number.isFinite(opts.velWarn) && opts.velWarn > 0)
+      ? opts.velWarn
+      : Math.min(velLimitEff, defaultMach5);
     const airVelEff = Number.isFinite(opts.airVel)
       ? opts.airVel
       : (velConstraint && Number.isFinite(velConstraint.value) ? velConstraint.value : null);
@@ -906,7 +933,17 @@ function validateBuildGeometry(opts) {
         requiresConfirm: true,
         airVel: aeroInfo.airVel,
         velLimit: aeroInfo.velLimit,
-        msg: `CAD-06 (Sopro/Chuffing Crítico): Velocidade do ar (${aeroInfo.airVel} m/s) excede o limiar empírico de sopro/chuffing (${aeroInfo.velLimit} m/s${portType === 'flared' ? ' flared' : ' reto'}). Exportação CAD exige confirmação explícita ou aumento da área do duto.`
+        msg: `CAD-06 (Sopro/Chuffing Crítico >7% Mach): Velocidade do ar (${aeroInfo.airVel} m/s) excede o limite de ${aeroInfo.velLimit} m/s${portType === 'flared' ? ' (flared)' : ''}. Exportação CAD exige confirmação explícita ou aumento da área do duto.`
+      });
+    } else if (Number.isFinite(airVelEff) && airVelEff > velWarnEff) {
+      aeroInfo = { airVel: +airVelEff.toFixed(1), velWarn: +velWarnEff.toFixed(1), velLimit: +velLimitEff.toFixed(1) };
+      issues.push({
+        level: 'warn',
+        code: 'PORT_AIR_VELOCITY_MODERATE',
+        requiresConfirm: false,
+        airVel: aeroInfo.airVel,
+        velLimit: aeroInfo.velLimit,
+        msg: `CAD-06 (Faixa 5–7% Mach): Velocidade do ar (${aeroInfo.airVel} m/s) entre ${aeroInfo.velWarn} e ${aeroInfo.velLimit} m/s — aceitável na prática sem HPF (exportação liberada).`
       });
     }
   }

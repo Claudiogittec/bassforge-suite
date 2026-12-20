@@ -174,10 +174,14 @@ function updateDesktopStatusBar(s) {
     else if (s.Qts <= 0.50) tips.push('<b>Qts ' + s.Qts.toFixed(2) + '</b>: amortecimento equilibrado.');
     else tips.push('<b>Qts ' + s.Qts.toFixed(2) + '</b>: baixo amortecimento (tende a elevar pico).');
 
-    if (s.boxType === 'bass-reflex' && s.airVel > 17) {
-      tips.push('<span style="color:var(--danger);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (&gt; 17 m/s): aumente área ou use régua/aeroport.</span>');
+    const vWarn = Number.isFinite(s.velWarn) ? s.velWarn : 17.2;
+    const vLim = Number.isFinite(s.velLimit) ? s.velLimit : 24.0;
+    if (s.boxType === 'bass-reflex' && s.airVel > vLim) {
+      tips.push('<span style="color:var(--danger);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (&gt; 7% Mach): aumente área ou use régua/aeroport.</span>');
+    } else if (s.boxType === 'bass-reflex' && s.airVel > vWarn) {
+      tips.push('<span style="color:var(--warning);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (5–7% Mach): aceitável na prática sem HPF.</span>');
     } else if (s.boxType === 'bass-reflex') {
-      tips.push('<span style="color:var(--success);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (abaixo do limiar de sopro/chuffing).</span>');
+      tips.push('<span style="color:var(--success);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (≤ 5% Mach · escoamento limpo).</span>');
     }
     insBar.innerHTML = tips.map(t => `<span class="insight-chip">${t}</span>`).join('<span style="color:var(--border-strong);">·</span>');
   }

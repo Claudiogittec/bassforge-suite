@@ -566,12 +566,22 @@ function bfAppendBpDividerDriverCyls(drvCyls, parts, cutouts, t, C_min) {
     const divPt = bpDivs.find(pt => pt.id === dc.partId) || bpDivs[0];
     if (!divPt || !Array.isArray(divPt.origin)) return;
     const divX = Number(divPt.origin[0]);
+    const divT = (divPt.size && Number(divPt.size[0])) || t;
+    const isRightDiv = (divPt.id === 'P_BP_DIVIDER_2');
     const dd = dc.dia;
     const dBasket = Math.min(Math.max(40, C_min - 25), Math.min(110, dd * 0.28));
     const dMagnet = Math.min(Math.max(60, C_min - 30), dd * 0.56);
     const cy = t + dc.yInt;
     const cz = t + dc.xInt;
-    drvCyls.push({ id: dc.id, label: dc.label || 'Driver BP', part: 'cesta', axis: '-X', cy, cz, r: dd * 0.50, x0: divX - dBasket, x1: divX });
-    drvCyls.push({ id: dc.id, label: dc.label || 'Driver BP', part: 'ímã', axis: '-X', cy, cz, r: dd * 0.34, x0: divX - dMagnet, x1: divX });
+    drvCyls.push({
+      id: dc.id, partId: divPt.id, isBpDivider: true, label: dc.label || 'Driver BP', part: 'cesta', axis: '-X', cy, cz, r: dd * 0.50,
+      x0: isRightDiv ? (divX + divT) : (divX - dBasket),
+      x1: isRightDiv ? (divX + divT + dBasket) : divX
+    });
+    drvCyls.push({
+      id: dc.id, partId: divPt.id, isBpDivider: true, label: dc.label || 'Driver BP', part: 'ímã', axis: '-X', cy, cz, r: dd * 0.34,
+      x0: isRightDiv ? (divX + divT) : (divX - dMagnet),
+      x1: isRightDiv ? (divX + divT + dMagnet) : divX
+    });
   });
 }

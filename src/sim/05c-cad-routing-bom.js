@@ -1137,7 +1137,7 @@ function updateWoodlock() {
   if (col3dList.length > 0) {
     col3dList.forEach(c3 => {
       if (!validation.issues.some(i => i.code === c3.code && i.msg === c3.msg)) {
-        validation.issues.push({ level: 'critical', code: c3.code, msg: c3.msg });
+        validation.issues.push({ level: c3.severity === 'warn' ? 'warn' : 'critical', code: c3.code, msg: c3.msg });
       }
     });
   } else if (g08Check && !g08Check.pass && !validation.issues.some(i => i.code === 'PORT_DEPTH_COLLISION' || i.code === 'BAFFLE_HOLE_COLLISION')) {

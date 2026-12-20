@@ -76,7 +76,12 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
     (pid === 'P_REAR' && n[2] > 0.5) || (pid === 'P_FRONT_BAFFLE' && n[2] < -0.5) ||
     (pid === 'P_SIDES' && ((x0 < F * 0.5 && n[0] > 0.5) || (x0 > F * 0.5 && n[0] < -0.5)))
   );
+  const colInfo = (typeof bfGetCollidingPartSet === 'function') ? bfGetCollidingPartSet(geom) : null;
   const partMatInfo = p => {
+    if (colInfo && colInfo.partIds.has(p.id)) {
+      const origCls = isShellPartId(p.id) ? 0.0 : (p.kind === 'port' ? 2.0 : 1.0);
+      return [[239, 68, 68], [254, 202, 202], origCls];
+    }
     if (p.kind === 'divider') return [[182, 150, 108], [62, 44, 26], 1.0];
     if (p.kind === 'port') return [[214, 128, 48], [94, 46, 14], 2.0];
     if (p.kind === 'batten') return [[164, 136, 98], [56, 40, 24], 1.0];
@@ -600,6 +605,18 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
       pushBox(oxP, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, lrgb, cls, p.id);
     }
   });
+
+  // Wireframe vermelho exato do volume de colisão 3D (quando ativo e montagem fechada)
+  if (colInfo && colInfo.overlapBoxes.length && er < 0.05) {
+    colInfo.overlapBoxes.forEach(ob => {
+      const [bx0, bx1, by0, by1, bz0, bz1] = ob;
+      const bp = [
+        [bx0, by0, bz0], [bx1, by0, bz0], [bx1, by0, bz1], [bx0, by0, bz1],
+        [bx0, by1, bz0], [bx1, by1, bz0], [bx1, by1, bz1], [bx0, by1, bz1]
+      ];
+      [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a, b]) => pushLine(bp[a], bp[b], [255, 68, 68]));
+    });
+  }
 
   // Sombra de contato suave no chão (class = 3.0, centrada sob a caixa)
   const shY = -2.0 - exp * 0.25;

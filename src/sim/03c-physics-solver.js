@@ -618,7 +618,7 @@ function recalculate() {
 
   let alpha = isFreeAir ? 0.0 : (Vas / Vb);
   let Fb, F3, FH = 0, Vtot, LvCm = 0, DeqIn = 0, airVel = 0, airVelVr = 0, machPct = 0, qtc, fc, fgmax, fxmax, ripple = 0, alignName = '', alignSub = '', alignLabel = 'Alinhamento 4ª Ordem', alignColor = '#38bdf8', kpi2SubTxt = '';
-  let fPipe1 = 0, velLimit = 17.0, portGeom = null, portGeomVr = null, vrPortType = null, bpEval = null, planarEval = null, brEvalRef = null;
+  let fPipe1 = 0, velWarn = +(c * 0.05).toFixed(1), velLimit = +(c * 0.07).toFixed(1), portGeom = null, portGeomVr = null, vrPortType = null, bpEval = null, planarEval = null, brEvalRef = null;
 
   const optimalFb = Fs * Math.pow(alpha, 0.31);
   const optimalF3 = Fs * Math.pow(alpha, 0.44);
@@ -833,6 +833,7 @@ function recalculate() {
     DeqIn = portGeom.DeqIn;
     LvCm = portGeom.LvCm;
     fPipe1 = portGeom.fPipe1;
+    velWarn = Number.isFinite(portGeom.velWarn) ? portGeom.velWarn : +(c * 0.05).toFixed(1);
     velLimit = portGeom.velLimit;
     Vtot = Vb + (isBP ? Vr : 0) + Vsub + portGeom.vDuto + (portGeomVr ? portGeomVr.vDuto : 0);
 
@@ -853,14 +854,15 @@ function recalculate() {
       if (LvCm < 1.0) warns.push('<span style="color:var(--danger);">⚠ Lv curto/negativo (aumente área ou baixe Fb)</span>');
       if (portGeom.isSlot && portGeom.aspectRatio > 8.0) warns.push(`<span style="color:var(--warning);">⚠ Razão ${portGeom.aspectRatio.toFixed(1)}:1 (&gt;8:1 atrito alto)</span>`);
       if (fPipe1 > 0 && fPipe1 < 400) warns.push(`<span style="color:var(--warning);">⚠ Tubo órgão baixo (${fPipe1.toFixed(0)} Hz)</span>`);
-      if (airVel > velLimit) warns.push(`<span style="color:var(--danger);">⚠ Sopro/Chuffing (&gt;${velLimit} m/s)</span>`);
+      if (airVel > velLimit) warns.push(`<span style="color:var(--danger);">⚠ Sopro/Chuffing (&gt;7% Mach · ${velLimit} m/s)</span>`);
+      else if (airVel > velWarn) warns.push(`<span style="color:var(--warning);">⚠ Moderado 5–7% Mach (${airVel.toFixed(1)} m/s · aceitável s/ HPF)</span>`);
       const dimExtra = portGeom.isTri
         ? ` | <b>Hip:</b> ${portGeom.hypCm.toFixed(1)}cm`
         : (portGeom.isSlot ? ` | <b>AR:</b> ${portGeom.aspectRatio.toFixed(1)}:1` : ` | <b>Deq:</b> ${DeqIn.toFixed(2)}"`);
       ptBox.innerHTML =
         `<div><b>Sp:</b> ${spCm2.toFixed(1)} cm² | <b>Lv:</b> <span style="color:var(--accent);font-weight:700;">${LvCm.toFixed(2)} cm</span> (k=${portGeom.kEnd})</div>` +
         `<div><b>Tubo Órgão f₁:</b> <span style="color:var(--accent);">${fPipe1.toFixed(0)} Hz</span>${dimExtra}</div>` +
-        (warns.length ? `<div style="margin-top:2px;">${warns.join('<br>')}</div>` : `<div style="color:var(--success);">✓ Escoamento limpo (&lt;${velLimit} m/s)</div>`);
+        (warns.length ? `<div style="margin-top:2px;">${warns.join('<br>')}</div>` : `<div style="color:var(--success);">✓ Escoamento limpo (≤${velWarn} m/s · 5% Mach)</div>`);
     }
 
     const ptBoxVr = document.getElementById('portTelemetryBoxVr');
@@ -868,14 +870,16 @@ function recalculate() {
       const spVrCm2 = portGeomVr.Sp * 10000.0;
       const lvVrCm = portGeomVr.LvCm;
       const fPipeVr = portGeomVr.fPipe1;
+      const velWarnVr = Number.isFinite(portGeomVr.velWarn) ? portGeomVr.velWarn : +(c * 0.05).toFixed(1);
       const warnsVr = [];
       if (lvVrCm < 1.0) warnsVr.push('<span style="color:var(--danger);">⚠ Lv VR curto/negativo (ajuste Ø VR ou Fb VR)</span>');
       if (fPipeVr > 0 && fPipeVr < 400) warnsVr.push(`<span style="color:var(--warning);">⚠ Tubo órgão VR baixo (${fPipeVr.toFixed(0)} Hz)</span>`);
-      if (airVelVr > portGeomVr.velLimit) warnsVr.push(`<span style="color:var(--danger);">⚠ Sopro VR (${airVelVr.toFixed(1)} m/s &gt; ${portGeomVr.velLimit})</span>`);
+      if (airVelVr > portGeomVr.velLimit) warnsVr.push(`<span style="color:var(--danger);">⚠ Sopro VR (&gt;7% Mach · ${airVelVr.toFixed(1)} &gt; ${portGeomVr.velLimit} m/s)</span>`);
+      else if (airVelVr > velWarnVr) warnsVr.push(`<span style="color:var(--warning);">⚠ VR 5–7% Mach (${airVelVr.toFixed(1)} m/s · aceitável s/ HPF)</span>`);
       ptBoxVr.innerHTML =
         `<div><b>Sp VR:</b> ${spVrCm2.toFixed(1)} cm² | <b>Lv VR:</b> <span style="color:var(--lab);font-weight:700;">${lvVrCm.toFixed(2)} cm</span></div>` +
         `<div><b>Ar VR:</b> <span style="color:var(--accent);">${airVelVr.toFixed(1)} m/s</span> | <b>f₁:</b> ${fPipeVr.toFixed(0)} Hz</div>` +
-        (warnsVr.length ? `<div style="margin-top:2px;">${warnsVr.join('<br>')}</div>` : `<div style="color:var(--success);">✓ Escoamento VR limpo (&lt;${portGeomVr.velLimit} m/s)</div>`);
+        (warnsVr.length ? `<div style="margin-top:2px;">${warnsVr.join('<br>')}</div>` : `<div style="color:var(--success);">✓ Escoamento VR limpo (≤${velWarnVr} m/s · 5% Mach)</div>`);
     }
 
     document.getElementById('kpi1Label').textContent = isBP ? 'Sintonia VF (Fb)' : 'Sintonia Fb';
@@ -900,8 +904,10 @@ function recalculate() {
     if (portCard) {
       portCard.style.display = 'flex';
       const worstVel = portGeomVr ? Math.max(airVel, airVelVr) : airVel;
+      const worstVelWarn = portGeomVr ? Math.min(velWarn, portGeomVr.velWarn || velWarn) : velWarn;
+      const worstVelLimit = portGeomVr ? Math.min(velLimit, portGeomVr.velLimit || velLimit) : velLimit;
       portCard.classList.remove('good', 'warn', 'danger');
-      portCard.classList.add(worstVel <= velLimit * 0.85 ? 'good' : (worstVel <= velLimit ? 'warn' : 'danger'));
+      portCard.classList.add(worstVel <= worstVelWarn ? 'good' : (worstVel <= worstVelLimit ? 'warn' : 'danger'));
       if (portGeomVr) {
         document.getElementById('kpiVelVal').textContent = `VF ${airVel.toFixed(1)} · VR ${airVelVr.toFixed(1)}`;
         document.getElementById('kpiVelSub').textContent = `m/s · Lv ${LvCm.toFixed(1)}/${portGeomVr.LvCm.toFixed(1)} cm`;
@@ -1116,7 +1122,7 @@ function recalculate() {
   generateSimulationData({
     boxType, Fs, Qes, Qms, Re, Le_mH, leExp: leExpVal, Sd_m2, Vas, Xmax_mm, Pe, Qts, zNom: zNomMeta, slotAR: slotARMeta,
     Vb, Vr, FbVr, QL, tempC, cabinM, hpfHz, hpfType, lpfHz, lpfType, dspIssues, c, rho, F100, spl_rated, alpha, Fb, F3, FH, qtc, fc, airVel,
-    fPipe1, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fQuarterWaveGeo, fHalfWave, planarTunnelMm, planarStyle, planarRearMode, planarRadiation,
+    fPipe1, velWarn, velLimit, nDrivers, deltaT, powerCompDb, fQuarterWave, fQuarterWaveGeo, fHalfWave, planarTunnelMm, planarStyle, planarRearMode, planarRadiation,
     planarSt_m2: planarTunnelGeom.St_m2,
     planarRh_m: planarTunnelGeom.rh_m,
     planarAMouth_m: planarTunnelGeom.aMouth_m,
@@ -1935,6 +1941,7 @@ function generateSimulationData(p) {
       planarStyle: p.planarStyle || 'square',
       planarRearMode: p.planarRearMode || 'vented',
       planarRadiation: p.planarRadiation === 'exact' ? 'exact' : 'beranek',
+      velWarn: p.velWarn,
       velLimit: p.velLimit,
       portRadiusM: portRadM,
       portRadiusVrM: portRadVrM,

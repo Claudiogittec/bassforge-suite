@@ -647,7 +647,7 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
       const candMaxLv = (tryD) => Math.min(maxSafeLv, Math.max(12.0, (refBmm - (tryD * 25.4 + 2.0 * chamberThick + 12.0)) / 10.0));
       const curPg = computePortGeometry({ portType: modeType, numDucts: curN, ductDia: curD, ductThick: chamberThick, Fb: chamberFb, Vb: chamberVb, c: cVal });
       const curVel = maxUp / Math.max(1e-6, curPg.Sp);
-      if (!resetCount && curPg.LvCm >= 4.0 && curPg.LvCm <= candMaxLv(curD) && curVel <= curPg.velLimit * 1.15) {
+      if (!resetCount && curPg.LvCm >= 4.0 && curPg.LvCm <= candMaxLv(curD) && curVel <= (curPg.velWarn || 17.2) * 1.15) {
         return [curN, curD, curVel, true];
       }
       const diaBpP = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
@@ -660,7 +660,7 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
         const pg = computePortGeometry({ portType: modeType, numDucts: tryN, ductDia: tryD, ductThick: chamberThick, Fb: chamberFb, Vb: chamberVb, c: cVal });
         const vel = maxUp / Math.max(1e-6, pg.Sp);
         const lvCap = candMaxLv(tryD);
-        if (pg.LvCm >= 4.5 && pg.LvCm <= lvCap && vel <= pg.velLimit * 1.15) {
+        if (pg.LvCm >= 4.5 && pg.LvCm <= lvCap && vel <= (pg.velWarn || 17.2) * 1.15) {
           tier1 = [tryN, tryD, vel, true];
           break;
         }
@@ -887,7 +887,8 @@ function computePortGeometry(opts) {
   let DhCm = 0;
   let aspectRatio = 1.0;
   const kEnd = portEndCorrection(portType);
-  let velLimit = 17.0;
+  const velWarn = +(cVal * 0.05).toFixed(1);
+  const velLimit = (portType === 'flared') ? Math.max(24.0, +(cVal * 0.07).toFixed(1)) : +(cVal * 0.07).toFixed(1);
   let hypCm = 0;
 
   if (isTri) {
@@ -902,7 +903,6 @@ function computePortGeometry(opts) {
     DeqIn = DeqM / 0.0254;
     DhCm = (4.0 * areaOneCm2) / (aCm + bCm + hypCm);
     aspectRatio = Math.max(aCm, bCm) / Math.min(aCm, bCm);
-    velLimit = 17.0;
   } else if (isSlot) {
     const wCm = Math.max(0.5, parseFloat(opts.slotW) || 35.0);
     const hCm = Math.max(0.5, parseFloat(opts.slotH) || 6.0);
@@ -911,7 +911,6 @@ function computePortGeometry(opts) {
     DeqIn = DeqM / 0.0254;
     DhCm = (2.0 * wCm * hCm) / (wCm + hCm);
     aspectRatio = Math.max(wCm, hCm) / Math.min(wCm, hCm);
-    velLimit = 17.0;
   } else {
     const dDia = Math.max(0.5, parseFloat(opts.ductDia) || 4.0);
     Sp = numD * Math.PI * Math.pow((dDia * 0.0254) / 2.0, 2);
@@ -919,7 +918,6 @@ function computePortGeometry(opts) {
     DeqM = DeqIn * 0.0254;
     DhCm = dDia * 2.54;
     aspectRatio = 1.0;
-    velLimit = (portType === 'flared') ? 24.0 : 17.0;
   }
 
   const omega_b = 2.0 * Math.PI * Fb;
@@ -962,7 +960,7 @@ function computePortGeometry(opts) {
   const vAir = (Sp * 10000.0 * Math.max(1.0, LvCm)) / 1000.0;
   const vWall = Math.max(0, vDuto - vAir);
 
-  return { portType, isSlot, isTri, hypCm, Sp, DeqM, DeqIn, DhCm, aspectRatio, kEnd, dEndM, deltaLM, LeffM, LvM, LvCm, vDuto, vAir, vWall, fPipe1, velLimit };
+  return { portType, isSlot, isTri, hypCm, Sp, DeqM, DeqIn, DhCm, aspectRatio, kEnd, dEndM, deltaLM, LeffM, LvM, LvCm, vDuto, vAir, vWall, fPipe1, velWarn, velLimit };
 }
 
 function computePlanarRearVentGeometry(opts) {
@@ -995,7 +993,8 @@ function computePlanarRearVentGeometry(opts) {
       vAir: 0,
       vWall: 0,
       fPipe1: 0,
-      velLimit: 17.0,
+      velWarn: +(cVal * 0.05).toFixed(1),
+      velLimit: +(cVal * 0.07).toFixed(1),
       qty: 0,
       geomLabel: 'Selada (sem duto traseiro)'
     };

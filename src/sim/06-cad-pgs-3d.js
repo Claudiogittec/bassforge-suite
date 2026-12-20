@@ -101,15 +101,16 @@ function buildAssemblySequence(parts) {
     action: p.kind === 'divider'
       ? 'Instalar divisória interna no eixo X da câmara, vedar 100% com cola PVA + massa e fixar driver antes do fechamento.'
       : (p.kind === 'port'
-          ? 'Posicionar e colar duto/divisória respeitando o comprimento físico Lv e a folga traseira ≥ 40 mm.'
-          : (p.kind === 'batten'
-              ? 'Colar e parafusar sarrafos internos nas paredes para elevar f₁₁.'
-              : `Posicionar ${p.name} (${p.cutSize.w.toFixed(0)}×${p.cutSize.h.toFixed(0)} mm), aplicar cola PVA e parafusar a cada 120 mm.`))
+        ? 'Posicionar e colar duto/divisória respeitando o comprimento físico Lv e a folga traseira ≥ 40 mm.'
+        : (p.kind === 'batten'
+          ? 'Colar e parafusar sarrafos internos nas paredes para elevar f₁₁.'
+          : `Posicionar ${p.name} (${p.cutSize.w.toFixed(0)}×${p.cutSize.h.toFixed(0)} mm), aplicar cola PVA e parafusar a cada 120 mm.`))
   }));
 }
 
 // CAD-03: Detector puro de colisões 3D entre dutos e ímã/cesta do driver ou travamentos internos (CROSS/FF/TB/LR/MATRIX)
 function detectPgs3dCollisions(model, ac) {
+  if (typeof bfDetectSmart3dCollisions === 'function') return bfDetectSmart3dCollisions(model, ac);
   const collisions = [];
   if (!model || !model.envelope) return collisions;
   const env = model.envelope;
@@ -415,7 +416,7 @@ function validatePgsGeometry(model, p0Validation) {
   const sc41 = parts.some(pt => pt.orient === 'DUTO_L2') ? (model.cutouts || []).find(c => c.kind === 'port' && c.shape === 'slot') : null;
   const minZ = sc41 ? Math.min(sc41.w || 40, sc41.h || 40) - 0.5 : 39.5;
   const ductColl3d = (model.ducts || []).some(du => du.axis === '-Y' ? du.origin[1] < t + 39.5 : (du.axis === '-X' ? du.origin[0] < t + 39.5 : du.origin[2] < t + minZ));
-  const col3d = Array.isArray(model.collisions3d) ? model.collisions3d : [];
+  const col3d = Array.isArray(model.collisions3d) ? model.collisions3d.filter(c => c.severity !== 'warn') : [];
   // SUÍTE 41 (41.7): obstrução do canal Planar — geometria real em 06b (seção×travamento/círculo do driver)
   const channels41 = Array.isArray(model.acousticChannels) ? model.acousticChannels : [];
   const channelObstruction41 = planarChannelObstructed(model, parts, t);
@@ -1009,10 +1010,10 @@ function setWoodlockViewMode(mode) {
     titleEl.textContent = wlViewMode === 'exploded'
       ? `Vista 3D ${wlExplodeRatio < 0.05 ? 'Montada (0%)' : `Explodida (${Math.round(wlExplodeRatio * 100)}%)`}`
       : (wlViewMode === 'cutplan'
-          ? 'Planificação de Peças (Cut-Plan 2D) — Quantidades e Cotas'
-          : (wlViewMode === 'nesting'
-              ? 'Distribuição na Chapa MDF 2750×1830 mm (Nesting 2D)'
-              : 'Blueprint Técnico Lateral (Lv vs C) e Frontal'));
+        ? 'Planificação de Peças (Cut-Plan 2D) — Quantidades e Cotas'
+        : (wlViewMode === 'nesting'
+          ? 'Distribuição na Chapa MDF 2750×1830 mm (Nesting 2D)'
+          : 'Blueprint Técnico Lateral (Lv vs C) e Frontal'));
   }
   renderActiveWoodlockCanvas();
 }
@@ -1145,7 +1146,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   const xray = targetCanvas ? false : wlCamXray;
 
   if (!xray && typeof bfRenderWoodlockWebGL === 'function' &&
-      bfRenderWoodlockWebGL(pack, geom, setup, { er, yaw, pitch, zoom, dpr: targetCanvas ? 1 : (window.devicePixelRatio || 1) })) {
+    bfRenderWoodlockWebGL(pack, geom, setup, { er, yaw, pitch, zoom, dpr: targetCanvas ? 1 : (window.devicePixelRatio || 1) })) {
     const gPassCountW = (geom.validation || []).filter(v => v.pass).length;
     ctx.fillStyle = '#e2e8f0';
     ctx.font = 'bold 11px var(--font)';
@@ -1245,7 +1246,11 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
     });
   };
 
+  const colInfo = (typeof bfGetCollidingPartSet === 'function') ? bfGetCollidingPartSet(geom) : null;
   const partColors = p => {
+    if (colInfo && colInfo.partIds.has(p.id)) {
+      return !xray ? [[220, 38, 38], '#7f1d1d'] : [[239, 68, 68], '#fca5a5'];
+    }
     if (!xray) {
       if (p.kind === 'divider') return [[182, 150, 108], '#4a3520'];
       if (p.kind === 'port') return [[214, 128, 48], '#6b3410'];
@@ -1498,7 +1503,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
         project(0, t, zRb3d - tRearZ + ez), project(F, t, zRb3d - tRearZ + ez), project(F, t, zRb3d + ez), project(0, t, zRb3d + ez),
         project(0, t + env.B, zRt3d - tRearZ + ez), project(F, t + env.B, zRt3d - tRearZ + ez), project(F, t + env.B, zRt3d + ez), project(0, t + env.B, zRt3d + ez)
       ];
-      [[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,5,6,2],[4,5,6,7],[0,1,2,3]].forEach(idxs => {
+      [[0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2], [4, 5, 6, 7], [0, 1, 2, 3]].forEach(idxs => {
         const avgZ = (pts[idxs[0]].z + pts[idxs[1]].z + pts[idxs[2]].z + pts[idxs[3]].z) * 0.25;
         faces.push({ depth: avgZ, layer: opaqueAssembled ? 2 : 0, partId: p.id, pts: idxs.map(i => pts[i]), fill: shadeRgb(rgb, 0, 0, -1, alpha), stroke: scCol });
       });
@@ -1749,14 +1754,14 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   const pg = g.planarGeom || null;
   const cTopShell = pg ? pg.CG : g.C_top;
   const dBotShell = pg ? pg.DG : g.D_bot;
-  const maxDimSide = Math.max(dBotShell + 2*g.t, g.E_ext, 100);
-  const scaleSide = Math.min((halfW - 2*pad) / maxDimSide, (h - 2*pad - 24) / maxDimSide);
+  const maxDimSide = Math.max(dBotShell + 2 * g.t, g.E_ext, 100);
+  const scaleSide = Math.min((halfW - 2 * pad) / maxDimSide, (h - 2 * pad - 24) / maxDimSide);
 
   const sideX0 = pad + 10;
   const sideY0 = pad + 14;
   const isFaView = (g.boxType === 'free-air');
-  const wTopPx = isFaView ? tSidePx : ((cTopShell + 2*g.t) * scaleSide);
-  const wBotPx = isFaView ? tSidePx : ((dBotShell + 2*g.t) * scaleSide);
+  const wTopPx = isFaView ? tSidePx : ((cTopShell + 2 * g.t) * scaleSide);
+  const wBotPx = isFaView ? tSidePx : ((dBotShell + 2 * g.t) * scaleSide);
   const hExtPx = g.E_ext * scaleSide;
   const tSidePx = Math.max(2, g.t * scaleSide);
 
@@ -1871,7 +1876,7 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   const frontX0 = w * 0.49;
   const viewHExt = isBpView ? (g.C_top + 2 * g.t) : g.E_ext;
   const maxDimFront = Math.max(g.F_ext, viewHExt, 100);
-  const scaleFront = Math.min((w - frontX0 - pad) / maxDimFront, (h - 2*pad - 24) / maxDimFront);
+  const scaleFront = Math.min((w - frontX0 - pad) / maxDimFront, (h - 2 * pad - 24) / maxDimFront);
   const fPx = g.F_ext * scaleFront;
   const ePx = viewHExt * scaleFront;
   const tPx = Math.max(2, g.t * scaleFront);
@@ -1892,7 +1897,7 @@ function drawWoodlockBlueprint(g, targetCanvas) {
     ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
-    ctx.strokeRect(frontX0 + tPx, sideY0 + tPx, fPx - 2*tPx, ePx - 2*tPx);
+    ctx.strokeRect(frontX0 + tPx, sideY0 + tPx, fPx - 2 * tPx, ePx - 2 * tPx);
     ctx.setLineDash([]);
   }
 
@@ -1909,9 +1914,9 @@ function drawWoodlockBlueprint(g, targetCanvas) {
     } else if (pg.style === 'triangle' && pg.Z_leg) {
       const zl = pg.Z_leg * scaleFront;
       [[[xL, yT + zl], [xL + zl, yT], [xL, yT]],
-       [[xR - zl, yT], [xR, yT + zl], [xR, yT]],
-       [[xL, yB - zl], [xL + zl, yB], [xL, yB]],
-       [[xR - zl, yB], [xR, yB - zl], [xR, yB]]].forEach(tri => {
+      [[xR - zl, yT], [xR, yT + zl], [xR, yT]],
+      [[xL, yB - zl], [xL + zl, yB], [xL, yB]],
+      [[xR - zl, yB], [xR, yB - zl], [xR, yB]]].forEach(tri => {
         ctx.beginPath();
         ctx.moveTo(tri[0][0], tri[0][1]); ctx.lineTo(tri[1][0], tri[1][1]); ctx.lineTo(tri[2][0], tri[2][1]);
         ctx.closePath(); ctx.fill(); ctx.stroke();

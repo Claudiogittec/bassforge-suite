@@ -587,6 +587,21 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         }
       }
     }
+    if (g08Issue() && typeof bfSmartResolve3dCollisions === 'function') {
+      const smartChanges = bfSmartResolve3dCollisions({
+        getLastPack: () => lastBuildPack,
+        updateWoodlock,
+        recalculate,
+        elA,
+        elB,
+        floors
+      });
+      if (smartChanges && smartChanges.length) {
+        changes.push(...smartChanges);
+        A = parseFloat(elA.value) || A;
+        B = parseFloat(elB.value) || B;
+      }
+    }
   }
 
   // 4. Se ainda houver colisão residual de borda/furos, dá um passo de segurança em A e B

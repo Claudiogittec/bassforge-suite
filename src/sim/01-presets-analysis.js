@@ -190,7 +190,7 @@ function formatChartDisplayTitle(entry, posIndex) {
 }
 
 const ANALYSIS_THRESHOLDS = {
-  portVelocityWarnRatio: 0.80,
+  portVelocityWarnRatio: +(5 / 7).toFixed(4),
   excursionWarnRatio: 0.90,
   powerWarnRatio: 0.95,
   groupDelayWarnMs: 20,
@@ -269,22 +269,22 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     }
   }
 
-  // 2. Port Air Velocity vs limite laminar (5%/10% Mach)
+  // 2. Port Air Velocity vs limite laminar (5% Mach amarelo / 7% Mach vermelho)
   const velLimit = (Number.isFinite(m.velLimit) && m.velLimit > 0) ? m.velLimit : null;
   const vel = scanSeriesInBand(curves.frequencies, curves.G9_PortAirVel, fLo, fHi, 'max');
   if (velLimit && vel.value !== null && vel.value > 0.01) {
-    const ratio = vel.value / velLimit;
-    if (ratio >= 1.0) {
+    const velWarn = (Number.isFinite(m.velWarn) && m.velWarn > 0) ? m.velWarn : (velLimit * T.portVelocityWarnRatio);
+    if (vel.value > velLimit) {
       out.push({
         id: 'G9', code: 'PORT_VELOCITY_OVER_LIMIT', severity: 'critical',
         badge: `${vel.value.toFixed(1)} m/s`, value: vel.value, limit: velLimit, freq: vel.freq,
-        message: `Velocidade do ar de ${vel.value.toFixed(1)} m/s em ${vel.freq.toFixed(0)} Hz excede o limite de ${velLimit.toFixed(1)} m/s (turbulência/chuffing).`
+        message: `Velocidade do ar de ${vel.value.toFixed(1)} m/s em ${vel.freq.toFixed(0)} Hz excede 7% Mach (${velLimit.toFixed(1)} m/s — turbulência/chuffing).`
       });
-    } else if (ratio >= T.portVelocityWarnRatio) {
+    } else if (vel.value > velWarn) {
       out.push({
         id: 'G9', code: 'PORT_VELOCITY_NEAR_LIMIT', severity: 'warn',
         badge: `${vel.value.toFixed(1)} m/s`, value: vel.value, limit: velLimit, freq: vel.freq,
-        message: `Velocidade do ar de ${vel.value.toFixed(1)} m/s em ${vel.freq.toFixed(0)} Hz está em ${(ratio * 100).toFixed(0)}% do limiar empírico de sopro/chuffing (${velLimit.toFixed(1)} m/s).`
+        message: `Velocidade do ar de ${vel.value.toFixed(1)} m/s em ${vel.freq.toFixed(0)} Hz está na faixa 5–7% Mach (${velWarn.toFixed(1)}–${velLimit.toFixed(1)} m/s, aceitável sem HPF).`
       });
     }
   }
