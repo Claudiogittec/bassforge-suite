@@ -67,7 +67,9 @@ function synthesizeOptimalEnclosure(params) {
   const planarRearMode = params.planarRearMode === 'sealed' ? 'sealed' : 'vented';
   const profile = params.profile || 'musical';
 
-  const velTarget = profile === 'subgrave' ? 15.0 : (profile === 'spl' ? 19.0 : 17.0);
+  const cRef = (typeof speedOfSound === 'function') ? speedOfSound(params.tempC ?? 20) : 343.37;
+  const velWarn5 = cRef * 0.05;
+  const velTarget = profile === 'subgrave' ? +(velWarn5 * 0.88).toFixed(1) : (profile === 'spl' ? +(velWarn5 * 1.12).toFixed(1) : +velWarn5.toFixed(1));
   let Vb = Vas * 0.8;
   let Vr = 0;
   let Fb = Fs;
@@ -119,21 +121,23 @@ function synthesizeOptimalEnclosure(params) {
     const diaBp6 = Math.max(4, params.dia || 12);
     const minVfBp6 = nDrivers * (diaBp6 >= 18 ? 48 : (diaBp6 >= 15 ? 30 : (diaBp6 >= 12 ? 18 : (diaBp6 >= 10 ? 15 : (diaBp6 >= 8 ? 15 : 6)))));
     const minVrBp6 = minVfBp6 * 1.45;
+    const qScaleBp6 = Math.max(0.60, Math.min(1.35, Math.pow(Qts / 0.36, 1.35)));
+    const vasScaledBp6 = Vas * qScaleBp6;
     if (profile === 'subgrave') {
-      Vr = Math.max(minVrBp6, Math.min(340.0 * nDrivers, Vas * 1.10));
-      Vb = Math.max(minVfBp6, Math.min(220.0 * nDrivers, Vas * 0.50));
+      Vr = Math.max(minVrBp6, Math.min(340.0 * nDrivers, vasScaledBp6 * 1.10));
+      Vb = Math.max(minVfBp6, Math.min(220.0 * nDrivers, vasScaledBp6 * 0.50));
       FbVr = Math.max(18.0, Fs * 0.78);
       Fb = FbVr * 1.92;
       alignTag = 'BP6 Paralela Subgrave';
     } else if (profile === 'spl') {
-      Vr = Math.max(minVrBp6, Math.min(280.0 * nDrivers, Vas * 0.68));
-      Vb = Math.max(minVfBp6, Math.min(180.0 * nDrivers, Vas * 0.36));
+      Vr = Math.max(minVrBp6, Math.min(280.0 * nDrivers, vasScaledBp6 * 0.68));
+      Vb = Math.max(minVfBp6, Math.min(180.0 * nDrivers, vasScaledBp6 * 0.36));
       FbVr = Math.max(20.0, Fs * 1.00);
       Fb = FbVr * 1.76;
       alignTag = 'BP6 Paralela SPL';
     } else {
-      Vr = Math.max(minVrBp6, Math.min(320.0 * nDrivers, Vas * 0.88));
-      Vb = Math.max(minVfBp6, Math.min(200.0 * nDrivers, Vas * 0.44));
+      Vr = Math.max(minVrBp6, Math.min(320.0 * nDrivers, vasScaledBp6 * 0.88));
+      Vb = Math.max(minVfBp6, Math.min(200.0 * nDrivers, vasScaledBp6 * 0.44));
       FbVr = Math.max(18.0, Fs * 0.86);
       Fb = FbVr * 1.85;
       alignTag = 'BP6 Paralela Quasi-Plana';
@@ -241,7 +245,9 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     : Math.max(20, diaInPort * 2.54 * 1.06 + 3.5);
   const estCcm = (Vb * 1000.0) / Math.max(100, estAcm * estBcm);
   const maxSafeLv = Math.min(48.0, Math.max(12.0, estCcm - 5.5));
-  const rhoVal = (typeof airDensity === 'function') ? airDensity(20) : 1.205585;
+  const rhoVal = (typeof airDensity === 'function') ? airDensity(tempC) : 1.205585;
+  const velWarn5 = cVal * 0.05;
+  const velCrit7 = cVal * 0.07;
   const kVel = Math.sqrt(cVal / (2.0 * Math.PI * rhoVal));
   const spMinLaminarM2 = (kVel * Math.sqrt(noFrac * Pe)) / (Math.max(8.0, velTarget) * Math.max(10.0, Fb));
 
@@ -273,9 +279,9 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     if (chosen) {
       nEl.value = String(chosen[0]);
       dEl.value = String(chosen[1]);
-      // Se nenhum tubo reto coube abaixo do limite laminar: promove p/ flared (24 m/s) ou slot_wall se ainda > 28 m/s
-      if (!tier1 && allowFlaredUpgrade && pType === 'round' && chosen[2] > 18.0 && pEl) {
-        if (chosen[2] > 27.0) {
+      // Se nenhum tubo reto coube abaixo do limite laminar: promove p/ flared (7% Mach) ou slot_wall se ainda > 7% Mach * 1.12
+      if (!tier1 && allowFlaredUpgrade && pType === 'round' && chosen[2] > velWarn5 * 1.05 && pEl) {
+        if (chosen[2] > velCrit7 * 1.12) {
           pEl.value = 'slot_wall';
           autoSizeBassReflexPort(velTarget, false);
           return;
@@ -301,12 +307,24 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const spMaxCm2 = uMax * uMax * 10000.0;
     const spTarget = Math.min(spMaxCm2, Math.max(spMinCm2, spMinLaminarM2 * 10000.0));
     const slotOrientNow = document.getElementById('wlSlotOrient')?.value || 'horizontal';
-    // Em Duto Régua (slot_wall), casa exatamente com o vão interno da caixa (A na horizontal, B na vertical)
+    const isIndepDualSlot = (nDrivers === 2 && (document.getElementById('wlPortLayout')?.value || 'standard') !== 'center_shared');
+    // Em Duto Régua (slot_wall), casa exatamente com o vão interno da câmara (metade de A quando 2x câmaras independentes)
     const spanCm = (pType === 'slot_wall')
-      ? (slotOrientNow === 'vertical' ? estBcm : estAcm)
+      ? (slotOrientNow === 'vertical' ? estBcm : (isIndepDualSlot ? estAcm * 0.5 : estAcm))
       : Math.sqrt(spTarget * 4.5);
     const sw = Math.max(10, Math.min(80, Math.round(spanCm * 2) / 2));
-    const sh = Math.max(1.0, Math.min(18, Math.round((spTarget / sw) * 10) / 10));
+    let sh = Math.max(1.0, Math.min(18, Math.round((spTarget / sw) * 10) / 10));
+    let pgSlot = computePortGeometry({ portType: pType, slotW: sw, slotH: sh, Fb, Vb, c: cVal });
+    const shMaxPhys = Math.min(26, Math.max(18, Math.floor(estBcm * 0.42 * 2) / 2));
+    while (pgSlot.LvCm < 2.8 && sh < shMaxPhys) {
+      sh = +(sh + 0.5).toFixed(1);
+      pgSlot = computePortGeometry({ portType: pType, slotW: sw, slotH: sh, Fb, Vb, c: cVal });
+    }
+    if (pgSlot.LvCm < 2.5 && allowFlaredUpgrade && pEl) {
+      pEl.value = 'flared';
+      autoSizeBassReflexPort(velTarget, false);
+      return;
+    }
     swEl.value = sw.toFixed(1);
     shEl.value = sh.toFixed(1);
   } else if (pType === 'triangle') {
@@ -318,7 +336,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const nTriTotal = nTri * (nDrivers === 2 ? 2 : 1);
     const wTri = 2.0 * Math.PI * Fb;
     const aCT = (cVal * cVal) / (wTri * wTri * (Vb / 1000.0));
-    const bCT = portEndCorrection('triangle') * 2.0 / Math.sqrt(Math.PI);
+    const bCT = (portEndCorrection('triangle') * 2.0) / Math.sqrt(Math.PI * nTriTotal);
     const uMaxT = (bCT + Math.sqrt(bCT * bCT + 4.0 * aCT * (maxSafeLv / 100.0))) / (2.0 * aCT);
     const spMaxTriCm2 = Math.max(20.0, uMaxT * uMaxT * 10000.0);
     const spTriTarget = Math.min(spMaxTriCm2, Math.max(20.0, spMinLaminarM2 * 10000.0));
@@ -428,9 +446,14 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   autoDesignNominalPe = peNominal;
 
   const dia = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
+  const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
   const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
   const isPlanarSealedAuto = (boxType === 'planar' && planarRearMode === 'sealed');
-  const plan = synthesizeOptimalEnclosure({ Fs, Qes, Qms, Qts, Vas, QL, nDrivers, dia, boxType, planarRearMode, profile });
+  const plan = synthesizeOptimalEnclosure({ Fs, Qes, Qms, Qts, Vas, QL, nDrivers, dia, tempC, boxType, planarRearMode, profile });
+
+  if (opts.enableHpfIfNeeded && typeof setHpfEnabled === 'function') {
+    setHpfEnabled(false, false);
+  }
 
   const vbEl = document.getElementById('vbInput');
   const vrEl = document.getElementById('vrInput');
@@ -527,8 +550,8 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   const hpfPlan = computeOptimalHpfHz(boxType, plan.Fb, plan.FbVr, currentCurves?.meta?.fc || Fs, Xmax_mm);
   const hpfEl = document.getElementById('hpfCutoff');
   if (hpfEl) hpfEl.value = String(hpfPlan.hpfHz);
-  if (opts.enableHpfIfNeeded && hpfPlan.needed && boxType !== 'sealed') {
-    if (typeof setHpfEnabled === 'function') setHpfEnabled(true, false);
+  if (opts.enableHpfIfNeeded && typeof setHpfEnabled === 'function') {
+    setHpfEnabled(Boolean(hpfPlan.needed && boxType !== 'sealed'), false);
   }
   recalculate();
 
@@ -550,6 +573,10 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   plan.peLimitMech = peLimitMech;
 
   autofixWoodlockGeometry(`auto-design ${boxType}/${profile}`, { resetToMin: true });
+  if (boxType === 'bass-reflex' && document.getElementById('portType')?.value === 'slot_wall' && syncSlotWidthToBoxSpan()) {
+    recalculate();
+    updateWoodlock();
+  }
 
   // Em micro-gabinetes vindos do Banco DB onde nenhum duto reto cabe fisicamente (BR ou BP6), migra automaticamente
   if (source === 'db' && (boxType === 'bass-reflex' || boxType === 'bp6') && lastBuildPack && !lastBuildPack.validation.valid && lastBuildPack.validation.issues.some(i => i.code === 'PORT_DEPTH_COLLISION')) {
@@ -599,6 +626,8 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
   const FbVr = Math.max(10, parseFloat(document.getElementById('fbVrInput')?.value) || 38);
   const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
   const cVal = speedOfSound(tempC);
+  const velWarn5 = cVal * 0.05;
+  const velCrit7 = cVal * 0.07;
   const diaBpP = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
   const estBmm = Math.max(260, diaBpP * 25.4 * 1.06 + 80);
   const domBmm = parseFloat(document.getElementById('wlHeightB')?.value) || estBmm;
@@ -619,8 +648,8 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
     };
     const minAreaF = areaForLv(Vb, Fb, 0.045);
     const maxAreaF = areaForLv(Vb, Fb, Math.max(0.18, maxSafeLv / 100.0));
-    const aeroAreaF = (maxUpf / 17.0) * 10000.0;
-    const aeroAreaR = (topo === 'bp6') ? (maxUpr / 17.0) * 10000.0 : 0;
+    const aeroAreaF = (maxUpf / velWarn5) * 10000.0;
+    const aeroAreaR = (topo === 'bp6') ? (maxUpr / velWarn5) * 10000.0 : 0;
     const aeroNeed = Math.max(aeroAreaF, aeroAreaR);
     let targetArea = Math.min(maxAreaF, Math.max(minAreaF, aeroNeed));
     if (topo === 'bp6') {
@@ -698,11 +727,11 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
     // Upgrade automático aerodinâmico em Band-Pass quando tubos retos estouram o limite laminar:
     // - BP4: promove p/ flared (24 m/s) ou slot_wall se ainda > 24 m/s e régua entregar menor velocidade
     // - BP6: promove p/ flared mantendo dutos VF e VR independentes (régua única em BP6 estrangula VF)
-    if (allowUpgrade && pType === 'round' && pEl && peakVel > 18.0) {
+    if (allowUpgrade && pType === 'round' && pEl && peakVel > velWarn5 * 1.05) {
       pEl.value = 'flared';
       pType = 'flared';
       const flaredVel = applyRoundMode('flared');
-      if (topo === 'bp4' && flaredVel > 24.0) {
+      if (topo === 'bp4' && flaredVel > velCrit7) {
         const swEl = document.getElementById('slotW');
         const shEl = document.getElementById('slotH');
         const sl = solveBpSlot('slot_wall');
@@ -727,7 +756,7 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
       const velF = maxUpf / Math.max(1e-6, pgF.Sp);
       const velR = (topo === 'bp6' && pgR) ? (maxUpr / Math.max(1e-6, pgR.Sp)) : 0;
       const minLvSlotCm = Math.max(2.0, ((parseFloat(document.getElementById('wlThickness')?.value) || 18) / 10.0) + 0.2);
-      if (resetCount || pgF.LvCm < minLvSlotCm || pgF.LvCm > maxSafeLv || (pgR && (pgR.LvCm < minLvSlotCm || pgR.LvCm > maxSafeLv)) || velF > 19.5 || velR > 19.5) {
+      if (resetCount || pgF.LvCm < minLvSlotCm || pgF.LvCm > maxSafeLv || (pgR && (pgR.LvCm < minLvSlotCm || pgR.LvCm > maxSafeLv)) || velF > velWarn5 * 1.15 || velR > velWarn5 * 1.15) {
         const sl = solveBpSlot(pType);
         if (!sl.lvOk && (topo === 'bp4' || topo === 'bp6') && pEl) {
           // Régua única em BP não satisfaz Lv > t: promove para dutos independentes flared
