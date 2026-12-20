@@ -589,6 +589,8 @@
     }
 
     let dbCurrentPage = 1;
+    let dbLastPageCount = 1;
+    let dbLastPageIds = [];
     const DB_PAGE_SIZE = 100;
     let dbColsEssential = true;
     let _dbSearchTimer = null;
@@ -678,10 +680,12 @@
       }
 
       const totalPages = Math.max(1, Math.ceil(filtered.length / DB_PAGE_SIZE));
+      dbLastPageCount = totalPages;
       if (dbCurrentPage > totalPages) dbCurrentPage = totalPages;
       if (dbCurrentPage < 1) dbCurrentPage = 1;
       const startIdx = (dbCurrentPage - 1) * DB_PAGE_SIZE;
       const pageItems = filtered.slice(startIdx, startIdx + DB_PAGE_SIZE);
+      dbLastPageIds = pageItems.map(d => d.id);
 
       const pageInfoEl = document.getElementById('db-page-info');
       const pageNumEl = document.getElementById('db-page-num');
@@ -711,7 +715,7 @@
         const originTitle = isReference ? 'Referência sintética — não é datasheet nem medição experimental' : d.origin;
 
         return `
-          <tr data-id="${d.id}" tabindex="0" class="${isSel ? 'selected' : ''}" onclick="selectRow(${d.id})" ondblclick="selectRow(${d.id}); carregarLinhaSelecionada();" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRow(${d.id});if(event.key==='Enter')carregarLinhaSelecionada();}" title="Duplo clique ou Enter para carregar no formulário">
+          <tr data-id="${d.id}" tabindex="0" class="${isSel ? 'selected' : ''}" onclick="selectRow(${d.id})" ondblclick="selectRow(${d.id}); carregarLinhaSelecionada();" onkeydown="handleDbRowKeydown(event, ${d.id})" title="Setas ↑/↓ para navegar · Duplo clique ou Enter para carregar no formulário">
             <td class="col-ext">${d.id}</td>
             <td class="col-ext"><span title="${escapeHtmlStr(originTitle)}" style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
             <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}</td><td class="col-ext">${escapeHtmlStr(d.series || '—')}</td><td class="col-ext">${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
@@ -738,17 +742,97 @@
       }).join('');
     }
 
-    function selectRow(id) {
+    function selectRow(id, opts = {}) {
       selectedDBId = id;
       const bLoad = document.getElementById('btn-load-driver'); if (bLoad) bLoad.disabled = false;
       const bDel = document.getElementById('btn-del-driver'); if (bDel) bDel.disabled = false;
       const bSim = document.getElementById('btn-send-sim'); if (bSim) bSim.disabled = false;
       const tbody = document.getElementById('db-table-body');
-      if (tbody) {
+      if (tbody && tbody.querySelector) {
         const prev = tbody.querySelector('tr.selected');
-        if (prev) prev.classList.remove('selected');
+        if (prev && prev.classList) prev.classList.remove('selected');
         const next = tbody.querySelector(`tr[data-id="${id}"]`);
-        if (next) next.classList.add('selected');
+        if (next) {
+          if (next.classList) next.classList.add('selected');
+          if (opts.scroll && next.scrollIntoView) next.scrollIntoView({ block: 'nearest' });
+          if (opts.focus && next.focus) next.focus({ preventScroll: true });
+        }
+      }
+    }
+
+    function moveDbRowSelection(delta) {
+      if (!dbLastPageIds.length) return false;
+      let idx = dbLastPageIds.indexOf(selectedDBId);
+      let nextIdx;
+      if (delta === 'first') {
+        nextIdx = 0;
+      } else if (delta === 'last') {
+        nextIdx = dbLastPageIds.length - 1;
+      } else if (idx < 0) {
+        nextIdx = delta >= 0 ? 0 : dbLastPageIds.length - 1;
+      } else {
+        nextIdx = idx + delta;
+        if (nextIdx >= dbLastPageIds.length) {
+          if (dbCurrentPage < dbLastPageCount) {
+            dbCurrentPage += 1;
+            renderTable();
+            if (dbLastPageIds.length) selectRow(dbLastPageIds[0], { focus: true, scroll: true });
+            return true;
+          }
+          nextIdx = dbLastPageIds.length - 1;
+        } else if (nextIdx < 0) {
+          if (dbCurrentPage > 1) {
+            dbCurrentPage -= 1;
+            renderTable();
+            if (dbLastPageIds.length) selectRow(dbLastPageIds[dbLastPageIds.length - 1], { focus: true, scroll: true });
+            return true;
+          }
+          nextIdx = 0;
+        }
+      }
+      const nextId = dbLastPageIds[nextIdx];
+      if (nextId !== undefined) {
+        selectRow(nextId, { focus: true, scroll: true });
+        return true;
+      }
+      return false;
+    }
+
+    function handleDbRowKeydown(event, id) {
+      const k = event.key;
+      if (k === 'Enter' || k === ' ') {
+        event.preventDefault();
+        if (event.stopPropagation) event.stopPropagation();
+        selectRow(id);
+        if (k === 'Enter') carregarLinhaSelecionada();
+      } else if (k === 'ArrowDown') {
+        event.preventDefault();
+        if (event.stopPropagation) event.stopPropagation();
+        selectedDBId = id;
+        moveDbRowSelection(1);
+      } else if (k === 'ArrowUp') {
+        event.preventDefault();
+        if (event.stopPropagation) event.stopPropagation();
+        selectedDBId = id;
+        moveDbRowSelection(-1);
+      } else if (k === 'Home') {
+        event.preventDefault();
+        if (event.stopPropagation) event.stopPropagation();
+        moveDbRowSelection('first');
+      } else if (k === 'End') {
+        event.preventDefault();
+        if (event.stopPropagation) event.stopPropagation();
+        moveDbRowSelection('last');
+      } else if (k === 'PageDown') {
+        event.preventDefault();
+        if (event.stopPropagation) event.stopPropagation();
+        selectedDBId = id;
+        moveDbRowSelection(10);
+      } else if (k === 'PageUp') {
+        event.preventDefault();
+        if (event.stopPropagation) event.stopPropagation();
+        selectedDBId = id;
+        moveDbRowSelection(-10);
       }
     }
 
@@ -1120,7 +1204,23 @@
     }
     document.addEventListener('keydown', (e) => {
       const openModals = document.querySelectorAll('.modal-overlay.open');
-      if (!openModals.length) return;
+      if (!openModals.length) {
+        const active = document.activeElement;
+        if (active && active.id === 'db-search' && e.key === 'ArrowDown') {
+          if (dbLastPageIds.length) {
+            e.preventDefault();
+            selectRow(dbLastPageIds[0], { focus: true, scroll: true });
+          }
+          return;
+        }
+        const tag = active && active.tagName;
+        const inTableRow = active && active.closest && active.closest('#db-table-body');
+        if (!inTableRow && tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA' && selectedDBId !== null) {
+          if (e.key === 'ArrowDown') { e.preventDefault(); moveDbRowSelection(1); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); moveDbRowSelection(-1); }
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         openModals.forEach(m => m.classList.remove('open'));
         if (_lastDbModalTrigger && _lastDbModalTrigger.focus) { try { _lastDbModalTrigger.focus(); } catch (focusErr) { console.debug('[BassForge] focus restore:', focusErr); } }

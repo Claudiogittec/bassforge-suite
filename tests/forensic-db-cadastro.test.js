@@ -221,6 +221,40 @@ test('Motional equivalent circuit (Ces, Les, Res) and deviation pills (#dev-mms,
   assert(els.get('dev-bl').className.includes('warn'), 'dev-bl +7% must be warn');
 });
 
+test('Keyboard arrow navigation (ArrowDown, ArrowUp, End, Home, Enter, cross-page)', () => {
+  const { sb, ctx, els } = runDbScript();
+  sb.renderTable();
+  const pageIds = vm.runInContext('dbLastPageIds.slice()', ctx);
+  assert(pageIds.length >= 4, 'Catalog must have at least 4 rows on page 1');
+
+  const mkEv = (key) => ({ key, prevented: false, preventDefault() { this.prevented = true; } });
+  sb.handleDbRowKeydown(mkEv('ArrowDown'), pageIds[0]);
+  assert.strictEqual(vm.runInContext('selectedDBId', ctx), pageIds[1], 'ArrowDown must advance to row 1');
+  sb.handleDbRowKeydown(mkEv('ArrowDown'), pageIds[1]);
+  assert.strictEqual(vm.runInContext('selectedDBId', ctx), pageIds[2], 'ArrowDown must advance to row 2');
+  sb.handleDbRowKeydown(mkEv('ArrowUp'), pageIds[2]);
+  assert.strictEqual(vm.runInContext('selectedDBId', ctx), pageIds[1], 'ArrowUp must move back to row 1');
+  sb.handleDbRowKeydown(mkEv('End'), pageIds[1]);
+  assert.strictEqual(vm.runInContext('selectedDBId', ctx), pageIds[pageIds.length - 1], 'End must jump to last row');
+
+  // Cross-page ArrowDown from last row on page 1 -> first row of page 2
+  const totalPages = vm.runInContext('dbLastPageCount', ctx);
+  if (totalPages > 1) {
+    sb.handleDbRowKeydown(mkEv('ArrowDown'), pageIds[pageIds.length - 1]);
+    assert.strictEqual(vm.runInContext('dbCurrentPage', ctx), 2, 'ArrowDown at end of page 1 must advance to page 2');
+    const p2Ids = vm.runInContext('dbLastPageIds.slice()', ctx);
+    assert.strictEqual(vm.runInContext('selectedDBId', ctx), p2Ids[0], 'Cross-page ArrowDown must select first row of page 2');
+    sb.handleDbRowKeydown(mkEv('ArrowUp'), p2Ids[0]);
+    assert.strictEqual(vm.runInContext('dbCurrentPage', ctx), 1, 'ArrowUp at top of page 2 must return to page 1');
+  }
+
+  sb.handleDbRowKeydown(mkEv('Home'), pageIds[1]);
+  assert.strictEqual(vm.runInContext('selectedDBId', ctx), pageIds[0], 'Home must jump to first row');
+  sb.handleDbRowKeydown(mkEv('Enter'), pageIds[0]);
+  const loaded = vm.runInContext('DRIVER_CATALOG.find(d => d.id === ' + pageIds[0] + ')', ctx);
+  assert.strictEqual(els.get('inp-model').value, loaded.model, 'Enter must load selected row into form');
+});
+
 console.log('');
 console.log(`RESULTADO: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);
