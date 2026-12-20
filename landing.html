@@ -709,12 +709,12 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   const QT = GM.qes * GM.qms / (GM.qes + GM.qms);
 
   /* Small (1973) 4th-order vented-box response, dB relative to passband */
-  function ventedDb(f, Fs, Vas, Vb, Fb) {
+  function ventedDb(f, Fs, Vas, Vb, Fb, qt = QT, ql = QL) {
     if (!(Fs > 0 && Vb > 0 && Fb > 0 && f > 0)) return 0;
     const a = Vas / Vb, h = Fb / Fs, sq = Math.sqrt(h);
-    const a1 = (QL + h * QT) / (sq * QL * QT);
-    const a2 = (h + (a + 1 + h * h) * QT * QL) / (h * QT * QL);
-    const a3 = (h * QL + QT) / (sq * QT * QL);
+    const a1 = (ql + h * qt) / (sq * ql * qt);
+    const a2 = (h + (a + 1 + h * h) * qt * ql) / (h * qt * ql);
+    const a3 = (h * ql + qt) / (sq * qt * ql);
     const w = f / (Fs * sq), w2 = w * w;
     const re = w2 * w2 - a2 * w2 + 1, im = -a1 * w2 * w + a3 * w;
     const v = 10 * Math.log10((w2 * w2 * w2 * w2) / (re * re + im * im));
@@ -732,7 +732,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
     dutada: { label: 'Dutada · 4ª ordem', fn: f => ventedDb(f, GM.fs, GM.vas, 30, 30.00) },
     bp4: { label: 'Bandpass 4ª ordem', fn: f => db(hp2(f, 42, 0.75) * lp2(f, 115, 0.7)) + 3 },
     bp6: { label: 'Bandpass 6ª ordem (Paralela)', fn: f => db(hp2(f, 38, 1.05) * hp1(f, 30) * lp2(f, 92, 1.0) * lp1(f, 140)) + 5 },
-    horn: { label: 'Planar Horn', fn: f => ventedDb(f, 35, 36, 30, 42) + 4.2 * Math.exp(-0.5 * Math.pow(Math.log(f / 115) / 0.58, 2)) + db(lp2(f, 250, 0.72)) }
+    horn: { label: 'Planar Horn', fn: f => ventedDb(f, 39, 69, 54, 63.3, 0.25, 7) + 1.6 / (1 + Math.pow(52 / f, 4)) + 10.1 * Math.exp(-0.5 * Math.pow(Math.log(f / 178) / 0.30, 2)) - 12.3 / (1 + Math.pow(310 / f, 4.4)) }
   };
 
   /* ---------- Canvas plotting helpers ---------- */
