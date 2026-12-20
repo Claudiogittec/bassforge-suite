@@ -250,9 +250,13 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const dEl = document.getElementById('ductDia');
     const dThick = parseFloat(document.getElementById('ductThick')?.value) || 3;
     if (!nEl || !dEl) return;
-    const candidates = [[1, 1.5], [1, 2], [1, 2.5], [1, 3], [1, 4], [1, 5], [1, 6], [2, 4], [2, 5], [1, 8], [2, 6], [3, 4], [3, 5], [2, 8], [3, 6]];
+    const boxTypeNow = document.getElementById('boxType')?.value || 'bass-reflex';
+    const portLayoutNow = document.getElementById('wlPortLayout')?.value || 'independent';
+    const isIndepDual = (boxTypeNow === 'bass-reflex' && nDrivers === 2 && portLayoutNow !== 'center_shared');
+    const candidates = [[1, 1.5], [1, 2], [2, 1.5], [2, 2], [1, 2.5], [1, 3], [2, 2.5], [2, 3], [1, 4], [1, 5], [1, 6], [2, 4], [2, 5], [1, 8], [2, 6], [3, 4], [3, 5], [2, 8], [3, 6]];
     let tier1 = null, tier2 = null, tier3 = null;
     for (const [tryN, tryD] of candidates) {
+      if (isIndepDual && tryN % 2 !== 0) continue;
       const pg = computePortGeometry({ portType: pType, numDucts: tryN, ductDia: tryD, ductThick: dThick, Fb, Vb, c: cVal });
       const vel = (kVel * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
       if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= velTarget * 1.08) {

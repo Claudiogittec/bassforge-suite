@@ -1609,6 +1609,12 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
         }
         loops.push({ pts, stroke: c.kind === 'driver' ? '#f87171' : '#fb923c' });
       });
+      (geom.cutouts || []).filter(c => c.partId === 'P_FRONT_BAFFLE' && c.shape === 'slot' && c.w && c.h).forEach(c => {
+        const cx = t + c.xInt, cy = t + c.yInt, hw = c.w * 0.5, hh = c.h * 0.5;
+        if (!inSpan(cx)) return;
+        const rectPts = [[cx - hw, cy - hh], [cx + hw, cy - hh], [cx + hw, cy + hh], [cx - hw, cy + hh]];
+        loops.push({ pts: rectPts.map(([px, py]) => project(px, py, zPlane)), stroke: '#fb923c' });
+      });
       (geom.cutouts || []).filter(c => c.partId === 'P_FRONT_BAFFLE' && c.shape === 'triangle' && c.triA && c.triB).forEach(c => {
         const ta = c.triA, tb = c.triB;
         const ci = Math.abs(parseInt(c.cornerIdx) || 0) % 4;

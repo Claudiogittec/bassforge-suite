@@ -1,6 +1,21 @@
 // ============================================================================
 // MOTOR ELÉTRICO, CABEAMENTO, ESTRUTURA DE GANHO RMS & LIMITER DSP
 // ============================================================================
+function computeNormativeAmpacityA(gaugeMm2) {
+  const s = Math.max(0.5, Number(gaugeMm2) || 0.5);
+  // ABNT NBR 5410 Tabela 36 (Método B1, cobre PVC 70 °C, 2 condutores carregados) / IEC 60364-5-52
+  const tbl = [[1.5, 17.5], [2.5, 24], [4, 32], [6, 41], [10, 57], [16, 76], [21, 91], [25, 101], [35, 125], [50, 151], [70, 192], [95, 232], [120, 269]];
+  if (s <= tbl[0][0]) return (s / tbl[0][0]) * tbl[0][1];
+  for (let i = 1; i < tbl.length; i++) {
+    if (s <= tbl[i][0]) {
+      const t = (s - tbl[i - 1][0]) / (tbl[i][0] - tbl[i - 1][0]);
+      return tbl[i - 1][1] + t * (tbl[i][1] - tbl[i - 1][1]);
+    }
+  }
+  const last = tbl[tbl.length - 1];
+  return last[1] * Math.pow(s / last[0], 0.72);
+}
+
 let lastElectricalAudit = { valid: true, issues: [], zTotal: 0, reTotal: 0, iMax: 0, maxAmp: 0, vDropPct: 0, vAmp: 0, peTotal: 0, estCoilC: null };
 
 function updateElectrical(fromUser) {
@@ -173,13 +188,13 @@ function updateElectrical(fromUser) {
   const vAmp = Math.max(0, vBat - vDrop);
   const vDropPct = (vDrop / vBat) * 100.0;
   const sMin3Pct = (rho25 * 2.0 * pwrLen * iMax) / (0.03 * vBat);
-  const maxAmp = 14.5 * Math.pow(pwrGauge, 0.62);
+  const maxAmp = computeNormativeAmpacityA(pwrGauge);
 
   if (iMax > maxAmp) {
     elIssues.push({
       code: 'ELE_CABLE_AMPACITY',
       severity: 'critical',
-      msg: `Ampacidade estimada excedida: ${iMax.toFixed(0)} A > ~${maxAmp.toFixed(0)} A para cabo ${pwrGauge} mm². Estimativa empírica — confirme a ampacidade na tabela do fabricante do cabo.`
+      msg: `Ampacidade normativa excedida (NBR 5410 Tab. 36 B1 / IEC 60364-5-52): ${iMax.toFixed(0)} A > ~${maxAmp.toFixed(0)} A para cabo ${pwrGauge} mm².`
     });
   }
   if (vDropPct > 5.0 || vAmp < 10.5) {

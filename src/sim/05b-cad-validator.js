@@ -461,7 +461,15 @@ function validateBuildGeometry(opts) {
           const subW = (A - t) / 2;
           const isLeft = (i % 2 === 0);
           xInt = isLeft ? (subW / 2) : (subW + t + subW / 2);
-          yInt = edgeMargin + ductHoleDia / 2;
+          const chCount = isLeft ? Math.ceil(numDucts / 2) : Math.floor(numDucts / 2);
+          const chIdx = Math.floor(i / 2);
+          if (chCount <= 1) {
+            yInt = edgeMargin + ductHoleDia / 2;
+          } else {
+            const yMin = edgeMargin + ductHoleDia / 2;
+            const yMax = Math.max(yMin + 10, B - edgeMargin - ductHoleDia / 2);
+            yInt = yMin + (chIdx / (chCount - 1)) * (yMax - yMin);
+          }
         } else {
           xInt = ((i + 1) / (numDucts + 1)) * A;
           yInt = edgeMargin + ductHoleDia / 2;
@@ -854,6 +862,13 @@ function validateBuildGeometry(opts) {
       level: 'warn',
       code: 'PLANAR_REAR_VENT_EXCESS',
       msg: `Ventilação traseira Planar (Lv_vent = ${planarGeomOpt.Lv_vent_mm} mm, S_vent = ${planarGeomOpt.Svent_cm2} cm²) excede a profundidade útil da câmara (${(planarGeomOpt.C_chamber || C_min).toFixed(0)} mm). Aumente C4 (reduzindo a fenda), eleve Vb/Fb ou use Planar Selada.`
+    });
+  }
+  if (isVented && hasCenterDiv && !isBp && !isSlot && !isTri && !isSideFiring && !isPlanarRound && (numDucts % 2 !== 0)) {
+    issues.push({
+      level: 'critical',
+      code: 'INDEPENDENT_CHAMBER_UNBALANCED_PORTS',
+      msg: `Câmaras independentes (2 drivers) exigem quantidade par de dutos cilíndricos/flared para ventilar ambas as câmaras (atual: ${numDucts}).`
     });
   }
   if (boxType === 'free-air') {

@@ -16,13 +16,15 @@
  * Contrato: funções puras, sem DOM. `tempC` inválido cai no padrão de 20 °C.
  */
 
-/** Referência atmosférica de 20 °C (ar seco, 101,325 kPa). */
+/** Referência atmosférica de 20 °C (convenção calibrada legada @ 101,325 kPa). */
 const BF_ATMO_REF = Object.freeze({
   tempC: 20.0,
   c: 343.370064,
   rho: 1.205585,
   gamma: 1.400,
-  p_atm_hpa: 1013.25
+  p_atm_hpa: 1013.25,
+  rd_dry: 287.058,
+  convention: 'calibrated_legacy_20C'
 });
 
 /**
@@ -46,6 +48,17 @@ function airDensity(tempC) {
   const t = Number.isFinite(Number(tempC)) ? Number(tempC) : BF_ATMO_REF.tempC;
   const tK = Math.max(1.0, 273.15 + t);
   return 1.205585 * (293.15 / tK);
+}
+
+/**
+ * Massa específica de ar seco ideal (R_d = 287,058 J/(kg·K), +0,124% vs legado 1,205585 @ 20 °C)
+ * para uso em cálculos ambientais explícitos (Environment PRO).
+ */
+function airDensityDryIdeal(tempC, pAtmHpa = BF_ATMO_REF.p_atm_hpa) {
+  const t = Number.isFinite(Number(tempC)) ? Number(tempC) : BF_ATMO_REF.tempC;
+  const p = Number.isFinite(Number(pAtmHpa)) && Number(pAtmHpa) > 0 ? Number(pAtmHpa) : BF_ATMO_REF.p_atm_hpa;
+  const tK = Math.max(1.0, 273.15 + t);
+  return (p * 100.0) / (BF_ATMO_REF.rd_dry * tK);
 }
 
 /**

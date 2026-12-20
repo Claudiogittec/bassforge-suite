@@ -35,6 +35,12 @@ const BFRD_STEPS = [
 const FULL_STEPS = [
   { label: 'build --check', script: 'scripts/build.js', args: ['--check'] },
   ...BFRD_STEPS,
+  { label: 'forensic-lote1-cad-p0', script: 'tests/forensic-lote1-cad-p0.test.js' },
+  { label: 'forensic-lote2-drivers-db', script: 'tests/forensic-lote2-drivers-db.test.js' },
+  { label: 'forensic-lote3-metrology-pwa', script: 'tests/forensic-lote3-metrology-pwa.test.js' },
+  { label: 'forensic-lote4-physics-charts', script: 'tests/forensic-lote4-physics-charts.test.js' },
+  { label: 'forensic-lote5-cad-ui', script: 'tests/forensic-lote5-cad-ui.test.js' },
+  { label: 'forensic-faseA-cad', script: 'tests/forensic-faseA-cad.test.js' },
   { label: 'guardian', script: 'tests/guardian.test.js' },
   { label: 'cad-matrix', script: 'tests/cad-matrix.test.js' },
 ];

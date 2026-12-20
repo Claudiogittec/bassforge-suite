@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BassForge">
   <meta name="bf-app-version" content="1.4.0">
-  <meta name="bf-build-id" content="ad2d7494a15b">
+  <meta name="bf-build-id" content="69fee17856a1">
   <meta name="bf-contract-stage" content="v1.4">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>BassForge — Banco de Drivers e Auditoria T/S</title>
@@ -23434,8 +23434,13 @@
     const BF_ATMO_REF = Object.freeze({ c: 343.370064, rho: 1.205585, gamma: 1.400, p_atm_hpa: 1013.25 });
 
     const CLAudioDatabaseAgent = {
-      driverKey(brand, model) {
-        return (String(brand || '').trim() + '_' + String(model || '').trim()).toLowerCase().replace(/\s+/g, '_');
+      driverKey(brand, model, znom, referenceId) {
+        const base = (String(brand || '').trim() + '_' + String(model || '').trim()).toLowerCase().replace(/\s+/g, '_');
+        const ref = String(referenceId || '').trim().toLowerCase().replace(/\s+/g, '_');
+        if (ref) return `${base}__ref_${ref}`;
+        const z = Number(znom);
+        if (Number.isFinite(z) && z > 0) return `${base}__z${Math.round(z * 10)}`;
+        return base;
       },
       estimateVsub(diameterIn) {
         const d = parseFloat(diameterIn) || 12;
@@ -23450,9 +23455,11 @@
         const maxId = (table || []).reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
         return maxId + 1;
       },
-      findByBrandModel(table, brand, model) {
-        const key = this.driverKey(brand, model);
-        return table.find(d => this.driverKey(d.brand, d.model) === key) || null;
+      findByBrandModel(table, brand, model, znom, referenceId) {
+        const key = this.driverKey(brand, model, znom, referenceId);
+        return table.find(d => this.driverKey(d.brand, d.model, d.znom, d.reference_id) === key)
+          || table.find(d => this.driverKey(d.brand, d.model) === this.driverKey(brand, model))
+          || null;
       },
       sanitize(driver) {
         const num = (v, def = 0) => {
@@ -23494,21 +23501,30 @@
       },
       validate(driver) {
         const errors = [];
-        const isPosFin = v => Number.isFinite(Number(v)) && Number(v) > 0;
+        const inRange = (v, lo, hi) => Number.isFinite(Number(v)) && Number(v) > lo && Number(v) <= hi;
         if (!driver || !String(driver.brand || '').trim()) errors.push('Marca é obrigatória');
         if (!driver || !String(driver.model || '').trim()) errors.push('Modelo é obrigatório');
-        if (!isPosFin(driver?.diameter_in)) errors.push('Diâmetro deve ser > 0');
-        if (!isPosFin(driver?.znom)) errors.push('Znom deve ser > 0');
-        if (!isPosFin(driver?.pe)) errors.push('Pe deve ser > 0');
-        if (!isPosFin(driver?.xmax)) errors.push('Xmax deve ser > 0');
-        if (!isPosFin(driver?.fs)) errors.push('Fs deve ser > 0');
-        if (!isPosFin(driver?.qes)) errors.push('Qes deve ser > 0');
-        if (!isPosFin(driver?.qms)) errors.push('Qms deve ser > 0');
-        if (!isPosFin(driver?.vas)) errors.push('Vas deve ser > 0');
-        if (!isPosFin(driver?.sd)) errors.push('Sd deve ser > 0');
-        if (!isPosFin(driver?.re)) errors.push('Re deve ser > 0');
+        if (!inRange(driver?.diameter_in, 0, 48)) errors.push('Diâmetro deve ser > 0 e ≤ 48″');
+        if (!inRange(driver?.znom, 0, 64)) errors.push('Znom deve ser > 0 e ≤ 64 Ω');
+        if (!inRange(driver?.pe, 0, 50000)) errors.push('Pe deve ser > 0 e ≤ 50000 W');
+        if (!inRange(driver?.xmax, 0, 150)) errors.push('Xmax deve ser > 0 e ≤ 150 mm');
+        if (!inRange(driver?.fs, 0, 20000)) errors.push('Fs deve ser > 0 e ≤ 20000 Hz');
+        if (!inRange(driver?.qes, 0, 20)) errors.push('Qes deve ser > 0 e ≤ 20');
+        if (!inRange(driver?.qms, 0, 100)) errors.push('Qms deve ser > 0 e ≤ 100');
+        if (!inRange(driver?.vas, 0, 50000)) errors.push('Vas deve ser > 0 e ≤ 50000 L');
+        if (!inRange(driver?.sd, 0, 10000)) errors.push('Sd deve ser > 0 e ≤ 10000 cm²');
+        if (!inRange(driver?.re, 0, 100)) errors.push('Re deve ser > 0 e ≤ 100 Ω');
+        if (driver?.vsub !== undefined && driver?.vsub !== '' && (!Number.isFinite(Number(driver.vsub)) || Number(driver.vsub) < 0)) {
+          errors.push('Vsub deve ser ≥ 0');
+        }
         if (driver?.le !== undefined && driver?.le !== '' && (!Number.isFinite(Number(driver.le)) || Number(driver.le) < 0)) {
           errors.push('Le deve ser ≥ 0');
+        }
+        if (driver?.mms_cat !== undefined && driver?.mms_cat !== '' && (!Number.isFinite(Number(driver.mms_cat)) || Number(driver.mms_cat) < 0)) {
+          errors.push('Mms deve ser ≥ 0');
+        }
+        if (driver?.bl_cat !== undefined && driver?.bl_cat !== '' && (!Number.isFinite(Number(driver.bl_cat)) || Number(driver.bl_cat) < 0)) {
+          errors.push('BL deve ser ≥ 0');
         }
         return { valid: errors.length === 0, errors };
       }
@@ -23572,10 +23588,10 @@
             });
             const savedFactoryCount = Number(parsed?.factoryCount || 0);
             if (arr.length > 0 && savedFactoryCount < FACTORY_CATALOG.length) {
-              const existingKeys = new Set(DRIVER_CATALOG.map(x => CLAudioDatabaseAgent.driverKey(x.brand, x.model)));
+              const existingKeys = new Set(DRIVER_CATALOG.map(x => CLAudioDatabaseAgent.driverKey(x.brand, x.model, x.znom, x.reference_id)));
               let nextId = CLAudioDatabaseAgent.nextId(DRIVER_CATALOG);
               for (const fd of FACTORY_CATALOG) {
-                const k = CLAudioDatabaseAgent.driverKey(fd.brand, fd.model);
+                const k = CLAudioDatabaseAgent.driverKey(fd.brand, fd.model, fd.znom, fd.reference_id);
                 if (!existingKeys.has(k)) {
                   existingKeys.add(k);
                   const s = CLAudioDatabaseAgent.sanitize(fd);
@@ -23820,7 +23836,7 @@
         return;
       }
 
-      const existingIndex = DRIVER_CATALOG.findIndex(x => CLAudioDatabaseAgent.driverKey(x.brand, x.model) === CLAudioDatabaseAgent.driverKey(d.brand, d.model));
+      const existingIndex = DRIVER_CATALOG.findIndex(x => CLAudioDatabaseAgent.driverKey(x.brand, x.model, x.znom, x.reference_id) === CLAudioDatabaseAgent.driverKey(d.brand, d.model, d.znom, d.reference_id));
       if (existingIndex >= 0) {
         d.id = DRIVER_CATALOG[existingIndex].id || CLAudioDatabaseAgent.nextId(DRIVER_CATALOG);
         DRIVER_CATALOG[existingIndex] = d;
@@ -24264,7 +24280,7 @@
             rejectedCount++;
             return;
           }
-          const idx = DRIVER_CATALOG.findIndex(x => CLAudioDatabaseAgent.driverKey(x.brand, x.model) === CLAudioDatabaseAgent.driverKey(item.brand, item.model));
+          const idx = DRIVER_CATALOG.findIndex(x => CLAudioDatabaseAgent.driverKey(x.brand, x.model, x.znom, x.reference_id) === CLAudioDatabaseAgent.driverKey(item.brand, item.model, item.znom, item.reference_id));
           if (idx >= 0) {
             item.id = DRIVER_CATALOG[idx].id || CLAudioDatabaseAgent.nextId(DRIVER_CATALOG);
             DRIVER_CATALOG[idx] = item;

@@ -11,9 +11,14 @@ let lastZmaExtracted = null;
 function parseNumericRowCols(rawLine) {
   const noComment = rawLine.replace(/\s+(#|\/\/).*$/, '').trim();
   if (!noComment || !/^[+-]?\d/.test(noComment)) return null;
-  const tokens = /[\s;]/.test(noComment)
-    ? noComment.split(/[\s;]+/).map(tok => tok.replace(/(\d),(\d)/g, '$1.$2'))
-    : noComment.split(',').map(tok => tok.trim());
+  const isCommaCsv = noComment.includes(',') && !noComment.includes(';') && (
+    /,\s+/.test(noComment) ||
+    (!/\s/.test(noComment) && ((noComment.match(/,/g) || []).length >= 2 || /\d\.\d/.test(noComment))) ||
+    ((noComment.match(/,/g) || []).length >= 2 && /\d\.\d/.test(noComment))
+  );
+  const tokens = isCommaCsv
+    ? noComment.split(/\s*,\s*/).map(tok => tok.trim())
+    : noComment.split(/[\s;]+/).map(tok => tok.replace(/(\d),(\d)/g, '$1.$2'));
   if (tokens.length < 2) return null;
   const cols = [];
   for (let i = 0; i < tokens.length; i++) {

@@ -161,8 +161,22 @@ function syncSimZnomToElec() {
   }
 }
 
+function validateBridgeDriver(drv) {
+  if (!drv || typeof drv !== 'object') return false;
+  const ok = (v, lo, hi) => Number.isFinite(Number(v)) && Number(v) > lo && Number(v) <= hi;
+  return ok(drv.fs, 0, 20000) && ok(drv.qes, 0, 20) && ok(drv.qms, 0, 100)
+    && ok(drv.re, 0, 100) && ok(drv.vas, 0, 50000) && ok(drv.pe, 0, 50000)
+    && ok(drv.sd, 0, 10000) && ok(drv.xmax, 0, 150)
+    && (drv.le === undefined || drv.le === '' || (Number.isFinite(Number(drv.le)) && Number(drv.le) >= 0));
+}
+
 function applyDbDriver(rawDrv) {
   const drv = normalizeBridgeDriver(rawDrv);
+  if (!validateBridgeDriver(drv)) {
+    const stEl = document.getElementById('statusText');
+    if (stEl) stEl.textContent = 'Driver inválido rejeitado (parâmetros T/S fora da faixa física)';
+    return false;
+  }
   const posNum = (v, fb) => { const n = parseFloat(v); return (Number.isFinite(n) && n > 0) ? n : fb; };
   const nonNegNum = (v, fb) => { const n = parseFloat(v); return (Number.isFinite(n) && n >= 0) ? n : fb; };
   const Fs = posNum(drv.fs, 40);
