@@ -18,25 +18,66 @@ function estimateVsubByDia(dia) {
 
 function dbDriverId(drv) {
   const base = `${drv.brand || ''}_${drv.model || ''}`.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  return 'db_' + (base || String(drv.id || Date.now()));
+  let key = 'db_' + (base || String(drv.id || Date.now()));
+  const rawName = `${drv.brand || ''} ${drv.model || ''}`.trim().toLowerCase();
+  if (DB_DRIVERS_MAP[key]) {
+    const prev = DB_DRIVERS_MAP[key];
+    const prevName = `${prev.brand || ''} ${prev.model || ''}`.trim().toLowerCase();
+    if (prevName !== rawName) {
+      let n = 2;
+      while (DB_DRIVERS_MAP[`${key}_${n}`] && `${DB_DRIVERS_MAP[`${key}_${n}`].brand || ''} ${DB_DRIVERS_MAP[`${key}_${n}`].model || ''}`.trim().toLowerCase() !== rawName) n++;
+      key = `${key}_${n}`;
+    }
+  }
+  return key;
 }
 
 function validateImportedDriver(raw) {
   if (!raw || typeof raw !== 'object') return false;
-  const posFin = v => { const n = Number(v); return Number.isFinite(n) && n > 0; };
-  if (!posFin(raw.fs ?? raw.Fs)) return false;
-  if (!posFin(raw.vas ?? raw.Vas)) return false;
-  if (!posFin(raw.qes ?? raw.Qes)) return false;
-  if (!posFin(raw.qms ?? raw.Qms)) return false;
-  if (!posFin(raw.re ?? raw.Re)) return false;
-  if (!posFin(raw.sd ?? raw.Sd)) return false;
-  if (!posFin(raw.pe ?? raw.Pe)) return false;
-  if (!posFin(raw.xmax ?? raw.Xmax)) return false;
+  const inRange = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max; };
+  const fs = Number(raw.fs ?? raw.Fs);
+  const vas = Number(raw.vas ?? raw.Vas);
+  const qes = Number(raw.qes ?? raw.Qes);
+  const qms = Number(raw.qms ?? raw.Qms);
+  const re = Number(raw.re ?? raw.Re);
+  const sd = Number(raw.sd ?? raw.Sd);
+  const pe = Number(raw.pe ?? raw.Pe);
+  const xmax = Number(raw.xmax ?? raw.Xmax);
+  if (!inRange(fs, 5, 20000)) return false;
+  if (!inRange(vas, 0.01, 50000)) return false;
+  if (!inRange(qes, 0.02, 10)) return false;
+  if (!inRange(qms, 0.2, 100)) return false;
+  if (!inRange(re, 0.1, 200)) return false;
+  if (!inRange(sd, 1, 10000)) return false;
+  if (!inRange(pe, 0.5, 50000)) return false;
+  if (!inRange(xmax, 0.05, 200)) return false;
+  if (!Number.isFinite(fs / qes) || !Number.isFinite((qes * qms) / (qes + qms))) return false;
   const dia = raw.diameter_in ?? raw.dia;
-  if (dia !== undefined && dia !== '' && !posFin(dia)) return false;
-  if (raw.znom !== undefined && raw.znom !== '' && !posFin(raw.znom)) return false;
-  if (raw.le !== undefined && raw.le !== '' && (!Number.isFinite(Number(raw.le)) || Number(raw.le) < 0)) return false;
+  if (dia !== undefined && dia !== '' && !inRange(dia, 1, 60)) return false;
+  const znom = raw.znom ?? raw.Znom;
+  if (znom !== undefined && znom !== '' && !inRange(znom, 0.2, 100)) return false;
+  const le = raw.le ?? raw.Le;
+  if (le !== undefined && le !== '' && (!Number.isFinite(Number(le)) || Number(le) < 0 || Number(le) > 500)) return false;
   return true;
+}
+
+function normalizeBridgeDriver(raw) {
+  const d = Object.assign({}, raw);
+  if (d.fs === undefined && d.Fs !== undefined) d.fs = d.Fs;
+  if (d.vas === undefined && d.Vas !== undefined) d.vas = d.Vas;
+  if (d.qes === undefined && d.Qes !== undefined) d.qes = d.Qes;
+  if (d.qms === undefined && d.Qms !== undefined) d.qms = d.Qms;
+  if (d.re === undefined && d.Re !== undefined) d.re = d.Re;
+  if (d.sd === undefined && d.Sd !== undefined) d.sd = d.Sd;
+  if (d.pe === undefined && d.Pe !== undefined) d.pe = d.Pe;
+  if (d.xmax === undefined && d.Xmax !== undefined) d.xmax = d.Xmax;
+  if (d.diameter_in === undefined && d.dia !== undefined) d.diameter_in = d.dia;
+  if (d.le === undefined && d.Le !== undefined) d.le = d.Le;
+  if (d.znom === undefined && d.Znom !== undefined) d.znom = d.Znom;
+  if (d.vsub === undefined && d.Vsub !== undefined) d.vsub = d.Vsub;
+  if (d.mms_cat === undefined && d.mms !== undefined) d.mms_cat = d.mms;
+  if (d.bl_cat === undefined && d.bl !== undefined) d.bl_cat = d.bl;
+  return d;
 }
 
 function upsertDbDrivers(arr) {
@@ -45,8 +86,9 @@ function upsertDbDrivers(arr) {
   arr.forEach(raw => {
     // FIS-15: Validação física completa antes de inserir driver de JSON / localStorage / URL
     if (!validateImportedDriver(raw)) return;
-    const key = dbDriverId(raw);
-    DB_DRIVERS_MAP[key] = raw;
+    const norm = normalizeBridgeDriver(raw);
+    const key = dbDriverId(norm);
+    DB_DRIVERS_MAP[key] = norm;
     addedKeys.push(key);
   });
   refreshCustomDriversDropdown();
@@ -101,7 +143,7 @@ function decodeBase64UrlJson(b64u) {
 function syncSimLeToElec() {
   const leVal = parseFloat(document.getElementById('tsLe')?.value);
   const elLe = document.getElementById('elLeMh');
-  if (elLe && isFinite(leVal) && leVal > 0) elLe.value = leVal;
+  if (elLe && isFinite(leVal) && leVal >= 0) elLe.value = leVal;
 }
 
 function syncSimZnomToElec() {
@@ -119,18 +161,19 @@ function syncSimZnomToElec() {
   }
 }
 
-function applyDbDriver(drv) {
+function applyDbDriver(rawDrv) {
+  const drv = normalizeBridgeDriver(rawDrv);
   const posNum = (v, fb) => { const n = parseFloat(v); return (Number.isFinite(n) && n > 0) ? n : fb; };
   const nonNegNum = (v, fb) => { const n = parseFloat(v); return (Number.isFinite(n) && n >= 0) ? n : fb; };
-  const Fs = posNum(drv.fs ?? drv.Fs, 40);
-  const Qes = posNum(drv.qes ?? drv.Qes, 0.45);
-  const Qms = posNum(drv.qms ?? drv.Qms, 6.0);
-  const Vas = posNum(drv.vas ?? drv.Vas, 50);
-  const Re = posNum(drv.re ?? drv.Re, 3.5);
-  const Pe = posNum(drv.pe ?? drv.Pe, 500);
-  const Sd = posNum(drv.sd ?? drv.Sd, 500);
-  const Xmax = posNum(drv.xmax ?? drv.Xmax, 8);
-  const dia = posNum(drv.diameter_in ?? drv.dia, 12);
+  const Fs = posNum(drv.fs, 40);
+  const Qes = posNum(drv.qes, 0.45);
+  const Qms = posNum(drv.qms, 6.0);
+  const Vas = posNum(drv.vas, 50);
+  const Re = posNum(drv.re, 3.5);
+  const Pe = posNum(drv.pe, 500);
+  const Sd = posNum(drv.sd, 500);
+  const Xmax = posNum(drv.xmax, 8);
+  const dia = posNum(drv.diameter_in, 12);
   const Vsub = (parseFloat(drv.vsub) > 0) ? parseFloat(drv.vsub) : estimateVsubByDia(dia);
   const Le = nonNegNum(drv.le, 1.5);
   const Znom = posNum(drv.znom, 4);
@@ -172,7 +215,10 @@ function applyDbDriver(drv) {
     if (drv.mms_cat > 0) extras.push(`Mms Cat: ${drv.mms_cat}g`);
     if (drv.bl_cat > 0) extras.push(`Bl Cat: ${drv.bl_cat}T·m`);
     if (drv.hvc && drv.hgap) extras.push(`Hvc/Hgap: ${drv.hvc}/${drv.hgap}mm`);
-    badge.innerHTML = `<b>Banco Oficial:</b> ${escapeHtmlStr(nome)} (${dia}″ · ${Znom}Ω · Le ${Le}mH)${extras.length ? '<br>' + escapeHtmlStr(extras.join(' · ')) : ''}`;
+    const placeholderWarn = drv.origin === 'placeholder_unverified'
+      ? '<br><span style="color:var(--warning,#d4942a)">⚠ Parâmetros placeholder não verificados em datasheet</span>'
+      : '';
+    badge.innerHTML = `<b>Banco Oficial:</b> ${escapeHtmlStr(nome)} (${dia}″ · ${Znom}Ω · Le ${Le}mH)${extras.length ? '<br>' + escapeHtmlStr(extras.join(' · ')) : ''}${placeholderWarn}`;
   }
 
   document.getElementById('boxType').value = bestTopo;

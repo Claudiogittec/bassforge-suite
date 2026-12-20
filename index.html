@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="b7cbb6d1dbbf">
+<meta name="bf-build-id" content="c669da33b963">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -2406,7 +2406,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "b7cbb6d1dbbf";
+const BF_BUILD_ID = "c669da33b963";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -3680,25 +3680,66 @@ function estimateVsubByDia(dia) {
 
 function dbDriverId(drv) {
   const base = `${drv.brand || ''}_${drv.model || ''}`.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  return 'db_' + (base || String(drv.id || Date.now()));
+  let key = 'db_' + (base || String(drv.id || Date.now()));
+  const rawName = `${drv.brand || ''} ${drv.model || ''}`.trim().toLowerCase();
+  if (DB_DRIVERS_MAP[key]) {
+    const prev = DB_DRIVERS_MAP[key];
+    const prevName = `${prev.brand || ''} ${prev.model || ''}`.trim().toLowerCase();
+    if (prevName !== rawName) {
+      let n = 2;
+      while (DB_DRIVERS_MAP[`${key}_${n}`] && `${DB_DRIVERS_MAP[`${key}_${n}`].brand || ''} ${DB_DRIVERS_MAP[`${key}_${n}`].model || ''}`.trim().toLowerCase() !== rawName) n++;
+      key = `${key}_${n}`;
+    }
+  }
+  return key;
 }
 
 function validateImportedDriver(raw) {
   if (!raw || typeof raw !== 'object') return false;
-  const posFin = v => { const n = Number(v); return Number.isFinite(n) && n > 0; };
-  if (!posFin(raw.fs ?? raw.Fs)) return false;
-  if (!posFin(raw.vas ?? raw.Vas)) return false;
-  if (!posFin(raw.qes ?? raw.Qes)) return false;
-  if (!posFin(raw.qms ?? raw.Qms)) return false;
-  if (!posFin(raw.re ?? raw.Re)) return false;
-  if (!posFin(raw.sd ?? raw.Sd)) return false;
-  if (!posFin(raw.pe ?? raw.Pe)) return false;
-  if (!posFin(raw.xmax ?? raw.Xmax)) return false;
+  const inRange = (v, min, max) => { const n = Number(v); return Number.isFinite(n) && n >= min && n <= max; };
+  const fs = Number(raw.fs ?? raw.Fs);
+  const vas = Number(raw.vas ?? raw.Vas);
+  const qes = Number(raw.qes ?? raw.Qes);
+  const qms = Number(raw.qms ?? raw.Qms);
+  const re = Number(raw.re ?? raw.Re);
+  const sd = Number(raw.sd ?? raw.Sd);
+  const pe = Number(raw.pe ?? raw.Pe);
+  const xmax = Number(raw.xmax ?? raw.Xmax);
+  if (!inRange(fs, 5, 20000)) return false;
+  if (!inRange(vas, 0.01, 50000)) return false;
+  if (!inRange(qes, 0.02, 10)) return false;
+  if (!inRange(qms, 0.2, 100)) return false;
+  if (!inRange(re, 0.1, 200)) return false;
+  if (!inRange(sd, 1, 10000)) return false;
+  if (!inRange(pe, 0.5, 50000)) return false;
+  if (!inRange(xmax, 0.05, 200)) return false;
+  if (!Number.isFinite(fs / qes) || !Number.isFinite((qes * qms) / (qes + qms))) return false;
   const dia = raw.diameter_in ?? raw.dia;
-  if (dia !== undefined && dia !== '' && !posFin(dia)) return false;
-  if (raw.znom !== undefined && raw.znom !== '' && !posFin(raw.znom)) return false;
-  if (raw.le !== undefined && raw.le !== '' && (!Number.isFinite(Number(raw.le)) || Number(raw.le) < 0)) return false;
+  if (dia !== undefined && dia !== '' && !inRange(dia, 1, 60)) return false;
+  const znom = raw.znom ?? raw.Znom;
+  if (znom !== undefined && znom !== '' && !inRange(znom, 0.2, 100)) return false;
+  const le = raw.le ?? raw.Le;
+  if (le !== undefined && le !== '' && (!Number.isFinite(Number(le)) || Number(le) < 0 || Number(le) > 500)) return false;
   return true;
+}
+
+function normalizeBridgeDriver(raw) {
+  const d = Object.assign({}, raw);
+  if (d.fs === undefined && d.Fs !== undefined) d.fs = d.Fs;
+  if (d.vas === undefined && d.Vas !== undefined) d.vas = d.Vas;
+  if (d.qes === undefined && d.Qes !== undefined) d.qes = d.Qes;
+  if (d.qms === undefined && d.Qms !== undefined) d.qms = d.Qms;
+  if (d.re === undefined && d.Re !== undefined) d.re = d.Re;
+  if (d.sd === undefined && d.Sd !== undefined) d.sd = d.Sd;
+  if (d.pe === undefined && d.Pe !== undefined) d.pe = d.Pe;
+  if (d.xmax === undefined && d.Xmax !== undefined) d.xmax = d.Xmax;
+  if (d.diameter_in === undefined && d.dia !== undefined) d.diameter_in = d.dia;
+  if (d.le === undefined && d.Le !== undefined) d.le = d.Le;
+  if (d.znom === undefined && d.Znom !== undefined) d.znom = d.Znom;
+  if (d.vsub === undefined && d.Vsub !== undefined) d.vsub = d.Vsub;
+  if (d.mms_cat === undefined && d.mms !== undefined) d.mms_cat = d.mms;
+  if (d.bl_cat === undefined && d.bl !== undefined) d.bl_cat = d.bl;
+  return d;
 }
 
 function upsertDbDrivers(arr) {
@@ -3707,8 +3748,9 @@ function upsertDbDrivers(arr) {
   arr.forEach(raw => {
     // FIS-15: Validação física completa antes de inserir driver de JSON / localStorage / URL
     if (!validateImportedDriver(raw)) return;
-    const key = dbDriverId(raw);
-    DB_DRIVERS_MAP[key] = raw;
+    const norm = normalizeBridgeDriver(raw);
+    const key = dbDriverId(norm);
+    DB_DRIVERS_MAP[key] = norm;
     addedKeys.push(key);
   });
   refreshCustomDriversDropdown();
@@ -3763,7 +3805,7 @@ function decodeBase64UrlJson(b64u) {
 function syncSimLeToElec() {
   const leVal = parseFloat(document.getElementById('tsLe')?.value);
   const elLe = document.getElementById('elLeMh');
-  if (elLe && isFinite(leVal) && leVal > 0) elLe.value = leVal;
+  if (elLe && isFinite(leVal) && leVal >= 0) elLe.value = leVal;
 }
 
 function syncSimZnomToElec() {
@@ -3781,18 +3823,19 @@ function syncSimZnomToElec() {
   }
 }
 
-function applyDbDriver(drv) {
+function applyDbDriver(rawDrv) {
+  const drv = normalizeBridgeDriver(rawDrv);
   const posNum = (v, fb) => { const n = parseFloat(v); return (Number.isFinite(n) && n > 0) ? n : fb; };
   const nonNegNum = (v, fb) => { const n = parseFloat(v); return (Number.isFinite(n) && n >= 0) ? n : fb; };
-  const Fs = posNum(drv.fs ?? drv.Fs, 40);
-  const Qes = posNum(drv.qes ?? drv.Qes, 0.45);
-  const Qms = posNum(drv.qms ?? drv.Qms, 6.0);
-  const Vas = posNum(drv.vas ?? drv.Vas, 50);
-  const Re = posNum(drv.re ?? drv.Re, 3.5);
-  const Pe = posNum(drv.pe ?? drv.Pe, 500);
-  const Sd = posNum(drv.sd ?? drv.Sd, 500);
-  const Xmax = posNum(drv.xmax ?? drv.Xmax, 8);
-  const dia = posNum(drv.diameter_in ?? drv.dia, 12);
+  const Fs = posNum(drv.fs, 40);
+  const Qes = posNum(drv.qes, 0.45);
+  const Qms = posNum(drv.qms, 6.0);
+  const Vas = posNum(drv.vas, 50);
+  const Re = posNum(drv.re, 3.5);
+  const Pe = posNum(drv.pe, 500);
+  const Sd = posNum(drv.sd, 500);
+  const Xmax = posNum(drv.xmax, 8);
+  const dia = posNum(drv.diameter_in, 12);
   const Vsub = (parseFloat(drv.vsub) > 0) ? parseFloat(drv.vsub) : estimateVsubByDia(dia);
   const Le = nonNegNum(drv.le, 1.5);
   const Znom = posNum(drv.znom, 4);
@@ -3834,7 +3877,10 @@ function applyDbDriver(drv) {
     if (drv.mms_cat > 0) extras.push(`Mms Cat: ${drv.mms_cat}g`);
     if (drv.bl_cat > 0) extras.push(`Bl Cat: ${drv.bl_cat}T·m`);
     if (drv.hvc && drv.hgap) extras.push(`Hvc/Hgap: ${drv.hvc}/${drv.hgap}mm`);
-    badge.innerHTML = `<b>Banco Oficial:</b> ${escapeHtmlStr(nome)} (${dia}″ · ${Znom}Ω · Le ${Le}mH)${extras.length ? '<br>' + escapeHtmlStr(extras.join(' · ')) : ''}`;
+    const placeholderWarn = drv.origin === 'placeholder_unverified'
+      ? '<br><span style="color:var(--warning,#d4942a)">⚠ Parâmetros placeholder não verificados em datasheet</span>'
+      : '';
+    badge.innerHTML = `<b>Banco Oficial:</b> ${escapeHtmlStr(nome)} (${dia}″ · ${Znom}Ω · Le ${Le}mH)${extras.length ? '<br>' + escapeHtmlStr(extras.join(' · ')) : ''}${placeholderWarn}`;
   }
 
   document.getElementById('boxType').value = bestTopo;

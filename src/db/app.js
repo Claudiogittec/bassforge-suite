@@ -30,13 +30,14 @@
       },
       sanitize(driver) {
         const num = (v, def = 0) => {
+          if (v === undefined || v === null || v === '') return def;
           const n = parseFloat(v);
-          return isFinite(n) && !isNaN(n) ? n : def;
+          return Number.isFinite(n) ? n : def;
         };
-        const dia = num(driver.diameter_in || driver.dia, 12);
+        const dia = num(driver.diameter_in ?? driver.dia, 0);
         const rawVsub = num(driver.vsub, 0);
         return {
-          id: parseInt(driver.id) > 0 ? parseInt(driver.id) : 0,
+          id: parseInt(driver.id, 10) > 0 ? parseInt(driver.id, 10) : 0,
           origin: driver.origin || 'datasheet',
           reference_id: String(driver.reference_id || ''),
           spec_version: String(driver.spec_version || ''),
@@ -46,23 +47,23 @@
           brand: String(driver.brand || '').trim(),
           model: String(driver.model || '').trim(),
           series: String(driver.series || '').trim(),
-          year: parseInt(driver.year) || 2024,
+          year: parseInt(driver.year, 10) || 2024,
           diameter_in: dia,
-          znom: num(driver.znom, 4),
-          pe: num(driver.pe, 100),
-          sd: num(driver.sd, 500),
-          fs: num(driver.fs, 40),
-          vas: num(driver.vas, 50),
-          qes: num(driver.qes, 0.4),
-          qms: num(driver.qms, 5),
-          xmax: num(driver.xmax, 5),
-          re: num(driver.re, 3.5),
+          znom: num(driver.znom, 0),
+          pe: num(driver.pe, 0),
+          sd: num(driver.sd, 0),
+          fs: num(driver.fs, 0),
+          vas: num(driver.vas, 0),
+          qes: num(driver.qes, 0),
+          qms: num(driver.qms, 0),
+          xmax: num(driver.xmax, 0),
+          re: num(driver.re, 0),
           le: num(driver.le, 1.0),
           hvc: num(driver.hvc, 0),
           hgap: num(driver.hgap, 0),
           mms_cat: num(driver.mms_cat ?? driver.mms, 0),
           bl_cat: num(driver.bl_cat ?? driver.bl, 0),
-          vsub: rawVsub > 0 ? rawVsub : this.estimateVsub(dia)
+          vsub: rawVsub > 0 ? rawVsub : (dia > 0 ? this.estimateVsub(dia) : 0)
         };
       },
       validate(driver) {
@@ -128,10 +129,20 @@
           const parsed = JSON.parse(raw);
           const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.drivers) ? parsed.drivers : null);
           if (arr) {
-            DRIVER_CATALOG = arr.map((d, idx) => {
+            const seenIds = new Set();
+            let maxId = 0;
+            DRIVER_CATALOG = arr.map(d => {
               const s = CLAudioDatabaseAgent.sanitize(d);
-              if (!s.id) s.id = idx + 1;
+              if (s.id > 0 && !seenIds.has(s.id)) {
+                seenIds.add(s.id);
+                if (s.id > maxId) maxId = s.id;
+              } else {
+                s.id = 0;
+              }
               return s;
+            });
+            DRIVER_CATALOG.forEach(s => {
+              if (!s.id) { s.id = ++maxId; seenIds.add(s.id); }
             });
             const savedFactoryCount = Number(parsed?.factoryCount || 0);
             if (arr.length > 0 && savedFactoryCount < FACTORY_CATALOG.length) {
@@ -394,6 +405,9 @@
 
       selectedDBId = d.id;
       saveCatalogStorage();
+      const sorted = sortDriversByBrandModel(DRIVER_CATALOG);
+      const sortedIdx = sorted.findIndex(x => x.id === d.id);
+      if (sortedIdx >= 0) dbCurrentPage = Math.floor(sortedIdx / DB_PAGE_SIZE) + 1;
       renderTable();
       const bLoad = document.getElementById('btn-load-driver'); if (bLoad) bLoad.disabled = false;
       const bDel = document.getElementById('btn-del-driver'); if (bDel) bDel.disabled = false;
@@ -605,7 +619,7 @@
       document.getElementById('inp-qms').value = d.qms || 10;
       document.getElementById('inp-xmax').value = d.xmax || 10;
       document.getElementById('inp-re').value = d.re || 3.6;
-      document.getElementById('inp-le').value = d.le || 2.0;
+      document.getElementById('inp-le').value = (d.le !== undefined && d.le !== null && d.le !== '') ? d.le : 2.0;
       document.getElementById('inp-coils').value = (d.hvc && d.hgap) ? `${d.hvc} / ${d.hgap}` : '';
       document.getElementById('inp-mms').value = (d.mms_cat || d.mms) ? (d.mms_cat || d.mms) : '';
       document.getElementById('inp-bl').value = (d.bl_cat || d.bl) ? (d.bl_cat || d.bl) : '';
@@ -613,6 +627,9 @@
       if (vsubEl) vsubEl.value = d.vsub > 0 ? d.vsub : '';
       document.getElementById('inp-origin').value = d.origin || 'datasheet';
       onParamInput();
+      if (d.origin === 'placeholder_unverified') {
+        showToast('Aviso: este registro usa parâmetros placeholder não verificados em datasheet.');
+      }
     }
 
     function excluirSelecionado() {
@@ -649,6 +666,9 @@
           return s;
         });
         selectedDBId = null;
+        const bLoad = document.getElementById('btn-load-driver'); if (bLoad) bLoad.disabled = true;
+        const bDel = document.getElementById('btn-del-driver'); if (bDel) bDel.disabled = true;
+        const bSim = document.getElementById('btn-send-sim'); if (bSim) bSim.disabled = true;
         saveCatalogStorage();
         if (DRIVER_CATALOG.length > 0) carregarNoFormulario(DRIVER_CATALOG[0]);
         renderTable();
@@ -656,21 +676,14 @@
     }
 
     function resetForm() {
-      document.getElementById('inp-brand').value = '';
-      document.getElementById('inp-model').value = '';
-      document.getElementById('inp-series').value = '';
-      document.getElementById('inp-fs').value = '';
-      document.getElementById('inp-vas').value = '';
-      document.getElementById('inp-qes').value = '';
-      document.getElementById('inp-qms').value = '';
-      document.getElementById('inp-re').value = '';
-      document.getElementById('inp-sd').value = '';
-      document.getElementById('inp-xmax').value = '';
-      document.getElementById('inp-coils').value = '';
-      document.getElementById('inp-mms').value = '';
-      document.getElementById('inp-bl').value = '';
-      const vsubEl = document.getElementById('inp-vsub');
-      if (vsubEl) vsubEl.value = '';
+      ['inp-brand', 'inp-model', 'inp-series', 'inp-year', 'inp-dia', 'inp-znom', 'inp-pe',
+       'inp-fs', 'inp-vas', 'inp-qes', 'inp-qms', 'inp-re', 'inp-sd', 'inp-xmax', 'inp-le',
+       'inp-coils', 'inp-mms', 'inp-bl', 'inp-vsub'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const orig = document.getElementById('inp-origin');
+      if (orig) orig.value = 'datasheet';
       onParamInput();
     }
 
@@ -731,35 +744,44 @@
       const lines = text.trim().split(/\r?\n/);
       if (lines.length < 2) return [];
       const headers = lines[0].split('\t').map(h => h.trim().toLowerCase());
+      const hasHeader = headers.some(h => ['brand', 'marca', 'model', 'modelo', 'fs', 'vas', 'qes'].includes(h));
       const rows = [];
 
       for (let i = 1; i < lines.length; i++) {
         const parts = lines[i].split('\t');
         if (parts.length < 3) continue;
         const obj = {};
-        headers.forEach((h, idx) => { obj[h] = parts[idx] ? parts[idx].trim() : ''; });
-        rows.push(CLAudioDatabaseAgent.sanitize({
-          origin: obj.origin || obj.origem || parts[1] || 'datasheet',
-          brand: obj.brand || obj.marca || parts[2] || parts[1],
-          model: obj.model || obj.modelo || parts[3] || parts[2],
-          series: obj.series || obj.série || obj.serie || parts[4] || parts[3],
-          year: obj.year || obj.ano || parts[5] || parts[4],
-          diameter_in: obj.diameter_in || obj.diâmetro || obj.diam || obj.dia || parts[6] || parts[5],
-          znom: obj.znom || parts[7] || parts[6],
-          pe: obj.pe || parts[8] || parts[7],
-          sd: obj.sd || parts[9] || parts[8],
-          fs: obj.fs || parts[10] || parts[9],
-          vas: obj.vas || parts[11] || parts[10],
-          qes: obj.qes || parts[12] || parts[11],
-          qms: obj.qms || parts[13] || parts[12],
-          xmax: obj.xmax || parts[14] || parts[13],
-          re: obj.re || parts[15] || parts[14],
-          le: obj.le || parts[16] || parts[15],
-          hvc: obj.hvc || parts[17] || 0,
-          hgap: obj.hgap || parts[18] || 0,
-          mms_cat: obj.mms_cat || obj.mms || parts[19] || 0,
-          bl_cat: obj.bl_cat || obj.bl || parts[20] || 0,
-          vsub: obj.vsub || parts[21] || 0
+        if (hasHeader) headers.forEach((h, idx) => { obj[h] = parts[idx] ? parts[idx].trim() : ''; });
+        rows.push(CLAudioDatabaseAgent.sanitize(hasHeader ? {
+          origin: obj.origin || obj.origem || 'datasheet',
+          brand: obj.brand || obj.marca || '',
+          model: obj.model || obj.modelo || '',
+          series: obj.series || obj['série'] || obj.serie || '',
+          year: obj.year || obj.ano || 2024,
+          diameter_in: obj.diameter_in || obj['diâmetro'] || obj.diam || obj.dia || '',
+          znom: obj.znom || 4,
+          pe: obj.pe || '',
+          sd: obj.sd || '',
+          fs: obj.fs || '',
+          vas: obj.vas || '',
+          qes: obj.qes || '',
+          qms: obj.qms || '',
+          xmax: obj.xmax || '',
+          re: obj.re || '',
+          le: obj.le ?? 1.0,
+          hvc: obj.hvc || 0,
+          hgap: obj.hgap || 0,
+          mms_cat: obj.mms_cat || obj.mms || 0,
+          bl_cat: obj.bl_cat || obj.bl || 0,
+          vsub: obj.vsub || 0
+        } : {
+          origin: parts[1] || 'datasheet', brand: parts[2] || parts[1], model: parts[3] || parts[2],
+          series: parts[4] || parts[3], year: parts[5] || parts[4], diameter_in: parts[6] || parts[5],
+          znom: parts[7] || parts[6], pe: parts[8] || parts[7], sd: parts[9] || parts[8],
+          fs: parts[10] || parts[9], vas: parts[11] || parts[10], qes: parts[12] || parts[11],
+          qms: parts[13] || parts[12], xmax: parts[14] || parts[13], re: parts[15] || parts[14],
+          le: parts[16] || parts[15], hvc: parts[17] || 0, hgap: parts[18] || 0,
+          mms_cat: parts[19] || 0, bl_cat: parts[20] || 0, vsub: parts[21] || 0
         }));
       }
       return rows;
@@ -835,11 +857,12 @@
     }
 
     function exportTSV() {
+      const cleanTsv = v => String(v == null ? '' : v).replace(/[\t\r\n]+/g, ' ').trim();
       const headers = ['ID', 'Origem', 'Marca', 'Modelo', 'Série', 'Ano', 'Diâmetro', 'Znom', 'Pe', 'Sd', 'Fs', 'Vas', 'Qes', 'Qms', 'Xmax', 'Re', 'Le', 'Hvc', 'Hgap', 'Mms_cat', 'Bl_cat', 'Vsub'];
       let tsv = headers.join('\t') + '\n';
       DRIVER_CATALOG.forEach(d => {
         tsv += [
-          d.id, d.origin || 'datasheet', d.brand, d.model, d.series || '', d.year || 2024,
+          d.id, cleanTsv(d.origin || 'datasheet'), cleanTsv(d.brand), cleanTsv(d.model), cleanTsv(d.series || ''), d.year || 2024,
           d.diameter_in, d.znom || 4, d.pe, d.sd, d.fs, d.vas, d.qes, d.qms, d.xmax, d.re, d.le,
           d.hvc || 0, d.hgap || 0, d.mms_cat || 0, d.bl_cat || 0, d.vsub || CLAudioDatabaseAgent.estimateVsub(d.diameter_in)
         ].join('\t') + '\n';
@@ -915,11 +938,14 @@
       const search = (document.getElementById('cat-search')?.value || '').toLowerCase();
       if (!cont) return;
 
-      const filtered = sortDriversByBrandModel(DRIVER_CATALOG.filter(d =>
+      const allFiltered = sortDriversByBrandModel(DRIVER_CATALOG.filter(d =>
         (d.brand + ' ' + d.model + ' ' + (d.series || '')).toLowerCase().includes(search)
-      )).slice(0, 150);
+      ));
+      const filtered = allFiltered.slice(0, 150);
 
-      cont.innerHTML = filtered.map(d => `
+      cont.innerHTML = (allFiltered.length > 150
+        ? `<div style="font-size:11px;color:var(--txt3);font-family:var(--mono);padding:4px 2px 6px;">Exibindo 150 de ${allFiltered.length} drivers — refine a busca acima.</div>`
+        : '') + filtered.map(d => `
         <div role="button" tabindex="0" style="background:var(--bg2); border:1px solid var(--bdr); border-radius:4px; padding:9px 10px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selectCatalogDriverById(${d.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCatalogDriverById(${d.id});}">
           <div>
             <div style="font-weight:600; color:var(--txt); font-family:var(--mono); font-size:11.5px;">${escapeHtmlStr(d.brand)} ${escapeHtmlStr(d.model)}</div>
