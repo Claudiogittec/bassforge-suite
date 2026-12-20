@@ -184,20 +184,6 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .legend i { width: 18px; height: 2px; background: var(--accent); display: inline-block; }
 .legend i.ref { background: repeating-linear-gradient(90deg, var(--gold) 0 4px, transparent 4px 7px); }
 .gm-status { font-family: var(--mono); font-size: 12px; }
-/* ---------- Guardian ---------- */
-.guard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 48px; align-items: start; }
-.guard-copy p { color: var(--muted); margin-top: 16px; }
-.gm-card { margin-top: 30px; background: var(--card); border: 1px solid var(--border-2); border-left: 2px solid var(--gold); border-radius: 4px; padding: 22px 24px; }
-.gm-card h4 { font-size: 14px; margin-bottom: 14px; }
-.gm-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; font-family: var(--mono); font-size: 13px; }
-.gm-rows div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--border-2); padding-bottom: 6px; }
-.gm-rows span { color: var(--muted); }
-.term { background: var(--code); border: 1px solid #1a212b; border-radius: 6px; font-family: var(--mono); font-size: 13px; line-height: 1.75; overflow: hidden; }
-.term-bar { display: flex; align-items: center; gap: 7px; padding: 11px 16px; border-bottom: 1px solid #1a212b; color: var(--dim); font-size: 12px; }
-.term-bar i { width: 9px; height: 9px; border-radius: 50%; background: #263042; display: inline-block; }
-.term-bar em { font-style: normal; margin-left: 10px; }
-.term pre { margin: 0; padding: 18px 20px 22px; white-space: pre-wrap; color: var(--muted); }
-.term .c { color: var(--accent); } .term .g { color: var(--green); } .term .o { color: var(--gold); } .term .w { color: var(--text); }
 /* ---------- Offline ---------- */
 .off { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
 .off-card { padding: 32px; border-left: 1px solid var(--border); background: var(--panel); transition: background-color .2s ease; }
@@ -207,10 +193,6 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .off-card h4 { font-size: 16px; margin-bottom: 10px; }
 .off-card p { font-size: 14px; color: var(--muted); }
 .off-card code { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--code); padding: 1px 6px; border-radius: 3px; }
-.term summary { cursor: pointer; padding: 14px 18px; color: var(--text); font-family: var(--sans); font-size: 13px; font-weight: 600; list-style: none; }
-.term summary::-webkit-details-marker { display: none; }
-.term[open] summary { border-bottom: 1px solid #1a212b; }
-.term-content { overflow-x: auto; }
 /* ---------- Landing orientada a soluções ---------- */
 .spec { display: none; }
 .presets-grid .preset-card:nth-child(3), .presets-grid .preset-card:nth-child(4), .presets-grid .preset-card:nth-child(7) { display: none; }
@@ -258,7 +240,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 @media (max-width: 960px) {
   .nav-links { display: none; }
   .presets-grid { grid-template-columns: 1fr 1fr; }
-  .hero-grid, .modules, .guard { grid-template-columns: 1fr; }
+  .hero-grid, .modules { grid-template-columns: 1fr; }
   .sandbox { grid-template-columns: 1fr; }
   .sb-ctrl { border-right: 0; border-bottom: 1px solid var(--border); }
   .flow { grid-template-columns: 1fr 1fr; row-gap: 40px; }
@@ -288,7 +270,6 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   .feat li, .module.sim .feat { grid-template-columns: 1fr; gap: 2px; }
   .module.sim .feat li { grid-template-columns: 1fr; }
   .foot-grid { grid-template-columns: 1fr; }
-  .gm-rows { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -660,53 +641,6 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   </div>
 </section>
 
-<!-- ================= GUARDIAN ================= -->
-<section class="sec" id="guardian" aria-labelledby="g-title" style="background:var(--panel);">
-  <div class="wrap guard">
-    <div class="guard-copy">
-      <p class="overline">Engineering Guardian</p>
-      <h2 id="g-title">Os cálculos precisam ser verificáveis — não apenas convincentes.</h2>
-      <p>42 suítes automatizadas + 4 sub-suítes BFRD-01 + matriz CAD de 164 cenários cobrem conservação de energia, imunidade a NaN nas 6 topologias, integridade do build modular, colisões CAD, higiene de exportação, segurança anti-XSS e acessibilidade.</p>
-      <span class="badge badge-green" style="margin-top:22px;" data-testid="guardian-status-badge"><span class="dot"></span>42 passed · CAD 0 fatal · GM 24/24</span>
-      <div class="gm-card" data-testid="guardian-golden-master-card">
-        <h4>Golden Master · BFRD-01 (GM-BFRD-01-v1)</h4>
-        <div class="gm-rows">
-          <div><span>BR-001 (ref)</span><b>30 L @ 30.00 Hz</b></div>
-          <div><span>Topologias</span><b>6 (9 projetos)</b></div>
-          <div><span>Selo analítico</span><b>SHA-256 · 24/24 PASS</b></div>
-          <div><span>Matriz CAD</span><b>150/164 · 0 fatais</b></div>
-          <div><span>Fixture 18"</span><b>Oversound 150.81 L</b></div>
-          <div><span>Duto BR-001</span><b>1× Ø 100 mm</b></div>
-        </div>
-      </div>
-    </div>
-    <details class="term" data-testid="guardian-terminal">
-      <summary>Ver detalhes dos testes automatizados</summary>
-      <div class="term-content">
-      <div class="term-bar"><i></i><i></i><i></i><em>bassforge — guardian</em></div>
-      <pre><span class="c">$</span> <span class="w">node scripts/build.js --check</span>
-build --check: index.html=<span class="g">MATCH</span> | drivers-db.html=<span class="g">MATCH</span> | sw.js=<span class="g">MATCH</span>
-<span class="c">$</span> <span class="w">node tests/guardian.test.js</span>
-<span class="g">[PASS]</span> 01–04. Contrato, IP Hygiene &amp; Fixture Oversound (150.81 L)
-<span class="g">[PASS]</span> 05–06. Conservação G2/G10 &amp; Imunidade NaN (6 topologias)
-<span class="o"> ...</span>
-<span class="g">[PASS]</span> 33. Ergonomia contextual e acessibilidade
-<span class="g">[PASS]</span> 34. Metrologia avançada: FRD/ZMA, RoomGain
-<span class="g">[PASS]</span> 35. Metrologia de impedância e extrator .ZMA
-<span class="g">[PASS]</span> 36. Auditoria P0/P1: Eq.27, PGS, XSS, Offline &amp; DVC
-<span class="g">[PASS]</span> 37. Exportadores R12/3D/OBJ, Z_total &amp; Nesting 10mm
-<span class="g">[PASS]</span> 38. Planar Horn 2 Submodos, Busca 200Hz &amp; EPDR Compat.
-<span class="g">[PASS]</span> 39. Planar v1: Volumes, Convergência, Passividade &amp; EPDR
-<span class="g">[PASS]</span> 40. Isolamento Planar Rear Vent vs Duto Convencional
-<span class="g">[PASS]</span> 41. Canal Acústico Planar (PGS/DXF) &amp; 3 Níveis de Validação
-<span class="g">[PASS]</span> 42. Preset load contract &amp; versão SSoT (42.14)
-<span class="g">[PASS]</span> BFRD-01: Catálogo + Fase 3 + Fase 4 + GM-BFRD-01-v1 (24/24)
-RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class="g">0 fatal</span></pre>
-      </div>
-    </details>
-  </div>
-</section>
-
 <!-- ================= OFFLINE ================= -->
 <section class="sec" id="offline" aria-labelledby="off-title">
   <div class="wrap">
@@ -751,8 +685,8 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
         <h5>Nesta página</h5>
         <ul>
           <li><a href="#modulos" data-testid="footer-link-modules">Soluções</a></li>
-          <li><a href="#sandbox" data-testid="footer-link-sandbox">Sandbox acústico</a></li>
-          <li><a href="#guardian" data-testid="footer-link-guardian">Engineering Guardian</a></li>
+          <li><a href="#sandbox" data-testid="footer-link-sandbox">Demonstração interativa</a></li>
+          <li><a href="#presets" data-testid="footer-link-presets">Projetos de referência</a></li>
         </ul>
       </div>
     </div>
@@ -798,7 +732,7 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
     dutada: { label: 'Dutada · 4ª ordem', fn: f => ventedDb(f, GM.fs, GM.vas, 30, 30.00) },
     bp4: { label: 'Bandpass 4ª ordem', fn: f => db(hp2(f, 42, 0.75) * lp2(f, 115, 0.7)) + 3 },
     bp6: { label: 'Bandpass 6ª ordem (Paralela)', fn: f => db(hp2(f, 38, 1.05) * hp1(f, 30) * lp2(f, 92, 1.0) * lp1(f, 140)) + 5 },
-    horn: { label: 'Planar Horn', fn: f => db(hp2(f, 58, 0.62) * lp2(f, 260, 0.6)) + 7 + 0.9 * Math.sin(Math.log(f) * 9) * Math.min(1, f / 120) }
+    horn: { label: 'Planar Horn', fn: f => ventedDb(f, 35, 36, 30, 42) + 4.2 * Math.exp(-0.5 * Math.pow(Math.log(f / 115) / 0.58, 2)) + db(lp2(f, 250, 0.72)) }
   };
 
   /* ---------- Canvas plotting helpers ---------- */
@@ -956,8 +890,17 @@ RESULTADO: <span class="g">42 passed</span>, 0 failed | cad-matrix: <span class=
       ctx.beginPath(); ctx.moveTo(x, ax.T); ctx.lineTo(x, ax.B); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
       ctx.fillStyle = col; ctx.fillText(txt, x + 5, ax.T + 12 + row * 14);
     };
+    const y3 = Math.round(ax.y(-3)) + 0.5;
+    ctx.strokeStyle = C.accent; ctx.globalAlpha = .75; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(ax.L, y3); ctx.lineTo(ax.R, y3); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     mark(Fb, C.green, 'Fb ' + fmt(Fb, 2), 0);
-    mark(m.f3, C.accent, 'F3 ' + fmt(m.f3, 2), 1);
+    if (Number.isFinite(m.f3) && m.f3 >= 10 && m.f3 <= 200) {
+      ctx.fillStyle = C.accent;
+      ctx.beginPath(); ctx.arc(ax.x(m.f3), y3, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.textAlign = 'right';
+      ctx.fillText('F3 ' + fmt(m.f3, 2) + ' Hz (−3 dB)', ax.R - 6, y3 - 5);
+      ctx.textAlign = 'left';
+    }
     if (Number.isFinite(m.pkF) && m.pkF <= 200) { ctx.fillStyle = '#e6edf3'; ctx.beginPath(); ctx.arc(ax.x(m.pkF), ax.y(m.pk), 3.5, 0, Math.PI * 2); ctx.fill(); }
     return m;
   }
