@@ -586,7 +586,10 @@ def build_all():
             ("Sintonia_Fb", round(float(ac.get("Fb") or 0.0), 2), "Hz", "Fb_Hz"),
             ("Peso_MDF_Real_OCCT", mdf_kg, "kg", "MDF_kg"),
         ], start=2):
-            sp_p.set(f"A{ir}", lb); sp_p.set(f"B{ir}", str(vl)); sp_p.set(f"C{ir}", un)
+            val_s = str(vl)
+            if val_s.startswith("="):
+                val_s = "'" + val_s
+            sp_p.set(f"A{ir}", lb); sp_p.set(f"B{ir}", val_s); sp_p.set(f"C{ir}", un)
             if al:
                 try:
                     sp_p.setAlias(f"B{ir}", al)

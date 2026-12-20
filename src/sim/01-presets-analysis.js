@@ -480,7 +480,7 @@ function buildChartGridForEnv() {
           <button type="button" class="chart-expand-btn" aria-label="Expandir ${displayTitle}">⤢</button>
         </span>
       </div>
-      <canvas id="cv_${entry.id}" class="chart-canvas" ondblclick="openExpandedChart('${entry.id}')"></canvas>
+      <canvas id="cv_${entry.id}" class="chart-canvas" role="img" aria-label="Gráfico ${escapeHtmlStr(displayTitle)}" ondblclick="openExpandedChart('${entry.id}')"></canvas>
       <div class="chart-info" id="info_${entry.id}"><span>Pico: --</span><span>Passe o cursor</span></div>
     `;
     grid.appendChild(box);
@@ -692,9 +692,17 @@ function applyProjectData(proj, opts = {}) {
   if (typeof proj.isHpfEnabled === 'boolean') setHpfEnabled(proj.isHpfEnabled, false);
   if (typeof proj.isLpfEnabled === 'boolean') setLpfEnabled(proj.isLpfEnabled, false);
   if (typeof proj.isLtEnabled === 'boolean') setLinkwitzEnabled(proj.isLtEnabled, false);
-  if (Array.isArray(proj.importedRoomGainProfile) && proj.importedRoomGainProfile.length >= 2) {
-    importedRoomGainProfile = proj.importedRoomGainProfile;
-    importedRoomGainName = proj.importedRoomGainName || 'Perfil importado';
+  if (Array.isArray(proj.importedRoomGainProfile)) {
+    const validPts = proj.importedRoomGainProfile
+      .filter(p => p && Number.isFinite(Number(p.freq)) && Number(p.freq) > 0 && Number.isFinite(Number(p.db)))
+      .map(p => ({ freq: Number(p.freq), db: Number(p.db) }));
+    if (validPts.length >= 2) {
+      importedRoomGainProfile = validPts;
+      importedRoomGainName = String(proj.importedRoomGainName || 'Perfil importado');
+    } else {
+      importedRoomGainProfile = null;
+      importedRoomGainName = '';
+    }
   } else {
     importedRoomGainProfile = null;
     importedRoomGainName = '';
@@ -704,7 +712,7 @@ function applyProjectData(proj, opts = {}) {
   if (typeof proj.analysisEnv === 'string' && ENV_PROFILES[proj.analysisEnv]) {
     analysisEnv = proj.analysisEnv;
   }
-  if (proj.chartOpts && Number.isFinite(proj.chartOpts.fMin) && Number.isFinite(proj.chartOpts.fMax) && proj.chartOpts.fMax > proj.chartOpts.fMin) {
+  if (proj.chartOpts && Number.isFinite(proj.chartOpts.fMin) && proj.chartOpts.fMin > 0 && Number.isFinite(proj.chartOpts.fMax) && proj.chartOpts.fMax > proj.chartOpts.fMin) {
     chartOpts.fMin = proj.chartOpts.fMin;
     chartOpts.fMax = proj.chartOpts.fMax;
     const key = `${chartOpts.fMin}-${chartOpts.fMax}`;

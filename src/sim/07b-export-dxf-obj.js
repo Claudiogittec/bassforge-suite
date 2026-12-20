@@ -774,9 +774,11 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
   const appVerObj = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
   const buildIdObj = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev');
   const contractObj = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4');
+  const safeDrvName = String((pack.driver && pack.driver.name) || 'Driver').replace(/[\r\n]+/g, ' ').trim();
+  const safeBoxType = String((pack.acoustics && pack.acoustics.boxType) || '').replace(/[\r\n]+/g, ' ').trim().toUpperCase();
   const out = [
     `# BassForge SUITE v${appVerObj} (${buildIdObj} ${contractObj}) — Wavefront OBJ 3D Solido (unidades: mm, Y-up)`,
-    `# Driver: ${pack.driver.name} | Topologia: ${pack.acoustics.boxType.toUpperCase()} | Explosao: ${Math.round(er * 100)}%`,
+    `# Driver: ${safeDrvName} | Topologia: ${safeBoxType} | Explosao: ${Math.round(er * 100)}%`,
     `# Externo: F=${env.F} x E=${env.E} x D_ext=${env.D_ext} mm | MDF ${t} mm`,
     ''
   ];

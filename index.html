@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="3b3ab6af5206">
+<meta name="bf-build-id" content="06d3d892c22a">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -36,7 +36,7 @@
     --text-dim:      #8492a6;
     --success:       #2ea070;
     --warning:       #d4942a;
-    --danger:        #d94f57;
+    --danger:        #f06870;
     --lab:           #9370db;
     --font: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
     --mono: 'JetBrains Mono', 'Consolas', monospace;
@@ -52,6 +52,9 @@
   ::placeholder { color: #7e8d9f; opacity: 1; }
   :focus:not(:focus-visible) { outline: none; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 3px rgba(56, 163, 209, 0.22); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
   button:disabled, input:disabled, select:disabled {
     opacity: 0.48;
     cursor: not-allowed !important;
@@ -1679,7 +1682,7 @@
         </div>
         <span id="expandedCursorInfo" style="font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600;">Passe o cursor sobre a curva</span>
       </div>
-      <canvas id="expandedCanvas" class="expanded-canvas"></canvas>
+      <canvas id="expandedCanvas" class="expanded-canvas" role="img" aria-label="Gráfico expandido de resposta eletroacústica"></canvas>
     </div>
 
     <!-- TAB 3: MARCENARIA CAD & PLANO DE CORTE (WOODLOCK) -->
@@ -1826,7 +1829,7 @@
               </span>
             </div>
           </div>
-          <canvas id="woodlockCanvas" style="width:100%; height:clamp(380px, calc(100vh - 320px), 640px); background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:5px; cursor:grab;"></canvas>
+          <canvas id="woodlockCanvas" role="img" aria-label="Visualização 3D e 2D da marcenaria CAD" aria-describedby="wlSummaryBox wlValidationBox" style="width:100%; height:clamp(380px, calc(100vh - 320px), 640px); background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:5px; cursor:grab;"></canvas>
         </div>
       </div>
 
@@ -2410,7 +2413,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "3b3ab6af5206";
+const BF_BUILD_ID = "06d3d892c22a";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -2972,7 +2975,7 @@ function buildChartGridForEnv() {
           <button type="button" class="chart-expand-btn" aria-label="Expandir ${displayTitle}">⤢</button>
         </span>
       </div>
-      <canvas id="cv_${entry.id}" class="chart-canvas" ondblclick="openExpandedChart('${entry.id}')"></canvas>
+      <canvas id="cv_${entry.id}" class="chart-canvas" role="img" aria-label="Gráfico ${escapeHtmlStr(displayTitle)}" ondblclick="openExpandedChart('${entry.id}')"></canvas>
       <div class="chart-info" id="info_${entry.id}"><span>Pico: --</span><span>Passe o cursor</span></div>
     `;
     grid.appendChild(box);
@@ -3184,9 +3187,17 @@ function applyProjectData(proj, opts = {}) {
   if (typeof proj.isHpfEnabled === 'boolean') setHpfEnabled(proj.isHpfEnabled, false);
   if (typeof proj.isLpfEnabled === 'boolean') setLpfEnabled(proj.isLpfEnabled, false);
   if (typeof proj.isLtEnabled === 'boolean') setLinkwitzEnabled(proj.isLtEnabled, false);
-  if (Array.isArray(proj.importedRoomGainProfile) && proj.importedRoomGainProfile.length >= 2) {
-    importedRoomGainProfile = proj.importedRoomGainProfile;
-    importedRoomGainName = proj.importedRoomGainName || 'Perfil importado';
+  if (Array.isArray(proj.importedRoomGainProfile)) {
+    const validPts = proj.importedRoomGainProfile
+      .filter(p => p && Number.isFinite(Number(p.freq)) && Number(p.freq) > 0 && Number.isFinite(Number(p.db)))
+      .map(p => ({ freq: Number(p.freq), db: Number(p.db) }));
+    if (validPts.length >= 2) {
+      importedRoomGainProfile = validPts;
+      importedRoomGainName = String(proj.importedRoomGainName || 'Perfil importado');
+    } else {
+      importedRoomGainProfile = null;
+      importedRoomGainName = '';
+    }
   } else {
     importedRoomGainProfile = null;
     importedRoomGainName = '';
@@ -3196,7 +3207,7 @@ function applyProjectData(proj, opts = {}) {
   if (typeof proj.analysisEnv === 'string' && ENV_PROFILES[proj.analysisEnv]) {
     analysisEnv = proj.analysisEnv;
   }
-  if (proj.chartOpts && Number.isFinite(proj.chartOpts.fMin) && Number.isFinite(proj.chartOpts.fMax) && proj.chartOpts.fMax > proj.chartOpts.fMin) {
+  if (proj.chartOpts && Number.isFinite(proj.chartOpts.fMin) && proj.chartOpts.fMin > 0 && Number.isFinite(proj.chartOpts.fMax) && proj.chartOpts.fMax > proj.chartOpts.fMin) {
     chartOpts.fMin = proj.chartOpts.fMin;
     chartOpts.fMax = proj.chartOpts.fMax;
     const key = `${chartOpts.fMin}-${chartOpts.fMax}`;
@@ -3732,15 +3743,15 @@ function validateImportedDriver(raw) {
   if (!inRange(vas, 0.01, 50000)) return false;
   if (!inRange(qes, 0.02, 10)) return false;
   if (!inRange(qms, 0.2, 100)) return false;
-  if (!inRange(re, 0.1, 200)) return false;
+  if (!inRange(re, 0.1, 100)) return false;
   if (!inRange(sd, 1, 10000)) return false;
   if (!inRange(pe, 0.5, 50000)) return false;
-  if (!inRange(xmax, 0.05, 200)) return false;
+  if (!inRange(xmax, 0.05, 150)) return false;
   if (!Number.isFinite(fs / qes) || !Number.isFinite((qes * qms) / (qes + qms))) return false;
   const dia = raw.diameter_in ?? raw.dia;
-  if (dia !== undefined && dia !== '' && !inRange(dia, 1, 60)) return false;
+  if (dia !== undefined && dia !== '' && !inRange(dia, 1, 48)) return false;
   const znom = raw.znom ?? raw.Znom;
-  if (znom !== undefined && znom !== '' && !inRange(znom, 0.2, 100)) return false;
+  if (znom !== undefined && znom !== '' && !inRange(znom, 0.2, 64)) return false;
   const le = raw.le ?? raw.Le;
   if (le !== undefined && le !== '' && (!Number.isFinite(Number(le)) || Number(le) < 0 || Number(le) > 500)) return false;
   return true;
@@ -4051,6 +4062,9 @@ function checkIncomingDriverLink() {
         loadPreset();
         return true;
       }
+      const st = document.getElementById('statusBarText') || document.getElementById('driverInsightsBar');
+      if (st) st.textContent = '⚠ Driver recebido via link rejeitado: parâmetros T/S fora dos limites físicos.';
+      console.warn('[BassForge] Driver recebido via #driver= rejeitado por validação física.');
     } catch (e) { console.warn('[BassForge] Link #driver= inválido ou corrompido:', e); }
   }
   return false;
@@ -11492,8 +11506,11 @@ function validateBuildGeometry(opts) {
     const velConstraint = Array.isArray(opts.simConstraints)
       ? opts.simConstraints.find(c => c && c.code === 'PORT_VELOCITY_OVER_LIMIT')
       : null;
-    const defaultMach7 = +(speedOfSound(20) * 0.07).toFixed(1);
-    const defaultMach5 = +(speedOfSound(20) * 0.05).toFixed(1);
+    const cRef = (Number.isFinite(opts.c) && opts.c > 0)
+      ? opts.c
+      : speedOfSound(Number.isFinite(opts.tempC) ? opts.tempC : 20);
+    const defaultMach7 = +(cRef * 0.07).toFixed(1);
+    const defaultMach5 = +(cRef * 0.05).toFixed(1);
     const velLimitEff = Number.isFinite(opts.velLimit) && opts.velLimit > 0
       ? opts.velLimit
       : (velConstraint && Number.isFinite(velConstraint.limit) ? velConstraint.limit : ((portType === 'flared') ? Math.max(24.0, defaultMach7) : defaultMach7));
@@ -12568,7 +12585,10 @@ function updateWoodlock() {
     LvCm: (isPlanarVented && planarGeom && planarGeom.ventTopology === 'round') ? (planarGeom.Lv_vent_mm / 10.0) : lvCmCanon,
     simConstraints,
     airVel: Number.isFinite(meta.airVel) ? meta.airVel : undefined,
-    velLimit: Number.isFinite(meta.velLimit) ? meta.velLimit : (portGeom ? portGeom.velLimit : undefined)
+    velWarn: Number.isFinite(meta.velWarn) ? meta.velWarn : (portGeom ? portGeom.velWarn : undefined),
+    velLimit: Number.isFinite(meta.velLimit) ? meta.velLimit : (portGeom ? portGeom.velLimit : undefined),
+    c: Number.isFinite(meta.c) ? meta.c : undefined,
+    tempC: Number.isFinite(meta.tempC) ? meta.tempC : undefined
   });
 
   // Congela snapshot de construção (bassforge-buildpack/v1)
@@ -18295,9 +18315,11 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
   const appVerObj = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
   const buildIdObj = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev');
   const contractObj = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4');
+  const safeDrvName = String((pack.driver && pack.driver.name) || 'Driver').replace(/[\r\n]+/g, ' ').trim();
+  const safeBoxType = String((pack.acoustics && pack.acoustics.boxType) || '').replace(/[\r\n]+/g, ' ').trim().toUpperCase();
   const out = [
     `# BassForge SUITE v${appVerObj} (${buildIdObj} ${contractObj}) — Wavefront OBJ 3D Solido (unidades: mm, Y-up)`,
-    `# Driver: ${pack.driver.name} | Topologia: ${pack.acoustics.boxType.toUpperCase()} | Explosao: ${Math.round(er * 100)}%`,
+    `# Driver: ${safeDrvName} | Topologia: ${safeBoxType} | Explosao: ${Math.round(er * 100)}%`,
     `# Externo: F=${env.F} x E=${env.E} x D_ext=${env.D_ext} mm | MDF ${t} mm`,
     ''
   ];
@@ -19256,7 +19278,10 @@ def build_all():
             ("Sintonia_Fb", round(float(ac.get("Fb") or 0.0), 2), "Hz", "Fb_Hz"),
             ("Peso_MDF_Real_OCCT", mdf_kg, "kg", "MDF_kg"),
         ], start=2):
-            sp_p.set(f"A{ir}", lb); sp_p.set(f"B{ir}", str(vl)); sp_p.set(f"C{ir}", un)
+            val_s = str(vl)
+            if val_s.startswith("="):
+                val_s = "'" + val_s
+            sp_p.set(f"A{ir}", lb); sp_p.set(f"B{ir}", val_s); sp_p.set(f"C{ir}", un)
             if al:
                 try:
                     sp_p.setAlias(f"B{ir}", al)
@@ -20476,11 +20501,38 @@ function openConfigModal(modalId) {
     return;
   }
   const el = document.getElementById(modalId);
-  if (el) el.classList.add('open');
+  if (el) {
+    if (!window._bfLastModalTrigger) window._bfLastModalTrigger = document.activeElement || null;
+    el.classList.add('open');
+    el.setAttribute('tabindex', '-1');
+    const first = el.querySelector('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    if (first && first.focus) first.focus();
+    else if (el.focus) el.focus();
+  }
 }
 
 function closeConfigModals() {
   document.querySelectorAll('.bf-modal-backdrop.open').forEach(m => m.classList.remove('open'));
+  if (window._bfLastModalTrigger && window._bfLastModalTrigger.focus) {
+    try { window._bfLastModalTrigger.focus(); } catch (focusErr) { console.debug('[BassForge] focus restore:', focusErr); }
+  }
+  window._bfLastModalTrigger = null;
+}
+
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Tab') return;
+    const openM = document.querySelector('.bf-modal-backdrop.open');
+    if (!openM) return;
+    const focusables = Array.from(openM.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    if (!focusables.length) return;
+    const first = focusables[0], last = focusables[focusables.length - 1];
+    if (ev.shiftKey && (document.activeElement === first || document.activeElement === openM)) {
+      ev.preventDefault(); last.focus();
+    } else if (!ev.shiftKey && document.activeElement === last) {
+      ev.preventDefault(); first.focus();
+    }
+  });
 }
 
 function switchModalTab(modalId, paneKey, btnEl) {

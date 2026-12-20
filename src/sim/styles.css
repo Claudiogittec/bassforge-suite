@@ -19,7 +19,7 @@
     --text-dim:      #8492a6;
     --success:       #2ea070;
     --warning:       #d4942a;
-    --danger:        #d94f57;
+    --danger:        #f06870;
     --lab:           #9370db;
     --font: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
     --mono: 'JetBrains Mono', 'Consolas', monospace;
@@ -35,6 +35,9 @@
   ::placeholder { color: #7e8d9f; opacity: 1; }
   :focus:not(:focus-visible) { outline: none; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 3px rgba(56, 163, 209, 0.22); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
   button:disabled, input:disabled, select:disabled {
     opacity: 0.48;
     cursor: not-allowed !important;

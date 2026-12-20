@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BassForge">
   <meta name="bf-app-version" content="1.4.0">
-  <meta name="bf-build-id" content="3b3ab6af5206">
+  <meta name="bf-build-id" content="06d3d892c22a">
   <meta name="bf-contract-stage" content="v1.4">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>BassForge — Banco de Drivers e Auditoria T/S</title>
@@ -32,7 +32,7 @@
       --accent-border: rgba(56, 163, 209, 0.40);
       --status-ok:     #2ea070;
       --status-warn:   #d4942a;
-      --status-err:    #d94f57;
+      --status-err:    #f06870;
       --status-ref:    #9370db;
       /* Aliases legados p/ compatibilidade interna */
       --bg0: var(--bg-canvas);
@@ -64,6 +64,9 @@
     ::placeholder { color: #7e8d9f; opacity: 1; }
     :focus:not(:focus-visible) { outline: none; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: 0 0 0 3px rgba(56, 163, 209, 0.22); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
     button:disabled, input:disabled, select:disabled {
       opacity: 0.48;
       cursor: not-allowed !important;
@@ -23501,24 +23504,24 @@
       },
       validate(driver) {
         const errors = [];
-        const inRange = (v, lo, hi) => Number.isFinite(Number(v)) && Number(v) > lo && Number(v) <= hi;
+        const inRange = (v, lo, hi) => Number.isFinite(Number(v)) && Number(v) >= lo && Number(v) <= hi;
         if (!driver || !String(driver.brand || '').trim()) errors.push('Marca é obrigatória');
         if (!driver || !String(driver.model || '').trim()) errors.push('Modelo é obrigatório');
-        if (!inRange(driver?.diameter_in, 0, 48)) errors.push('Diâmetro deve ser > 0 e ≤ 48″');
-        if (!inRange(driver?.znom, 0, 64)) errors.push('Znom deve ser > 0 e ≤ 64 Ω');
-        if (!inRange(driver?.pe, 0, 50000)) errors.push('Pe deve ser > 0 e ≤ 50000 W');
-        if (!inRange(driver?.xmax, 0, 150)) errors.push('Xmax deve ser > 0 e ≤ 150 mm');
-        if (!inRange(driver?.fs, 0, 20000)) errors.push('Fs deve ser > 0 e ≤ 20000 Hz');
-        if (!inRange(driver?.qes, 0, 20)) errors.push('Qes deve ser > 0 e ≤ 20');
-        if (!inRange(driver?.qms, 0, 100)) errors.push('Qms deve ser > 0 e ≤ 100');
-        if (!inRange(driver?.vas, 0, 50000)) errors.push('Vas deve ser > 0 e ≤ 50000 L');
-        if (!inRange(driver?.sd, 0, 10000)) errors.push('Sd deve ser > 0 e ≤ 10000 cm²');
-        if (!inRange(driver?.re, 0, 100)) errors.push('Re deve ser > 0 e ≤ 100 Ω');
+        if (!inRange(driver?.diameter_in, 1, 48)) errors.push('Diâmetro deve ser entre 1 e 48″');
+        if (!inRange(driver?.znom, 0.2, 64)) errors.push('Znom deve ser entre 0,2 e 64 Ω');
+        if (!inRange(driver?.pe, 0.5, 50000)) errors.push('Pe deve ser entre 0,5 e 50000 W');
+        if (!inRange(driver?.xmax, 0.05, 150)) errors.push('Xmax deve ser entre 0,05 e 150 mm');
+        if (!inRange(driver?.fs, 5, 20000)) errors.push('Fs deve ser entre 5 e 20000 Hz');
+        if (!inRange(driver?.qes, 0.02, 10)) errors.push('Qes deve ser entre 0,02 e 10');
+        if (!inRange(driver?.qms, 0.2, 100)) errors.push('Qms deve ser entre 0,2 e 100');
+        if (!inRange(driver?.vas, 0.01, 50000)) errors.push('Vas deve ser entre 0,01 e 50000 L');
+        if (!inRange(driver?.sd, 1, 10000)) errors.push('Sd deve ser entre 1 e 10000 cm²');
+        if (!inRange(driver?.re, 0.1, 100)) errors.push('Re deve ser entre 0,1 e 100 Ω');
         if (driver?.vsub !== undefined && driver?.vsub !== '' && (!Number.isFinite(Number(driver.vsub)) || Number(driver.vsub) < 0)) {
           errors.push('Vsub deve ser ≥ 0');
         }
-        if (driver?.le !== undefined && driver?.le !== '' && (!Number.isFinite(Number(driver.le)) || Number(driver.le) < 0)) {
-          errors.push('Le deve ser ≥ 0');
+        if (driver?.le !== undefined && driver?.le !== '' && (!Number.isFinite(Number(driver.le)) || Number(driver.le) < 0 || Number(driver.le) > 500)) {
+          errors.push('Le deve ser entre 0 e 500 mH');
         }
         if (driver?.mms_cat !== undefined && driver?.mms_cat !== '' && (!Number.isFinite(Number(driver.mms_cat)) || Number(driver.mms_cat) < 0)) {
           errors.push('Mms deve ser ≥ 0');
@@ -23996,11 +23999,11 @@
         const isReference = d.origin === 'synthetic_reference';
         const origCode = isReference ? 'R' : (d.origin === 'measured' ? 'M' : (d.origin === 'hybrid' ? 'H' : 'D'));
         const origBg = isReference ? 'rgba(124,58,237,0.18)' : (d.origin === 'measured' ? 'rgba(46,160,112,0.22)' : (d.origin === 'hybrid' ? 'rgba(212,148,42,0.22)' : 'rgba(148,163,184,0.16)'));
-        const origFg = isReference ? '#7c3aed' : (d.origin === 'measured' ? 'var(--status-ok)' : (d.origin === 'hybrid' ? 'var(--status-warn)' : 'var(--txt2)'));
+        const origFg = isReference ? '#c4b5fd' : (d.origin === 'measured' ? 'var(--status-ok)' : (d.origin === 'hybrid' ? 'var(--status-warn)' : 'var(--txt2)'));
         const originTitle = isReference ? 'Referência sintética — não é datasheet nem medição experimental' : d.origin;
 
         return `
-          <tr data-id="${d.id}" class="${isSel ? 'selected' : ''}" onclick="selectRow(${d.id})" ondblclick="selectRow(${d.id}); carregarLinhaSelecionada();" title="Duplo clique para carregar no formulário">
+          <tr data-id="${d.id}" tabindex="0" class="${isSel ? 'selected' : ''}" onclick="selectRow(${d.id})" ondblclick="selectRow(${d.id}); carregarLinhaSelecionada();" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRow(${d.id});if(event.key==='Enter')carregarLinhaSelecionada();}" title="Duplo clique ou Enter para carregar no formulário">
             <td class="col-ext">${d.id}</td>
             <td class="col-ext"><span title="${escapeHtmlStr(originTitle)}" style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
             <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}</td><td class="col-ext">${escapeHtmlStr(d.series || '—')}</td><td class="col-ext">${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
@@ -24313,6 +24316,11 @@
     }
 
     function exportCSV() {
+      const safeCsvCell = (v) => {
+        let s = String(v == null ? '' : v).replace(/[\r\n]+/g, ' ');
+        if (/^[=+\-@]/.test(s)) s = `'${s}`;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
       const headers = [
         'ID', 'Origem', 'Marca', 'Modelo', 'Série', 'Ano', 'Diâmetro', 'Znom', 'Pe', 'Sd', 'Fs', 'Vas', 'Qes', 'Qms',
         'Xmax', 'Re', 'Le', 'Hvc', 'Hgap', 'Mms_cat', 'Bl_cat', 'Vsub',
@@ -24323,14 +24331,14 @@
       DRIVER_CATALOG.forEach(d => {
         const a = CLAudioCrossValidation.audit(d);
         csv += [
-          d.id, d.origin || 'datasheet', `"${String(d.brand).replace(/"/g, '""')}"`, `"${String(d.model).replace(/"/g, '""')}"`,
-          `"${String(d.series || '').replace(/"/g, '""')}"`, d.year || 2024, d.diameter_in, d.znom || 4,
+          d.id, safeCsvCell(d.origin || 'datasheet'), safeCsvCell(d.brand), safeCsvCell(d.model),
+          safeCsvCell(d.series || ''), d.year || 2024, d.diameter_in, d.znom || 4,
           d.pe, d.sd, d.fs, d.vas, d.qes, d.qms, d.xmax, d.re, d.le,
           d.hvc || 0, d.hgap || 0, d.mms_cat || 0, d.bl_cat || 0, d.vsub || CLAudioDatabaseAgent.estimateVsub(d.diameter_in),
           a.Qts.toFixed(3), a.Cms_mm_N.toFixed(3), a.Kms_N_mm.toFixed(1), a.Mms_g.toFixed(1), a.Mmd_g.toFixed(1),
           a.Bl.toFixed(2), a.Rms.toFixed(2), a.bl2_re.toFixed(1), a.accel_factor.toFixed(0), a.eta0_pct.toFixed(2),
           a.SPL1W.toFixed(1), a.SPL2_83.toFixed(1), a.SPL_max_term.toFixed(1), a.Vd.toFixed(3), a.EBP.toFixed(0),
-          a.fs_1.toFixed(2), a.fs_2.toFixed(2), a.fs_3.toFixed(2), a.worst_dev.toFixed(2), a.veredito
+          a.fs_1.toFixed(2), a.fs_2.toFixed(2), a.fs_3.toFixed(2), a.worst_dev.toFixed(2), safeCsvCell(a.veredito)
         ].join(',') + '\n';
       });
       downloadFile('bassforge_drivers_completo.csv', csv, 'text/csv');
@@ -24359,13 +24367,42 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function openCatalogModal() { document.getElementById('modal-catalog').classList.add('open'); renderCatalogList(); }
-    function openImportTSVModal() { document.getElementById('modal-import').classList.add('open'); }
-    function openReportModal() { document.getElementById('modal-report').classList.add('open'); renderPrintableReport(); }
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    let _lastDbModalTrigger = null;
+    function focusDbModal(m) {
+      if (!m) return;
+      _lastDbModalTrigger = document.activeElement || null;
+      m.setAttribute('tabindex', '-1');
+      const first = m.querySelector('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (first && first.focus) first.focus();
+      else if (m.focus) m.focus();
+    }
+    function openCatalogModal() { const m = document.getElementById('modal-catalog'); m.classList.add('open'); renderCatalogList(); focusDbModal(m); }
+    function openImportTSVModal() { const m = document.getElementById('modal-import'); m.classList.add('open'); focusDbModal(m); }
+    function openReportModal() { const m = document.getElementById('modal-report'); m.classList.add('open'); renderPrintableReport(); focusDbModal(m); }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      if (_lastDbModalTrigger && _lastDbModalTrigger.focus) { try { _lastDbModalTrigger.focus(); } catch (focusErr) { console.debug('[BassForge] focus restore:', focusErr); } }
+      _lastDbModalTrigger = null;
+    }
     document.addEventListener('keydown', (e) => {
+      const openModals = document.querySelectorAll('.modal-overlay.open');
+      if (!openModals.length) return;
       if (e.key === 'Escape') {
-        document.querySelectorAll('.modal-overlay.open').forEach(m => m.classList.remove('open'));
+        openModals.forEach(m => m.classList.remove('open'));
+        if (_lastDbModalTrigger && _lastDbModalTrigger.focus) { try { _lastDbModalTrigger.focus(); } catch (focusErr) { console.debug('[BassForge] focus restore:', focusErr); } }
+        _lastDbModalTrigger = null;
+        return;
+      }
+      if (e.key === 'Tab') {
+        const topM = openModals[openModals.length - 1];
+        const focusables = Array.from(topM.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === topM)) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault(); first.focus();
+        }
       }
     });
 

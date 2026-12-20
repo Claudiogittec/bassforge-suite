@@ -47,15 +47,15 @@ function validateImportedDriver(raw) {
   if (!inRange(vas, 0.01, 50000)) return false;
   if (!inRange(qes, 0.02, 10)) return false;
   if (!inRange(qms, 0.2, 100)) return false;
-  if (!inRange(re, 0.1, 200)) return false;
+  if (!inRange(re, 0.1, 100)) return false;
   if (!inRange(sd, 1, 10000)) return false;
   if (!inRange(pe, 0.5, 50000)) return false;
-  if (!inRange(xmax, 0.05, 200)) return false;
+  if (!inRange(xmax, 0.05, 150)) return false;
   if (!Number.isFinite(fs / qes) || !Number.isFinite((qes * qms) / (qes + qms))) return false;
   const dia = raw.diameter_in ?? raw.dia;
-  if (dia !== undefined && dia !== '' && !inRange(dia, 1, 60)) return false;
+  if (dia !== undefined && dia !== '' && !inRange(dia, 1, 48)) return false;
   const znom = raw.znom ?? raw.Znom;
-  if (znom !== undefined && znom !== '' && !inRange(znom, 0.2, 100)) return false;
+  if (znom !== undefined && znom !== '' && !inRange(znom, 0.2, 64)) return false;
   const le = raw.le ?? raw.Le;
   if (le !== undefined && le !== '' && (!Number.isFinite(Number(le)) || Number(le) < 0 || Number(le) > 500)) return false;
   return true;
@@ -366,6 +366,9 @@ function checkIncomingDriverLink() {
         loadPreset();
         return true;
       }
+      const st = document.getElementById('statusBarText') || document.getElementById('driverInsightsBar');
+      if (st) st.textContent = '⚠ Driver recebido via link rejeitado: parâmetros T/S fora dos limites físicos.';
+      console.warn('[BassForge] Driver recebido via #driver= rejeitado por validação física.');
     } catch (e) { console.warn('[BassForge] Link #driver= inválido ou corrompido:', e); }
   }
   return false;

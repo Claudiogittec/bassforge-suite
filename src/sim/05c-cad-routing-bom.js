@@ -1022,7 +1022,10 @@ function updateWoodlock() {
     LvCm: (isPlanarVented && planarGeom && planarGeom.ventTopology === 'round') ? (planarGeom.Lv_vent_mm / 10.0) : lvCmCanon,
     simConstraints,
     airVel: Number.isFinite(meta.airVel) ? meta.airVel : undefined,
-    velLimit: Number.isFinite(meta.velLimit) ? meta.velLimit : (portGeom ? portGeom.velLimit : undefined)
+    velWarn: Number.isFinite(meta.velWarn) ? meta.velWarn : (portGeom ? portGeom.velWarn : undefined),
+    velLimit: Number.isFinite(meta.velLimit) ? meta.velLimit : (portGeom ? portGeom.velLimit : undefined),
+    c: Number.isFinite(meta.c) ? meta.c : undefined,
+    tempC: Number.isFinite(meta.tempC) ? meta.tempC : undefined
   });
 
   // Congela snapshot de construção (bassforge-buildpack/v1)

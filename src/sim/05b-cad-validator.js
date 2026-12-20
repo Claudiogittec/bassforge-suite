@@ -913,8 +913,11 @@ function validateBuildGeometry(opts) {
     const velConstraint = Array.isArray(opts.simConstraints)
       ? opts.simConstraints.find(c => c && c.code === 'PORT_VELOCITY_OVER_LIMIT')
       : null;
-    const defaultMach7 = +(speedOfSound(20) * 0.07).toFixed(1);
-    const defaultMach5 = +(speedOfSound(20) * 0.05).toFixed(1);
+    const cRef = (Number.isFinite(opts.c) && opts.c > 0)
+      ? opts.c
+      : speedOfSound(Number.isFinite(opts.tempC) ? opts.tempC : 20);
+    const defaultMach7 = +(cRef * 0.07).toFixed(1);
+    const defaultMach5 = +(cRef * 0.05).toFixed(1);
     const velLimitEff = Number.isFinite(opts.velLimit) && opts.velLimit > 0
       ? opts.velLimit
       : (velConstraint && Number.isFinite(velConstraint.limit) ? velConstraint.limit : ((portType === 'flared') ? Math.max(24.0, defaultMach7) : defaultMach7));

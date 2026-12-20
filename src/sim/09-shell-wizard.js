@@ -38,11 +38,38 @@ function openConfigModal(modalId) {
     return;
   }
   const el = document.getElementById(modalId);
-  if (el) el.classList.add('open');
+  if (el) {
+    if (!window._bfLastModalTrigger) window._bfLastModalTrigger = document.activeElement || null;
+    el.classList.add('open');
+    el.setAttribute('tabindex', '-1');
+    const first = el.querySelector('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+    if (first && first.focus) first.focus();
+    else if (el.focus) el.focus();
+  }
 }
 
 function closeConfigModals() {
   document.querySelectorAll('.bf-modal-backdrop.open').forEach(m => m.classList.remove('open'));
+  if (window._bfLastModalTrigger && window._bfLastModalTrigger.focus) {
+    try { window._bfLastModalTrigger.focus(); } catch (focusErr) { console.debug('[BassForge] focus restore:', focusErr); }
+  }
+  window._bfLastModalTrigger = null;
+}
+
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Tab') return;
+    const openM = document.querySelector('.bf-modal-backdrop.open');
+    if (!openM) return;
+    const focusables = Array.from(openM.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    if (!focusables.length) return;
+    const first = focusables[0], last = focusables[focusables.length - 1];
+    if (ev.shiftKey && (document.activeElement === first || document.activeElement === openM)) {
+      ev.preventDefault(); last.focus();
+    } else if (!ev.shiftKey && document.activeElement === last) {
+      ev.preventDefault(); first.focus();
+    }
+  });
 }
 
 function switchModalTab(modalId, paneKey, btnEl) {

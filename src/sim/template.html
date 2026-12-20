@@ -601,7 +601,7 @@
         </div>
         <span id="expandedCursorInfo" style="font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600;">Passe o cursor sobre a curva</span>
       </div>
-      <canvas id="expandedCanvas" class="expanded-canvas"></canvas>
+      <canvas id="expandedCanvas" class="expanded-canvas" role="img" aria-label="Gráfico expandido de resposta eletroacústica"></canvas>
     </div>
 
     <!-- TAB 3: MARCENARIA CAD & PLANO DE CORTE (WOODLOCK) -->
@@ -748,7 +748,7 @@
               </span>
             </div>
           </div>
-          <canvas id="woodlockCanvas" style="width:100%; height:clamp(380px, calc(100vh - 320px), 640px); background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:5px; cursor:grab;"></canvas>
+          <canvas id="woodlockCanvas" role="img" aria-label="Visualização 3D e 2D da marcenaria CAD" aria-describedby="wlSummaryBox wlValidationBox" style="width:100%; height:clamp(380px, calc(100vh - 320px), 640px); background:var(--bg-base); border:1px solid var(--border-subtle); border-radius:5px; cursor:grab;"></canvas>
         </div>
       </div>
 
