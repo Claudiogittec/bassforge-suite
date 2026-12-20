@@ -238,7 +238,7 @@ function computeWizardPlan() {
   const Xmax = Math.max(1.0, parseFloat(document.getElementById('tsXmax').value) || 10);
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
   const dia = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
-  const QL = Math.max(3.0, parseFloat(document.getElementById('qlInput')?.value) || 15);
+  const QL = Math.max(3.0, parseFloat(document.getElementById('qlInput')?.value) || 7);
   const tempC = parseFloat(document.getElementById('tempInput').value) || 20;
   const c = speedOfSound(tempC);
   const rho = (typeof airDensity === 'function') ? airDensity(tempC) : 1.205585;

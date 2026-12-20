@@ -1104,7 +1104,7 @@ runSuite('22. Band-Pass Coupled Physics (BP4, BP6 Parallel) & Q\'t / DF / S / Pa
   approx(mB4.qtPrime, 0.707, 0.015, 'BP4 Butterworth Q\'t');
   approx(mB4.df, 1.414, 0.03, 'BP4 Butterworth DF');
   approx(mB4.symRatio, 1.00, 0.02, 'BP4 Butterworth simetria Fb/Fc');
-  assert(mB4.paCenterDb > -1.35 && mB4.paCenterDb < 0.6, `BP4 Butterworth Pa central esperado ~0 dB (com jωLe), obtido ${mB4.paCenterDb.toFixed(2)} dB`);
+  assert(mB4.paCenterDb > -2.1 && mB4.paCenterDb < 0.6, `BP4 Butterworth Pa central esperado ~0 dB (com perdas QL=7), obtido ${mB4.paCenterDb.toFixed(2)} dB`);
   assert(mB4.rippleDb < 0.6, `BP4 Butterworth ripple deve ser <0.6 dB, obtido ${mB4.rippleDb.toFixed(2)} dB`);
 
   // Inclinações assintóticas BP4: +12 dB/oit (HP) e -12 dB/oit (LP)

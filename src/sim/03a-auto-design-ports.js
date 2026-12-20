@@ -61,7 +61,7 @@ function synthesizeOptimalEnclosure(params) {
   const Fs = Math.max(10, params.Fs || 40);
   const Qts = Math.max(0.15, Math.min(1.2, params.Qts || 0.42));
   const Vas = Math.max(1.0, params.Vas || 100);
-  const QL = Math.max(3.0, params.QL || 15.0);
+  const QL = Math.max(3.0, params.QL || 7.0);
   const nDrivers = Math.max(1, params.nDrivers || 1);
   const boxType = params.boxType || 'bass-reflex';
   const planarRearMode = params.planarRearMode === 'sealed' ? 'sealed' : 'vented';
@@ -444,7 +444,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   const Qes = Qes_nom * (1.0 + 0.00393 * deltaT);
   const Qts = (Qms * Qes) / (Qms + Qes);
   const Vas = Math.max(1.0, (parseFloat(document.getElementById('tsVas')?.value) || 100) * nDrivers);
-  const QL = Math.max(3.0, parseFloat(document.getElementById('qlInput')?.value) || 15);
+  const QL = Math.max(3.0, parseFloat(document.getElementById('qlInput')?.value) || 7);
   const Xmax_mm = Math.max(1.0, parseFloat(document.getElementById('tsXmax')?.value) || 10);
   const peEl = document.getElementById('tsPe');
   const peNominal = Math.max(10, parseFloat(peEl?.value) || 500);

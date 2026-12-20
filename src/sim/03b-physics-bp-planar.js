@@ -29,7 +29,7 @@ function buildBandPassAcousticModel(p) {
   const Vf = Math.max(0.5, p.Vb || 30.0);
   const Fb = Math.max(10.0, p.Fb || 60.0);
   const FbVr = Math.max(10.0, p.FbVr || 35.0);
-  const QL = Math.max(1.0, p.QL || 15.0);
+  const QL = Math.max(1.0, p.QL || 7.0);
   const Qp = Math.max(10.0, p.Qp || 60.0);
   const rho = Math.max(0.5, p.rho || airDensity(20));
   const c = Math.max(200.0, p.c || speedOfSound(20));
@@ -765,7 +765,7 @@ function applyPlanarTargetPeak() {
   const Pe = (parseFloat(document.getElementById('tsPe')?.value) || 800) * nDrivers;
   const Vb = parseFloat(document.getElementById('vbInput')?.value) || 80;
   const Fb = parseFloat(document.getElementById('fbInput')?.value) || Fs;
-  const QL = parseFloat(document.getElementById('qlInput')?.value) || 15;
+  const QL = parseFloat(document.getElementById('qlInput')?.value) || 7;
   const tempC = parseFloat(document.getElementById('tempInput')?.value);
   const tSafe = Number.isFinite(tempC) ? tempC : 20.0;
   const c = speedOfSound(tSafe);

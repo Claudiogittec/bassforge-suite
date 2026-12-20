@@ -509,7 +509,7 @@ function loadPreset(opts = {}) {
   document.getElementById('ductDia').value = p.ductDia;
   document.getElementById('ductThick').value = p.ductThick;
   document.getElementById('hpfCutoff').value = p.hpf;
-  document.getElementById('qlInput').value = (p.ql != null) ? p.ql : 15;
+  document.getElementById('qlInput').value = (p.ql != null) ? p.ql : 7;
   document.getElementById('tempInput').value = (p.temp != null) ? p.temp : 20;
 
   document.getElementById('tsFs').value = p.Fs;
