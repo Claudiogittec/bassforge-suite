@@ -286,9 +286,10 @@ function computeWizardPlan() {
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
   const dia = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
   const QL = Math.max(3.0, parseFloat(document.getElementById('qlInput')?.value) || 7);
-  const tempC = parseFloat(document.getElementById('tempInput').value) || 20;
-  const c = speedOfSound(tempC);
-  const rho = (typeof airDensity === 'function') ? airDensity(tempC) : 1.205585;
+  const atmo = getProjectAtmosphere();
+  const tempC = atmo.tempC;
+  const c = atmo.c;
+  const rho = (typeof airDensity === 'function') ? airDensity(tempC) : atmo.rho;
   const kVel = Math.sqrt(c / (2.0 * Math.PI * rho));
   const velWarn5 = c * 0.05;
   const velCrit7 = c * 0.07;

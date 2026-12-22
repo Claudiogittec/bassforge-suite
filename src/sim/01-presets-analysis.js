@@ -725,6 +725,7 @@ function buildProjectPayload() {
     isLtEnabled: (typeof isLtEnabled !== 'undefined' ? isLtEnabled : false),
     importedRoomGainProfile: (Array.isArray(importedRoomGainProfile) && importedRoomGainProfile.length >= 2) ? importedRoomGainProfile : null,
     importedRoomGainName: importedRoomGainName || '',
+    atmosphere: (typeof getProjectAtmosphere === 'function') ? getProjectAtmosphere() : null,
     analysisEnv: getAnalysisEnv(),
     chartOpts: { ...chartOpts },
     validation: lastBuildPack ? {

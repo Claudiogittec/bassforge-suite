@@ -518,13 +518,19 @@ function bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff) {
   let origin, size;
   if (isH) {
     const sh = slotHole && slotHole.h ? slotHole.h : 55;
-    const sx = slotHole && Number.isFinite(slotHole.xInt)
-      ? Math.max(t, Math.min(F - t - p.w, t + slotHole.xInt - p.w / 2))
-      : t;
     const maxL2Y = Math.max(10, B - sh - p.t);
     const l2Y = Math.min(p.h, maxL2Y);
-    origin = [+sx.toFixed(1), +(t + sh + p.t).toFixed(1), zL2];
-    size = [p.w, +l2Y.toFixed(1), p.t];
+    if (p.qty === 2 && ac.hasCenterDiv) {
+      origin = [t, +(t + sh + p.t).toFixed(1), zL2];
+      size = [p.w, +l2Y.toFixed(1), p.t];
+      extraMeta.splitByCenterDiv = { xLeft: t, xRight: +(t + p.w + t).toFixed(1) };
+    } else {
+      const sx = slotHole && Number.isFinite(slotHole.xInt)
+        ? Math.max(t, Math.min(F - t - p.w, t + slotHole.xInt - p.w / 2))
+        : t;
+      origin = [+sx.toFixed(1), +(t + sh + p.t).toFixed(1), zL2];
+      size = [p.w, +l2Y.toFixed(1), p.t];
+    }
   } else {
     const sw = slotHole && slotHole.w ? slotHole.w : 60;
     const sy = slotHole && Number.isFinite(slotHole.yInt)

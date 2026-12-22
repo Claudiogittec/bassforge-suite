@@ -229,8 +229,9 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
   let pType = pEl?.value || 'round';
   const Vb = Math.max(1, parseFloat(document.getElementById('vbInput')?.value) || 50);
   const Fb = Math.max(10, parseFloat(document.getElementById('fbInput')?.value) || 40);
-  const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
-  const cVal = speedOfSound(tempC);
+  const atmo = getProjectAtmosphere();
+  const tempC = atmo.tempC;
+  const cVal = atmo.c;
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
   const Fs = Math.max(10, parseFloat(document.getElementById('tsFs')?.value) || 40);
   const Qes = Math.max(0.05, parseFloat(document.getElementById('tsQes')?.value) || 0.45);
@@ -247,7 +248,7 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     : Math.max(20, diaInPort * 2.54 * 1.06 + 3.5);
   const estCcm = (Vb * 1000.0) / Math.max(100, estAcm * estBcm);
   const maxSafeLv = Math.min(48.0, Math.max(12.0, estCcm - 5.5));
-  const rhoVal = (typeof airDensity === 'function') ? airDensity(tempC) : 1.205585;
+  const rhoVal = (typeof airDensity === 'function') ? airDensity(tempC) : atmo.rho;
   const velWarn5 = cVal * 0.05;
   const velCrit7 = cVal * 0.07;
   const kVel = Math.sqrt(cVal / (2.0 * Math.PI * rhoVal));
@@ -451,7 +452,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   autoDesignNominalPe = peNominal;
 
   const dia = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
-  const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
+  const tempC = getProjectAtmosphere().tempC;
   const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
   const isPlanarSealedAuto = (boxType === 'planar' && planarRearMode === 'sealed');
   const plan = synthesizeOptimalEnclosure({ Fs, Qes, Qms, Qts, Vas, QL, nDrivers, dia, tempC, boxType, planarRearMode, profile });
@@ -631,8 +632,7 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
   const Vr = Math.max(1, parseFloat(document.getElementById('vrInput')?.value) || 50);
   const Fb = Math.max(10, parseFloat(document.getElementById('fbInput')?.value) || 65);
   const FbVr = Math.max(10, parseFloat(document.getElementById('fbVrInput')?.value) || 38);
-  const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
-  const cVal = speedOfSound(tempC);
+  const cVal = getProjectAtmosphere().c;
   const velWarn5 = cVal * 0.05;
   const velCrit7 = cVal * 0.07;
   const diaBpP = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);

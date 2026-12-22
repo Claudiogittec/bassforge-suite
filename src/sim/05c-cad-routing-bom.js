@@ -98,8 +98,7 @@ function computeSmartPortSuggestion(pack) {
   const C_avail = Math.max(80, Math.min(dims.C_top || 350, dims.D_bot || 350) - 45);
   const Vb = ac.Vb || 70;
   const Fb = ac.Fb || 40;
-  const tempC = parseFloat(document.getElementById('tempInput')?.value) || 20;
-  const cVal = speedOfSound(tempC);
+  const cVal = getProjectAtmosphere().c;
   const curVel = (currentCurves && currentCurves.meta && currentCurves.meta.airVel) || 18;
   const curSp = (pack.acoustics.portGeom && pack.acoustics.portGeom.Sp) || 0.02;
   const portType = document.getElementById('portType')?.value || 'round';
@@ -253,8 +252,7 @@ function updateWoodlock() {
   const Vb = isFreeAir ? 0.0 : (parseFloat(document.getElementById('vbInput').value) || 130.0);
   const VsubRaw = (parseFloat(document.getElementById('tsVsub').value) || 9.0) * nDrivers;
   const Vsub = (isFreeAir || mountMode === 'inverted') ? 0.0 : VsubRaw;
-  const tempC = parseFloat(document.getElementById('tempInput').value) || 20.0;
-  const cVal = speedOfSound(tempC);
+  const cVal = getProjectAtmosphere().c;
   const portType = document.getElementById('portType')?.value || 'round';
   const isSlotType = (portType === 'slot' || portType === 'slot_wall');
   const isBpSlot = (isBp && isSlotType);

@@ -951,7 +951,7 @@ function buildPgsGeometryModel(pack) {
 
   const sheetLayout = computeSheetNesting2D(parts, 2750, 1830, 3);
   const assemblySequence = buildAssemblySequence(parts);
-  const cutList = parts.map(p => ({ id: p.id, name: p.name, qty: p.qty, w: p.cutSize.w, h: p.cutSize.h, t: p.thickness, bevelDeg: p.cutSize.bevelDeg }));
+  const cutList = parts.map(p => ({ id: p.id, name: p.name, qty: p.qty, w: p.cutSize.w, h: p.cutSize.h, t: p.thickness, bevelDeg: p.cutSize.bevelDeg, ...(Array.isArray(p.asymmetricCut) ? { asymmetricCut: p.asymmetricCut } : {}) }));
 
   const model = {
     schema: 'bassforge-pgs/v1',

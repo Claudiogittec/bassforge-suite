@@ -503,7 +503,8 @@ function recalculate() {
   const fbRawGate = parseFloat(document.getElementById('fbInput')?.value);
   const fbVrRawGate = parseFloat(document.getElementById('fbVrInput')?.value);
   const QL = parseFloat(document.getElementById('qlInput').value);
-  const tempC = parseFloat(document.getElementById('tempInput').value);
+  const rawTempVal = document.getElementById('tempInput')?.value;
+  const tempC = (rawTempVal === undefined || rawTempVal === null || String(rawTempVal).trim() === '') ? NaN : Number(rawTempVal);
   const cabinM = parseFloat(document.getElementById('cabinLen').value);
   const rawLe = parseFloat(document.getElementById('tsLe')?.value);
   const isPosFin = v => Number.isFinite(v) && v > 0;
@@ -1195,8 +1196,9 @@ function updateEnvKpiCard(metaOverride) {
   if (!valEl) return;
   const env = (typeof getAnalysisEnv === 'function') ? getAnalysisEnv() : 'automotive';
   const m = metaOverride || (typeof currentCurves !== 'undefined' && currentCurves && currentCurves.meta) || {};
-  const tempC = Number.isFinite(m.tempC) ? m.tempC : (parseFloat(document.getElementById('tempInput')?.value) || 20);
-  const cSound = Number.isFinite(m.c) ? m.c : speedOfSound(tempC);
+  const atmo = getProjectAtmosphere();
+  const tempC = Number.isFinite(m.tempC) ? m.tempC : atmo.tempC;
+  const cSound = Number.isFinite(m.c) ? m.c : atmo.c;
   if (env === 'architectural') {
     const rL = Math.max(1.0, parseFloat(document.getElementById('roomLen')?.value) || 5.0);
     const rW = Math.max(1.0, parseFloat(document.getElementById('roomWid')?.value) || 4.0);

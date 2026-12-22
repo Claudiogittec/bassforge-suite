@@ -288,7 +288,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   </div>
   <div class="meta"><b>Balanço Volumétrico:</b> ${escapeHtmlStr(volBalanceTxt)} &nbsp;|&nbsp; <b>Montagem:</b> ${escapeHtmlStr(mountLabel)}${bpChambersNote}</div>
   ${planarNote}
-  <div class="meta"><b>Ambiente &amp; DSP:</b> ${escapeHtmlStr(envNote)} &nbsp;|&nbsp; ${escapeHtmlStr(hpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(lpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(dtNote)}</div>
+  <div class="meta"><b>Ambiente &amp; DSP:</b> ${escapeHtmlStr(envNote)} &nbsp;|&nbsp; ${escapeHtmlStr((() => { const a = (typeof getProjectAtmosphere === 'function') ? getProjectAtmosphere() : { tempC: 20, c: 343.37, rho: 1.206 }; return `T = ${fmtNumSafe(a.tempC, 1)} °C · c = ${fmtNumSafe(a.c, 2)} m/s · ρ = ${fmtNumSafe(a.rho, 3)} kg/m³`; })())} &nbsp;|&nbsp; ${escapeHtmlStr(hpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(lpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(dtNote)}</div>
   <div class="meta"><b>Área MDF estimada:</b> ${escapeHtmlStr(dm.totalAreaM2)} m² (~${escapeHtmlStr(dm.sheetsEst)} chapa 2750×1830 mm) &nbsp;|&nbsp; <b>Peso estimado MDF:</b> ${escapeHtmlStr(dm.weightKg)} kg${lvMmVal > 0 ? ` &nbsp;|&nbsp; <b>${pg ? 'Ventilação Traseira Lv_vent' : 'Duto Lv cortado'}:</b> ${escapeHtmlStr(lvCmVal)} cm (${escapeHtmlStr(lvMmVal)} mm) · Sp = ${escapeHtmlStr(ac.SpCm2)} cm²` : ''}</div>
 
   ${safeImgDataUrl(blueprintDataUrl) ? `

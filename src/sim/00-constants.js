@@ -74,6 +74,28 @@ function splConstantFromRhoC(rho, c) {
   return (r * v) / (2.0 * Math.PI * 4e-10);
 }
 
+/**
+ * Fonte única de verdade para o estado atmosférico do projeto.
+ * Preserva 0 °C (não usa fallback `|| 20`) e valida limites físicos (> -273,15 °C).
+ * @param {number|string} [tempOverride]
+ * @returns {{ tempC: number, c: number, rho: number, pAtmHpa: number, convention: string }}
+ */
+function getProjectAtmosphere(tempOverride) {
+  let raw = tempOverride;
+  if (raw === undefined || raw === null || raw === '') {
+    raw = (typeof document !== 'undefined') ? document.getElementById('tempInput')?.value : undefined;
+  }
+  const parsed = (raw === undefined || raw === null || String(raw).trim() === '') ? NaN : Number(raw);
+  const tempC = (Number.isFinite(parsed) && parsed > -273.15) ? parsed : BF_ATMO_REF.tempC;
+  return Object.freeze({
+    tempC,
+    c: speedOfSound(tempC),
+    rho: airDensity(tempC),
+    pAtmHpa: BF_ATMO_REF.p_atm_hpa,
+    convention: BF_ATMO_REF.convention
+  });
+}
+
 const BF_PREFS_STORAGE_KEY = 'BASSFORGE_PREFS_V1';
 const BF_FACTORY_DEFAULTS = Object.freeze({
   preset: 'bfrd01',

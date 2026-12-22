@@ -766,10 +766,9 @@ function applyPlanarTargetPeak() {
   const Vb = parseFloat(document.getElementById('vbInput')?.value) || 80;
   const Fb = parseFloat(document.getElementById('fbInput')?.value) || Fs;
   const QL = parseFloat(document.getElementById('qlInput')?.value) || 7;
-  const tempC = parseFloat(document.getElementById('tempInput')?.value);
-  const tSafe = Number.isFinite(tempC) ? tempC : 20.0;
-  const c = speedOfSound(tSafe);
-  const rho = airDensity(tSafe);
+  const atmo = getProjectAtmosphere();
+  const c = atmo.c;
+  const rho = atmo.rho;
 
   const A = parseFloat(document.getElementById('wlWidthA')?.value) || 550;
   const B = parseFloat(document.getElementById('wlHeightB')?.value) || 480;

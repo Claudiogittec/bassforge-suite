@@ -50,6 +50,7 @@ const FULL_STEPS = [
   { label: 'forensic-flow-to-pdf', script: 'tests/forensic-flow-to-pdf.test.js' },
   { label: 'forensic-factory-defaults', script: 'tests/forensic-factory-defaults.test.js' },
   { label: 'forensic-project-json', script: 'tests/forensic-project-json.test.js' },
+  { label: 'forensic-cad-exporters', script: 'tests/forensic-cad-exporters.test.js' },
   { label: 'guardian', script: 'tests/guardian.test.js' },
   { label: 'cad-matrix', script: 'tests/cad-matrix.test.js' },
 ];

@@ -28,6 +28,7 @@ function buildPgsDxfString(pack) {
   const lines = [];
   const push = (...pairs) => { for (const v of pairs) lines.push(String(v)); };
   const f = n => (Number.isFinite(n) ? n.toFixed(2) : '0.00');
+  const nf = (n, d = 0) => (Number.isFinite(Number(n)) ? Number(n).toFixed(d) : (0).toFixed(d));
   const ascii = s => String(s || '')
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -82,7 +83,7 @@ function buildPgsDxfString(pack) {
   const appVerDxf = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
   const buildIdDxf = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev');
   const contractDxf = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4');
-  push(999, `BassForge SUITE v${appVerDxf} (${buildIdDxf} ${contractDxf}) — DXF 2D R12 (mm)`);
+  push(999, `BassForge SUITE v${appVerDxf} (${buildIdDxf} ${contractDxf}) - DXF 2D R12 (mm)`);
   push(
     0, 'SECTION', 2, 'HEADER',
     9, '$ACADVER', 1, 'AC1009',
@@ -129,7 +130,7 @@ function buildPgsDxfString(pack) {
     const oy = pl.y;
     addRect('PECAS_CORTE', ox, oy, pl.w, pl.h);
     const shortN = ascii(pl.name.replace(/\s*\[.*?\]/g, '')).slice(0, 18);
-    const dimTxt = `${pl.w.toFixed(0)}x${pl.h.toFixed(0)}mm${pl.rotated ? ' R90' : ''}`;
+    const dimTxt = `${nf(pl.w, 0)}x${nf(pl.h, 0)}mm${pl.rotated ? ' R90' : ''}`;
     if (pl.w < 120 && pl.h > pl.w * 2) {
       const lblH = Math.max(8, Math.min(14, pl.w * 0.28));
       addText('TEXTO_COTAS', ox + pl.w * 0.65, oy + 12, lblH, `${shortN} ${dimTxt}`, 90);
@@ -173,10 +174,10 @@ function buildPgsDxfString(pack) {
       if (hl.kind === 'driver' && hl.flangeDia) {
         addCircle('PECAS_CORTE', cx, cy, hl.flangeDia / 2);
       }
-      addText('TEXTO_COTAS', cx - 40, cy - 8, 16, `${hl.label} D=${hl.dia.toFixed(0)}mm`);
+      addText('TEXTO_COTAS', cx - 40, cy - 8, 16, `${hl.label} D=${nf(hl.dia, 0)}mm`);
     } else if (hl.shape === 'slot') {
       addRect('BAFFLE_FURACAO', cx - hl.w / 2, cy - hl.h / 2, hl.w, hl.h);
-      addText('TEXTO_COTAS', cx - hl.w / 2 + 6, cy - 6, 16, `SLOT ${hl.w.toFixed(0)}x${hl.h.toFixed(0)} Lv=${(hl.lvMm || 0).toFixed(0)}`);
+      addText('TEXTO_COTAS', cx - hl.w / 2 + 6, cy - 6, 16, `SLOT ${nf(hl.w, 0)}x${nf(hl.h, 0)} Lv=${nf(hl.lvMm, 0)}`);
     } else if (hl.shape === 'triangle') {
       const ta = hl.triA || 100, tb = hl.triB || 100;
       const xL = bx0 + t + (Number.isFinite(hl.x0) ? hl.x0 : 0), xR = bx0 + t + (Number.isFinite(hl.x1) ? hl.x1 : A);
@@ -192,12 +193,12 @@ function buildPgsDxfString(pack) {
     }
   });
   addText('TEXTO_COTAS', bx0, by0 + E + 56, 22,
-    `VISTA FRONTAL 1:1 — ${pack.driver.name.slice(0, 26)} (${ac.boxType.toUpperCase()})`);
+    `VISTA FRONTAL 1:1 - ${pack.driver.name.slice(0, 26)} (${ac.boxType.toUpperCase()})`);
   addText('TEXTO_COTAS', bx0, by0 + E + 22, 18,
-    `Ext: F=${F.toFixed(0)} x E=${E.toFixed(0)} mm | Int: A=${A.toFixed(0)} x B=${B.toFixed(0)} mm`);
+    `Ext: F=${nf(F, 0)} x E=${nf(E, 0)} mm | Int: A=${nf(A, 0)} x B=${nf(B, 0)} mm`);
   // Cotas lineares nativas (DIMENSION) da Vista Frontal: F (base) e E (lateral esquerda)
-  addLinearDim('COTAS_DIM', bx0, by0, bx0 + F, by0, bx0 + F / 2, by0 - 55, 0, `F=${F.toFixed(0)} mm`);
-  addLinearDim('COTAS_DIM', bx0, by0, bx0, by0 + E, bx0 - 65, by0 + E / 2, 90, `E=${E.toFixed(0)} mm`);
+  addLinearDim('COTAS_DIM', bx0, by0, bx0 + F, by0, bx0 + F / 2, by0 - 55, 0, `F=${nf(F, 0)} mm`);
+  addLinearDim('COTAS_DIM', bx0, by0, bx0, by0 + E, bx0 - 65, by0 + E / 2, 90, `E=${nf(E, 0)} mm`);
 
   // 3. Vista Lateral 1:1 (Corte Lateral) à direita do Baffle (Traseira à esquerda, Baffle Frontal vertical à direita)
   const sx0 = bx0 + Math.max(F + 320, 1280);
@@ -210,6 +211,11 @@ function buildPgsDxfString(pack) {
     // Linha do baffle recuado dentro do gabinete Planar (profundidade CG = C + G)
     const zBaf = sx0 + t + ac.planarGeom.C_chamber;
     addLine('BAFFLE_FURACAO', zBaf, sy0 + t, zBaf, sy0 + E - t);
+    if (ac.planarGeom.ventTopology === 'round' && ac.lvMm > 0) {
+      const pH = Math.min(B * 0.25, 110);
+      addRect('BAFFLE_FURACAO', zBaf - ac.lvMm, sy0 + t + 10, ac.lvMm, pH);
+      addText('TEXTO_COTAS', zBaf - ac.lvMm, sy0 + t + pH + 18, 16, `DUTO PLANAR Lv=${nf(ac.lvMm, 0)} mm`);
+    }
     const pgModeTag = ac.planarGeom.rearMode === 'sealed' ? 'SELADA' : 'BR';
     const pgDimTag = ac.planarGeom.style === 'square' ? `C4=${ac.planarGeom.C4}mm` : `Z_leg=${ac.planarGeom.Z_leg}mm`;
     addText('TEXTO_COTAS', sx0, sy0 - 95, 20, `PLANAR ${ac.planarGeom.style.toUpperCase()} (${pgModeTag}) | CG=${ac.planarGeom.CG} mm (C=${ac.planarGeom.C_chamber} + G=${ac.planarGeom.recuoG} mm · ${pgDimTag})`);
@@ -221,13 +227,13 @@ function buildPgsDxfString(pack) {
       const cy = sy0 + hl.yExt;
       if (hl.shape === 'round') {
         addCircle('BAFFLE_FURACAO', cx, cy, hl.dia / 2);
-        addText('TEXTO_COTAS', cx - 50, cy - 8, 16, `SIDE-FIRING D=${hl.dia.toFixed(0)}mm Lv=${(hl.lvMm || ac.lvMm || 0).toFixed(0)}`);
+        addText('TEXTO_COTAS', cx - 50, cy - 8, 16, `SIDE-FIRING D=${nf(hl.dia, 0)}mm Lv=${nf(hl.lvMm || ac.lvMm, 0)}`);
       } else if (hl.shape === 'slot') {
         addRect('BAFFLE_FURACAO', cx - hl.w / 2, cy - hl.h / 2, hl.w, hl.h);
-        addText('TEXTO_COTAS', cx - hl.w / 2 + 6, cy - 6, 16, `SIDE-FIRING SLOT ${hl.w.toFixed(0)}x${hl.h.toFixed(0)} Lv=${(hl.lvMm || ac.lvMm || 0).toFixed(0)}`);
+        addText('TEXTO_COTAS', cx - hl.w / 2 + 6, cy - 6, 16, `SIDE-FIRING SLOT ${nf(hl.w, 0)}x${nf(hl.h, 0)} Lv=${nf(hl.lvMm || ac.lvMm, 0)}`);
       }
     });
-    addText('TEXTO_COTAS', sx0, sy0 - 95, 18, `SIDE-FIRING (EIXO A) Lv=${ac.lvMm} mm (${sideHoles2d.length}x recorte lateral)`);
+    addText('TEXTO_COTAS', sx0, sy0 - 95, 18, `SIDE-FIRING (EIXO A) Lv=${nf(ac.lvMm, 0)} mm (${sideHoles2d.length}x recorte lateral)`);
   } else if (ac.portRouting === 'l_bend' && ac.portRoutePlan && ac.portRoutePlan.l2Mm >= 10) {
     // CAD-14: Duto em L (90°) na vista lateral (Trecho 1 + Joelho + Trecho 2)
     const rp2d = ac.portRoutePlan;
@@ -268,11 +274,11 @@ function buildPgsDxfString(pack) {
       `${ch0.topology} ${channels41d.length}x canal derivado paineis | Lv=${ch0.Lv_mm}mm Sp_total=${spTotCm2.toFixed(1)}cm2 | CONSTRUCAO NAO-CORTAVEL`);
   }
 
-  addLinearDim('COTAS_DIM', sx0, sy0, sx0 + D_ext, sy0, sx0 + D_ext / 2, sy0 - 55, 0, `D_ext=${D_ext.toFixed(0)} mm`);
+  addLinearDim('COTAS_DIM', sx0, sy0, sx0 + D_ext, sy0, sx0 + D_ext / 2, sy0 - 55, 0, `D_ext=${nf(D_ext, 0)} mm`);
   addText('TEXTO_COTAS', sx0, sy0 + E + 56, 22,
     `CORTE LATERAL 1:1 | MDF ${t} mm`);
   addText('TEXTO_COTAS', sx0, sy0 + E + 22, 18,
-    `C_ext=${C_ext.toFixed(0)} / D_ext=${D_ext.toFixed(0)} mm | E=${E.toFixed(0)} mm`);
+    `C_ext=${nf(C_ext, 0)} / D_ext=${nf(D_ext, 0)} mm | E=${nf(E, 0)} mm`);
 
   // 4. Gabarito dedicado para Band-Pass (Divisória interna + Tampo superior VF/VR)
   if (ac.bpChambers && ac.bpChambers.isBp) {
@@ -280,17 +286,33 @@ function buildPgsDxfString(pack) {
     const bpTopHoles = (pack.baffleHoles || []).filter(hl => hl.panel === 'topo');
     if (bpDivHoles.length > 0) {
       const dx0 = sx0 + Math.max(D_ext, C_ext) + 280;
-      addRect('PECAS_CORTE', dx0, sy0, C_ext, E);
-      bpDivHoles.forEach(hl => {
-        if (hl.shape === 'round') {
-          addCircle('BAFFLE_FURACAO', dx0 + hl.xExt, sy0 + hl.yExt, hl.dia / 2);
-          if (hl.kind === 'driver' && hl.flangeDia) addCircle('PECAS_CORTE', dx0 + hl.xExt, sy0 + hl.yExt, hl.flangeDia / 2);
-        }
-      });
-      addText('TEXTO_COTAS', dx0, sy0 + E + 22, 18, `DIVISORIA BP (${bpDivHoles.length}x recorte)`);
+      if (ac.bpChambers.dualDiv) {
+        ['divisoria_1', 'divisoria_2'].forEach((pnl, dIdx) => {
+          const subH = bpDivHoles.filter(hl => hl.panel === pnl);
+          const dxi = dx0 + dIdx * (C_ext + 140);
+          addRect('PECAS_CORTE', dxi, sy0, C_ext, E);
+          subH.forEach(hl => {
+            if (hl.shape === 'round') {
+              addCircle('BAFFLE_FURACAO', dxi + hl.xExt, sy0 + hl.yExt, hl.dia / 2);
+              if (hl.kind === 'driver' && hl.flangeDia) addCircle('PECAS_CORTE', dxi + hl.xExt, sy0 + hl.yExt, hl.flangeDia / 2);
+            }
+          });
+          addText('TEXTO_COTAS', dxi, sy0 + E + 22, 18, `DIVISORIA ${dIdx + 1} BP (${subH.length}x recorte)`);
+        });
+      } else {
+        addRect('PECAS_CORTE', dx0, sy0, C_ext, E);
+        bpDivHoles.forEach(hl => {
+          if (hl.shape === 'round') {
+            addCircle('BAFFLE_FURACAO', dx0 + hl.xExt, sy0 + hl.yExt, hl.dia / 2);
+            if (hl.kind === 'driver' && hl.flangeDia) addCircle('PECAS_CORTE', dx0 + hl.xExt, sy0 + hl.yExt, hl.flangeDia / 2);
+          }
+        });
+        addText('TEXTO_COTAS', dx0, sy0 + E + 22, 18, `DIVISORIA BP (${bpDivHoles.length}x recorte)`);
+      }
     }
     if (bpTopHoles.length > 0) {
-      const tx0 = sx0 + Math.max(D_ext, C_ext) + 280 + (bpDivHoles.length > 0 ? C_ext + 240 : 0);
+      const divBlockW = bpDivHoles.length > 0 ? (ac.bpChambers.dualDiv ? (2 * C_ext + 380) : (C_ext + 240)) : 0;
+      const tx0 = sx0 + Math.max(D_ext, C_ext) + 280 + divBlockW;
       // Lote 3 (item 3): desenha o tampo REAL (F2 reduzido, com o offset X de cada painel),
       // não mais um retângulo de largura F_ext fixa. Furos permanecem em coordenadas 1:1 do gabinete.
       const topGauge = getBpTopGaugePanels(pack);
@@ -342,6 +364,7 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
   const lines = [];
   const push = (...vals) => { for (const v of vals) lines.push(String(v)); };
   const f = n => (Number.isFinite(n) ? n.toFixed(2) : '0.00');
+  const nf = (n, d = 0) => (Number.isFinite(Number(n)) ? Number(n).toFixed(d) : (0).toFixed(d));
 
   // Mapeia ponto PGS (px, py, pz) para CAD 3D (X=px, Y=pz, Z=py)
   const pt = (px, py, pz) => [px, pz, py];
@@ -473,7 +496,7 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
   const appVerDxf3d = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
   const buildIdDxf3d = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev');
   const contractDxf3d = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4');
-  push(999, `BassForge SUITE v${appVerDxf3d} (${buildIdDxf3d} ${contractDxf3d}) — DXF 3D R12 (mm)`);
+  push(999, `BassForge SUITE v${appVerDxf3d} (${buildIdDxf3d} ${contractDxf3d}) - DXF 3D R12 (mm)`);
   push(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$MEASUREMENT', 70, 1, 0, 'ENDSEC');
 
   // TABLES: LAYER + VPORT (*ACTIVE em vista isométrica 3D)
@@ -522,13 +545,14 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
 
     if (p.id === 'P_SIDES') {
       const xRight = F - t + p.explodeDist * er;
+      const dyL = p.leftTopExtend ? dy + t : dy, dyR = p.rightTopExtend ? dy + t : dy;
       if (isTrap3d || p.trapezoid) {
         const zFr = oz + dz;
-        addPrismYZDxf('PAINEIS_3D', ox, dx, [[oy, zRb3d + ez], [oy, zFr], [oy + dy, zFr], [oy + dy, zRt3d + ez]]);
-        addPrismYZDxf('PAINEIS_3D', xRight, dx, [[oy, zRb3d + ez], [oy, zFr], [oy + dy, zFr], [oy + dy, zRt3d + ez]]);
+        addPrismYZDxf('PAINEIS_3D', ox, dx, [[oy, zRb3d + ez], [oy, zFr], [oy + dyL, zFr], [oy + dyL, zRt3d + ez]]);
+        addPrismYZDxf('PAINEIS_3D', xRight, dx, [[oy, zRb3d + ez], [oy, zFr], [oy + dyR, zFr], [oy + dyR, zRt3d + ez]]);
       } else {
-        addBox3d('PAINEIS_3D', ox, oy, oz, dx, dy, dz);
-        addBox3d('PAINEIS_3D', xRight, oy, oz, dx, dy, dz);
+        addBox3d('PAINEIS_3D', ox, oy, oz, dx, dyL, dz);
+        addBox3d('PAINEIS_3D', xRight, oy, oz, dx, dyR, dz);
       }
       // CAD-04: Recortes Side-Firing na face lateral direita (+X)
       const xFaceR = xRight + dx + 0.5;
@@ -542,6 +566,9 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
           addLine3d('FURACAO_3D', a, b); addLine3d('FURACAO_3D', b, d); addLine3d('FURACAO_3D', d, e); addLine3d('FURACAO_3D', e, a);
         }
       });
+    } else if (p.id === 'P_WHEEL_ARCH') {
+      addBox3d('PAINEIS_3D', ox, oy, oz, dx, dy, dz);
+      addBox3d('PAINEIS_3D', F - t - dx + ex, oy, oz, dx, dy, dz);
     } else if (p.id === 'P_REAR' && (isTrap3d || p.trapezoid)) {
       addPrismYZDxf('PAINEIS_3D', ox, dx, [[oy, zRb3d - t + ez], [oy, zRb3d + ez], [oy + dy, zRt3d + ez], [oy + dy, zRt3d - t + ez]]);
     } else if (p.id === 'P_MATRIX_V' && p.matrixMeta) {
@@ -571,7 +598,7 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
         ];
         diag.forEach(([p1, p2, n]) => {
           const ux = n[0] * inv * t, uy = n[1] * inv * t;
-          addPrismXYDxf('DIVISORIAS_3D', [[p1[0] + ex, p1[1] + ey], [p2[0] + ex, p2[1] + ey], [p2[0] - ux + ex, p2[1] - uy + ey], [p1[0] - ux + ex, p1[1] - uy + ey]], oz, oz + dz);
+          addPrismXYDxf('DIVISORIAS_3D', [[p1[0] + ex, p1[1] + ey], [p2[0] + ex, p2[1] + ey], [p2[0] - ux + ex, p2[1] - uy + ey], [p1[0] - ux + ex, p1[1] - uy + ey]], oz, env.D_ext + ez);
         });
       });
     } else if (p.kind === 'divider') {
@@ -603,13 +630,13 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
           const list = hs.length ? hs : (isRear ? [] : (geom.cutouts || []).filter(c => c.kind === 'port' && c.shape === 'round' && c.partId === 'P_TOP'));
           list.forEach(ch => {
             const lv = ch.lvMm || dy;
-            addCylinderY('DUTOS_3D', t + ch.xInt + ex, Math.max(t, env.E + portOff3d - lv) + ey, t + ch.yInt + ez, r, lv, 20);
+            addCylinderY('DUTOS_3D', t + ch.xInt + ex, Math.max(t, env.E + portOff3d - lv) + ey, (isTrap3d ? zRt3d : t) + ch.yInt + ez, r, lv, 20);
           });
         } else if (p.id === 'P_PORT_SERIES') {
           const r = dy / 2;
           const hs = (geom.cutouts || []).filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
           if (hs.length) {
-            hs.forEach(ch => addCylinderX('DUTOS_3D', ox, t + ch.yInt + ey, t + ch.xInt + ez, r, Math.min(dx, ch.lvMm || dx), 20));
+            hs.forEach(ch => addCylinderX('DUTOS_3D', ox, t + ch.yInt + ey, (isTrap3d ? zRt3d : t) + ch.xInt + ez, r, Math.min(dx, ch.lvMm || dx), 20));
           } else {
             addCylinderX('DUTOS_3D', ox, oy + r, oz + r, r, dx, 20);
           }
@@ -622,7 +649,7 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
           if (sideHoles.length) {
             sideHoles.forEach(sh => {
               const lvCur = sh.lvMm || lv;
-              addCylinderX('DUTOS_3D', Math.max(t, F - t + portOff3d - lvCur) + ex, t + sh.yInt + ey, t + sh.xInt + ez, r, lvCur, 20);
+              addCylinderX('DUTOS_3D', Math.max(t, F - t + portOff3d - lvCur) + ex, t + sh.yInt + ey, (isTrap3d ? zRt3d : t) + sh.xInt + ez, r, lvCur, 20);
             });
           } else {
             addCylinderX('DUTOS_3D', xStartSide + ex, oy + r, oz + r, r, lv, 20);
@@ -631,11 +658,12 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
           // CAD-14: Suporta numDucts > 1 e l_bend (Trecho 1 + Joelho 90° + Trecho 2)
           const r = dx / 2;
           const frontHoles = (geom.cutouts || []).filter(c => c.kind === 'port' && c.shape === 'round' && c.partId === 'P_FRONT_BAFFLE');
+          const zPortFace3d = (ac3d.boxType === 'planar' && ac3d.planarGeom && ac3d.planarGeom.ventTopology === 'round') ? (t + env.D + t) : env.D_ext;
           if (routing3d === 'l_bend' && rp3d && rp3d.l2Mm >= 10 && frontHoles.length) {
             const l1 = Math.max(40, rp3d.l1Mm);
             const l2 = Math.max(10, rp3d.l2Mm);
             const rElb = Math.max(r * 1.15, Number(rp3d.rElbow) || r * 1.6);
-            const zBack = Math.max(t + rElb + r, env.D_ext + portOff3d - l1);
+            const zBack = Math.max(t + rElb + r, zPortFace3d + portOff3d - l1);
             frontHoles.forEach(ch => {
               const cx = t + ch.xInt + ex, cy = t + ch.yInt + ey;
               const dirX = (cx <= F / 2) ? 1 : -1;
@@ -647,7 +675,7 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
           } else if (frontHoles.length) {
             frontHoles.forEach(ch => {
               const lv = ch.lvMm || dz;
-              addCylinderZ('DUTOS_3D', t + ch.xInt + ex, t + ch.yInt + ey, Math.max(t, env.D_ext + portOff3d - lv) + ez, r, lv, 20);
+              addCylinderZ('DUTOS_3D', t + ch.xInt + ex, t + ch.yInt + ey, Math.max(t, zPortFace3d + portOff3d - lv) + ez, r, lv, 20);
             });
           } else {
             addCylinderZ('DUTOS_3D', ox + dx / 2, oy + dy / 2, oz, dx / 2, dz, 20);
@@ -721,6 +749,31 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
           addLine3d('FURACAO_3D', tc[0], tc[1]); addLine3d('FURACAO_3D', tc[1], tc[2]); addLine3d('FURACAO_3D', tc[2], tc[0]);
         }
       });
+    } else if (String(p.id).startsWith('P_BP_DIVIDER')) {
+      const xDiv = ox + dx / 2;
+      const zOffD = isTrap3d ? zRt3d : t;
+      (geom.cutouts || []).filter(c => c.partId === p.id || (p.id === 'P_BP_DIVIDER' && String(c.partId || '').startsWith('P_BP_DIVIDER'))).forEach(c => {
+        if (c.shape === 'round' && c.dia) {
+          addCircleOnPlaneX('FURACAO_3D', xDiv, t + c.yInt + ey, zOffD + c.xInt + ez, c.dia / 2, 36);
+          if (c.kind === 'driver' && c.flangeDia) addCircleOnPlaneX('FURACAO_3D', xDiv, t + c.yInt + ey, zOffD + c.xInt + ez, c.flangeDia / 2, 36);
+        }
+      });
+    } else if (p.id === 'P_TOP') {
+      const yTopFace = oy + dy + 0.5;
+      const zOffT = isTrap3d ? zRt3d : t;
+      (geom.cutouts || []).filter(c => c.partId === 'P_TOP').forEach(c => {
+        if (c.shape === 'round' && c.dia) {
+          const r = c.dia / 2, cx = t + c.xInt + ex, cz = zOffT + c.yInt + ez;
+          for (let i = 0; i < 36; i++) {
+            const a1 = (i / 36) * Math.PI * 2, a2 = ((i + 1) / 36) * Math.PI * 2;
+            addLine3d('FURACAO_3D', pt(cx + r * Math.cos(a1), yTopFace, cz + r * Math.sin(a1)), pt(cx + r * Math.cos(a2), yTopFace, cz + r * Math.sin(a2)));
+          }
+        } else if (c.shape === 'slot' && c.w && c.h) {
+          const x0 = t + c.xInt - c.w / 2 + ex, z0 = zOffT + c.yInt - c.h / 2 + ez;
+          const a = pt(x0, yTopFace, z0), b = pt(x0 + c.w, yTopFace, z0), d = pt(x0 + c.w, yTopFace, z0 + c.h), e = pt(x0, yTopFace, z0 + c.h);
+          addLine3d('FURACAO_3D', a, b); addLine3d('FURACAO_3D', b, d); addLine3d('FURACAO_3D', d, e); addLine3d('FURACAO_3D', e, a);
+        }
+      });
     }
   });
 
@@ -786,6 +839,7 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
   ];
   let vCount = 0;
   const f = n => (Number.isFinite(n) ? n.toFixed(2) : '0.00');
+  const nf = (n, d = 0) => (Number.isFinite(Number(n)) ? Number(n).toFixed(d) : (0).toFixed(d));
   const addV = (x, y, z) => {
     out.push(`v ${f(x)} ${f(y)} ${f(z)}`);
     return ++vCount;
@@ -953,13 +1007,14 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
 
     if (p.id === 'P_SIDES') {
       const xRight = F - t + p.explodeDist * er;
+      const dyL = p.leftTopExtend ? dy + t : dy, dyR = p.rightTopExtend ? dy + t : dy;
       if (isTrapObj || p.trapezoid) {
         const zFr = oz + dz;
-        addPrismYZObj('P_SIDE_LEFT', ox, dx, [[oy, zRbObj + ez], [oy, zFr], [oy + dy, zFr], [oy + dy, zRtObj + ez]]);
-        addPrismYZObj('P_SIDE_RIGHT', xRight, dx, [[oy, zRbObj + ez], [oy, zFr], [oy + dy, zFr], [oy + dy, zRtObj + ez]]);
+        addPrismYZObj('P_SIDE_LEFT', ox, dx, [[oy, zRbObj + ez], [oy, zFr], [oy + dyL, zFr], [oy + dyL, zRtObj + ez]]);
+        addPrismYZObj('P_SIDE_RIGHT', xRight, dx, [[oy, zRbObj + ez], [oy, zFr], [oy + dyR, zFr], [oy + dyR, zRtObj + ez]]);
       } else {
-        addBox('P_SIDE_LEFT', ox, oy, oz, dx, dy, dz);
-        addBox('P_SIDE_RIGHT', xRight, oy, oz, dx, dy, dz);
+        addBox('P_SIDE_LEFT', ox, oy, oz, dx, dyL, dz);
+        addBox('P_SIDE_RIGHT', xRight, oy, oz, dx, dyR, dz);
       }
       // CAD-04: Aros 3D dos dutos Side-Firing na face lateral direita (+X)
       const xFaceR = xRight + dx;
@@ -969,6 +1024,9 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
           addTubeX(`RING_SIDE_PORT_${idx + 1}`, xFaceR, t + c.yInt + ey, zOffObj + c.xInt + ez, c.dia / 2 + 8, c.dia / 2, 5, 36);
         }
       });
+    } else if (p.id === 'P_WHEEL_ARCH') {
+      addBox('P_WHEEL_ARCH_L', ox, oy, oz, dx, dy, dz);
+      addBox('P_WHEEL_ARCH_R', F - t - dx + ex, oy, oz, dx, dy, dz);
     } else if (p.id === 'P_REAR' && (isTrapObj || p.trapezoid)) {
       addPrismYZObj('P_REAR', ox, dx, [[oy, zRbObj - t + ez], [oy, zRbObj + ez], [oy + dy, zRtObj + ez], [oy + dy, zRtObj - t + ez]]);
     } else if (p.id === 'P_MATRIX_V' && p.matrixMeta) {
@@ -998,7 +1056,7 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
         ];
         diag.forEach(([p1, p2, n], idx) => {
           const ux = n[0] * inv * t, uy = n[1] * inv * t;
-          addPrismXYObj(`P_PLANAR_CHAMFER_${bIdx + 1}_${idx + 1}`, [[p1[0] + ex, p1[1] + ey], [p2[0] + ex, p2[1] + ey], [p2[0] - ux + ex, p2[1] - uy + ey], [p1[0] - ux + ex, p1[1] - uy + ey]], oz, oz + dz);
+          addPrismXYObj(`P_PLANAR_CHAMFER_${bIdx + 1}_${idx + 1}`, [[p1[0] + ex, p1[1] + ey], [p2[0] + ex, p2[1] + ey], [p2[0] - ux + ex, p2[1] - uy + ey], [p1[0] - ux + ex, p1[1] - uy + ey]], oz, env.D_ext + ez);
         });
       });
     } else if (p.splitByCenterDiv) {
@@ -1021,13 +1079,13 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
           const list = hs.length ? hs : (isRear ? [] : (geom.cutouts || []).filter(c => c.kind === 'port' && c.shape === 'round' && c.partId === 'P_TOP'));
           list.forEach((ch, idx) => {
             const lv = ch.lvMm || dy;
-            addTubeY(`${p.id}_${idx + 1}`, t + ch.xInt + ex, Math.max(t, env.E + portOffObj - lv) + ey, t + ch.yInt + ez, r, r - wall, lv, 28);
+            addTubeY(`${p.id}_${idx + 1}`, t + ch.xInt + ex, Math.max(t, env.E + portOffObj - lv) + ey, (isTrapObj ? zRtObj : t) + ch.yInt + ez, r, r - wall, lv, 28);
           });
         } else if (p.id === 'P_PORT_SERIES') {
           const r = dy / 2;
           const hs = (geom.cutouts || []).filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
           if (hs.length) {
-            hs.forEach((ch, idx) => addTubeX(`${p.id}_${idx + 1}`, ox, t + ch.yInt + ey, t + ch.xInt + ez, r, r - wall, Math.min(dx, ch.lvMm || dx), 28));
+            hs.forEach((ch, idx) => addTubeX(`${p.id}_${idx + 1}`, ox, t + ch.yInt + ey, (isTrapObj ? zRtObj : t) + ch.xInt + ez, r, r - wall, Math.min(dx, ch.lvMm || dx), 28));
           } else {
             addTubeX(p.id, ox, oy + r, oz + r, r, r - wall, dx, 28);
           }
@@ -1040,7 +1098,7 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
             sideHoles.forEach((sh, idx) => {
               const lvCur = sh.lvMm || lv;
               const xStart = Math.max(t, F - t + portOffObj - lvCur);
-              addTubeX(`${p.id}_SIDE_${idx + 1}`, xStart + ex, t + sh.yInt + ey, t + sh.xInt + ez, r, r - wall, lvCur, 28);
+              addTubeX(`${p.id}_SIDE_${idx + 1}`, xStart + ex, t + sh.yInt + ey, (isTrapObj ? zRtObj : t) + sh.xInt + ez, r, r - wall, lvCur, 28);
             });
           } else {
             addTubeX(`${p.id}_SIDE_1`, Math.max(t, F - t + portOffObj - lv) + ex, oy + r, oz + r, r, r - wall, lv, 28);
@@ -1049,11 +1107,12 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
           // CAD-14: Paridade completa para numDucts > 1 e l_bend (Trecho 1 + Joelho 90° + Trecho 2)
           const r = dx / 2;
           const frontHoles = (geom.cutouts || []).filter(c => c.kind === 'port' && c.shape === 'round' && c.partId === 'P_FRONT_BAFFLE');
+          const zPortFaceObj = (acObj.boxType === 'planar' && acObj.planarGeom && acObj.planarGeom.ventTopology === 'round') ? (t + env.D + t) : env.D_ext;
           if (routingObj === 'l_bend' && rpObj && rpObj.l2Mm >= 10 && frontHoles.length) {
             const l1 = Math.max(40, rpObj.l1Mm);
             const l2 = Math.max(10, rpObj.l2Mm);
             const rElb = Math.max(r * 1.15, Number(rpObj.rElbow) || r * 1.6);
-            const zBack = Math.max(t + rElb + r, env.D_ext + portOffObj - l1);
+            const zBack = Math.max(t + rElb + r, zPortFaceObj + portOffObj - l1);
             frontHoles.forEach((ch, idx) => {
               const cx = t + ch.xInt + ex, cy = t + ch.yInt + ey;
               const dirX = (cx <= F / 2) ? 1 : -1;
@@ -1065,7 +1124,7 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
           } else if (frontHoles.length) {
             frontHoles.forEach((ch, idx) => {
               const lv = ch.lvMm || dz;
-              addTubeZ(`${p.id}_${idx + 1}`, t + ch.xInt + ex, t + ch.yInt + ey, Math.max(t, env.D_ext + portOffObj - lv) + ez, r, r - wall, lv, 28);
+              addTubeZ(`${p.id}_${idx + 1}`, t + ch.xInt + ex, t + ch.yInt + ey, Math.max(t, zPortFaceObj + portOffObj - lv) + ez, r, r - wall, lv, 28);
             });
           } else {
             addTubeZ(p.id, ox + dx / 2, oy + dy / 2, oz, r, r - wall, dz, 28);
@@ -1121,6 +1180,23 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
           const rOut = (c.kind === 'driver' && c.flangeDia) ? (c.flangeDia / 2) : (c.dia / 2 + 8);
           const rIn = c.dia / 2;
           addTubeZ(`RING_${c.kind.toUpperCase()}_${idx + 1}`, t + c.xInt + ex, t + c.yInt + ey, zFace, rOut, rIn, c.kind === 'driver' ? 8 : 5, 36);
+        }
+      });
+    } else if (String(p.id).startsWith('P_BP_DIVIDER')) {
+      const xFaceD = ox + dx;
+      const zOffDObj = isTrapObj ? zRtObj : t;
+      (geom.cutouts || []).filter(c => c.partId === p.id || (p.id === 'P_BP_DIVIDER' && String(c.partId || '').startsWith('P_BP_DIVIDER'))).forEach((c, idx) => {
+        if (c.shape === 'round' && c.dia) {
+          const rOut = (c.kind === 'driver' && c.flangeDia) ? (c.flangeDia / 2) : (c.dia / 2 + 8);
+          addTubeX(`RING_DIV_${p.id}_${idx + 1}`, xFaceD, t + c.yInt + ey, zOffDObj + c.xInt + ez, rOut, c.dia / 2, 5, 36);
+        }
+      });
+    } else if (p.id === 'P_TOP') {
+      const yFaceT = oy + dy;
+      const zOffTObj = isTrapObj ? zRtObj : t;
+      (geom.cutouts || []).filter(c => c.partId === 'P_TOP').forEach((c, idx) => {
+        if (c.shape === 'round' && c.dia) {
+          addTubeY(`RING_TOP_PORT_${idx + 1}`, t + c.xInt + ex, yFaceT, zOffTObj + c.yInt + ez, c.dia / 2 + 8, c.dia / 2, 5, 36);
         }
       });
     }

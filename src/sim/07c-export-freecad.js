@@ -1,21 +1,17 @@
 function buildFreeCadMacroString(pack, explodeRatio = 0.0) {
   if (!pack || !pack.geometry) return '';
   const safeDoc = (pack.driver && pack.driver.name ? pack.driver.name : 'BassForge').replace(/[^a-zA-Z0-9_]+/g, '_').slice(0, 32);
-  // PRO-05: Sanitiza docstring Python contra quebra de """ e injeção de código
-  const safeTitle = String(pack.driver && pack.driver.name ? pack.driver.name : 'Projeto')
-    .replace(/"""/g, "''")
-    .replace(/[\r\n]+/g, ' ')
-    .slice(0, 120);
-  const safeTopo = String(pack.acoustics ? pack.acoustics.boxType : 'custom')
-    .replace(/"""/g, "''")
-    .replace(/[\r\n]+/g, ' ');
+  // PRO-05 + CAD-EXP-002: Sanitiza docstring Python contra quebra de """, \ e injeção de código
+  const escPyDoc = (s, maxLen) => String(s || '').replace(/\\/g, '\\\\').replace(/"""/g, "''").replace(/[\r\n]+/g, ' ').slice(0, maxLen || 120);
+  const safeTitle = escPyDoc(pack.driver && pack.driver.name ? pack.driver.name : 'Projeto', 120);
+  const safeTopo = escPyDoc(pack.acoustics ? pack.acoustics.boxType : 'custom', 64);
   // PRO-12: Sanitiza NaN/Infinity no payload JSON antes de emitir a macro
   const jsonPayload = JSON.stringify(pack, (k, v) => (typeof v === 'number' && !Number.isFinite(v)) ? 0 : v)
     .replace(/'''/g, "\\u0027\\u0027\\u0027");
   const expVal = Math.max(0, Math.min(1, Number(explodeRatio) || 0)).toFixed(2);
-  const appVerFc = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev');
-  const buildIdFc = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev');
-  const contractFc = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4');
+  const appVerFc = escPyDoc((typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : (pack.appVersion || 'dev'), 32);
+  const buildIdFc = escPyDoc((typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : (pack.buildId || 'dev'), 64);
+  const contractFc = escPyDoc((typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : (pack.contractStage || 'v1.4'), 32);
   return `"""
 BassForge SUITE v${appVerFc} (${buildIdFc} · ${contractFc}) — Macro Autocontida FreeCAD 1.1+ (PGS bassforge-pgs/v1)
 Projeto: ${safeTitle} | Topologia: ${safeTopo}
@@ -233,9 +229,9 @@ def build_all():
                 if dcx - rc - t >= t + 30.0: cx0 = dcx - rc - t
                 elif dcx + rc + t <= F - t - 30.0: cx0 = dcx + rc
                 else: cx0 = t + 35.0
-    tbx0 = t + A * 0.14 - 25.0
+    tbx0 = t + A * 0.22 - 25.0
     if has_cross and abs((tbx0 + 25.0) - (cx0 + t / 2.0)) < 45.0:
-        tbx0 = F - t - A * 0.14 - 25.0
+        tbx0 = F - t - A * 0.22 - 25.0
     z_ry = lambda ya: z_rb + max(0.0, min(1.0, (ya - t) / max(1.0, B))) * (z_rt - z_rb)
     wa_cfg = (ac.get("vehicleFit") or {}).get("wheelArch")
     wa_cuts, wa_p = [], None
@@ -468,12 +464,14 @@ def build_all():
             port_holes = [c for c in cutouts if c.get("kind") == "port" and c.get("shape") == "round" and c.get("partId") == "P_FRONT_BAFFLE" and (("Traseir" in c.get("label", "")) == is_rear)]
             if not port_holes and not is_rear:
                 port_holes = [c for c in cutouts if c.get("kind") == "port" and c.get("shape") == "round" and c.get("partId") == "P_FRONT_BAFFLE"]
+            pg_fc = ac.get("planarGeom") or {}
+            z_port_face = (t + D + t) if (ac.get("boxType") == "planar" and pg_fc.get("ventTopology") == "round") else D_ext
             if routing_fc == "l_bend" and float(rp_fc.get("l2Mm") or 0.0) >= 10.0 and port_holes:
                 # CAD-14: Duto cilíndrico em L (90°) — Trecho 1 (+Z) + Joelho 90° + Trecho 2 (-X)
                 l1 = max(40.0, float(rp_fc.get("l1Mm") or 80.0))
                 l2 = max(10.0, float(rp_fc.get("l2Mm") or 40.0))
                 r_elb = max(r_out * 1.15, float(rp_fc.get("rElbow") or r_out * 1.6))
-                z_back = max(t + r_elb + r_out, D_ext + port_off - l1)
+                z_back = max(t + r_elb + r_out, z_port_face + port_off - l1)
                 for idx, ch in enumerate(port_holes):
                     cx, cy = t + float(ch["xInt"]), t + float(ch["yInt"])
                     dir_x = 1.0 if cx <= F / 2.0 else -1.0
@@ -485,7 +483,7 @@ def build_all():
                 for idx, ch in enumerate(port_holes):
                     cx, cy = t + float(ch["xInt"]), t + float(ch["yInt"])
                     lv = float(ch.get("lvMm") or dz)
-                    z_start = max(t, D_ext + port_off - lv)
+                    z_start = max(t, z_port_face + port_off - lv)
                     add_solid(f"{pid}_{idx + 1}", "port", make_tube(cx, cy, z_start, r_out, r_out - wall, lv), p, PORT_COL)
             continue
 
@@ -497,7 +495,7 @@ def build_all():
                 tc = make_box(tbx0 - 0.05, t - 1.0, t - 1.0, 50.1, B + 2.0, D_ext) if has_tb else None
                 sb = None
                 if bc == "CROSS":
-                    sb = make_window_brace(ox, oy, z_rb, z_rt, D_ext - t, dy, dx, is_trap, float(bm.get("holeDiaMm") or 80.0))
+                    sb = make_window_brace(ox, oy, z_rb, z_rt, oz + dz, dy, dx, is_trap, float(bm.get("holeDiaMm") or 80.0))
                 elif bc == "TB":
                     sb = make_trapezoid_batten(ox, oy, z_rb, z_rt, dx, dy, dz) if is_trap else make_box(ox, oy, oz, dx, dy, dz)
                 elif bc == "LR":
