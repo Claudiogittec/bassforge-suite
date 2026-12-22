@@ -690,6 +690,7 @@ function onSimNumDriversChange() {
 
 const PROJECT_FIELD_IDS = [
   'driverPreset', 'boxType', 'simNumDrivers', 'autoDesignProfile', 'vbInput', 'fbInput', 'vrInput', 'fbVrInput', 'qlInput', 'tempInput',
+  'bpAlignPreset', 'bpTargetS', 'bpTargetPa',
   'portType', 'numDucts', 'ductDia', 'ductThick', 'numDuctsVr', 'ductDiaVr', 'ductThickVr', 'slotW', 'slotH', 'slotWallThick', 'triCount', 'triA', 'triB',
   'cabinLen', 'roomLen', 'roomWid', 'roomHgt', 'roomPlacement', 'roomRt60',
   'hpfCutoff', 'hpfType', 'lpfCutoff', 'lpfType', 'thermalDeltaT',
@@ -697,7 +698,7 @@ const PROJECT_FIELD_IDS = [
   'tsFs', 'tsQes', 'tsQms', 'tsVas', 'tsRe', 'tsPe', 'tsSd', 'tsXmax', 'tsVsub',
   'tsLe', 'tsLeExp', 'tsZnom', 'tsDia', 'tsCoils', 'tsMmsCat', 'tsBlCat',
   'simApplyZobel', 'simZobelR', 'simZobelC',
-  'wlShape', 'wlMountMode', 'wlSlotOrient', 'wlPortLayout', 'wlPortOffset', 'wlPortRouting', 'wlPlanarStyle', 'wlPlanarRearMode', 'wlPlanarRadiation', 'wlPlanarRecuoG', 'wlPlanarC4', 'wlPlanarZLeg', 'planarTargetPeakHz', 'wlThickness', 'wlWidthA', 'wlHeightB', 'wlAngle', 'wlBattens', 'wlSheetPrice', 'wlWheelCut', 'wlTrunkW', 'wlTrunkH', 'wlTrunkD', 'wlMatrixCols', 'wlMatrixRows', 'wlWheelK', 'wlWheelH', 'wlWheelJ',
+  'wlShape', 'wlMountMode', 'wlSlotOrient', 'wlPortLayout', 'wlPortOffset', 'wlPortRouting', 'wlPlanarStyle', 'wlPlanarRearMode', 'wlPlanarRadiation', 'wlPlanarRecuoG', 'wlPlanarC4', 'wlPlanarZLeg', 'planarTargetPeakHz', 'wlThickness', 'wl3dMat', 'wlWidthA', 'wlHeightB', 'wlAngle', 'wlBattens', 'wlSheetPrice', 'wlWheelCut', 'wlTrunkW', 'wlTrunkH', 'wlTrunkD', 'wlMatrixCols', 'wlMatrixRows', 'wlWheelK', 'wlWheelH', 'wlWheelJ',
   'wlBraceFF', 'wlBraceTB', 'wlBraceLR', 'wlBraceCross', 'wlBraceBaffle', 'wlBraceRear', 'wlWheelArch', 'wlProtectBar', 'elDerate70',
   'elNumSpk', 'elCoils', 'elZCoil', 'elCoilMode', 'elSpkMode',
   'elAmpPower', 'elVbat', 'elPwrLen', 'elPwrGauge', 'elSpkLen', 'elSpkGauge',
@@ -714,6 +715,8 @@ function buildProjectPayload() {
   const driverLabel = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : 'Projeto';
   return {
     schema: 'bassforge-project/v1',
+    appVersion: (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : '1.4.0',
+    buildId: (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : 'dev',
     savedAt: new Date().toISOString(),
     name: driverLabel,
     isAutoTune,
@@ -747,13 +750,65 @@ function exportProjectJson() {
 }
 
 function applyProjectData(proj, opts = {}) {
-  if (!proj || !proj.fields) return false;
+  if (!proj || !proj.fields || typeof proj.fields !== 'object') return false;
+  const flds = proj.fields;
+  if (flds.tsFs !== undefined && !(Number(flds.tsFs) > 0)) return false;
+  if (flds.qlInput !== undefined && !(Number(flds.qlInput) > 0)) return false;
+  if (flds.vbInput !== undefined && !(Number.isFinite(Number(flds.vbInput)) && Number(flds.vbInput) >= 0)) return false;
+
+  // Isolamento PRJ-001: limpa resíduos booleanos/DSP/gráficos antes de aplicar o projeto
   PROJECT_FIELD_IDS.forEach(id => {
     const el = document.getElementById(id);
-    if (!el || proj.fields[id] === undefined) return;
-    if (el.type === 'checkbox') el.checked = !!proj.fields[id];
-    else el.value = proj.fields[id];
+    if (el && el.type === 'checkbox') el.checked = false;
   });
+  if (typeof setHpfEnabled === 'function') setHpfEnabled(false, false);
+  if (typeof setLpfEnabled === 'function') setLpfEnabled(false, false);
+  if (typeof setLinkwitzEnabled === 'function') setLinkwitzEnabled(false, false);
+  if (typeof clearSnapshotA === 'function') clearSnapshotA();
+  if (typeof pinnedCrosshairFreq !== 'undefined') pinnedCrosshairFreq = null;
+  if (typeof autoDesignExactFb !== 'undefined') autoDesignExactFb = null;
+  if (typeof autoDesignVbRef !== 'undefined') autoDesignVbRef = null;
+
+  PROJECT_FIELD_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el || flds[id] === undefined) return;
+    if (el.type === 'checkbox') el.checked = !!flds[id];
+    else el.value = flds[id];
+  });
+  if (typeof flds.wl3dMat === 'string' && ['mdf', 'dark', 'wire'].includes(flds.wl3dMat) && typeof wl3dMaterial !== 'undefined') {
+    wl3dMaterial = flds.wl3dMat;
+  }
+
+  // Hidratação PRJ-002: se driverPreset for db_* ausente no catálogo local, reconstrói a partir dos parâmetros do projeto
+  const drvSel = document.getElementById('driverPreset');
+  if (drvSel && typeof flds.driverPreset === 'string' && flds.driverPreset.startsWith('db_')) {
+    const hasOpt = Array.from(drvSel.options || []).some(o => o.value === flds.driverPreset);
+    if (!hasOpt && typeof upsertDbDrivers === 'function') {
+      const cleanName = String(proj.name || 'Driver Importado').replace(/\s*\([^)]*\)\s*$/, '').trim() || 'Driver Importado';
+      const parts = cleanName.split(/\s+/);
+      const keys = upsertDbDrivers([{
+        name: cleanName,
+        brand: parts[0] || 'Custom',
+        model: parts.slice(1).join(' ') || cleanName,
+        fs: Number(flds.tsFs),
+        qes: Number(flds.tsQes),
+        qms: Number(flds.tsQms),
+        vas: Number(flds.tsVas),
+        re: Number(flds.tsRe),
+        pe: Number(flds.tsPe),
+        sd: Number(flds.tsSd),
+        xmax: Number(flds.tsXmax),
+        diameter_in: Number(flds.tsDia) || 15,
+        le: Number(flds.tsLe) || 1.5,
+        znom: Number(flds.tsZnom) || 4,
+        vsub: Number(flds.tsVsub) || 3.5
+      }]);
+      if (keys.length) {
+        drvSel.value = keys[0];
+        if (typeof activeDbDriverName !== 'undefined') activeDbDriverName = cleanName;
+      }
+    }
+  }
   const vb = parseFloat(proj.fields.vbInput);
   const fb = parseFloat(proj.fields.fbInput);
   const vbR = document.getElementById('vbRange');
@@ -795,29 +850,42 @@ function applyProjectData(proj, opts = {}) {
   if (typeof proj.analysisEnv === 'string' && ENV_PROFILES[proj.analysisEnv]) {
     analysisEnv = proj.analysisEnv;
   }
-  if (proj.chartOpts && Number.isFinite(proj.chartOpts.fMin) && proj.chartOpts.fMin > 0 && Number.isFinite(proj.chartOpts.fMax) && proj.chartOpts.fMax > proj.chartOpts.fMin) {
-    chartOpts.fMin = proj.chartOpts.fMin;
-    chartOpts.fMax = proj.chartOpts.fMax;
-    const key = `${chartOpts.fMin}-${chartOpts.fMax}`;
-    document.querySelectorAll('[data-freq-btn], [data-freq-btn-modal]').forEach(b => b.classList.remove('active'));
-    document.querySelector(`[data-freq-btn="${key}"]`)?.classList.add('active');
-    document.querySelector(`[data-freq-btn-modal="${key}"]`)?.classList.add('active');
+  if (proj.chartOpts && typeof proj.chartOpts === 'object') {
+    if (Number.isFinite(proj.chartOpts.fMin) && proj.chartOpts.fMin > 0 && Number.isFinite(proj.chartOpts.fMax) && proj.chartOpts.fMax > proj.chartOpts.fMin) {
+      chartOpts.fMin = proj.chartOpts.fMin;
+      chartOpts.fMax = proj.chartOpts.fMax;
+    }
+    if (typeof proj.chartOpts.autoScaleY === 'boolean') chartOpts.autoScaleY = proj.chartOpts.autoScaleY;
+    if (typeof proj.chartOpts.showMarkers === 'boolean') chartOpts.showMarkers = proj.chartOpts.showMarkers;
+    if (typeof proj.chartOpts.showLimits === 'boolean') chartOpts.showLimits = proj.chartOpts.showLimits;
+    syncPrefsModalUI();
+  }
+  if (typeof lastActiveTopology !== 'undefined') {
+    lastActiveTopology = proj.fields.boxType || document.getElementById('boxType')?.value || 'bass-reflex';
   }
   if (!opts.skipAutofix) autofixWoodlockGeometry('abertura de projeto');
-  setAnalysisEnvironment(getAnalysisEnv());
+  setAnalysisEnvironment(getAnalysisEnv(), { skipSave: true });
   return true;
 }
 
 function importProjectJsonFile(input) {
   const file = input.files?.[0];
   if (!file) return;
+  if (file.size > 2 * 1024 * 1024) {
+    alert('Arquivo excede o limite de 2 MB para projetos BassForge (.json).');
+    input.value = '';
+    return;
+  }
   const reader = new FileReader();
   reader.onload = e => {
     try {
       const parsed = JSON.parse(e.target.result);
       if (parsed && parsed.schema === 'bassforge-project/v1' && parsed.fields) {
-        applyProjectData(parsed);
-        alert(`Projeto "${parsed.name || file.name}" carregado.`);
+        if (applyProjectData(parsed)) {
+          alert(`Projeto "${parsed.name || file.name}" carregado.`);
+        } else {
+          alert('Projeto rejeitado: parâmetros físicos inválidos (Fs, Vb ou QL fora da faixa válida).');
+        }
       } else {
         alert('Formato inválido: esperado schema bassforge-project/v1.');
       }

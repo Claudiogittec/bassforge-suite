@@ -136,7 +136,7 @@ function resetCurrentProject() {
   setVal('wlMatrixRows', '1');
   setChk('wlWheelArch', false);
   setChk('wlProtectBar', false);
-  ['wlBraceFF', 'wlBraceTB', 'wlBraceED', 'wlBraceCross', 'wlBraceBaffle', 'wlBraceRear'].forEach(id => setChk(id, false));
+  ['wlBraceFF', 'wlBraceTB', 'wlBraceLR', 'wlBraceCross', 'wlBraceBaffle', 'wlBraceRear'].forEach(id => setChk(id, false));
   setVal('slotWallThick', '18');
   setVal('triCount', '4');
   setVal('triA', '14');
