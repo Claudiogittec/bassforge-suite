@@ -73,3 +73,27 @@ function splConstantFromRhoC(rho, c) {
   const v = Number.isFinite(Number(c)) && Number(c) > 0 ? Number(c) : BF_ATMO_REF.c;
   return (r * v) / (2.0 * Math.PI * 4e-10);
 }
+
+const BF_PREFS_STORAGE_KEY = 'BASSFORGE_PREFS_V1';
+const BF_FACTORY_DEFAULTS = Object.freeze({
+  preset: 'bfrd01',
+  ql: 7.0,
+  tempC: 20.0,
+  cabinLen: 3.4,
+  room: Object.freeze({ len: 5.0, wid: 4.0, hgt: 2.7, placement: 'quarter', rt60: 0.45 }),
+  analysisEnv: 'automotive',
+  chartOpts: Object.freeze({ fMin: 5, fMax: 1000, autoScaleY: true, showMarkers: false, showLimits: true }),
+  cad: Object.freeze({
+    shape: 'rectangular', thickness: 18, mountMode: 'normal', angle: 15,
+    portLayout: 'independent', portRouting: 'straight', portOffset: 0,
+    slotOrient: 'horizontal', slotWallThick: 18, triCount: 4, triA: 14,
+    battens: 0, sheetPrice: 260, wheelCut: 0,
+    matrixCols: 1, matrixRows: 1, wheelArch: false, protectBar: false,
+    viewMode: 'exploded', explodeRatio: 0.0, camXray: true, material3d: 'mdf'
+  }),
+  dsp: Object.freeze({
+    lpfEnabled: false, lpfCutoff: 80.0, lpfType: 'LR24',
+    ltEnabled: false, ltFp: 28.0, ltQp: 0.707,
+    thermalDeltaT: 0, applyAmpLimits: false, usePathDelay: false, applyZobel: false
+  })
+});

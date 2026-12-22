@@ -398,6 +398,7 @@ function checkIncomingDriverLink() {
             history.replaceState(null, '', (window.location.pathname || '') + (window.location.search || ''));
           }
         } catch (histErr) { console.debug('[BassForge] hash clear:', histErr); }
+        try { localStorage.removeItem(DB_ACTIVE_KEY); } catch (err) { console.debug('[BassForge] active driver clear:', err); }
         return true;
       }
       const st = document.getElementById('driverInsightsBar') || document.getElementById('statusBarText');
@@ -440,6 +441,7 @@ function openExpandedChart(chartId) {
 }
 
 function initUI() {
+  if (typeof loadUserPrefs === 'function') loadUserPrefs();
   buildChartGridForEnv();
   loadDriversFromStorage();
   if (!checkIncomingDriverLink()) {
@@ -543,6 +545,12 @@ function loadPreset(opts = {}) {
   if (typeof p.hpfEnabled === 'boolean' && typeof setHpfEnabled === 'function') {
     setHpfEnabled(p.hpfEnabled, false);
   }
+  const thEl = document.getElementById('thermalDeltaT');
+  if (thEl) thEl.value = '0';
+  if (typeof setLpfEnabled === 'function') setLpfEnabled(false, false);
+  if (typeof setLinkwitzEnabled === 'function') setLinkwitzEnabled(false, false);
+  const elNumSpkEl = document.getElementById('elNumSpk');
+  if (elNumSpkEl) elNumSpkEl.value = document.getElementById('simNumDrivers')?.value || '1';
   setVal('tsLe', p.Le || 1.5);
   setVal('tsZnom', p.Znom || 4);
   setVal('tsDia', p.dia || 15);

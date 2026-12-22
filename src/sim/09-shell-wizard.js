@@ -29,6 +29,10 @@ function openConfigModal(modalId) {
       if (tb) tb.classList.add('active');
       setTimeout(() => { drawAllCharts(); renderExpanded(); updateWoodlock(); }, 210);
     }
+    if (modalId === 'modalEnv') {
+      const boxGrp = document.getElementById('grpBoxData');
+      if (boxGrp) boxGrp.open = true;
+    }
     const targetId = (modalId === 'modalEnv') ? 'grpDspThermal' : (document.getElementById('boxType')?.value === 'bass-reflex' ? 'portControls' : 'grpBoxData');
     const grp = document.getElementById(targetId);
     if (grp) {
@@ -92,14 +96,57 @@ function toggleQuickSidebar() {
 }
 
 function resetCurrentProject() {
-  const simN = document.getElementById('simNumDrivers');
-  const th = document.getElementById('thermalDeltaT');
-  const pt = document.getElementById('portType');
-  if (simN) simN.value = '1';
-  if (th) th.value = '0';
-  if (pt) pt.value = 'round';
+  const def = (typeof BF_FACTORY_DEFAULTS !== 'undefined') ? BF_FACTORY_DEFAULTS : null;
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(v); };
+  const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = !!v; };
+
+  setVal('driverPreset', def ? def.preset : 'bfrd01');
+  setVal('simNumDrivers', '1');
+  setVal('elNumSpk', '1');
+  setVal('thermalDeltaT', '0');
+  setVal('cabinLen', def ? def.cabinLen : 3.4);
+  if (def && def.room) {
+    setVal('roomLen', def.room.len);
+    setVal('roomWid', def.room.wid);
+    setVal('roomHgt', def.room.hgt);
+    setVal('roomPlacement', def.room.placement);
+    setVal('roomRt60', def.room.rt60);
+  }
+  if (typeof setLpfEnabled === 'function') setLpfEnabled(false, false);
+  setVal('lpfCutoff', def ? def.dsp.lpfCutoff : 80.0);
+  setVal('lpfType', def ? def.dsp.lpfType : 'LR24');
+  if (typeof setLinkwitzEnabled === 'function') setLinkwitzEnabled(false, false);
+  setVal('ltFp', def ? def.dsp.ltFp : 28.0);
+  setVal('ltQp', def ? def.dsp.ltQp : 0.707);
+  setChk('simApplyAmpLimits', false);
+  setChk('simUsePathDelay', false);
+  setChk('simApplyZobel', false);
+  if (typeof importedRoomGainProfile !== 'undefined' && importedRoomGainProfile && typeof clearImportedRoomGain === 'function') {
+    clearImportedRoomGain();
+  }
+
+  setVal('wlShape', 'rectangular');
+  setVal('wlMountMode', 'normal');
+  setVal('wlAngle', '15');
+  setVal('wlPortLayout', 'independent');
+  setVal('wlPortOffset', '0');
+  setVal('wlBattens', '0');
+  setVal('wlWheelCut', '0');
+  setVal('wlMatrixCols', '1');
+  setVal('wlMatrixRows', '1');
+  setChk('wlWheelArch', false);
+  setChk('wlProtectBar', false);
+  ['wlBraceFF', 'wlBraceTB', 'wlBraceED', 'wlBraceCross', 'wlBraceBaffle', 'wlBraceRear'].forEach(id => setChk(id, false));
+  setVal('slotWallThick', '18');
+  setVal('triCount', '4');
+  setVal('triA', '14');
+
+  if (typeof pinnedCrosshairFreq !== 'undefined') pinnedCrosshairFreq = null;
+  if (typeof wlExplodeRatio !== 'undefined') wlExplodeRatio = 0.0;
+  if (typeof wlViewMode !== 'undefined') wlViewMode = 'exploded';
   clearSnapshotA();
-  loadPreset();
+  loadPreset({ autoDesign: false });
+  if (typeof updateElectrical === 'function') updateElectrical();
 }
 
 function updateDesktopStatusBar(s) {
@@ -604,6 +651,7 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); exportProjectJson(); return; }
   if (e.ctrlKey && e.key.toLowerCase() === 'o') { e.preventDefault(); document.getElementById('projJsonInput')?.click(); return; }
   if (e.ctrlKey && e.key.toLowerCase() === 'n') { e.preventDefault(); resetCurrentProject(); return; }
+  if (e.ctrlKey && e.key.toLowerCase() === 'p') { e.preventDefault(); printBuildPackA4(); return; }
   if (e.key === 'F1') { e.preventDefault(); openConfigModal('modalShortcuts'); return; }
   if (e.key === 'F2') { e.preventDefault(); openConfigModal('modalDriver'); return; }
   if (e.key === 'F3') { e.preventDefault(); openConfigModal('modalBox'); return; }

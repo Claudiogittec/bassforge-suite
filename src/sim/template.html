@@ -1024,29 +1024,29 @@
       </div>
       <div data-mpane="drv-ts">
         <div class="grid-3">
-          <div class="form-group"><label for="tsFs">Fs <small>(Hz)</small></label><input type="number" id="tsFs" value="40" step="0.1" oninput="recalculate()"></div>
-          <div class="form-group"><label for="tsQes">Qes</label><input type="number" id="tsQes" value="0.446" step="0.001" oninput="recalculate()"></div>
-          <div class="form-group"><label for="tsQms">Qms</label><input type="number" id="tsQms" value="7.2" step="0.1" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsFs">Fs <small>(Hz)</small></label><input type="number" id="tsFs" value="30" step="0.1" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsQes">Qes</label><input type="number" id="tsQes" value="0.42" step="0.001" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsQms">Qms</label><input type="number" id="tsQms" value="4.0" step="0.1" oninput="recalculate()"></div>
         </div>
         <div class="grid-3">
-          <div class="form-group"><label for="tsVas">Vas <small>(L)</small></label><input type="number" id="tsVas" value="185" step="1" oninput="recalculate()"></div>
-          <div class="form-group"><label for="tsRe">Re <small>(Ω)</small></label><input type="number" id="tsRe" value="5.1" step="0.1" oninput="recalculate()"></div>
-          <div class="form-group"><label for="tsPe">Pe <small>(W RMS)</small></label><input type="number" id="tsPe" value="800" step="10" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsVas">Vas <small>(L)</small></label><input type="number" id="tsVas" value="28.98" step="1" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsRe">Re <small>(Ω)</small></label><input type="number" id="tsRe" value="5.8" step="0.1" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsPe">Pe <small>(W RMS)</small></label><input type="number" id="tsPe" value="300" step="10" oninput="recalculate()"></div>
         </div>
         <div class="grid-3">
-          <div class="form-group"><label for="tsSd">Sd <small>(cm²)</small></label><input type="number" id="tsSd" value="1186" step="1" oninput="recalculate()"></div>
-          <div class="form-group"><label for="tsXmax">Xmax <small>(mm)</small></label><input type="number" id="tsXmax" value="9.8" step="0.1" oninput="recalculate()"></div>
-          <div class="form-group"><label for="tsVsub">Vsub <small>(L)</small></label><input type="number" id="tsVsub" value="9.0" step="0.5" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsSd">Sd <small>(cm²)</small></label><input type="number" id="tsSd" value="330" step="1" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsXmax">Xmax <small>(mm)</small></label><input type="number" id="tsXmax" value="10.0" step="0.1" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsVsub">Vsub <small>(L)</small></label><input type="number" id="tsVsub" value="2.5" step="0.5" oninput="recalculate()"></div>
         </div>
       </div>
       <div data-mpane="drv-adv" style="display:none;">
         <div class="grid-3">
-          <div class="form-group"><label for="tsLe">Le <small>(mH)</small></label><input type="number" id="tsLe" value="1.5" step="0.01" oninput="syncSimLeToElec(); recalculate()"></div>
+          <div class="form-group"><label for="tsLe">Le <small>(mH)</small></label><input type="number" id="tsLe" value="0.33" step="0.01" oninput="syncSimLeToElec(); recalculate()"></div>
           <div class="form-group"><label for="tsLeExp">Exp. Le <small>(n: 0.4–1)</small></label><input type="number" id="tsLeExp" value="1.00" min="0.40" max="1.00" step="0.05" oninput="recalculate()" title="1.00 = indutor ideal; 0.65–0.85 = modelo semi-indutor Leach"></div>
-          <div class="form-group"><label for="tsZnom">Znom <small>(Ω)</small></label><input type="number" id="tsZnom" value="4" step="1" oninput="syncSimZnomToElec(); recalculate()"></div>
+          <div class="form-group"><label for="tsZnom">Znom <small>(Ω)</small></label><input type="number" id="tsZnom" value="8" step="1" oninput="syncSimZnomToElec(); recalculate()"></div>
         </div>
         <div class="grid-3">
-          <div class="form-group"><label for="tsDia">Diâm <small>(pol)</small></label><input type="number" id="tsDia" value="18" step="1" oninput="recalculate()"></div>
+          <div class="form-group"><label for="tsDia">Diâm <small>(pol)</small></label><input type="number" id="tsDia" value="10" step="1" oninput="recalculate()"></div>
           <div class="form-group"><label for="tsCoils">Hvc / Hgap</label><input type="text" id="tsCoils" value="" placeholder="mm/mm" oninput="recalculate()"></div>
           <div class="form-group"><label for="tsMmsCat">Mms Cat. <small>(g)</small></label><input type="number" id="tsMmsCat" value="" step="0.1" placeholder="opc." oninput="recalculate()"></div>
         </div>
@@ -1135,7 +1135,7 @@
       </div>
     </div>
     <div class="bf-modal-ftr">
-      <span style="font-size:11px; color:var(--text-dim);">Menu de contexto disponível via botão direito nos gráficos.</span>
+      <button type="button" id="btnResetFactoryPrefs" class="tb-btn" onclick="resetUserPrefsToFactory()">Restaurar Padrões de Fábrica</button>
       <button type="button" class="tb-btn active" onclick="closeConfigModals()">Fechar (Esc)</button>
     </div>
   </div>
@@ -1304,7 +1304,11 @@
         <b style="color:var(--accent);">F6</b><span>Abrir Assistente de Projeto</span>
         <b style="color:var(--accent);">F8</b><span>Congelar / Atualizar Curva A (Comparador A/B)</span>
         <b style="color:var(--accent);">F9</b><span>Mostrar / Ocultar Painel Lateral</span>
+        <b style="color:var(--accent);">Ctrl + N</b><span>Novo Projeto (restaurar estado de fábrica)</span>
+        <b style="color:var(--accent);">Ctrl + P</b><span>Imprimir / Salvar Dossiê A4 (PDF)</span>
         <b style="color:var(--accent);">Ctrl + S / O</b><span>Salvar / Abrir Projeto Completo (.json)</span>
+        <b style="color:var(--accent);">1 a 5</b><span>Alternar abas (Grade, Expandido, CAD, Elétrica, Verificação)</span>
+        <b style="color:var(--accent);">Home / End</b><span>Mover mira fixada para início/fim da banda</span>
         <b style="color:var(--accent);">Botão Direito</b><span>Menu de contexto sobre qualquer gráfico</span>
         <b style="color:var(--accent);">← / →</b><span>Mover mira fixada (Shift: rápido · Ctrl: 0.1 Hz)</span>
         <b style="color:var(--accent);">↑ / ↓</b><span>Alternar gráfico no modo Expandido</span>

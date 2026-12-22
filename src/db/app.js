@@ -918,8 +918,10 @@
         const bDel = document.getElementById('btn-del-driver'); if (bDel) bDel.disabled = true;
         const bSim = document.getElementById('btn-send-sim'); if (bSim) bSim.disabled = true;
         saveCatalogStorage();
+        try { if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_ACTIVE_KEY); } catch (err) { console.debug('[BassForge DB] active driver clear:', err); }
+        if (typeof resetDbFilters === 'function') resetDbFilters();
+        else { dbCurrentPage = 1; renderTable(); }
         if (DRIVER_CATALOG.length > 0) carregarNoFormulario(DRIVER_CATALOG[0]);
-        renderTable();
       }
     }
 

@@ -523,6 +523,7 @@ function setAnalysisEnvironment(env, opts = {}) {
   if (rowCab) rowCab.style.display = isArch ? 'none' : '';
   if (roomCtrls) roomCtrls.style.display = isArch ? 'flex' : 'none';
   if (typeof updateEnvKpiCard === 'function') updateEnvKpiCard();
+  if (!opts.skipSave) saveUserPrefs();
   if (opts.skipRender) return analysisEnv;
   buildChartGridForEnv();
   if (currentCurves) {
@@ -535,14 +536,96 @@ function setAnalysisEnvironment(env, opts = {}) {
 let currentCurves = null;
 let referenceSnapshot = null;
 let isAutoTune = true;
-let analysisEnv = 'automotive';
-const chartOpts = {
-  fMin: 5,
-  fMax: 1000,
-  autoScaleY: true,
-  showMarkers: false,
-  showLimits: true
-};
+let analysisEnv = BF_FACTORY_DEFAULTS.analysisEnv;
+const chartOpts = { ...BF_FACTORY_DEFAULTS.chartOpts };
+
+function syncPrefsModalUI() {
+  const key = `${chartOpts.fMin}-${chartOpts.fMax}`;
+  document.querySelectorAll('[data-freq-btn], [data-freq-btn-modal]').forEach(b => b.classList.remove('active'));
+  document.querySelector(`[data-freq-btn="${key}"]`)?.classList.add('active');
+  document.querySelector(`[data-freq-btn-modal="${key}"]`)?.classList.add('active');
+  const map = { autoScaleY: 'btnAutoScaleY', showMarkers: 'btnShowMarkers', showLimits: 'btnShowLimits' };
+  Object.entries(map).forEach(([k, id]) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.classList.toggle('active', !!chartOpts[k]);
+  });
+  document.querySelectorAll('[data-env-btn]').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-env-btn') === analysisEnv);
+  });
+}
+
+function saveUserPrefs() {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const thickEl = document.getElementById('wlThickness');
+    const priceEl = document.getElementById('wlSheetPrice');
+    const matEl = document.getElementById('wl3dMat');
+    const payload = {
+      analysisEnv,
+      chartOpts: { ...chartOpts },
+      wlThickness: thickEl ? (parseFloat(thickEl.value) || BF_FACTORY_DEFAULTS.cad.thickness) : BF_FACTORY_DEFAULTS.cad.thickness,
+      wlSheetPrice: priceEl ? (parseFloat(priceEl.value) || BF_FACTORY_DEFAULTS.cad.sheetPrice) : BF_FACTORY_DEFAULTS.cad.sheetPrice,
+      wl3dMaterial: matEl ? (matEl.value || BF_FACTORY_DEFAULTS.cad.material3d) : (typeof wl3dMaterial !== 'undefined' ? wl3dMaterial : BF_FACTORY_DEFAULTS.cad.material3d),
+      wlCamXray: (typeof wlCamXray !== 'undefined') ? !!wlCamXray : BF_FACTORY_DEFAULTS.cad.camXray
+    };
+    localStorage.setItem(BF_PREFS_STORAGE_KEY, JSON.stringify(payload));
+  } catch (e) { console.debug('[BassForge] saveUserPrefs:', e); }
+}
+
+function loadUserPrefs() {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    const raw = localStorage.getItem(BF_PREFS_STORAGE_KEY);
+    if (!raw) { syncPrefsModalUI(); return false; }
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== 'object') return false;
+    if (p.analysisEnv && ENV_PROFILES[p.analysisEnv]) {
+      setAnalysisEnvironment(p.analysisEnv, { skipRender: true, skipSave: true });
+    }
+    if (p.chartOpts && typeof p.chartOpts === 'object') {
+      const fMin = Number(p.chartOpts.fMin), fMax = Number(p.chartOpts.fMax);
+      if (Number.isFinite(fMin) && Number.isFinite(fMax) && fMin > 0 && fMin < fMax) {
+        chartOpts.fMin = fMin;
+        chartOpts.fMax = fMax;
+      }
+      if (typeof p.chartOpts.autoScaleY === 'boolean') chartOpts.autoScaleY = p.chartOpts.autoScaleY;
+      if (typeof p.chartOpts.showMarkers === 'boolean') chartOpts.showMarkers = p.chartOpts.showMarkers;
+      if (typeof p.chartOpts.showLimits === 'boolean') chartOpts.showLimits = p.chartOpts.showLimits;
+    }
+    const thickEl = document.getElementById('wlThickness');
+    if (thickEl && [15, 18, 20, 22, 25].includes(Number(p.wlThickness))) thickEl.value = String(p.wlThickness);
+    const priceEl = document.getElementById('wlSheetPrice');
+    if (priceEl && Number.isFinite(Number(p.wlSheetPrice)) && Number(p.wlSheetPrice) > 0) priceEl.value = String(p.wlSheetPrice);
+    const matEl = document.getElementById('wl3dMat');
+    if (matEl && typeof p.wl3dMaterial === 'string' && ['mdf', 'dark', 'wire'].includes(p.wl3dMaterial)) {
+      matEl.value = p.wl3dMaterial;
+      if (typeof wl3dMaterial !== 'undefined') wl3dMaterial = p.wl3dMaterial;
+    }
+    if (typeof p.wlCamXray === 'boolean' && typeof wlCamXray !== 'undefined') wlCamXray = p.wlCamXray;
+    syncPrefsModalUI();
+    return true;
+  } catch (e) { console.debug('[BassForge] loadUserPrefs:', e); return false; }
+}
+
+function resetUserPrefsToFactory() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(BF_PREFS_STORAGE_KEY);
+  } catch (e) { console.debug('[BassForge] resetUserPrefsToFactory:', e); }
+  Object.assign(chartOpts, BF_FACTORY_DEFAULTS.chartOpts);
+  setAnalysisEnvironment(BF_FACTORY_DEFAULTS.analysisEnv, { skipRender: true, skipSave: true });
+  const thickEl = document.getElementById('wlThickness');
+  if (thickEl) thickEl.value = String(BF_FACTORY_DEFAULTS.cad.thickness);
+  const priceEl = document.getElementById('wlSheetPrice');
+  if (priceEl) priceEl.value = String(BF_FACTORY_DEFAULTS.cad.sheetPrice);
+  const matEl = document.getElementById('wl3dMat');
+  if (matEl) matEl.value = BF_FACTORY_DEFAULTS.cad.material3d;
+  if (typeof wl3dMaterial !== 'undefined') wl3dMaterial = BF_FACTORY_DEFAULTS.cad.material3d;
+  if (typeof wlCamXray !== 'undefined') wlCamXray = BF_FACTORY_DEFAULTS.cad.camXray;
+  syncPrefsModalUI();
+  buildChartGridForEnv();
+  if (currentCurves) { drawAllCharts(); renderExpanded(); }
+  if (typeof updateWoodlock === 'function') updateWoodlock();
+}
 
 function captureSnapshotA() {
   if (!currentCurves) return;
@@ -750,24 +833,17 @@ function importProjectJsonFile(input) {
 function setFreqRange(fMin, fMax, btnEl) {
   chartOpts.fMin = fMin;
   chartOpts.fMax = fMax;
-  const key = `${fMin}-${fMax}`;
-  document.querySelectorAll('[data-freq-btn], [data-freq-btn-modal]').forEach(b => b.classList.remove('active'));
+  syncPrefsModalUI();
   if (btnEl) btnEl.classList.add('active');
-  else document.querySelector(`[data-freq-btn="${key}"]`)?.classList.add('active');
-  document.querySelector(`[data-freq-btn-modal="${key}"]`)?.classList.add('active');
+  saveUserPrefs();
   drawAllCharts();
   renderExpanded();
 }
 
 function toggleChartOpt(key) {
   chartOpts[key] = !chartOpts[key];
-  const map = {
-    autoScaleY: 'btnAutoScaleY',
-    showMarkers: 'btnShowMarkers',
-    showLimits: 'btnShowLimits'
-  };
-  const btn = document.getElementById(map[key]);
-  if (btn) btn.classList.toggle('active', chartOpts[key]);
+  syncPrefsModalUI();
+  saveUserPrefs();
   drawAllCharts();
   renderExpanded();
 }

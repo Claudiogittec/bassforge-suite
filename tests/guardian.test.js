@@ -264,7 +264,8 @@ const { ctx, elements } = buildMockDom(indexHtml);
 
 // SUITE 4: Golden Master & Exact Small (1973) Eq. 19
 runSuite('4. Golden Master (Oversound 18 SUB 800 XT) + Small (1973) Eq. 19', () => {
-  vm.runInContext('recalculate()', ctx);
+  elements.get('driverPreset').value = 'oversound';
+  vm.runInContext('loadPreset(); recalculate();', ctx);
   const fb = parseFloat(elements.get('kpi1Val').textContent);
   const vtot = parseFloat(elements.get('kpiVtotVal').textContent);
   approx(fb, 44.62, 0.02, 'Golden Master Fb');
