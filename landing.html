@@ -74,7 +74,8 @@ section { position: relative; }
 .nav-links { display: flex; gap: 22px; margin-left: 8px; }
 .nav-links a { color: var(--muted); font-size: 14px; padding: 4px 0; transition: color .15s ease; }
 .nav-links a:hover { color: var(--text); }
-.nav-cta { margin-left: auto; display: flex; gap: 10px; }
+.nav-cta { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.nav-cta .btn { white-space: nowrap; }
 /* ---------- Hero ---------- */
 .hero { padding: 64px 0 80px; }
 .hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: center; }
@@ -200,6 +201,8 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 44px
 /* ---------- Responsive ---------- */
 @media (max-width: 960px) {
   .nav-links { display: none; }
+  #btnFullscreen { display: none; }
+  .nav-cta .btn, .nav-cta .btn-ghost { padding: 8px 11px; font-size: 12px; }
   .presets-grid { grid-template-columns: 1fr 1fr; }
   .hero-grid, .modules { grid-template-columns: 1fr; }
   .sandbox { grid-template-columns: 1fr; }
