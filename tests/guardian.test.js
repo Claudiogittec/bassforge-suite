@@ -246,8 +246,8 @@ runSuite('2. Strict IP Hygiene (0 third-party simulator trademarks)', () => {
 runSuite('3. UI & Integration Contracts (nav order, sliders, storage keys)', () => {
   for (const [name, html] of [['index.html', indexHtml], ['drivers-db.html', dbHtml]]) {
     const posDb = html.indexOf('Banco de Drivers');
-    const posSim = html.indexOf('Simulador 4ª Ordem');
-    assert(posDb > 0 && posSim > 0 && posDb < posSim, `${name}: [Banco de Drivers] must precede [Simulador 4ª Ordem]`);
+    const posSim = html.indexOf('>Simulador</a>');
+    assert(posDb > 0 && posSim > 0 && posDb < posSim, `${name}: [Banco de Drivers] must precede [Simulador]`);
     assert(html.includes('BASSFORGE_DRIVER_DB_V1'), `${name}: missing BASSFORGE_DRIVER_DB_V1`);
     assert(html.includes('BASSFORGE_ACTIVE_DRIVER_V1'), `${name}: missing BASSFORGE_ACTIVE_DRIVER_V1`);
   }
@@ -2389,23 +2389,36 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
   assert.strictEqual(mkDbEl33('btn-send-sim').disabled, true, 'Empty state deve desabilitar #btn-send-sim');
   assert.strictEqual(mkDbEl33('btn-del-driver').disabled, true, 'Empty state deve desabilitar #btn-del-driver');
 
-  // 33.2 Anti-Slop Technical Copy Gate (landing.html & README.md)
+  // 33.2 Anti-Slop Technical Copy Gate (landing.html, README.md, templates & ARCHITECTURE.md)
   const landingHtml33 = fs.readFileSync(path.join(ROOT, 'landing.html'), 'utf8');
   const readme33 = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const arch33 = fs.readFileSync(path.join(ROOT, 'engineering', 'ARCHITECTURE.md'), 'utf8');
+  const simTpl33 = fs.readFileSync(path.join(ROOT, 'src', 'sim', 'template.html'), 'utf8');
+  const dbTpl33 = fs.readFileSync(path.join(ROOT, 'src', 'db', 'template.html'), 'utf8');
   const bannedCopyRe33 = /fluxo laminar|prontas para CNC|Auto-Design PhD|Assistente Inteligente|revolucion[aá]rio/i;
   assert.strictEqual(bannedCopyRe33.test(landingHtml33), false, '33.2: landing.html contém termo técnico sem evidência / slop');
   assert.strictEqual(bannedCopyRe33.test(readme33), false, '33.2: README.md contém termo de marketing sem evidência / slop');
+  assert.strictEqual(bannedCopyRe33.test(arch33), false, '33.2: engineering/ARCHITECTURE.md contém termo proibido / slop');
+  const bannedBrandSlopRe33 = /Driver Database PRO|BassForge Workstation|Do cálculo ao corte|Calcule\. Dimensione\. Construa\.|Simulador 4ª Ordem/i;
+  for (const [lbl, docTxt] of [['landing.html', landingHtml33], ['src/sim/template.html', simTpl33], ['src/db/template.html', dbTpl33]]) {
+    assert.strictEqual(bannedBrandSlopRe33.test(docTxt), false, `33.2: ${lbl} contém slogan ou nomenclatura inflada`);
+  }
 
-  // 33.3 Paridade dos 7 Presets na landing.html vs PRESETS
+  // 33.3 Paridade dos Presets na landing.html vs PRESETS (4 visíveis, 0 ocultos)
   const presetsSrc33 = fs.readFileSync(path.join(ROOT, 'src', 'sim', '01-presets-analysis.js'), 'utf8');
-  const showcaseKeys33 = ['bfrd01', 'ref_sealed', 'ref_freeair', 'ref_br', 'ref_planar', 'ref_bp4', 'ref_bp6'];
-  for (const k of showcaseKeys33) {
+  const allCatalogPresetKeys33 = ['bfrd01', 'ref_sealed', 'ref_freeair', 'ref_br', 'ref_planar', 'ref_bp4', 'ref_bp6'];
+  for (const k of allCatalogPresetKeys33) {
     assert(new RegExp(`\\b${k}\\s*:`).test(presetsSrc33), `33.3: preset ${k} ausente em 01-presets-analysis.js`);
+  }
+  const showcaseKeys33 = ['bfrd01', 'ref_sealed', 'ref_planar', 'ref_bp4'];
+  for (const k of showcaseKeys33) {
     const cardHits = landingHtml33.match(new RegExp(`data-preset="${k}"`, 'g')) || [];
     const linkHits = landingHtml33.match(new RegExp(`index\\.html\\?preset=${k}`, 'g')) || [];
     assert.strictEqual(cardHits.length, 1, `33.3: landing.html deve ter exatamente 1 card data-preset="${k}"`);
     assert.strictEqual(linkHits.length, 1, `33.3: landing.html deve ter exatamente 1 link ?preset=${k}`);
   }
+  const allLandingPresetCards33 = landingHtml33.match(/data-preset="[^"]+"/g) || [];
+  assert.strictEqual(allLandingPresetCards33.length, 4, `33.3: landing.html deve ter exatamente 4 cards visíveis, sem cards ocultos (encontrados ${allLandingPresetCards33.length})`);
 
   // 33.4 Presença & Frontmatter das 4 Skills Locais Anti-AI-Slop (.agents/skills/)
   for (const sk of ['cad-instrument-ui', 'anti-ai-slop-product-design', 'surgical-code-discipline', 'adversarial-review-loop']) {
@@ -2423,7 +2436,6 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
   }
 
   // 33.6 Vocabulário Único de CTAs (landing.html & src/db/template.html)
-  const dbTpl33 = fs.readFileSync(path.join(ROOT, 'src', 'db', 'template.html'), 'utf8');
   const bannedLandingCtas33 = /Explorar Banco de Drivers|Abrir Simulador Workstation|Carregar driver no Simulador/;
   assert.strictEqual(bannedLandingCtas33.test(landingHtml33), false, '33.6: landing.html mantém CTA fragmentado antigo');
   assert.strictEqual(/Enviar ao Simulador|>Carregar</.test(dbTpl33), false, '33.6: src/db/template.html mantém rótulo conflitante antigo');
@@ -2450,6 +2462,14 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
     assert.strictEqual(chatLeakRe33.test(srcTxt), false, `33.7: ${path.basename(fp)} contém vazamento de chat/placeholder de IA`);
     assert.strictEqual(codeSlopRe33.test(srcTxt), false, `33.7: ${path.basename(fp)} contém stub/placeholder de código inacabado`);
   }
+
+  // 33.8 Critérios Visuais e Estruturais Anti-Slop (landing.html)
+  assert.strictEqual(/@keyframes\s+(pulse|rise)\b|\.reveal\b/.test(landingHtml33), false, '33.8: landing.html mantém animações decorativas pulse/rise/reveal');
+  assert.strictEqual(/\.preset-card:nth-child\([^)]*\)\s*\{[^}]*display:\s*none/i.test(landingHtml33), false, '33.8: landing.html oculta cards via :nth-child');
+  assert.strictEqual(/\.spec\s*\{\s*display:\s*none\s*;?\s*\}/i.test(landingHtml33), false, '33.8: landing.html mantém CSS morto .spec');
+  assert.strictEqual(/\.nav-inner\b/.test(landingHtml33), false, '33.8: landing.html mantém typo .nav-inner (usar .nav-in)');
+  const interactiveCount33 = (landingHtml33.match(/<(?:a|button)\b/gi) || []).length;
+  assert(interactiveCount33 <= 28, `33.8: landing.html excede orçamento de controles interativos (${interactiveCount33} > 28)`);
 });
 
 // =========================================================================

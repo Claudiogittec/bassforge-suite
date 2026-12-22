@@ -7,8 +7,8 @@ Este arquivo define os **contratos obrigatórios** para qualquer humano ou agent
 ## 1. Arquitetura Modular + Build Offline
 
 - **Fonte da verdade (`src/`)**: os módulos ficam organizados em `src/` por responsabilidade única (todos `< 105 KB` em código), compilados sem dependências externas pelo script `scripts/build.js`:
-  - `src/sim/` (`template.html`, `styles.css`, `00-constants.js`, `01-presets-analysis.js` .. `09-shell-wizard.js`, `topologies/`, total 26 módulos JS) ➔ gera `index.html` (**BassForge Workstation**)
-  - `src/db/` (`template.html`, `styles.css`, `app.js`) + `src/data/drivers-catalog.json` (1.063 comerciais + `BFRD-01` = 1.064 drivers) ➔ gera `drivers-db.html` (**Driver Database PRO**)
+  - `src/sim/` (`template.html`, `styles.css`, `00-constants.js`, `01-presets-analysis.js` .. `09-shell-wizard.js`, `topologies/`, total 26 módulos JS) ➔ gera `index.html` (**Simulador Eletroacústico**)
+  - `src/db/` (`template.html`, `styles.css`, `app.js`) + `src/data/drivers-catalog.json` (1.063 comerciais + `BFRD-01` = 1.064 drivers) ➔ gera `drivers-db.html` (**Banco de Drivers**)
 - **Nunca editar os HTMLs gerados diretamente**: altere sempre os arquivos em `src/` e execute `node scripts/build.js` para regerar `index.html` e `drivers-db.html`. Opcionalmente, `node scripts/build.js --mirror` também sincroniza os artefatos com o espelho local `../bassforge-pro-x/` quando esse diretório existir (best-effort: se ausente, emite aviso e o build conclui sem espelhar).
 - **Compatibilidade `file://` obrigatória**: ambos os HTMLs compilados continuam 100% standalone zero-dependência e devem abrir diretamente no navegador sem servidor HTTP.
 - **Preservação**: nunca deletar ou sobrescrever arquivos em diretórios de arquivo histórico (`_arquivo*`).
@@ -33,7 +33,7 @@ Este arquivo define os **contratos obrigatórios** para qualquer humano ou agent
 
 ## 3. Contratos de Interface e Integração
 
-1. **Ordem de Navegação**: `[🗄️ Banco de Drivers]` **sempre antes** de `[📊 Simulador 4ª Ordem]` em ambos os arquivos.
+1. **Ordem de Navegação**: `[Banco de Drivers]` **sempre antes** de `[Simulador]` em ambos os arquivos.
 2. **Disciplina de Controles**: manter sliders (`<input type="range">`) **apenas** em `Vb` (`vbRange`) e `Fb` (`fbRange`); usar campos numéricos compactos para os demais parâmetros.
 3. **Zero IDs HTML Duplicados**: todos os atributos `id="..."` em `index.html` e `drivers-db.html` devem ser estritamente únicos.
 4. **Chaves de Ponte (`localStorage` + Hash)**:

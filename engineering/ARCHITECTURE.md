@@ -12,14 +12,14 @@ BassForge_Kit_Oficial/
 ├── scripts/build.js                   # Montador determinístico (--check; --mirror opcional best-effort)
 ├── src/
 │   ├── data/drivers-catalog.json      # 1.063 transdutores comerciais em JSON estrito
-│   ├── sim/                           # BassForge Workstation -> index.html
+│   ├── sim/                           # Simulador Eletroacústico & CAD -> index.html
 │   │   ├── template.html              # Shell DOM + {{INLINE_CSS}} + {{INLINE_JS}}
 │   │   ├── styles.css                 # Folha de estilo dark-lab
 │   │   ├── 00-constants.js            # Constantes físicas únicas (c(T), rho(T), K_SPL)
 │   │   ├── 01-presets-analysis.js     # Presets, CHART_REGISTRY, ENV_PROFILES, restrições, DSP
 │   │   ├── 02-drivers-bridge.js       # Ponte localStorage/#driver=, UI init, tabs
 │   │   ├── topologies/                # Módulos dedicados por topologia (registry, free-air, sealed, bass-reflex, bp4, bp6, planar)
-│   │   ├── 03a-auto-design-ports.js   # Auto-Design PhD, aptidão, dimensionamento & computePortGeometry
+│   │   ├── 03a-auto-design-ports.js   # Auto-Design, aptidão, dimensionamento & computePortGeometry
 │   │   ├── 03b-physics-bp-planar.js   # Modelos acoplados BP4/BP6 e Planar TMM/ABCD 1D
 │   │   ├── 03c-physics-solver.js      # analyzeTransferAlignment, recalculate, 900 pts (5–20k Hz)
 │   │   ├── 04-charts-canvas.js        # Engine Canvas 2D, décadas prioritárias 5–20k, A/B, PNG, Auditoria
@@ -35,7 +35,7 @@ BassForge_Kit_Oficial/
 │   │   ├── 08-electrical-dsp.js       # Associações, EPDR SOA, cabos DC/Áudio, Ganho/Zobel & Vol. Reverso
 │   │   ├── 08b-zma-metrology.js       # Metrologia ZMA/FRD e extração Thiele-Small
 │   │   └── 09-shell-wizard.js         # Menus desktop, modais, barra de status, Wizard F6 & menu contexto
-│   └── db/                            # Driver Database PRO -> drivers-db.html
+│   └── db/                            # Banco de Drivers -> drivers-db.html
 │       ├── template.html              # Shell + {{INLINE_CSS}} + {{CATALOG_JSON}} + {{INLINE_JS}}
 │       ├── styles.css                 # Folha de estilo Driver Database
 │       └── app.js                     # CLAudioDatabaseAgent, ISO 9613-1, CRUD, TSV/CSV/JSON, PDF A4

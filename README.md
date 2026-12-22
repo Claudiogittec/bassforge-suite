@@ -18,7 +18,7 @@ Suíte web autônoma (zero instalação / HTML5 + ES6 puro) para engenharia de g
 
 O código-fonte vive em módulos focados (`< 105 KB` cada) sob [`src/`](./src) e é compilado pelo montador zero-dependência [`scripts/build.js`](./scripts/build.js) nos dois artefatos portáteis 100% offline (`file://`):
 
-* **[`index.html`](./index.html) — BassForge Workstation** (`src/sim/*`)
+* **[`index.html`](./index.html) — Simulador Eletroacústico** (`src/sim/*`)
   * **Driver Inicial & Curadoria**: inicia com o driver canônico **`BFRD-01`** (`engineering/bfrd/BFRD-01.json`) e traz menu curado com **6 drivers de referência do catálogo** (1 por topologia) no seletor inicial.
   * **6 Topologias Fechadas (`Selada · Dutada · BP4 · BP6 Paralela · Planar Horn [Square / Triangle-Euclides] · Free-Air`)**: matriz de aptidão por driver via `EBP`, `Qts` e diâmetro, suporte a múltiplos alto-falantes (`1x` a `16x`), **Auto-Design** (`Musical`, `Subgrave`, `SPL`) e compressão térmica (`ΔT`). *(Nota de produto: `BP6 Série` foi descontinuada e removida.)*
   * **Assistente Guiado de Projeto (`F6`)** e **Filtros Complexos HPF/LPF** (Butterworth, Linkwitz-Riley, Bessel de 6 a 48 dB/oitava com fase e Group Delay exatos).
@@ -27,7 +27,7 @@ O código-fonte vive em módulos focados (`< 105 KB` cada) sob [`src/`](./src) e
   * **Marcenaria CAD (`WoodLock`) + PGS 3D (`G01–G12`)**: retangular e trapezoidal, travamentos 6-eixos + Window Brace + Matriz DIV, Nesting 2D em chapa `2750×1830 mm`, Blueprint 2D, Vista 3D Explodida (0%–100% + Raio-X), detector de colisões 3D (`CAD-03`), gate aerodinâmico (`CAD-06`) e **7 exportadores** (Pacote de Obra HTML, Dossiê A4 PDF, JSON, DXF 2D R12, DXF 3D, OBJ e macro FreeCAD `.FCMacro`).
   * **Engenharia Elétrica & DSP**: associação de bobinas/subs sincronizada (`1–16`), EPDR (AES), estresse SOA, bitola de cabos DC (loop `2×L`, ampacidade, fusível ANL), cabo de áudio (`DF_eff`), ganho RMS / Limiter / Crossover 12 dB / Zobel e temperatura estimada da bobina por multímetro.
 
-* **[`drivers-db.html`](./drivers-db.html) — Driver Database PRO** (`src/db/*` + `src/data/drivers-catalog.json`)
+* **[`drivers-db.html`](./drivers-db.html) — Banco de Drivers** (`src/db/*` + `src/data/drivers-catalog.json`)
   * Catálogo oficial embutido com **1.064 transdutores (1.063 comerciais + BFRD-01)**, auditoria cruzada ISO 9613-1 @ 20 °C, filtros paramétricos combinados, importação/exportação `TSV / CSV / JSON`, relatório PDF A4 e ponte direta para o simulador (`localStorage` + `#driver=`).
 
 * **[`tools/bfrd-reference/`](./tools/bfrd-reference) — Solver Independente BFRD-01 & Projetos Canônicos**

@@ -56,12 +56,10 @@ section { position: relative; }
 .sec-head { max-width: 640px; margin-bottom: 48px; }
 .sec-head p { color: var(--muted); margin-top: 14px; }
 /* ---------- Buttons ---------- */
-.btn { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 600; font-size: 14px; letter-spacing: .02em; padding: 13px 20px; border-radius: 4px; border: 1px solid transparent; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .15s var(--ease), box-shadow .15s ease; }
-.btn svg { width: 16px; height: 16px; flex: none; transition: transform .2s var(--ease); }
-.btn:hover svg.arrow { transform: translateX(3px); }
-.btn:active { transform: translateY(1px); }
+.btn { display: inline-flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 600; font-size: 14px; letter-spacing: .02em; padding: 13px 20px; border-radius: 4px; border: 1px solid transparent; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.btn svg { width: 16px; height: 16px; flex: none; }
 .btn-primary { background: var(--accent); color: var(--on-accent); }
-.btn-primary:hover { background: var(--accent-hover); box-shadow: 0 0 0 1px var(--accent-hover), 0 8px 28px -10px rgba(56,163,209,.7); }
+.btn-primary:hover { background: var(--accent-hover); }
 .btn-secondary { background: #1e2836; color: var(--text); border-color: #2a3545; }
 .btn-secondary:hover { border-color: var(--accent); color: #fff; }
 .btn-ghost { background: transparent; color: var(--text); border-color: var(--border-2); padding: 9px 14px; font-size: 13px; }
@@ -74,33 +72,24 @@ section { position: relative; }
 .brand-mark svg { width: 18px; height: 18px; }
 .brand small { font-weight: 400; color: var(--muted); font-size: 12px; letter-spacing: .12em; }
 .nav-links { display: flex; gap: 22px; margin-left: 8px; }
-.nav-links a { color: var(--muted); font-size: 14px; position: relative; padding: 4px 0; transition: color .15s ease; }
-.nav-links a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s var(--ease); }
+.nav-links a { color: var(--muted); font-size: 14px; padding: 4px 0; transition: color .15s ease; }
 .nav-links a:hover { color: var(--text); }
-.nav-links a:hover::after { transform: scaleX(1); }
 .nav-cta { margin-left: auto; display: flex; gap: 10px; }
 /* ---------- Hero ---------- */
-.hero { padding: 72px 0 96px; overflow: hidden; }
-.hero::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px); background-size: 48px 48px; opacity: .35; mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, #000 20%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 70% 60% at 30% 40%, #000 20%, transparent 75%); pointer-events: none; }
+.hero { padding: 64px 0 80px; }
 .hero-grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: center; }
-.badge { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: .06em; padding: 5px 11px; border-radius: 3px; }
+.badge { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; padding: 5px 11px; border-radius: 3px; border: 1px solid transparent; }
 .badge-cyan { background: #12283a; color: var(--accent); }
 .badge-green { background: #0f2b20; color: var(--green); }
 .badge-gold { background: #2d2011; color: var(--gold); }
-.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 currentColor; animation: pulse 2.4s ease-out infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(46,160,112,.55); } 70% { box-shadow: 0 0 0 7px rgba(46,160,112,0); } 100% { box-shadow: 0 0 0 0 rgba(46,160,112,0); } }
-.hero h1 { font-size: clamp(36px, 5vw, 56px); margin: 22px 0 22px; }
+.hero h1 { font-size: clamp(32px, 4.4vw, 48px); margin: 18px 0 18px; }
 .hero h1 em { font-style: normal; color: var(--accent); }
-.hero-sub { font-size: 18px; color: var(--muted); max-width: 560px; }
-.hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
-.hero-foot { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 40px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
+.hero-sub { font-size: 17px; color: var(--muted); max-width: 560px; }
+.hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.hero-foot { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 32px; font-family: var(--mono); font-size: 12px; color: var(--dim); }
 .hero-foot span { display: inline-flex; align-items: center; gap: 8px; }
 .hero-foot svg { width: 14px; height: 14px; color: var(--green); }
-.reveal { opacity: 0; transform: translateY(14px); animation: rise .7s var(--ease) forwards; }
-.d1 { animation-delay: .05s; } .d2 { animation-delay: .14s; } .d3 { animation-delay: .23s; } .d4 { animation-delay: .32s; } .d5 { animation-delay: .42s; }
-@keyframes rise { to { opacity: 1; transform: none; } }
-.analyzer { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 30px 80px -40px rgba(0,0,0,.9), 0 0 0 1px rgba(56,163,209,.05); position: relative; }
-.analyzer::after { content: ''; position: absolute; top: -1px; left: 24px; width: 80px; height: 2px; background: var(--accent); }
+.analyzer { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; position: relative; }
 .an-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .an-head strong { color: var(--text); font-weight: 600; }
 .an-canvas-box { position: relative; height: 290px; padding: 6px 8px 0; }
@@ -112,41 +101,29 @@ section { position: relative; }
 .topo button:hover { color: var(--text); border-color: #34445a; }
 .topo button[aria-pressed="true"] { background: var(--card-active); color: #fff; border-color: var(--accent); }
 .an-note { padding: 0 18px 16px; font-size: 12px; color: var(--dim); }
-/* ---------- Spec strip ---------- */
-.spec { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--panel); }
-.spec-grid { display: grid; grid-template-columns: 1.3fr repeat(5, 1fr); }
-.spec-cell { padding: 30px 24px; border-left: 1px solid var(--border); transition: background-color .2s ease; }
-.spec-cell:first-child { border-left: 0; padding-left: 0; }
-.spec-cell:hover { background: var(--card); }
-.spec-num { font-family: var(--mono); font-weight: 700; font-size: 34px; letter-spacing: -.03em; line-height: 1; }
-.spec-num sup { font-size: 14px; color: var(--accent); margin-left: 4px; vertical-align: top; }
-.spec-label { margin-top: 10px; font-size: 13px; color: var(--muted); line-height: 1.45; }
-.spec-cell:first-child .spec-num { font-size: 46px; color: var(--accent); }
 /* ---------- Modules ---------- */
 .modules { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 24px; }
-.module { background: var(--card); border: 1px solid var(--border-2); border-radius: 6px; padding: 34px; display: flex; flex-direction: column; transition: border-color .2s ease, transform .25s var(--ease); }
-.module:hover { border-color: #34445a; transform: translateY(-2px); }
-.module-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
-.ico { width: 44px; height: 44px; border-radius: 4px; display: grid; place-items: center; border: 1px solid var(--border-2); background: var(--panel); color: var(--accent); }
-.ico svg { width: 22px; height: 22px; }
-.module h3 { font-size: 24px; margin-bottom: 6px; }
+.module { background: var(--card); border: 1px solid var(--border-2); border-radius: 6px; padding: 30px; display: flex; flex-direction: column; transition: border-color .2s ease; }
+.module:hover { border-color: #34445a; }
+.module-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.ico { width: 40px; height: 40px; border-radius: 4px; display: grid; place-items: center; border: 1px solid var(--border-2); background: var(--panel); color: var(--accent); }
+.ico svg { width: 20px; height: 20px; }
+.module h3 { font-size: 22px; margin-bottom: 6px; }
 .module .file { font-family: var(--mono); font-size: 12px; color: var(--dim); }
-.module > p { color: var(--muted); margin: 16px 0 24px; }
-.feat { list-style: none; padding: 0; margin: 0 0 30px; display: grid; gap: 0; }
-.feat li { display: grid; grid-template-columns: 132px 1fr; gap: 16px; padding: 11px 0; border-top: 1px dashed var(--border-2); font-size: 14px; }
+.module > p { color: var(--muted); margin: 14px 0 22px; }
+.feat { list-style: none; padding: 0; margin: 0 0 26px; display: grid; gap: 0; }
+.feat li { display: grid; grid-template-columns: 112px 1fr; gap: 16px; padding: 11px 0; border-top: 1px dashed var(--border-2); font-size: 14px; }
 .feat li b { font-family: var(--mono); font-weight: 600; font-size: 12px; color: var(--text); letter-spacing: .02em; padding-top: 2px; }
 .feat li span { color: var(--muted); }
 .module .btn { margin-top: auto; align-self: flex-start; }
 .module.sim .feat { grid-template-columns: 1fr 1fr; column-gap: 28px; }
 /* ---------- Workflow ---------- */
-.flow { display: grid; grid-template-columns: repeat(4, 1fr); position: relative; }
-.flow::before { content: ''; position: absolute; top: 19px; left: 20px; right: 20px; height: 1px; background: linear-gradient(90deg, var(--accent), var(--green)); opacity: .5; }
-.step { padding-right: 28px; position: relative; }
-.step-n { width: 40px; height: 40px; border-radius: 50%; background: var(--bg); border: 1px solid var(--accent); display: grid; place-items: center; font-family: var(--mono); font-weight: 700; font-size: 14px; color: var(--accent); position: relative; transition: background-color .2s ease, color .2s ease; }
-.step:hover .step-n { background: var(--accent); color: var(--on-accent); }
-.step h4 { font-size: 16px; margin: 22px 0 10px; }
-.step p { font-size: 14px; color: var(--muted); }
-.step .tag { display: inline-block; margin-top: 14px; font-family: var(--mono); font-size: 11px; color: var(--dim); border: 1px solid var(--border-2); border-radius: 3px; padding: 3px 8px; }
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.step { padding: 18px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; }
+.step-n { font-family: var(--mono); font-weight: 700; font-size: 13px; color: var(--accent); letter-spacing: .08em; }
+.step h4 { font-size: 15px; margin: 10px 0 8px; }
+.step p { font-size: 13.5px; color: var(--muted); }
+.step .tag { display: inline-block; margin-top: 12px; font-family: var(--mono); font-size: 11px; color: var(--dim); border: 1px solid var(--border-2); border-radius: 3px; padding: 2px 8px; }
 /* ---------- Sandbox ---------- */
 .sandbox { display: grid; grid-template-columns: 340px minmax(0, 1fr); background: var(--panel); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
 .sb-ctrl { padding: 28px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 24px; }
@@ -186,38 +163,28 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .gm-status { font-family: var(--mono); font-size: 12px; }
 /* ---------- Offline ---------- */
 .off { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-.off-card { padding: 32px; border-left: 1px solid var(--border); background: var(--panel); transition: background-color .2s ease; }
+.off-card { padding: 26px 28px; border-left: 1px solid var(--border); background: var(--panel); }
 .off-card:first-child { border-left: 0; background: var(--card); }
-.off-card:hover { background: var(--card-active); }
-.off-card .ico { margin-bottom: 20px; color: var(--green); }
-.off-card h4 { font-size: 16px; margin-bottom: 10px; }
+.off-card h4 { font-size: 15px; margin-bottom: 8px; color: var(--text); }
 .off-card p { font-size: 14px; color: var(--muted); }
 .off-card code { font-family: var(--mono); font-size: 12px; color: var(--accent); background: var(--code); padding: 1px 6px; border-radius: 3px; }
-/* ---------- Landing orientada a soluções ---------- */
-.spec { display: none; }
-.presets-grid .preset-card:nth-child(3), .presets-grid .preset-card:nth-child(4), .presets-grid .preset-card:nth-child(7) { display: none; }
 #modulos .sec-head { max-width: 760px; }
 #modulos .module { min-height: 100%; }
-#modulos .feat li { grid-template-columns: 112px 1fr; }
 @media (max-width: 760px) {
   #modulos .feat li { grid-template-columns: 1fr; gap: 4px; }
 }
-/* ---------- Final CTA + Footer ---------- */
-.final { padding: 88px 0; border-top: 1px solid var(--border); }
-.final-in { display: flex; justify-content: space-between; align-items: end; gap: 40px; flex-wrap: wrap; }
-.final h2 { font-size: clamp(28px, 4vw, 44px); max-width: 680px; }
-.final h2 em { font-style: normal; color: var(--accent); }
-footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px 0 36px; font-size: 13px; color: var(--dim); }
-.foot-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; }
+/* ---------- Footer ---------- */
+footer { background: var(--footer); border-top: 1px solid #161c24; padding: 44px 0 32px; font-size: 13px; color: var(--dim); }
+.foot-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 40px; }
 .foot-grid h5 { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--text); margin: 0 0 14px; font-weight: 600; }
 .foot-grid ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .foot-grid a { color: var(--muted); transition: color .15s ease; }
 .foot-grid a:hover { color: var(--accent); }
-.foot-base { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 40px; padding-top: 22px; border-top: 1px solid #161c24; font-family: var(--mono); font-size: 12px; }
+.foot-base { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 32px; padding-top: 20px; border-top: 1px solid #161c24; font-family: var(--mono); font-size: 12px; }
 /* ---------- Presets Showcase ---------- */
-.presets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 34px; }
-.preset-card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 22px; display: flex; flex-direction: column; gap: 14px; transition: border-color .2s ease, background-color .2s ease; }
-.preset-card:hover { border-color: var(--border-2); background: var(--card-active); }
+.presets-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-top: 32px; }
+.preset-card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 22px; display: flex; flex-direction: column; gap: 14px; transition: border-color .2s ease; }
+.preset-card:hover { border-color: var(--border-2); }
 .preset-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .preset-topo { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 600; }
 .preset-card h4 { font-size: 16px; margin: 4px 0 2px; }
@@ -231,20 +198,13 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 .badge-amber { color: var(--gold); border-color: rgba(245, 158, 11, .35); background: rgba(245, 158, 11, .08); }
 .presets-disclaimer { margin-top: 20px; font-size: 12px; color: var(--dim); font-family: var(--mono); line-height: 1.6; }
 /* ---------- Responsive ---------- */
-@media (max-width: 1080px) {
-  .spec-grid { grid-template-columns: repeat(3, 1fr); }
-  .spec-cell:nth-child(4) { border-left: 0; padding-left: 0; }
-  .spec-cell { border-top: 1px solid var(--border); }
-  .spec-cell:nth-child(-n+3) { border-top: 0; }
-}
 @media (max-width: 960px) {
   .nav-links { display: none; }
   .presets-grid { grid-template-columns: 1fr 1fr; }
   .hero-grid, .modules { grid-template-columns: 1fr; }
   .sandbox { grid-template-columns: 1fr; }
   .sb-ctrl { border-right: 0; border-bottom: 1px solid var(--border); }
-  .flow { grid-template-columns: 1fr 1fr; row-gap: 40px; }
-  .flow::before { display: none; }
+  .flow { grid-template-columns: 1fr 1fr; }
   .off { grid-template-columns: 1fr; }
   .off-card { border-left: 0; border-top: 1px solid var(--border); }
   .off-card:first-child { border-top: 0; }
@@ -252,16 +212,13 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 }
 @media (max-width: 620px) {
   .wrap { width: calc(100% - 24px); }
-  .nav-inner { flex-wrap: wrap; gap: 4px; height: auto; min-height: 56px; padding: 8px 0; }
+  .nav-in { flex-wrap: wrap; gap: 6px; height: auto; min-height: 56px; padding: 8px 0; }
   .nav-cta { gap: 4px; max-width: 100%; }
   #btnFullscreen { display: none; }
   .presets-grid { grid-template-columns: 1fr; }
-  .nav-cta .btn, .nav-cta .btn-ghost { padding: 5px 7px; font-size: 10.5px; white-space: nowrap; }
+  .nav-cta .btn, .nav-cta .btn-ghost { padding: 5px 8px; font-size: 11px; white-space: nowrap; }
   .hide-sm { display: none; }
   .brand small { display: none; }
-  .spec-grid { grid-template-columns: 1fr 1fr; }
-  .spec-cell, .spec-cell:nth-child(n) { border-left: 0; padding-left: 0; border-top: 1px solid var(--border); }
-  .spec-cell:first-child { grid-column: 1 / -1; border-top: 0; }
   .sb-kpis { grid-template-columns: 1fr 1fr; }
   .kpi:nth-child(3) { border-left: 0; }
   .kpi:nth-child(n+3) { border-top: 1px solid var(--border); }
@@ -314,17 +271,16 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
       BassForge <small>SUITE</small> <span class="app-ver" title="Versão instalada">v1.4.0</span>
     </a>
     <nav class="nav-links" aria-label="Seções da página">
-      <a href="#modulos" data-testid="nav-link-modules">Soluções</a>
-      <a href="#fluxo" data-testid="nav-link-workflow">Etapas</a>
+      <a href="#modulos" data-testid="nav-link-modules">Módulos</a>
       <a href="#sandbox" data-testid="nav-link-sandbox">Demonstração</a>
-      <a href="#presets" data-testid="nav-link-presets">Projetos</a>
+      <a href="#presets" data-testid="nav-link-presets">Referências</a>
     </nav>
     <div class="nav-cta">
       <button type="button" class="btn btn-ghost" id="btnPwaInstall" style="display:none;" title="Instalar BassForge como aplicativo">Instalar App</button>
       <button type="button" class="btn btn-ghost" id="btnPwaUpdate" style="display:none;" title="Verificar e instalar atualizações do BassForge">Atualizar</button>
       <button type="button" class="btn btn-ghost" id="btnFullscreen" title="Alternar Tela Cheia">Tela Cheia</button>
-      <a class="btn btn-ghost" href="drivers-db.html" data-testid="nav-link-drivers-db" aria-label="Banco de Drivers"><span>Drivers</span></a>
-      <a class="btn btn-primary" href="index.html" data-testid="nav-link-simulator">Começar projeto</a>
+      <a class="btn btn-ghost" href="drivers-db.html" data-testid="nav-link-drivers-db" aria-label="Banco de Drivers"><span>Banco de Drivers</span></a>
+      <a class="btn btn-primary" href="index.html" data-testid="nav-link-simulator">Abrir Simulador</a>
     </div>
   </div>
 </header>
@@ -334,23 +290,22 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 <section class="hero" aria-labelledby="hero-title">
   <div class="wrap hero-grid">
     <div>
-      <div class="reveal d1" style="display:flex;gap:8px;flex-wrap:wrap;">
-        <span class="badge badge-green" data-testid="hero-badge-offline"><span class="dot"></span>Funciona offline · Sem instalação</span>
-        <span class="badge badge-cyan">Do cálculo ao corte</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="badge badge-green" data-testid="hero-badge-offline">Offline · Navegador · Sem telemetria</span>
       </div>
-      <h1 id="hero-title" class="reveal d2" data-testid="hero-main-title">Projete sua caixa de som.<br><em>Calcule. Dimensione. Construa.</em></h1>
-      <p class="hero-sub reveal d3" data-testid="hero-subtitle">Escolha o alto-falante, encontre o volume e a sintonia, confira excursão e velocidade do duto e transforme o projeto em um gabinete 3D com peças prontas para fabricar.</p>
-      <div class="hero-ctas reveal d4">
-        <a class="btn btn-primary" href="index.html" data-testid="hero-cta-simulator"><svg aria-hidden="true"><use href="#i-wave"/></svg>Começar um projeto<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        <a class="btn btn-secondary" href="drivers-db.html" data-testid="hero-cta-drivers-db"><svg aria-hidden="true"><use href="#i-db"/></svg>Encontrar um driver<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <h1 id="hero-title" data-testid="hero-main-title">Simulação eletroacústica e <em>projeto CAD</em> de caixas acústicas.</h1>
+      <p class="hero-sub" data-testid="hero-subtitle">Calcule volume líquido, sintonia, excursão (Xpk/Xmax), velocidade do ar no duto e impedância complexa. Gere vistas 3D, plano de corte em MDF e dossiê A4 direto no navegador.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="index.html" data-testid="hero-cta-simulator"><svg aria-hidden="true"><use href="#i-wave"/></svg>Abrir Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-secondary" href="drivers-db.html" data-testid="hero-cta-drivers-db"><svg aria-hidden="true"><use href="#i-db"/></svg>Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
-      <div class="hero-foot reveal d5">
-        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Volume e sintonia calculados</span>
-        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Excursão e duto verificados</span>
-        <span><svg aria-hidden="true"><use href="#i-check"/></svg>CAD 3D e plano de corte</span>
+      <div class="hero-foot">
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>6 topologias suportadas</span>
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Limites de excursão e duto (Mach)</span>
+        <span><svg aria-hidden="true"><use href="#i-check"/></svg>Plano de corte 2D/3D e DXF/OBJ</span>
       </div>
     </div>
-    <div class="analyzer reveal d3" data-testid="hero-analyzer">
+    <div class="analyzer" data-testid="hero-analyzer">
       <div class="an-head"><span><strong>Assinatura de Resposta</strong> · SPL relativo</span><span id="anTopoLabel" data-testid="hero-topology-label">Dutada · 4ª ordem</span></div>
       <div class="an-canvas-box">
         <canvas id="heroCanvas" data-testid="hero-acoustic-canvas" aria-label="Curva de resposta em frequência da topologia selecionada" role="img"></canvas>
@@ -372,34 +327,32 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 <section class="sec" id="modulos" aria-labelledby="mod-title">
   <div class="wrap">
     <div class="sec-head">
-      <p class="overline">O que você resolve</p>
-      <h2 id="mod-title">Do alto-falante escolhido ao gabinete dimensionado.</h2>
-      <p>O BassForge conecta os cálculos acústicos ao desenho físico da caixa. Você trabalha com os parâmetros do seu projeto, não com uma receita genérica.</p>
+      <p class="overline">Módulos da suíte</p>
+      <h2 id="mod-title">Banco de drivers integrado ao simulador e ao CAD 3D.</h2>
+      <p>Selecione ou cadastre um transdutor com checagem de consistência Thiele-Small, dimensione o gabinete e exporte os arquivos de fabricação a partir da mesma geometria.</p>
     </div>
     <div class="modules">
       <article class="module" data-testid="module-card-drivers-db">
-        <div class="module-top"><span class="ico"><svg aria-hidden="true"><use href="#i-db"/></svg></span><span class="badge badge-gold">Driver Database PRO</span></div>
+        <div class="module-top"><span class="ico"><svg aria-hidden="true"><use href="#i-db"/></svg></span><span class="file">drivers-db.html</span></div>
         <h3>Banco de Drivers</h3>
-        
-        <p>Compare parâmetros Thiele-Small, encontre um falante adequado ao objetivo do projeto e envie seus dados ao simulador sem redigitação.</p>
+        <p>Compare parâmetros Thiele-Small, filtre por faixa de uso e envie o transdutor selecionado diretamente para o simulador.</p>
         <ul class="feat">
-          <li><b>Encontrar</b><span>Filtre por Fs, Qts, Vas, Sd, Xmax e potência.</span></li>
-          <li><b>Conferir</b><span>Inspecione a coerência dos parâmetros cadastrados.</span></li>
-          <li><b>Comparar</b><span>Selecione drivers compatíveis com a aplicação.</span></li>
-          <li><b>Transferir</b><span>Envie o falante selecionado diretamente ao simulador.</span></li>
+          <li><b>Filtrar</b><span>Busca por Fs, Qts, Vas, Sd, Xmax e potência nominal.</span></li>
+          <li><b>Validar</b><span>Checagem cruzada de consistência T/S (Qes, Vas, Sd, Xmax).</span></li>
+          <li><b>Importar</b><span>Suporte a tabelas TSV, CSV e JSON locais.</span></li>
+          <li><b>Transferir</b><span>Envio direto para o simulador via ponte local.</span></li>
         </ul>
         <a class="btn btn-primary" href="drivers-db.html" data-testid="btn-open-drivers-db">Abrir Banco de Drivers<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </article>
       <article class="module sim" data-testid="module-card-simulator">
-        <div class="module-top"><span class="ico"><svg aria-hidden="true"><use href="#i-speaker"/></svg></span><span class="badge badge-cyan">BassForge Workstation</span></div>
+        <div class="module-top"><span class="ico"><svg aria-hidden="true"><use href="#i-speaker"/></svg></span><span class="file">index.html</span></div>
         <h3>Simulador Eletroacústico</h3>
-        
-        <p>Calcule a caixa, ajuste a sintonia, avalie o comportamento do conjunto e gere a geometria necessária para construir o gabinete.</p>
+        <p>Calcule a caixa, verifique limites físicos e gere o modelo estrutural completo em MDF para fabricação.</p>
         <ul class="feat">
-          <li><b>Dimensionar</b><span>Volume interno, frequência de sintonia e alinhamento acústico.</span></li>
-          <li><b>Validar</b><span>Resposta, excursão do cone e velocidade do ar no duto.</span></li>
-          <li><b>Construir</b><span>Painéis, travamentos, encaixes e vista explodida em 3D.</span></li>
-          <li><b>Fabricar</b><span>Plano de corte e exportação para ferramentas CAD/CNC.</span></li>
+          <li><b>Dimensionar</b><span>Volume líquido, sintonia Fb, HPF/LPF e alinhamentos.</span></li>
+          <li><b>Validar</b><span>SPL, excursão (Xpk/Xmax), velocidade de ar e EPDR.</span></li>
+          <li><b>Modelar 3D</b><span>Painéis, travamentos, dutos e vista explodida (WoodLock).</span></li>
+          <li><b>Fabricar</b><span>Plano de corte, nesting, DXF R12, OBJ, FreeCAD e Dossiê A4.</span></li>
         </ul>
         <a class="btn btn-secondary" href="index.html" data-testid="btn-open-simulator">Abrir Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </article>
@@ -411,14 +364,14 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
 <section class="sec" id="fluxo" aria-labelledby="flow-title" style="background:var(--panel);">
   <div class="wrap">
     <div class="sec-head">
-      <p class="overline">Fluxo de trabalho</p>
-      <h2 id="flow-title">Quatro etapas entre a ideia e a caixa pronta.</h2>
+      <p class="overline">Fluxo técnico</p>
+      <h2 id="flow-title">Do transdutor ao plano de corte em quatro etapas.</h2>
     </div>
     <div class="flow">
-      <div class="step" data-testid="workflow-step-1"><div class="step-n">01</div><h4>Seleção e Auditoria T/S</h4><p>Escolha o alto-falante e confira os parâmetros que definem o comportamento da caixa.</p><span class="tag">Catálogo de falantes</span></div>
-      <div class="step" data-testid="workflow-step-2"><div class="step-n">02</div><h4>Modelagem Acústica</h4><p>Defina a topologia; ajuste volume, sintonia e duto enquanto acompanha as curvas e os limites do projeto.</p><span class="tag">Assistente de projeto</span></div>
-      <div class="step" data-testid="workflow-step-3"><div class="step-n">03</div><h4>WoodLock CAD e PGS 3D</h4><p>Transforme o volume acústico em dimensões reais, painéis, reforços e montagem 3D.</p><span class="tag">Vista explodida · Raio-X</span></div>
-      <div class="step" data-testid="workflow-step-4"><div class="step-n">04</div><h4>Exportação e Fabricação</h4><p>Revise a geometria e exporte desenhos e arquivos para documentação ou fabricação.</p><span class="tag">Exportação CAD/CAM</span></div>
+      <div class="step" data-testid="workflow-step-1"><div class="step-n">01</div><h4>Seleção e Auditoria T/S</h4><p>Escolha ou cadastre o alto-falante e confira a consistência dos parâmetros Thiele-Small.</p><span class="tag">drivers-db.html</span></div>
+      <div class="step" data-testid="workflow-step-2"><div class="step-n">02</div><h4>Modelagem Acústica</h4><p>Defina topologia, volume, sintonia e filtros enquanto acompanha excursão, SPL e duto.</p><span class="tag">Simulador · F6</span></div>
+      <div class="step" data-testid="workflow-step-3"><div class="step-n">03</div><h4>WoodLock CAD e PGS</h4><p>Converta o volume útil em cotas externas, espessura de MDF, travamentos e colisões 3D.</p><span class="tag">PGS G01–G12</span></div>
+      <div class="step" data-testid="workflow-step-4"><div class="step-n">04</div><h4>Exportação e Oficina</h4><p>Exporte plano de corte, nesting em chapa, DXF R12, OBJ, FreeCAD e Dossiê A4.</p><span class="tag">DXF · OBJ · PDF</span></div>
     </div>
   </div>
 </section>
@@ -488,15 +441,15 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
             <h4>BFRD-01 Referência</h4>
             <div class="preset-sub">300 W · Vb 30 L @ Fb 30.5 Hz</div>
           </div>
-          <span class="badge badge-amber" title="Velocidade do ar a 91.8% do teto de 17 m/s"><span class="dot"></span>Ar no limite (91.8%)</span>
+          <span class="badge badge-green" title="Velocidade de duto dentro de 5% Mach (17.2 m/s @ 20°C)">PGS 12/12 · 4.5% Mach</span>
         </div>
         <div class="preset-metrics">
           <div><span>F3 Caixa (sem DSP)</span><strong>29.43 Hz</strong></div>
           <div><span>F3 Sistema (BW24 26Hz)</span><strong>30.98 Hz</strong></div>
           <div><span>Xpk / Xmax</span><strong>8.83 / 10 mm (88.3%)</strong></div>
-          <div><span>Vel. Ar (Slot L)</span><strong>15.6 m/s (&lt; 17)</strong></div>
+          <div><span>Vel. Ar (Slot L)</span><strong>15.6 m/s (4.5% Mach)</strong></div>
         </div>
-        <p class="preset-note">Referência sintética (300 W projeto). Régua vertical 28.4×2.5 cm (AR 11.4:1 — arredondar bordas reduz perda de ~2–3% no Fb). PGS 12/12.</p>
+        <p class="preset-note">Referência sintética (300 W projeto). Régua vertical 28.4×2.5 cm (AR 11.4:1 — arredondar bordas reduz perda no Fb). PGS 12/12.</p>
         <div class="preset-foot">
           <a class="btn btn-primary" href="index.html?preset=bfrd01" data-testid="preset-open-bfrd01">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
@@ -510,7 +463,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
             <h4>Dayton Audio RSS315HF-4</h4>
             <div class="preset-sub">400 W · Vb 78 L (Qtc ≈ 0.707)</div>
           </div>
-          <span class="badge badge-green"><span class="dot"></span>PGS 12/12</span>
+          <span class="badge badge-green">PGS 12/12</span>
         </div>
         <div class="preset-metrics">
           <div><span>F3 Caixa (sem DSP)</span><strong>36.14 Hz</strong></div>
@@ -524,51 +477,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         </div>
       </article>
 
-      <!-- 3. Free-Air -->
-      <article class="preset-card" data-preset="ref_freeair">
-        <div class="preset-head">
-          <div>
-            <span class="preset-topo">Free-Air · 12"</span>
-            <h4>Dayton Audio PCS12-4</h4>
-            <div class="preset-sub">360 W · Baffle Infinito (Vb → ∞)</div>
-          </div>
-          <span class="badge badge-green"><span class="dot"></span>PGS 12/12</span>
-        </div>
-        <div class="preset-metrics">
-          <div><span>F3 Caixa (sem DSP)</span><strong>31.68 Hz</strong></div>
-          <div><span>F3 Sistema (LR24 50Hz)</span><strong>64.93 Hz</strong></div>
-          <div><span>Xpk / Xmax</span><strong>6.05 / 7.0 mm (86.4%)</strong></div>
-          <div><span>Regime</span><strong>Free-Air (sem caixa)</strong></div>
-        </div>
-        <p class="preset-note">Sem carga pneumática de caixa: HPF 50 Hz LR24 é obrigatório para conter Xmax em 360 W (F3 efetivo sobe para ~65 Hz).</p>
-        <div class="preset-foot">
-          <a class="btn btn-primary" href="index.html?preset=ref_freeair" data-testid="preset-open-ref_freeair">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        </div>
-      </article>
-
-      <!-- 4. Bass-Reflex -->
-      <article class="preset-card" data-preset="ref_br">
-        <div class="preset-head">
-          <div>
-            <span class="preset-topo">Bass-Reflex · 18"</span>
-            <h4>FaitalPRO 18XL1600</h4>
-            <div class="preset-sub">1600 W · Vb 135 L @ Fb 39 Hz</div>
-          </div>
-          <span class="badge badge-green"><span class="dot"></span>PGS 12/12</span>
-        </div>
-        <div class="preset-metrics">
-          <div><span>F3 Caixa (sem DSP)</span><strong>35.63 Hz</strong></div>
-          <div><span>F3 Sistema (LR24 33Hz)</span><strong>40.58 Hz</strong></div>
-          <div><span>Xpk / Xmax</span><strong>11.45 / 12.92 mm (88.6%)</strong></div>
-          <div><span>Vel. Ar (2× Ø6" flared)</span><strong>15.0 m/s (&lt; 24)</strong></div>
-        </div>
-        <p class="preset-note">Dois dutos flared de 6" mantêm velocidade de pico em 15.0 m/s (62.5% do teto de 24 m/s) e Xpk em 88.6% do Xmax declarado a 1600 W.</p>
-        <div class="preset-foot">
-          <a class="btn btn-primary" href="index.html?preset=ref_br" data-testid="preset-open-ref_br">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        </div>
-      </article>
-
-      <!-- 5. Planar Horn -->
+      <!-- 3. Planar Horn -->
       <article class="preset-card" data-preset="ref_planar">
         <div class="preset-head">
           <div>
@@ -576,13 +485,13 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
             <h4>Eighteen Sound 18iD</h4>
             <div class="preset-sub">1800 W · Vb 90 L @ Fb 44 Hz</div>
           </div>
-          <span class="badge badge-green"><span class="dot"></span>PGS 12/12</span>
+          <span class="badge badge-green">PGS 12/12 · 3.0% Mach</span>
         </div>
         <div class="preset-metrics">
           <div><span>F3 Caixa (sem DSP)</span><strong>39.47 Hz</strong></div>
           <div><span>F3 Sistema (LR24 33Hz)</span><strong>42.07 Hz</strong></div>
           <div><span>Xpk / Xmax</span><strong>6.75 / 14.0 mm (48.2%)</strong></div>
-          <div><span>Vel. Ar (Vented)</span><strong>10.3 m/s</strong></div>
+          <div><span>Vel. Ar (Vented)</span><strong>10.3 m/s (3.0% Mach)</strong></div>
         </div>
         <p class="preset-note">Guia frontal quadrada com recuo G derivado automaticamente (Auto-G) e acoplamento TMM + WoodLock CAD.</p>
         <div class="preset-foot">
@@ -590,7 +499,7 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
         </div>
       </article>
 
-      <!-- 6. BP4 -->
+      <!-- 4. BP4 -->
       <article class="preset-card" data-preset="ref_bp4">
         <div class="preset-head">
           <div>
@@ -598,39 +507,17 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
             <h4>JBL W15GTi-MkII</h4>
             <div class="preset-sub">800 W · Vb 60 L / Vr 105 L @ 37.5 Hz</div>
           </div>
-          <span class="badge badge-amber" title="Velocidade do ar a 98.8% do teto de 17 m/s"><span class="dot"></span>Ar no limite (98.8%)</span>
+          <span class="badge badge-green" title="Velocidade de duto dentro de 5% Mach (17.2 m/s @ 20°C)">PGS 12/12 · 4.9% Mach</span>
         </div>
         <div class="preset-metrics">
           <div><span>Banda Caixa (F3 – FH)</span><strong>23.60 – 62.15 Hz</strong></div>
           <div><span>F3 Sistema (LR24 25Hz)</span><strong>28.98 Hz</strong></div>
           <div><span>Xpk / Xmax</span><strong>11.24 / 20.32 mm (55.3%)</strong></div>
-          <div><span>Vel. Ar (Slot 42×11 cm)</span><strong>16.8 m/s (teto 17)</strong></div>
+          <div><span>Vel. Ar (Slot 42×11 cm)</span><strong>16.8 m/s (4.9% Mach)</strong></div>
         </div>
-        <p class="preset-note">Banda passante concentrada (23.6–62.2 Hz). Ar no limite para duto reto (98.8%); recomenda-se arredondar bordas do slot. PGS 12/12.</p>
+        <p class="preset-note">Câmara traseira selada (VR=105 L) protege contra excursão subsônica; slot frontal 42×11 cm mantém velocidade abaixo de 5% Mach. PGS 12/12.</p>
         <div class="preset-foot">
           <a class="btn btn-primary" href="index.html?preset=ref_bp4" data-testid="preset-open-ref_bp4">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        </div>
-      </article>
-
-      <!-- 7. BP6 -->
-      <article class="preset-card" data-preset="ref_bp6">
-        <div class="preset-head">
-          <div>
-            <span class="preset-topo">Band-Pass 6ª · 18"</span>
-            <h4>B&amp;C Speakers 18SW115</h4>
-            <div class="preset-sub">1700 W · 82/160 L @ 56 / 30.5 Hz</div>
-          </div>
-          <span class="badge badge-amber" title="Velocidade G9 a 95.4% do teto flared de 24 m/s"><span class="dot"></span>Ar no limite (95.4%)</span>
-        </div>
-        <div class="preset-metrics">
-          <div><span>Banda Caixa (F3 – FH)</span><strong>33.30 – 67.16 Hz</strong></div>
-          <div><span>F3 Sistema (LR24 25Hz)</span><strong>35.80 Hz</strong></div>
-          <div><span>Xpk / Xmax</span><strong>12.35 / 14.0 mm (88.2%)</strong></div>
-          <div><span>Vel. Ar (G9 · 3×/câm.)</span><strong>22.9 m/s (teto 24)</strong></div>
-        </div>
-        <p class="preset-note">3× Ø5.5" frontal e 3× Ø6" traseiro flared. Alta pressão em banda passante (33.3–67.2 Hz) com PGS 12/12.</p>
-        <div class="preset-foot">
-          <a class="btn btn-primary" href="index.html?preset=ref_bp6" data-testid="preset-open-ref_bp6">Abrir no Simulador<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
         </div>
       </article>
     </div>
@@ -646,22 +533,12 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
   <div class="wrap">
     <div class="sec-head">
       <p class="overline">Arquitetura</p>
-      <h2 id="off-title">Trabalhe localmente. Mantenha o controle dos seus projetos.</h2>
+      <h2 id="off-title">Execução local e formatos abertos.</h2>
     </div>
     <div class="off">
-      <div class="off-card" data-testid="offline-card-architecture"><span class="ico"><svg aria-hidden="true"><use href="#i-cpu"/></svg></span><h4>Abre direto do disco</h4><p>Abra os arquivos diretamente no navegador, sem instalar programas ou configurar um servidor. Depois de baixada, a suíte funciona localmente.</p></div>
-      <div class="off-card" data-testid="offline-card-privacy"><span class="ico"><svg aria-hidden="true"><use href="#i-lock"/></svg></span><h4>Seus projetos são seus</h4><p>Sem telemetria. Seus drivers e projetos permanecem armazenados localmente neste navegador.</p></div>
-      <div class="off-card" data-testid="offline-card-durability"><span class="ico"><svg aria-hidden="true"><use href="#i-file"/></svg></span><h4>Formatos abertos</h4><p>Saídas em DXF R12, OBJ, JSON e macro <code>.FCMacro</code>, compatíveis com fluxos CAD/CAM externos (sujeito a revisão de escala e ferramenta antes da usinagem).</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="final" aria-labelledby="final-title">
-  <div class="wrap final-in">
-    <h2 id="final-title">Sua próxima caixa começa com um projeto bem dimensionado.</h2>
-    <div class="hero-ctas" style="margin-top:0;">
-      <a class="btn btn-secondary" href="drivers-db.html" data-testid="final-cta-drivers-db">Escolher alto-falante<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      <a class="btn btn-primary" href="index.html" data-testid="final-cta-simulator">Começar projeto<svg class="arrow" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <div class="off-card" data-testid="offline-card-architecture"><h4>Abre direto do disco</h4><p>Abra os arquivos diretamente no navegador, sem instalar programas ou configurar um servidor. Depois de baixada, a suíte funciona localmente.</p></div>
+      <div class="off-card" data-testid="offline-card-privacy"><h4>Zero telemetria</h4><p>Seus drivers e projetos permanecem armazenados localmente neste navegador.</p></div>
+      <div class="off-card" data-testid="offline-card-durability"><h4>Formatos abertos</h4><p>Saídas em DXF R12, OBJ, JSON e macro <code>.FCMacro</code>, compatíveis com fluxos CAD/CAM externos (sujeito a revisão de escala e ferramenta antes da usinagem).</p></div>
     </div>
   </div>
 </section>
@@ -672,25 +549,17 @@ footer { background: var(--footer); border-top: 1px solid #161c24; padding: 48px
     <div class="foot-grid">
       <div>
         <div class="brand" style="margin-bottom:14px;"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h3l2-6 3 12 3-15 3 15 2-6h4" fill="none" stroke="#38a3d1" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>BassForge <small>SUITE</small></div>
-        <p style="max-width:340px;">Simulador eletroacústico, WoodLock CAD e Banco Oficial de Drivers. Engenharia de gabinetes acústicos 100% offline.</p>
+        <p style="max-width:360px;">Simulador eletroacústico, WoodLock CAD e Banco Oficial de Drivers. Engenharia de gabinetes acústicos 100% offline.</p>
       </div>
       <div>
-        <h5>Ferramentas</h5>
+        <h5>Módulos</h5>
         <ul>
           <li><a href="drivers-db.html" data-testid="footer-link-drivers-db">Banco de Drivers</a></li>
           <li><a href="index.html" data-testid="footer-link-simulator">Simulador</a></li>
         </ul>
       </div>
-      <div>
-        <h5>Nesta página</h5>
-        <ul>
-          <li><a href="#modulos" data-testid="footer-link-modules">Soluções</a></li>
-          <li><a href="#sandbox" data-testid="footer-link-sandbox">Demonstração interativa</a></li>
-          <li><a href="#presets" data-testid="footer-link-presets">Projetos de referência</a></li>
-        </ul>
-      </div>
     </div>
-    <div class="foot-base"><span data-testid="footer-version-info">BassForge SUITE · Projeto e fabricação de caixas acústicas</span></div>
+    <div class="foot-base"><span data-testid="footer-version-info">BassForge SUITE · Simulação eletroacústica e CAD 3D</span></div>
   </div>
 </footer>
 
