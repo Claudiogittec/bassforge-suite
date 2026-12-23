@@ -1,7 +1,7 @@
 # BF-ENGINEERING-WORKFLOW-01 — Protocolo Oficial do Fluxo de Engenharia
 
 - **Documento:** `BF-ENGINEERING-WORKFLOW-01`
-- **Estado:** `Draft 1.5 — Forma racional coprima reduzida e multiplicidades algébricas explícitas em L_y (BF-WF-020-R3); pronto para homologação da Etapa 1`
+- **Estado:** `Homologado — Etapa 1 concluída em 2026-12-23 (Draft 1.5 aprovado e congelado sobre commit e463b6f)`
 - **Autoridade superior:** `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
 - **Commit base de código auditado:** `e019de5` (`main`, BassForge SUITE `v1.4.0`; sem alterações em `src/`, `tests/` ou `scripts/` entre `6083d1c` e `70d189a`)
 - **Evidência do gate:** `39/39 PASS` validado no commit `6083d1c` ([scripts/gate.js](../scripts/gate.js)); `e019de5` alterou apenas UI/estilos (sem execução `push` separada registrada em `e019de5`)
