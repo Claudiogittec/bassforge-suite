@@ -1039,8 +1039,8 @@
   .comparison-table th { background: var(--bg-input); color: var(--text-muted); font-weight: 600; }
   .comparison-table tr:nth-child(even) { background: rgba(255, 255, 255, 0.02); }
 
-  @media (max-width: 900px) {
-    html { height: auto; min-height: 100%; overflow-y: auto; overflow-x: clip; overscroll-behavior-y: auto; }
+  @media (max-width: 900px), (hover: none) and (pointer: coarse) {
+    html { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; }
     body { height: auto; min-height: 100dvh; overflow: visible; overscroll-behavior: auto; }
     header { height: auto; min-height: 44px; padding: 6px 10px; flex-wrap: wrap; gap: 6px; }
     .brand { flex-wrap: wrap; gap: 6px; max-width: 100%; }
