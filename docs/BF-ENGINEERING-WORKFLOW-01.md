@@ -1,7 +1,7 @@
 # BF-ENGINEERING-WORKFLOW-01 — Protocolo Oficial do Fluxo de Engenharia
 
 - **Documento:** `BF-ENGINEERING-WORKFLOW-01`
-- **Estado:** `Draft 0.2 — Correções BF-WF-001..009 aplicadas; pronto para revisão da Etapa 1`
+- **Estado:** `Draft 0.3 — Correções BF-WF-010..012 aplicadas; pronto para revisão final da Etapa 1`
 - **Autoridade superior:** `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
 - **Commit base de código auditado:** `e019de5` (`main`, BassForge SUITE `v1.4.0`; sem alterações em `src/`, `tests/` ou `scripts/` entre `6083d1c` e `70d189a`)
 - **Evidência do gate:** `39/39 PASS` validado no commit `6083d1c` ([scripts/gate.js](../scripts/gate.js)); `e019de5` alterou apenas UI/estilos (sem execução `push` separada registrada em `e019de5`)
@@ -30,14 +30,20 @@ Este protocolo formaliza o fluxo ponta a ponta de projeto eletroacústico e estr
 [7. Final Validation & Export Gate] ◀──(envRev)── [6. Installation Environment] ◀──(protRev)── [5. Protection] ◀──(limitsRev)── [4. Operational Limits]
 ```
 
-### 2.1 Identidade de Revisão e Invalidação de Dependentes
-Todo estado de projeto deve carregar `projectStateRev` composto por sub-revisões por estágio (`driverRev`, `simRefRev`, `alignmentRev`, `limitsRev`, `protectionRev`, `envRev`, `cadRev`).
+### 2.1 Identidade de Revisão e Matriz de Invalidação (`BF-WF-011`)
+Todo estado de projeto deve carregar `projectStateRev` composto por 7 sub-revisões por estágio (`driverRev`, `simRefRev`, `alignmentRev`, `limitsRev`, `protectionRev`, `envRev`, `cadRev`).
 
-**Regra obrigatória de invalidação:** qualquer alteração em entrada de um estágio anterior **invalida imediatamente** todos os artefatos dependentes posteriores (marcando-os como `STALE` / `UNVERIFIED`) até que sejam recalculados sob a nova revisão:
-- Alteração no **Driver** (`driverRev`) ➔ invalida Estágios 2, 3, 4, 5, 6 e 7 (incluindo HPF, auditoria elétrica e CAD PGS).
-- Alteração em **Atmosfera / Topologia / `Vb` / `Fb` / `Pe`** (`simRefRev` ou `alignmentRev`) ➔ invalida Estágios 4, 5, 6 e 7.
-- Alteração em **DSP / Proteção** (`protectionRev`) ➔ invalida Estágios 4 (pós-DSP), 6 e 7.
-- Alteração em **Ambiente (`sala` / `cabine`)** (`envRev`) ➔ invalida apenas curvas ambientais (Estágio 6) e resumo ambiental do Estágio 7; **nunca invalida nem altera a Referência `2π` do Estágio 2**.
+**Regra obrigatória de invalidação:** qualquer alteração de entrada incrementa sua sub-revisão e marca imediatamente como `STALE` / `UNVERIFIED` todos os artefatos dependentes até que sejam recalculados sob a nova revisão, conforme a matriz explícita abaixo:
+
+| Evento / Alteração de Entrada | Revisão Incrementada | Artefatos Marcados `STALE` | Estágios a Recalcular | Resultados Anteriores que Permanecem Válidos |
+|---|---|---|---|---|
+| Troca ou edição T/S do **Driver** | `driverRev` | Curvas de referência, alinhamento, limites, HPF/proteção, curvas ambientais, auditoria elétrica, PGS/Dossiê | Estágios 2, 3, 4, 5, 6 e 7 | Nenhum (exceto preferências visuais de UI) |
+| Alteração de **Atmosfera (`T`)** ou **Excitação de Referência** | `simRefRev` | `G4_raw`, `spl_1w`, `G6`, alinhamento dependente, limites, proteção, ambiente e exportações | Estágios 2, 3 (se auto), 4, 5, 6 e 7 | `driverRev` (Estágio 1) |
+| Alteração de **Topologia / `Vb` / `Fb` / `Fc` / `Vr` / Duto** | `alignmentRev` | Limites (`G8`, `G9`, `EPDR`), proteção HPF, curvas ambientais, CAD PGS `G01–G12` e Dossiê | Estágios 4, 5, 6 e 7 | Estágio 1 (`driverRev`) e `spl_1w` livre do driver |
+| Alteração de **Potência `P_amp` / `Z_min_amp` / Cabos / Limiares de Limite** | `limitsRev` | Auditoria elétrica (`NBR 5410`, queda DC, `Z_min`, `EPDR`), `G6_SPLMaxReal`, proteção HPF e Gate Final | Estágios 4, 5 e 7 (e Estágio 6 se afetar `G6`) | Estágios 1, 2 (`spl_1w`, `G4_raw`) e 3 (`alignmentRev`) |
+| Alteração de **DSP / Filtro (`HPF`/`LPF`/Ordem/Excitação aplicada)** | `protectionRev` | `hpfStatus`, curvas pós-DSP (`G4`, `G6`, `G8`, `G9`), `G5`/`G15` e Gate Final | Estágios 5, 4 (pós-DSP), 6 e 7 | Estágios 1, 2 (`G4_raw`, `spl_1w` fria) e 3 (`alignmentRev`) |
+| Alteração de **Ambiente (`room` / `cabin` / perfil `.frd` importado)** | `envRev` | Séries `G14`/`G15` ou `G5`/`G7` e seção ambiental do Dossiê A4 | Estágio 6 e metadados ambientais do Estágio 7 | Estágios 1, 2 (`G4_raw` e `spl_1w` imutáveis), 3, 4 e 5 |
+| Alteração de **Geometria CAD (`A×B×C`, espessura MDF, travas, roteamento)** | `cadRev` | `G01–G12`, colisões 3D (`06d`), plano de corte, DXF/OBJ/FreeCAD e Dossiê A4 | Estágio 7 (e Estágio 3 se alterar volume bruto/desconto de duto) | Estágios 1, 2, 4, 5 e 6 (salvo alteração de `Vb` líquido) |
 
 ### 2.2 Matriz de Contratos de Transição (Pré-condições, Saídas e Pós-condições)
 
@@ -45,7 +51,7 @@ Todo estado de projeto deve carregar `projectStateRev` composto por sub-revisõe
 |---|---|---|---|---|
 | **1. Driver** | Parâmetros T/S finitos e positivos; registro com `driverKey` | `driverSpec` + registro metrológico + `driverProvenanceClass` (`DRV-A..E`) + `driverRev` | Validação T/S sem erro fatal (`INCONSISTENT` exige confirmação explícita) | `APPROVED`, `WARNING`, `BLOCKED` |
 | **2. Referência** | `driverRev` válido; `getProjectAtmosphere()` válido (`FIS-02`) | `G4_RawAcoustic` (normalizada), `spl_1w` (`'thevenin_re_1w'`), `G6_SPLThermic` (`Pe`), `simRefRev` | `FIS-02` aprovado; referência pura fria disponível sem DSP | `APPROVED`, `BLOCKED` (`FIS-02`) |
-| **3. Alinhamento** | `simRefRev` válido; topologia permitida (`BP6 Série` bloqueada) | Candidatos filtrados por barreiras duras + fronteira de Pareto + geometria preliminar + `alignmentRev` | Solução selecionada pertence ao conjunto admissível (ou marcada `INFEASIBLE`) | `APPROVED`, `INFEASIBLE`, `BLOCKED` |
+| **3. Alinhamento** | `simRefRev` válido; topologia permitida (`BP6 Série` bloqueada) | Candidatos filtrados por restrições intrínsecas + fronteira de Pareto + geometria preliminar + `alignmentRev` | Solução selecionada pertence ao conjunto admissível (ou marcada `INFEASIBLE`) | `APPROVED`, `INFEASIBLE`, `BLOCKED` |
 | **4. Limites** | `alignmentRev` válido; parâmetros elétricos/amplificador presentes | `limitsReport` classificado por origem (`G8`, `G9`, `G1`, `EPDR`, `NBR 5410`, `Z_min`) + `limitsRev` | Todas as barreiras classificadas avaliadas | `APPROVED`, `WARNING`, `INFEASIBLE`, `UNVERIFIED` |
 | **5. Proteção** | `limitsRev` válido; `G8_ConeExcursion` e `Xmax > 0` disponíveis | Tupla operacional completa + `hpfStatus` (`FEASIBLE` \| `INFEASIBLE` \| `UNVERIFIED`) + `protectionRev` | Proteção integral confirmada conjuntamente (`Xmax`, `Pe`, amplificador e duto) | `FEASIBLE`, `INFEASIBLE`, `UNVERIFIED` |
 | **6. Ambiente** | `simRefRev` e `protectionRev` válidos | Séries `G14`/`G15` ou `G5`/`G7` com descritor de proveniência por curva + `envRev` | `G4_RawAcoustic` e `spl_1w` preservados idênticos ao Estágio 2 | `APPROVED`, `WARNING` (`imported_unverified`) |
@@ -70,12 +76,11 @@ Todo estado de projeto deve carregar `projectStateRev` composto por sub-revisõe
 - **Contrato alvo `v1.5` (`BF-WF-006`):**
   - Unificar `driverKey = manufacturer / model / variant`.
   - Preservar integralmente o **registro metrológico** quando disponível: `extractionMethod` (`test_box` | `added_mass` | `spl_1w` | `mmd`), `reference_id`, `leExpN`, `wright`, `asymmetryPct`, identificação e condições da medição, incertezas/calibração disponíveis e proveniência original dos parâmetros.
-  - Formalizar mapeamento determinístico de `origin` para `driverProvenanceClass` (`DRV-A..DRV-E`), mantendo `DRV-A..DRV-E` estritamente separados de `spec_class` e das classes científicas `A..E` de `SCIENCE-TRACEABILITY.md`:
-    - `'datasheet'` ➔ `DRV-A`
-    - `'measured'` ➔ `DRV-B`
-    - `'hybrid'` ➔ `DRV-C` (ou composição declarada por parâmetro)
-    - `'synthetic_reference'` ➔ `DRV-D` (referência sintética/catálogo secundário)
-    - `'placeholder_unverified'` ➔ `DRV-E`
+  - Formalizar **separação estrita** entre `origin` (etiqueta de registro do catálogo: `'datasheet' | 'measured' | 'hybrid' | 'synthetic_reference' | 'placeholder_unverified'`) e `driverProvenanceClass` (`DRV-A..DRV-E` conforme `BF-MASTER §5`), sem conversão automática que misture categorias distintas:
+    - `driverProvenanceClass` deve ser atribuída **por parâmetro** (`parameterProvenance`) ou por evidência documental/metrológica explícita (ex.: `DRV-A` fabricante documentado, `DRV-B` medido em `.ZMA`/bancada, `DRV-C` derivado por identidades T/S, `DRV-D` fonte secundária, `DRV-E` estimado/provisório), mantendo `BF-MASTER §5` intacto.
+    - Registros `origin: 'hybrid'` carregam mapa explícito por parâmetro (não são rotulados automaticamente como `DRV-C`).
+    - Registros `origin: 'synthetic_reference'` (como `BFRD-01`) mantêm sua natureza explícita de referência sintética e evidência por parâmetro, sem serem convertidos automaticamente em fonte secundária (`DRV-D`).
+    - `driverProvenanceClass` permanece separada de `spec_class` e das classes científicas `A..E` de `SCIENCE-TRACEABILITY.md`.
 
 ---
 
@@ -108,13 +113,21 @@ Todo estado de projeto deve carregar `projectStateRev` composto por sub-revisõe
   - `src/sim/03a-auto-design-ports.js`: `synthesizeOptimalEnclosure()` (`L59–216`), `autoSizeBassReflexPort()` (`L218–367`), `runAutoDesignForCurrentState()` (`L437–598`), `autoSizeBandPassPorts()` (`L604–750`).
   - `src/sim/09-shell-wizard.js`: `computeWizardPlan()` (`L276–490`), `applyWizardRecommendation()` (`L533–597`).
 - **Lacunas reais `v1.4`:** função de custo escalar única (`03a:190–200, 509–515`) com pesos fixos; `Xpk > Xmax` tratado como penalidade compensável (`over * 45`) em `bass-reflex` e ausente em `sealed`/`bp4`/`bp6`/F6; `QL = 7` ignorado em `sealed` (`PAR-FOR-005`, `v2.0`); `planar` dutada otimizada via modelo `bass-reflex`.
-- **Contrato alvo `v1.5` — Especificação Formal de Pareto (`BF-WF-007`):**
-  1. **Passo A (Filtro eliminatório de barreiras duras):** descartar **antes de qualquer comparação** todo candidato que viole `Xpk <= Xmax`, velocidade máxima do duto, `Pe`, `Z_min` do amplificador ou geometria CAD `G01–G12`. Se o conjunto admissível for vazio, retornar `INFEASIBLE` com motivos por barreira (proibido eleger candidato inviável por menor penalidade).
-  2. **Passo B (Fronteira de Pareto não-dominada):** comparar apenas candidatos admissíveis sobre objetivos independentes por topologia:
-     - `sealed`: `(minimizar F3, minimizar |Qtc - Qtc_alvo|, minimizar Vb)`
-     - `bass-reflex` / `planar`: `(minimizar F3, minimizar ripple_passband_dB, minimizar Vb, maximizar margem_velocidade_duto)`
-     - `bp4` / `bp6`: `(minimizar F3_low, maximizar largura_banda, minimizar ripple_passband_dB, minimizar Vtotal)`
-  3. **Passo C (Desempate explícito por perfil):** sobre a fronteira não-dominada, selecionar conforme o perfil escolhido (`musical`: menor ripple e menor pico de group delay; `subgrave`: menor `F3`; `spl`: menor `Vb` com maior sensibilidade útil), registrando os candidatos descartados e a razão.
+- **Contrato alvo `v1.5` — Especificação Formal de Pareto e Ordenação de Restrições (`BF-WF-007`, `BF-WF-012`):**
+  1. **Separação das restrições por disponibilidade no pipeline (`BF-WF-012-B`):**
+     - **Restrições intrínsecas (avaliadas no Estágio 3):** somente restrições calculáveis com `simRefRev` e os parâmetros do candidato de alinhamento (`Xpk <= Xmax` sob excitação nominal declarada, estabilidade/passividade do modelo, viabilidade física básica do duto, e bloqueio de `BP6 Série`).
+     - **Restrições operacionais e de proteção (avaliadas nos Estágios 4 e 5):** `Z_min_amp`, `EPDR`, `NBR 5410`, queda DC, `P_amp` vs `Pe`, velocidade final pós-HPF (`G9`) e `hpfStatus`. Não são antecipadas como pré-requisito do Estágio 3; se falharem depois, marcam `INFEASIBLE` nos Estágios 4/5 e exigem ajuste ou nova síntese.
+     - **Restrições geométricas CAD completas (avaliadas no Estágio 7):** `G01–G12` e colisões 3D (`06d`), avaliadas após a síntese/edição da marcenaria CAD.
+  2. **Passo A (Filtro eliminatório intrínseco):** descartar **antes de qualquer comparação** todo candidato que viole as restrições intrínsecas do Estágio 3. Se o conjunto admissível for vazio, retornar `INFEASIBLE` com motivos por barreira (proibido eleger candidato inviável por menor penalidade).
+  3. **Passo B (Fronteira de Pareto não-dominada com objetivos completos — `BF-WF-012-A`):** comparar apenas candidatos admissíveis sobre vetores explícitos de objetivos independentes (com unidade e sentido de otimização):
+     - `sealed`: `(F3_Hz [min], passbandRipple_dB [min], groupDelayPeak_ms [min], Vb_L [min], usableSensitivity_dB [max])`
+     - `bass-reflex` / `planar`: `(F3_Hz [min], passbandRipple_dB [min], groupDelayPeak_ms [min], Vb_L [min], portVelocityMargin_pct [max], usableSensitivity_dB [max])`
+     - `bp4` / `bp6`: `(F3_low_Hz [min], bandwidth_Hz [max], passbandRipple_dB [min], groupDelayPeak_ms [min], Vtotal_L [min], usableSensitivity_dB [max])`
+  4. **Passo C (Desempate explícito por perfil sobre as coordenadas da fronteira):**
+     - `musical`: prioridade lexicográfica em `passbandRipple_dB [min]`, depois `groupDelayPeak_ms [min]` (e menor `|Qtc - Qtc_alvo|` em `sealed`).
+     - `subgrave`: prioridade em `F3_Hz` / `F3_low_Hz [min]`, depois `passbandRipple_dB [min]`.
+     - `spl`: prioridade em `usableSensitivity_dB [max]`, depois `Vb_L` / `Vtotal_L [min]`.
+     - Registrar os candidatos descartados e a coordenada decisiva do desempate.
 
 ---
 
