@@ -1,7 +1,7 @@
  # BF-PROT-DRIVER — Protocolo Oficial de Transdutores, Metrologia e Catálogo
 
 - **Documento:** `BF-PROT-DRIVER`
-- **Estado:** `Draft 0.8 — Precedência estritamente exclusiva entre ZERO_UNCERTAINTY, UNCERTAINTY_DECLARED e UNCERTAINTY_UNKNOWN (BF-DRV-010); pronto para homologação da Etapa 2`
+- **Estado:** `Homologado — Etapa 2 concluída em 2026-12-23 (Draft 0.8 aprovado e congelado sobre commit 3a96d27)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
