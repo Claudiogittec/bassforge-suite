@@ -1,7 +1,7 @@
 # BF-MASTER v1.0 — Contrato Mestre de Governança de Engenharia
 
 - **Documento:** `BF-MASTER v1.0`
-- **Estado:** `Draft 0.4 — Correções BF-MST-001..009 aplicadas; pronto para homologação da Etapa 0`
+- **Estado:** `Draft 0.5 — Correções BF-MST-010..012 aplicadas; pronto para revisão final e homologação da Etapa 0`
 - **Commit base de código:** `e019de5` (`main`, BassForge SUITE `v1.4.0`; gate `39/39 PASS` validado no commit `6083d1c`)
 - **Gate oficial:** `39 etapas` ([scripts/gate.js](../scripts/gate.js))
 
@@ -76,12 +76,12 @@ Para eliminar qualquer ambiguidade entre potência ativa constante e tensão con
 ## 5. Governança de Drivers e Proveniência
 
 - **Identidade única:** `driverKey = manufacturer / model / variant` (separa variante física de nomenclatura comercial e evita colisões no banco).
-- **Classes de proveniência:**
-  - `A — Fabricante (Documentado)`
-  - `B — Experimental (Medido via .ZMA / bancada)`
-  - `C — Derivado (Calculado por identidades T/S)`
-  - `D — Secundário (Terceiros / não primário)`
-  - `E — Estimado (Provisório, ex.: Sd por diâmetro nominal)`
+- **Classes de proveniência de dados de driver (`DRV-A`..`DRV-E` — namespace independente da classificação científica `A..E` de `SCIENCE-TRACEABILITY.md`):**
+  - `DRV-A — Fabricante (Documentado)`
+  - `DRV-B — Experimental (Medido via .ZMA / bancada)`
+  - `DRV-C — Derivado (Calculado por identidades T/S)`
+  - `DRV-D — Secundário (Terceiros / não primário)`
+  - `DRV-E — Estimado (Provisório, ex.: Sd por diâmetro nominal)`
 - **Consistência T/S obrigatória:** $Q_{ts} = \frac{Q_{es}Q_{ms}}{Q_{es}+Q_{ms}}$, $Q_{es} = \frac{2\pi F_s M_{ms} R_e}{(BL)^2}$, $Q_{ms} = \frac{2\pi F_s M_{ms}}{R_{ms}}$, $F_s = \frac{1}{2\pi\sqrt{M_{ms}C_{ms}}}$, $V_{as} = \rho_0 c^2 S_d^2 C_{ms}$.
 - **Persistência:** registros extraídos via `.ZMA` em `saveExtractedTsToDb()` preservam `factoryCount` e recebem `id` numérico único (`08b-zma-metrology.js`).
 
@@ -93,7 +93,11 @@ Para eliminar qualquer ambiguidade entre potência ativa constante e tensão con
 2. **Distinção obrigatória:** Topologia ≠ Alinhamento (`B4`, `QB3`, `C4`, `SBB4`, `SC4`, `Qtc`, etc.) ≠ Projeto físico (geometria + duto + travamento + proteção).
 3. **Seleção por Pareto (sem pontuação única):** compara soluções não-dominadas sujeitas a barreiras configuráveis de engenharia (`Xpk <= Xmax`, velocidade do duto dentro dos critérios configurados, potência dentro de `Pe`, impedância segura perante o limite declarado do amplificador, geometria CAD válida `G01–G12`).
 4. **Limiares e critérios configuráveis de engenharia (`BF-MST-007`):** `EBP = Fs / Qes` é indicador auxiliar (nunca decisão automática); ripple máximo intencional de referência `<= 6 dB`; $F_3$ de referência até `52 Hz` (subwoofers) e até `70 Hz` (woofers); `QL = 7` como padrão de referência configurável para dutadas. Nenhum desses valores é lei física universal.
-5. **Níveis de maturidade:** nenhuma topologia é declarada homologada apenas por estar implementada ou testada; a evolução segue `Implementada → Testada → Validada (referência independente) → Homologada`.
+5. **Níveis de maturidade (`BF-MST-012`):** nenhuma topologia ou requisito é declarado homologado apenas por estar implementado ou testado. A promoção segue estritamente:
+   - `Implementada`: existe código executável no repositório.
+   - `Testada`: existem testes automatizados executados no gate (`scripts/gate.js`).
+   - `Validada`: resultado confrontado com referência independente, devendo declarar explicitamente o tipo de evidência: `Validada (analítica)` (derivação matemática fechada independente), `Validada (geométrica)` (consistência B-Rep/PGS) ou `Validada (experimental)` (medição independente em bancada — não confundir verificação analítica com validação experimental).
+   - `Homologada`: contrato, implementação, evidência declarada e rastreabilidade formalmente aprovados.
 
 ---
 
@@ -166,9 +170,12 @@ O gate unificado ([scripts/gate.js](../scripts/gate.js)) executa **39 etapas** (
    - `Governança / Versionamento`: **3** (`version-info verify`, `labels-governance`, `versioning`)
    - `Testes físicos e BFRD`: **13** (`constants`, `planar-sensitivity`, `planar-radiation`, `strouhal`, `port-end-correction`, `bfrd-catalog`, `bfrd-reference`, `bfrd-golden-master`, `bfrd-module1..4`, `bfrd-reference-solver`)
    - `Suítes forenses (forensic-*)`: **20** (`forensic-lote1..5`, `forensic-faseA`, `forensic-smart-collider`, `forensic-faseB`, `forensic-db-cadastro`, `forensic-sim-driver-load`, `forensic-auto-design`, `forensic-wizard-f6`, `forensic-flow-to-pdf`, `forensic-factory-defaults`, `forensic-project-json`, `forensic-cad-exporters`, `forensic-electrical-dsp`, `forensic-zma-metrology`, `forensic-charts-canvas`, `forensic-bfrd-parity`)
-   - `Guardian`: **1** (`guardian.test.js`, com 43 suítes internas + sub-suítes BFRD)
-   - `CAD Matrix`: **1** (`cad-matrix.test.js`, 172 cenários combinatórios)
-2. **Distinção científica:** um teste de regressão que compara saída contra snapshot congelado protege estabilidade, mas apenas testes confrontados com derivação analítica ou medição independente constituem validação científica.
+   - `Guardian`: **1** (`guardian.test.js`)
+   - `CAD Matrix`: **1** (`cad-matrix.test.js`)
+2. **Suítes internas:** `guardian.test.js` executa 43 suítes numeradas (`1..43` + sub-suítes BFRD).
+3. **Casos individuais:** centenas de asserções unitárias, round-trips e 172 cenários combinatórios do `cad-matrix`.
+
+**Distinção científica:** um teste de regressão que compara saída contra snapshot congelado protege estabilidade, mas apenas testes confrontados com derivação analítica ou medição independente constituem validação científica.
 
 ---
 
@@ -216,9 +223,9 @@ Toda equação segue o sistema de rastreabilidade de [docs/SCIENCE-TRACEABILITY.
 
 | ID | Requisito | Autoridade | Implementação (`e019de5`) | Teste (`gate.js`) | Asserção efetiva | Evidência / Referência independente | Estado | Versão-alvo |
 |---|---|---|---|---|---|---|---|---|
-| `M-01` | Atmosfera única (`T`, `c`, `ρ`, fallback `20 °C` em `getProjectAtmosphere()` e erro `FIS-02` em `recalculate()`) | `BF-MASTER §7.1` / `Autoridade Ambiental` | `getProjectAtmosphere()` (`00-constants.js`), validação `FIS-02` em `recalculate()` (`03c-physics-solver.js:506-530`), `03a/03b/05c/09/01/07a` | `constants`, `forensic-cad-exporters` (`ATMO-01/02`), `guardian` S28 | `getProjectAtmosphere(0)` dá `c≈331.45, ρ≈1.294` e `getProjectAtmosphere(-300)` retorna `20`; `recalculate()` com `#tempInput=-273.15` registra `lastInputValidationError` (`FIS-02`) | Verificação analítica (`EQ-ATM-03/04`, fonte B em `SCIENCE-TRACEABILITY.md`) + `6083d1c` (39/39 PASS); lacuna: umidade/altitude (`v1.5+`) | Validada (modelo simplificado) | `v1.4` / `v1.5` |
+| `M-01` | Atmosfera única (`T`, `c`, `ρ`, fallback `20 °C` em `getProjectAtmosphere()` e erro `FIS-02` em `recalculate()`) | `BF-MASTER §7.1` / `Autoridade Ambiental` | `getProjectAtmosphere()` (`00-constants.js`), validação `FIS-02` em `recalculate()` (`03c-physics-solver.js:506-530`), `03a/03b/05c/09/01/07a` | `constants`, `forensic-cad-exporters` (`ATMO-01/02`), `guardian` S28 | `getProjectAtmosphere(0)` dá `c≈331.45, ρ≈1.294` e `getProjectAtmosphere(-300)` retorna `20`; `recalculate()` com `#tempInput=-273.15` registra `lastInputValidationError` (`FIS-02`) | Verificação analítica (`EQ-ATM-03/04`, fonte B em `SCIENCE-TRACEABILITY.md`) + `6083d1c` (39/39 PASS); lacuna: umidade/altitude (`v1.5+`) | Validada (analítica · modelo simplificado) | `v1.4` / `v1.5` |
 | `M-02` | Referência `2π / 1 W / 1 m` e convenção elétrica `'thevenin_re_1w'` | `BF-MASTER §4.2, §7.2` | `splConstantFromRhoC()` (`00-constants.js`), `excitation.js` | `constants`, `bfrd-module1-contract`, `guardian` S4 | `K_SPL = ρc/(2π·4e-10)`; `power` gera `V_rms = √(P·Re)` e `Rg` altera `I(f)` | Verificação analítica (`EQ-MOT-03` / Contrato v1.1 §13.1 1A, fonte B em `SCIENCE-TRACEABILITY.md`); falta publicar `referencePowerMode` em `meta` | Parcial (`meta` ausente) | `v1.5` |
-| `M-03` | Identidade e validação T/S de drivers | `BF-PROT-DRIVER` | `02-drivers-bridge.js`, `src/db/app.js`, `drivers-catalog.json` | `bfrd-catalog`, `bfrd-reference`, `forensic-lote2-drivers-db`, `forensic-db-cadastro`, `forensic-sim-driver-load` | Rejeita T/S inconsistentes, hidrata `db_*`, preserva catálogo e ordena por marca | Consistência interna + IEC 60268-5; falta `driverKey` formal e classes A–E | Testada (contrato parcial) | `v1.5` |
+| `M-03` | Identidade e validação T/S de drivers | `BF-PROT-DRIVER` | `02-drivers-bridge.js`, `src/db/app.js`, `drivers-catalog.json` | `bfrd-catalog`, `bfrd-reference`, `forensic-lote2-drivers-db`, `forensic-db-cadastro`, `forensic-sim-driver-load` | Rejeita T/S inconsistentes, hidrata `db_*`, preserva catálogo e ordena por marca | Consistência interna + IEC 60268-5; falta `driverKey` formal e classes `DRV-A..DRV-E` | Testada (contrato parcial) | `v1.5` |
 | `M-04` | Caixa Selada (`sealed`: `Fc`, `Qtc`, `F3`, `Z`, `Xpk`) | `BF-PROT-SEALED` | `03c-physics-solver.js:1657-1704`; `sealed.js` | `bfrd-module2-freeair-sealed`, `bfrd-golden-master` (`SEALED-001/002`), `guardian` S6/S7 | Confere `Fc`, `Qtc`, `F3`, `Z(f)` e `x_peak` contra derivação analítica; preserva fixtures | Verificação analítica (`Small 1972`, fonte B em `SCIENCE-TRACEABILITY.md`); `PAR-FOR-005/006` (`QL` paralelo) p/ `v2.0` | Validada (analítica; congelada v1) | `v1.4` (`v2.0` p/ `QL`) |
 | `M-05` | Caixa Dutada (`bass-reflex`: `Fb`, 2 picos `Z`, `Xpk`, duto) | `BF-PROT-BASSREFLEX` | `03c-physics-solver.js:1467-1534`; `03a`; `vented.js` | `bfrd-module3-vented`, `port-end-correction`, `strouhal`, `bfrd-golden-master`, `guardian` S4/S5/S6 | Verifica Small Eq.19, `h²` em `G2_VentSPL`, `ΔL`, `Strouhal`, `Xpk` e 2 picos de `Ze` | Verificação analítica + consistência interna (`Small 1973`, fonte B); `PAR-FOR-001/002` p/ `v2.0` | Validada (analítica; congelada v1) | `v1.4` (`v2.0` p/ paridade) |
 | `M-06` | `BP4` e `BP6 Paralela` (com `BP6 Série` bloqueada) | `BF-PROT-BP4` / `BF-PROT-BP6` | `03b-physics-bp-planar.js:18-420`, `03c:1536-1595`; `bp4.js`, `bp6.js` | `bfrd-module4-bandpass-planar`, `bfrd-reference-solver`, `guardian` S22/S23 | Paridade `03b` vs `bp4.js`/`bp6.js` em `|Ze|`, `Xpk`, `U_pf+U_pr` e polaridade | Circuito acoplado 2 câmaras; falta validar domínio fora da banda e bloquear `BP6 Série` em contrato | Testada (falta homologação) | `v1.5` |
@@ -230,7 +237,7 @@ Toda equação segue o sistema de rastreabilidade de [docs/SCIENCE-TRACEABILITY.
 | `M-12` | Limites operacionais (`Xmax`, `5%/7% Mach`, `Pe`, `G6_SPLMaxReal`) | `BF-MASTER §10` | `03c:1748-1776`, `04-charts-canvas.js:490-512` | `forensic-electrical-dsp` (`ELE-FOR-001`), `guardian` S25/S28/S37 | `G6_SPLMaxReal` sem dupla contagem de `Z(f)` no pico; `Xpk` limitado por `Xmax` | Verificação analítica (`V_lim` nos terminais; `6083d1c` 39/39 PASS) | Validada (analítica) | `v1.4` / `v1.5` |
 | `M-13` | Ambiente de Sala (`G14_RoomGain` + `G15_SPLinRoom` + importado) | `BF-MASTER §7.2` | `03c:1830-1864`, `01:834-850,1126-1143` | `forensic-zma-metrology` (`MET-FOR-004`), `guardian` S12/S34 | Ordena, deduplica e rejeita `null`/`""` em perfil importado; calcula Waterhouse+modos | Falta proveniência por curva e `imported_unverified` vs `imported_measured` | Implementada (sem contrato) | `v1.5` |
 | `M-14` | Ambiente Automotivo (`G5_SPLinCar` + `G7_CabinGain` + UI) | `BF-MASTER §7.2` | `03c-physics-solver.js`, `01-presets-analysis.js` | `forensic-lote4-physics-charts`, `guardian` S12 | `F100 = c/L_cabine`, `T_cabin` e troca de `presentationProfile` | Falta separar `presentationProfile` de `installationEnv` no contrato | Implementada (sem contrato) | `v1.5` |
-| `M-15` | Elétrica, NBR 5410, EPDR AES, Zobel e DSP | `BF-MASTER §10` | `08-electrical-dsp.js`, `03c:1041-1095,1363` | `forensic-electrical-dsp` (`ELE-FOR-001..006`), `guardian` S27/S28/S30/S34/S35 | EPDR `0.000%` vs otimização numérica Classe B; derating 70% no solver; `1 spk` sem erro falso | Verificação analítica/numérica (Benjamin AES 1994, fonte A; NBR 5410 Tab. 36 B1; `6083d1c`) | Validada (analítica) | `v1.4` |
+| `M-15` | Elétrica, NBR 5410, EPDR AES, Zobel e DSP | `BF-MASTER §10` | `08-electrical-dsp.js`, `03c:1041-1095,1363` | `forensic-electrical-dsp` (`ELE-FOR-001..006`), `guardian` S27/S28/S30/S34/S35 | EPDR `0.000%` vs otimização numérica Classe B; derating 70% no solver; `1 spk` sem erro falso | Verificação analítica/numérica (Benjamin AES 1994, fonte B em `SCIENCE-TRACEABILITY.md` `EQ-SYS-12`, pendente conferência primária; NBR 5410 Tab. 36 B1; `6083d1c`) | Validada (analítica) | `v1.4` |
 | `M-16` | Metrologia `.ZMA`/`.FRD`, Leach `n` / Wright e Auditor de Caixa | `BF-PROT-DRIVER` / `Metrologia` | `08b-zma-metrology.js`, `01:1095-1235` | `forensic-lote3-metrology-pwa`, `forensic-zma-metrology` (`MET-FOR-001..013`), `guardian` S35 | Round-trip Leach `n=0.65`, rejeita fase capacitiva, mediana `Re`, `±2%` assimetria | Verificação analítica sintética (Leach 2002 / Dickason / Homero Sette, fonte B; sem validação experimental de bancada) | Validada (analítica) | `v1.4` |
 | `M-17` | Gráficos Canvas (`G1..G15`), A/B Compare, Wrap Fase e Dossiê PNG | `BF-PROT-GRAPHS` | `04-charts-canvas.js`, `07a:406-411` | `forensic-charts-canvas` (`CHT-FOR-001..008`), `forensic-lote4-physics-charts` | `isRefA` em `G4+DSP`/`G6`, quebra wrap `±180°`, `Log Y > 200 Ω`, `exportHeaderH: 52` | Falta formalizar `Graph Data Contract` com proveniência por curva | Testada (falta contrato) | `v1.5` |
 | `M-18` | CAD PGS (`G01–G12`), Nesting, WebGL e Exportadores DXF/OBJ/FreeCAD | `CAD / PGS` | `05c`, `06-cad-pgs-3d.js`, `06b`, `06c`, `07a/b/c` | `cad-matrix` (172 cenários), `forensic-cad-exporters`, `forensic-flow-to-pdf`, `guardian` S13-21,S29,S37 | Zero colisões na matriz 172 cenários; paridade `P_SIDES`, `wheelArch`, Planar `round`, FreeCAD | Verificação geométrica B-Rep / PGS v1 (`6083d1c` 172/172 PASS) | Validada (geométrica) | `v1.4` |
