@@ -1,7 +1,7 @@
 # BF-ENGINEERING-WORKFLOW-01 — Protocolo Oficial do Fluxo de Engenharia
 
 - **Documento:** `BF-ENGINEERING-WORKFLOW-01`
-- **Estado:** `Draft 0.3 — Correções BF-WF-010..012 aplicadas; pronto para revisão final da Etapa 1`
+- **Estado:** `Draft 0.4 — Ajustes finais BF-WF-010..012 aplicados; pronto para homologação da Etapa 1`
 - **Autoridade superior:** `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
 - **Commit base de código auditado:** `e019de5` (`main`, BassForge SUITE `v1.4.0`; sem alterações em `src/`, `tests/` ou `scripts/` entre `6083d1c` e `70d189a`)
 - **Evidência do gate:** `39/39 PASS` validado no commit `6083d1c` ([scripts/gate.js](../scripts/gate.js)); `e019de5` alterou apenas UI/estilos (sem execução `push` separada registrada em `e019de5`)
@@ -43,7 +43,8 @@ Todo estado de projeto deve carregar `projectStateRev` composto por 7 sub-revis�
 | Alteração de **Potência `P_amp` / `Z_min_amp` / Cabos / Limiares de Limite** | `limitsRev` | Auditoria elétrica (`NBR 5410`, queda DC, `Z_min`, `EPDR`), `G6_SPLMaxReal`, proteção HPF e Gate Final | Estágios 4, 5 e 7 (e Estágio 6 se afetar `G6`) | Estágios 1, 2 (`spl_1w`, `G4_raw`) e 3 (`alignmentRev`) |
 | Alteração de **DSP / Filtro (`HPF`/`LPF`/Ordem/Excitação aplicada)** | `protectionRev` | `hpfStatus`, curvas pós-DSP (`G4`, `G6`, `G8`, `G9`), `G5`/`G15` e Gate Final | Estágios 5, 4 (pós-DSP), 6 e 7 | Estágios 1, 2 (`G4_raw`, `spl_1w` fria) e 3 (`alignmentRev`) |
 | Alteração de **Ambiente (`room` / `cabin` / perfil `.frd` importado)** | `envRev` | Séries `G14`/`G15` ou `G5`/`G7` e seção ambiental do Dossiê A4 | Estágio 6 e metadados ambientais do Estágio 7 | Estágios 1, 2 (`G4_raw` e `spl_1w` imutáveis), 3, 4 e 5 |
-| Alteração de **Geometria CAD (`A×B×C`, espessura MDF, travas, roteamento)** | `cadRev` | `G01–G12`, colisões 3D (`06d`), plano de corte, DXF/OBJ/FreeCAD e Dossiê A4 | Estágio 7 (e Estágio 3 se alterar volume bruto/desconto de duto) | Estágios 1, 2, 4, 5 e 6 (salvo alteração de `Vb` líquido) |
+| Alteração de **Geometria CAD puramente construtiva** (sem alterar `Vb`/`Vr` líquido nem `Fb`/`Lv`/`Sp`) | `cadRev` | `G01–G12`, colisões 3D (`06d`), plano de corte, DXF/OBJ/FreeCAD e seção CAD do Dossiê A4 | Estágio 7 | Estágios 1, 2, 3, 4, 5 e 6 |
+| Alteração de **Geometria CAD que altera `Vb`/`Vr` líquido ou dimensões acústicas do duto** | `cadRev` **+** `alignmentRev` | Alinhamento dependente, limites (`G8`, `G9`, `EPDR`), proteção HPF, ambiente, `G01–G12` e Dossiê A4 | Estágios 3 (se auto), 4, 5, 6 e 7 | Estágio 1 (`driverRev`) e `spl_1w` livre do driver |
 
 ### 2.2 Matriz de Contratos de Transição (Pré-condições, Saídas e Pós-condições)
 
@@ -77,7 +78,7 @@ Todo estado de projeto deve carregar `projectStateRev` composto por 7 sub-revis�
   - Unificar `driverKey = manufacturer / model / variant`.
   - Preservar integralmente o **registro metrológico** quando disponível: `extractionMethod` (`test_box` | `added_mass` | `spl_1w` | `mmd`), `reference_id`, `leExpN`, `wright`, `asymmetryPct`, identificação e condições da medição, incertezas/calibração disponíveis e proveniência original dos parâmetros.
   - Formalizar **separação estrita** entre `origin` (etiqueta de registro do catálogo: `'datasheet' | 'measured' | 'hybrid' | 'synthetic_reference' | 'placeholder_unverified'`) e `driverProvenanceClass` (`DRV-A..DRV-E` conforme `BF-MASTER §5`), sem conversão automática que misture categorias distintas:
-    - `driverProvenanceClass` deve ser atribuída **por parâmetro** (`parameterProvenance`) ou por evidência documental/metrológica explícita (ex.: `DRV-A` fabricante documentado, `DRV-B` medido em `.ZMA`/bancada, `DRV-C` derivado por identidades T/S, `DRV-D` fonte secundária, `DRV-E` estimado/provisório), mantendo `BF-MASTER §5` intacto.
+    - `parameterProvenance` é a autoridade individual por parâmetro; para o campo agregado do registro (`driverProvenanceClass`), aplica-se a regra conservadora do pior caso entre os parâmetros T/S nucleares (`Fs`, `Vas`, `Qes`, `Qms`, `Re`, `Sd`, `Xmax`, `Pe`): `driverProvenanceClass = worstCase(parameterProvenance)` na ordem `DRV-E < DRV-D < DRV-C < DRV-B < DRV-A`, acompanhado de `isMixedProvenance: boolean` (`true` sempre que coexistirem duas ou mais classes em `parameterProvenance`), sem nunca sobrescrever a proveniência individual.
     - Registros `origin: 'hybrid'` carregam mapa explícito por parâmetro (não são rotulados automaticamente como `DRV-C`).
     - Registros `origin: 'synthetic_reference'` (como `BFRD-01`) mantêm sua natureza explícita de referência sintética e evidência por parâmetro, sem serem convertidos automaticamente em fonte secundária (`DRV-D`).
     - `driverProvenanceClass` permanece separada de `spec_class` e das classes científicas `A..E` de `SCIENCE-TRACEABILITY.md`.
@@ -119,15 +120,18 @@ Todo estado de projeto deve carregar `projectStateRev` composto por 7 sub-revis�
      - **Restrições operacionais e de proteção (avaliadas nos Estágios 4 e 5):** `Z_min_amp`, `EPDR`, `NBR 5410`, queda DC, `P_amp` vs `Pe`, velocidade final pós-HPF (`G9`) e `hpfStatus`. Não são antecipadas como pré-requisito do Estágio 3; se falharem depois, marcam `INFEASIBLE` nos Estágios 4/5 e exigem ajuste ou nova síntese.
      - **Restrições geométricas CAD completas (avaliadas no Estágio 7):** `G01–G12` e colisões 3D (`06d`), avaliadas após a síntese/edição da marcenaria CAD.
   2. **Passo A (Filtro eliminatório intrínseco):** descartar **antes de qualquer comparação** todo candidato que viole as restrições intrínsecas do Estágio 3. Se o conjunto admissível for vazio, retornar `INFEASIBLE` com motivos por barreira (proibido eleger candidato inviável por menor penalidade).
-  3. **Passo B (Fronteira de Pareto não-dominada com objetivos completos — `BF-WF-012-A`):** comparar apenas candidatos admissíveis sobre vetores explícitos de objetivos independentes (com unidade e sentido de otimização):
+  3. **Passo B (Fronteira de Pareto não-dominada com objetivos preliminares comparáveis — `BF-WF-012-A`):** comparar apenas candidatos admissíveis sobre vetores explícitos de objetivos independentes (com unidade, sentido de otimização e domínio único no Estágio 3, sem misturar métricas operacionais pós-HPF dos Estágios 4–5):
+     - **Definição de `usableSensitivity_dB`:** média aritmética de SPL (`dB-SPL @ 1 m, 2π`) sob excitação `'thevenin_re_1w'` (`V_ref = √(1,0 W · R_e)`, `Rg = 0`, `ΔT = 0`, sem DSP e sem compressão térmica/excursão) na banda útil `B_usable = [F3_Hz, min(200 Hz, f_upper_passband)]` (ou `[F3_low_Hz, F3_high_Hz]` em `bp4`/`bp6`). Limites de `Xmax` e `Pe` permanecem barreiras separadas.
+     - **Definição de `portVelocityMargin_ref_pct` (preliminar do Estágio 3):** `(1 - max_{f ∈ B_ref}(v_rms_ref(f)) / v_crit_7pct) × 100%`, avaliada sob a excitação nominal de referência declarada (sem HPF/limiter) em `B_ref = [max(10 Hz, 0,5·Fb), 200 Hz]`. A margem operacional final (`portVelocityMargin_op_pct`, pós-HPF e sob `P_amp`) pertence exclusivamente aos Estágios 4–5.
      - `sealed`: `(F3_Hz [min], passbandRipple_dB [min], groupDelayPeak_ms [min], Vb_L [min], usableSensitivity_dB [max])`
-     - `bass-reflex` / `planar`: `(F3_Hz [min], passbandRipple_dB [min], groupDelayPeak_ms [min], Vb_L [min], portVelocityMargin_pct [max], usableSensitivity_dB [max])`
+     - `bass-reflex` / `planar`: `(F3_Hz [min], passbandRipple_dB [min], groupDelayPeak_ms [min], Vb_L [min], portVelocityMargin_ref_pct [max], usableSensitivity_dB [max])`
      - `bp4` / `bp6`: `(F3_low_Hz [min], bandwidth_Hz [max], passbandRipple_dB [min], groupDelayPeak_ms [min], Vtotal_L [min], usableSensitivity_dB [max])`
-  4. **Passo C (Desempate explícito por perfil sobre as coordenadas da fronteira):**
-     - `musical`: prioridade lexicográfica em `passbandRipple_dB [min]`, depois `groupDelayPeak_ms [min]` (e menor `|Qtc - Qtc_alvo|` em `sealed`).
-     - `subgrave`: prioridade em `F3_Hz` / `F3_low_Hz [min]`, depois `passbandRipple_dB [min]`.
-     - `spl`: prioridade em `usableSensitivity_dB [max]`, depois `Vb_L` / `Vtotal_L [min]`.
-     - Registrar os candidatos descartados e a coordenada decisiva do desempate.
+  4. **Passo C (Desempate lexicográfico determinístico com tolerâncias declaradas):**
+     - Duas soluções são consideradas equivalentes em uma coordenada quando a diferença absoluta estiver dentro da banda de tolerância (`ε_F3 = 0,2 Hz`, `ε_ripple = 0,1 dB`, `ε_gd = 0,5 ms`, `ε_sens = 0,1 dB`, `ε_Vb = 0,1 L`, `ε_vel = 0,5%`), avançando para a próxima coordenada da cadeia:
+     - `musical`: `passbandRipple_dB [min]` ➔ `groupDelayPeak_ms [min]` ➔ `|Qtc - 0,707| [min]` (em `sealed`) ou `F3_Hz [min]` ➔ desempate canônico final `(Vb_L [min], Fb_Hz [min])`.
+     - `subgrave`: `F3_Hz` / `F3_low_Hz [min]` ➔ `passbandRipple_dB [min]` ➔ `usableSensitivity_dB [max]` ➔ desempate canônico final `(Vb_L [min], Fb_Hz [min])`.
+     - `spl`: `usableSensitivity_dB [max]` ➔ `Vb_L` / `Vtotal_L [min]` ➔ `portVelocityMargin_ref_pct [max]` (quando aplicável) ➔ desempate canônico final `(Vb_L [min], Fb_Hz [min])`.
+     - O desempate canônico final garante determinismo independente da ordem de iteração dos candidatos, registrando os candidatos descartados e a coordenada decisiva.
 
 ---
 
