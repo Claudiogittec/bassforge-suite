@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BassForge">
   <meta name="bf-app-version" content="1.4.0">
-  <meta name="bf-build-id" content="02128c3a4262">
+  <meta name="bf-build-id" content="002a700f6502">
   <meta name="bf-contract-stage" content="v1.4">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>BassForge — Banco de Drivers e Auditoria T/S</title>
@@ -537,10 +537,12 @@
       header { height: auto; min-height: 44px; padding: 6px 12px; flex-wrap: wrap; }
     }
     @media (max-width: 900px) {
-      html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
+      html { height: auto; min-height: 100%; overflow-y: auto; overflow-x: clip; overscroll-behavior-y: auto; }
+      body { height: auto; min-height: 100dvh; overflow: visible; overscroll-behavior: auto; }
       .brand { flex-wrap: wrap; gap: 6px; max-width: 100%; }
-      .app-body { flex-direction: column; overflow: visible; }
-      .pane-form { width: 100%; border-right: none; border-bottom: 1px solid var(--bdr); }
+      .app-body { flex-direction: column; flex: 0 0 auto; overflow: visible; }
+      .pane-form { width: 100%; height: auto; overflow: visible; border-right: none; border-bottom: 1px solid var(--bdr); }
+      .pane-list { height: auto; overflow: visible; }
     }
     .app-ver {
       font-family: var(--mono);

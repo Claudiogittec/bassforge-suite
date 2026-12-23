@@ -1040,14 +1040,15 @@
   .comparison-table tr:nth-child(even) { background: rgba(255, 255, 255, 0.02); }
 
   @media (max-width: 900px) {
-    html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
+    html { height: auto; min-height: 100%; overflow-y: auto; overflow-x: clip; overscroll-behavior-y: auto; }
+    body { height: auto; min-height: 100dvh; overflow: visible; overscroll-behavior: auto; }
     header { height: auto; min-height: 44px; padding: 6px 10px; flex-wrap: wrap; gap: 6px; }
     .brand { flex-wrap: wrap; gap: 6px; max-width: 100%; }
     .desktop-menubar { height: auto; min-height: 28px; padding: 4px 8px; flex-wrap: wrap; gap: 4px; }
     .menubar-left, .menubar-right { flex-wrap: wrap; gap: 4px; max-width: 100%; }
-    .app-container { flex-direction: column; overflow-y: auto; }
-    .sidebar { width: 100%; height: auto; }
-    main { height: auto; max-width: 100%; overflow-x: hidden; }
+    .app-container { flex-direction: column; flex: 0 0 auto; overflow: visible; }
+    .sidebar { width: 100%; height: auto; overflow: visible; border-right: none; border-bottom: 1px solid var(--border); }
+    main { height: auto; flex: 0 0 auto; max-width: 100%; overflow: visible; }
     .tabs-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
     .tabs-bar [role="tablist"] { flex-shrink: 0; }
     .insights-bar { flex-wrap: wrap; height: auto; overflow-x: visible; white-space: normal; }

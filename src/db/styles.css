@@ -520,10 +520,12 @@
       header { height: auto; min-height: 44px; padding: 6px 12px; flex-wrap: wrap; }
     }
     @media (max-width: 900px) {
-      html, body { height: auto; overflow-y: auto; overflow-x: hidden; }
+      html { height: auto; min-height: 100%; overflow-y: auto; overflow-x: clip; overscroll-behavior-y: auto; }
+      body { height: auto; min-height: 100dvh; overflow: visible; overscroll-behavior: auto; }
       .brand { flex-wrap: wrap; gap: 6px; max-width: 100%; }
-      .app-body { flex-direction: column; overflow: visible; }
-      .pane-form { width: 100%; border-right: none; border-bottom: 1px solid var(--bdr); }
+      .app-body { flex-direction: column; flex: 0 0 auto; overflow: visible; }
+      .pane-form { width: 100%; height: auto; overflow: visible; border-right: none; border-bottom: 1px solid var(--bdr); }
+      .pane-list { height: auto; overflow: visible; }
     }
     .app-ver {
       font-family: var(--mono);
