@@ -1,7 +1,7 @@
 # BF-MASTER v1.0 — Contrato Mestre de Governança de Engenharia
 
 - **Documento:** `BF-MASTER v1.0`
-- **Estado:** `Draft 0.7 — Correções BF-MST-015..016 aplicadas; pronto para homologação da Etapa 0`
+- **Estado:** `Homologado — Etapa 0 concluída em 2026-12-23 (Draft 0.7 aprovado sobre commit b11a402)`
 - **Commit base de código:** `e019de5` (`main`, BassForge SUITE `v1.4.0`; gate `39/39 PASS` validado no commit `6083d1c`)
 - **Gate oficial:** `39 etapas` ([scripts/gate.js](../scripts/gate.js))
 
