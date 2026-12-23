@@ -51,6 +51,10 @@ const FULL_STEPS = [
   { label: 'forensic-factory-defaults', script: 'tests/forensic-factory-defaults.test.js' },
   { label: 'forensic-project-json', script: 'tests/forensic-project-json.test.js' },
   { label: 'forensic-cad-exporters', script: 'tests/forensic-cad-exporters.test.js' },
+  { label: 'forensic-electrical-dsp', script: 'tests/forensic-electrical-dsp.test.js' },
+  { label: 'forensic-zma-metrology', script: 'tests/forensic-zma-metrology.test.js' },
+  { label: 'forensic-charts-canvas', script: 'tests/forensic-charts-canvas.test.js' },
+  { label: 'forensic-bfrd-parity', script: 'tests/forensic-bfrd-parity.test.js' },
   { label: 'guardian', script: 'tests/guardian.test.js' },
   { label: 'cad-matrix', script: 'tests/cad-matrix.test.js' },
 ];

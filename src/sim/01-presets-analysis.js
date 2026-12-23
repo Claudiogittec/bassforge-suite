@@ -632,12 +632,21 @@ function captureSnapshotA() {
   const m = currentCurves.meta || {};
   const sel = document.getElementById('driverPreset');
   const dName = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text.split('(')[0].trim() : 'Ref';
-  const tuneTxt = m.boxType === 'bass-reflex'
-    ? `${(m.Vb || 0).toFixed(0)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
-    : `Selada ${(m.Vb || 0).toFixed(0)}L`;
+  const tuneTxt = m.boxType === 'bp6'
+    ? `BP6 ${(m.Vb || 0).toFixed(0)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
+    : (m.boxType === 'bp4'
+        ? `BP4 ${(m.Vb || 0).toFixed(0)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
+        : (m.boxType === 'planar'
+            ? `Planar ${(m.Vb || 0).toFixed(0)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
+            : (m.boxType === 'free-air'
+                ? `Free-Air Fs=${(m.Fs || 0).toFixed(1)}Hz`
+                : (m.boxType === 'bass-reflex'
+                    ? `${(m.Vb || 0).toFixed(0)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
+                    : `Selada ${(m.Vb || 0).toFixed(0)}L`))));
   const extra = (m.nDrivers > 1 ? ` ${m.nDrivers}x` : '') + (m.deltaT > 0 ? ` +${m.deltaT}°C` : '');
   const cloned = {};
   Object.values(CHART_REGISTRY).forEach(c => { if (c && c.key && currentCurves[c.key]) cloned[c.key] = Array.from(currentCurves[c.key]); });
+  if (Array.isArray(currentCurves.G6_SPLMaxReal)) cloned.G6_SPLMaxReal = Array.from(currentCurves.G6_SPLMaxReal);
   referenceSnapshot = {
     label: `Ref A: ${dName.slice(0, 18)} (${tuneTxt}${extra})`,
     shortLabel: 'Ref A',
@@ -832,9 +841,20 @@ function applyProjectData(proj, opts = {}) {
   if (typeof proj.isLpfEnabled === 'boolean') setLpfEnabled(proj.isLpfEnabled, false);
   if (typeof proj.isLtEnabled === 'boolean') setLinkwitzEnabled(proj.isLtEnabled, false);
   if (Array.isArray(proj.importedRoomGainProfile)) {
-    const validPts = proj.importedRoomGainProfile
-      .filter(p => p && Number.isFinite(Number(p.freq)) && Number(p.freq) > 0 && Number.isFinite(Number(p.db)))
-      .map(p => ({ freq: Number(p.freq), db: Number(p.db) }));
+    const isNumLike = v => v !== null && v !== '' && typeof v !== 'boolean' && !Array.isArray(v) && Number.isFinite(Number(v));
+    const sortedPts = proj.importedRoomGainProfile
+      .filter(p => p && isNumLike(p.freq) && isNumLike(p.db))
+      .map(p => ({ freq: Number(p.freq), db: Number(p.db) }))
+      .filter(p => p.freq > 0 && p.freq <= 200000 && p.db >= -60 && p.db <= 60)
+      .sort((a, b) => a.freq - b.freq);
+    const validPts = [];
+    for (let i = 0; i < sortedPts.length; i++) {
+      if (validPts.length > 0 && Math.abs(sortedPts[i].freq - validPts[validPts.length - 1].freq) < 1e-6) {
+        validPts[validPts.length - 1] = sortedPts[i];
+      } else {
+        validPts.push(sortedPts[i]);
+      }
+    }
     if (validPts.length >= 2) {
       importedRoomGainProfile = validPts;
       importedRoomGainName = String(proj.importedRoomGainName || 'Perfil importado');
@@ -1098,8 +1118,12 @@ function parseRoomGainProfile(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
-    if (/^[#*;\/A-Za-z]/.test(line) || !/^[+-]?\d/.test(line)) {
-      if (/\bkhz\b/i.test(line)) freqScale = 1000.0;
+    if (/^[#*;\/]/.test(line) || !/^[+-]?(?:\d|\.\d)/.test(line)) {
+      const hdr = line.replace(/^[#*;/]+\s*/, '');
+      const col1 = hdr.split(/\t|,|\s{2,}/)[0] || '';
+      if (/\bkhz\b/i.test(col1) && !/\bhz\b/i.test(col1) && /(?:freq|\(khz\)|\[khz\]|^khz\b)/i.test(col1)) {
+        freqScale = 1000.0;
+      }
       continue;
     }
     const cols = typeof parseNumericRowCols === 'function' ? parseNumericRowCols(line) : null;
@@ -1163,7 +1187,12 @@ function updateImportedRoomGainUI() {
 function importRoomGainFile(input) {
   const file = input?.files?.[0];
   if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    if (typeof showToast === 'function') showToast('Arquivo excede o limite de 5 MB.', 'warn');
+    return;
+  }
   const reader = new FileReader();
+  reader.onerror = () => { if (typeof showToast === 'function') showToast('Erro ao ler arquivo de ganho de sala.', 'warn'); };
   reader.onload = () => {
     const pts = parseRoomGainProfile(String(reader.result || ''));
     if (pts.length < 2) {
@@ -1198,13 +1227,14 @@ function buildFrdString(curves = (typeof currentCurves !== 'undefined' ? current
   const m = curves.meta || {};
   const lines = [
     '* BassForge Frequency Response Data (.frd)',
-    `* Topology: ${m.boxType || 'bass-reflex'} | Vb: ${Number(m.Vb || 0).toFixed(2)} L | Fb: ${Number(m.Fb || 0).toFixed(2)} Hz`,
+    `* Topology: ${m.boxType || 'bass-reflex'} | Vb: ${Number(m.Vb || 0).toFixed(2)} L | Fb: ${Number(m.Fb || 0).toFixed(2)} Hz | Pe: ${Number(m.Pe || 0).toFixed(0)} W @ 1m`,
     '* Freq(Hz)\tSPL(dB)\tPhase(deg)'
   ];
   for (let i = 0; i < curves.frequencies.length; i++) {
     const f = curves.frequencies[i];
-    const spl = Number.isFinite(curves.G6_SPLThermic?.[i]) ? curves.G6_SPLThermic[i] : 0;
-    const ph = Number.isFinite(curves.G12_Phase?.[i]) ? curves.G12_Phase[i] : 0;
+    const spl = curves.G6_SPLThermic?.[i];
+    const ph = curves.G12_Phase?.[i];
+    if (!Number.isFinite(f) || f <= 0 || !Number.isFinite(spl) || !Number.isFinite(ph)) continue;
     lines.push(`${f.toFixed(4)}\t${spl.toFixed(4)}\t${ph.toFixed(3)}`);
   }
   return lines.join('\r\n') + '\r\n';
@@ -1220,8 +1250,9 @@ function buildZmaString(curves = (typeof currentCurves !== 'undefined' ? current
   ];
   for (let i = 0; i < curves.frequencies.length; i++) {
     const f = curves.frequencies[i];
-    const z = Number.isFinite(curves.G11_InBoxZ?.[i]) ? curves.G11_InBoxZ[i] : 0;
-    const ph = Number.isFinite(curves.G11_PhaseDeg?.[i]) ? curves.G11_PhaseDeg[i] : 0;
+    const z = curves.G11_InBoxZ?.[i];
+    const ph = curves.G11_PhaseDeg?.[i];
+    if (!Number.isFinite(f) || f <= 0 || !Number.isFinite(z) || !(z > 0) || !Number.isFinite(ph)) continue;
     lines.push(`${f.toFixed(4)}\t${z.toFixed(4)}\t${ph.toFixed(3)}`);
   }
   return lines.join('\r\n') + '\r\n';

@@ -233,6 +233,17 @@ function solve(input) {
 
   const results_hash = sha256Hex(canonicalJson(results));
 
+  const envWarnMsgs = [];
+  if (Math.abs(env.T - consistency.REF_ENV.T) > 1e-3 ||
+      Math.abs(env.c0 - consistency.REF_ENV.c0) > 1e-3 ||
+      Math.abs(env.rho0 - consistency.REF_ENV.rho0) > 1e-3) {
+    envWarnMsgs.push({
+      level: 'warn',
+      code: 'ENV_T_MISMATCH',
+      text: `Ambiente customizado (${env.T} °C, c=${env.c0} m/s, ρ=${env.rho0} kg/m³) difere de REF_ENV (${consistency.REF_ENV.T} °C).`,
+    });
+  }
+
   return {
     metadata: io.buildMetadata({
       spec_hash: input.driver.spec_hash,
@@ -244,7 +255,7 @@ function solve(input) {
     results,
     diagnostics: io.buildDiagnostics({
       status: 'ok',
-      messages: sim.messages,
+      messages: [...(sim.messages || []), ...envWarnMsgs],
       consistency: cons,
     }),
   };

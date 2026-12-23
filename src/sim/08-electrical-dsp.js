@@ -17,29 +17,37 @@ function computeNormativeAmpacityA(gaugeMm2) {
 }
 
 let lastElectricalAudit = { valid: true, issues: [], zTotal: 0, reTotal: 0, iMax: 0, maxAmp: 0, vDropPct: 0, vAmp: 0, peTotal: 0, estCoilC: null };
+let _inUpdateElectrical = false;
+const posNumOr = (raw, fb, minV = 0) => {
+  const v = parseFloat(raw);
+  return (Number.isFinite(v) && v > 0) ? Math.max(minV, v) : fb;
+};
 
 function updateElectrical(fromUser) {
-  const numSpkEl = document.getElementById('elNumSpk');
-  if (!numSpkEl) return;
+  if (_inUpdateElectrical) return;
+  _inUpdateElectrical = true;
+  try {
+    const numSpkEl = document.getElementById('elNumSpk');
+    if (!numSpkEl) return;
 
-  const nSpk = Math.max(1, Math.min(16, parseInt(numSpkEl.value) || 1));
-  if (fromUser) {
-    const simN = document.getElementById('simNumDrivers');
-    if (simN && parseInt(simN.value) !== nSpk) {
-      if (simN.options) {
-        const hasOpt = [...simN.options].some(o => String(o.value) === String(nSpk));
-        if (!hasOpt && typeof document.createElement === 'function') {
-          const opt = document.createElement('option');
-          opt.value = String(nSpk);
-          opt.textContent = `${nSpk}x`;
-          simN.appendChild(opt);
+    const nSpk = Math.max(1, Math.min(16, parseInt(numSpkEl.value) || 1));
+    if (fromUser) {
+      const simN = document.getElementById('simNumDrivers');
+      if (simN && parseInt(simN.value) !== nSpk) {
+        if (simN.options) {
+          const hasOpt = [...simN.options].some(o => String(o.value) === String(nSpk));
+          if (!hasOpt && typeof document.createElement === 'function') {
+            const opt = document.createElement('option');
+            opt.value = String(nSpk);
+            opt.textContent = `${nSpk}x`;
+            simN.appendChild(opt);
+          }
         }
+        simN.value = String(nSpk);
+        recalculate();
+        return;
       }
-      simN.value = String(nSpk);
-      recalculate();
-      return;
     }
-  }
   const elIssues = [];
   const coils = parseInt(document.getElementById('elCoils').value) || 1;
   const zCoil = Math.max(0.25, parseFloat(document.getElementById('elZCoil').value) || 8.0);
@@ -51,7 +59,7 @@ function updateElectrical(fromUser) {
   if (coilModeEl) coilModeEl.disabled = (coils === 1);
   if (spkModeEl) spkModeEl.disabled = (nSpk <= 1);
   const coilMode = coilModeEl ? coilModeEl.value : 'parallel';
-  const spkMode = spkModeEl ? spkModeEl.value : 'parallel';
+  const spkMode = (nSpk > 1 && spkModeEl) ? spkModeEl.value : 'parallel';
 
   const zPerSpk = (coils === 1) ? zCoil : (coilMode === 'series' ? zCoil * 2.0 : zCoil / 2.0);
   const rePerSpk = (coils === 1) ? reCoil : (coilMode === 'series' ? reCoil * 2.0 : reCoil / 2.0);
@@ -98,7 +106,7 @@ function updateElectrical(fromUser) {
       msg: `Impedância resultante Z_final = ${zTotal.toFixed(2)} Ω < 0.50 Ω — risco crítico de curto/queima do amplificador.`
     });
   }
-  const pwrW = Math.max(1, parseFloat(document.getElementById('elAmpPower').value) || 1600.0);
+  const pwrW = posNumOr(document.getElementById('elAmpPower')?.value, 1600.0, 1);
   const derate70 = Boolean(document.getElementById('elDerate70')?.checked);
   const effPwrW = derate70 ? pwrW * 0.70 : pwrW;
   const vRmsTarget = Math.sqrt(effPwrW * Math.max(0.1, zTotal));
@@ -174,11 +182,11 @@ function updateElectrical(fromUser) {
   }
 
   // Cabos de Força 12V (ida + volta) e Áudio
-  const vBat = Math.max(1, parseFloat(document.getElementById('elVbat').value) || 12.6);
-  const pwrLen = Math.max(0.1, parseFloat(document.getElementById('elPwrLen').value) || 4.5);
-  const pwrGauge = Math.max(0.5, parseFloat(document.getElementById('elPwrGauge').value) || 21.0);
-  const spkLen = Math.max(0.1, parseFloat(document.getElementById('elSpkLen').value) || 3.0);
-  const spkGauge = Math.max(0.5, parseFloat(document.getElementById('elSpkGauge').value) || 4.0);
+  const vBat = posNumOr(document.getElementById('elVbat')?.value, 12.6, 1);
+  const pwrLen = posNumOr(document.getElementById('elPwrLen')?.value, 4.5, 0.1);
+  const pwrGauge = posNumOr(document.getElementById('elPwrGauge')?.value, 21.0, 0.5);
+  const spkLen = posNumOr(document.getElementById('elSpkLen')?.value, 3.0, 0.1);
+  const spkGauge = posNumOr(document.getElementById('elSpkGauge')?.value, 4.0, 0.5);
 
   const rho25 = 0.017241 * (1.0 + 0.00393 * 5.0);
   const iMax = pwrW / (vBat * 0.82);
@@ -253,12 +261,12 @@ function updateElectrical(fromUser) {
     });
   }
 
-  const preoutV = Math.max(0.05, parseFloat(document.getElementById('elPreoutV').value) || 2.0);
+  const preoutV = posNumOr(document.getElementById('elPreoutV')?.value, 2.0, 0.05);
   const limProfile = document.getElementById('elLimProfile').value;
-  const xoverHz = Math.max(10, parseFloat(document.getElementById('elXoverHz').value) || 80.0);
+  const xoverHz = posNumOr(document.getElementById('elXoverHz')?.value, 80.0, 10);
   const leMh = Math.max(0, parseFloat(document.getElementById('elLeMh').value) || 0);
-  const hpfHzRaw = parseFloat(document.getElementById('hpfCutoff').value) || 36.0;
-  const hpfHz = isHpfEnabled ? Math.max(10.0, hpfHzRaw) : 20.0;
+  const hpfHzRaw = parseFloat(document.getElementById('hpfCutoff').value);
+  const hpfHz = (isHpfEnabled && Number.isFinite(hpfHzRaw) && hpfHzRaw > 0) ? Math.max(10.0, hpfHzRaw) : 20.0;
 
   const measV = Math.max(0, parseFloat(document.getElementById('elMeasV')?.value) || 0);
   const gainDb = 20.0 * Math.log10(vRmsTarget / Math.max(0.05, preoutV));
@@ -334,6 +342,12 @@ function updateElectrical(fromUser) {
       ${dspAlerts}
     `;
   }
+  if (fromUser && document.getElementById('simApplyAmpLimits')?.checked && typeof recalculate === 'function') {
+    recalculate();
+  }
+  } finally {
+    _inUpdateElectrical = false;
+  }
 }
 
 // Conversão analítica Q <-> Slope (S) para equalizadores Shelving de 2ª ordem (Audio EQ Cookbook)
@@ -358,7 +372,7 @@ function updateReverseVolume() {
   const hIn = Math.max(1, h - 2 * tCm);
   const dIn = Math.max(1, 0.5 * (d1 + d2) - 2 * tCm);
   const volBrutoInt = (wIn * hIn * dIn) / 1000.0;
-  const vSub = parseFloat(document.getElementById('tsVsub')?.value) || 0;
+  const vSub = Math.max(0, parseFloat(document.getElementById('tsVsub')?.value) || 0);
   const volLiq = Math.max(1, volBrutoInt - vSub);
   resEl.innerHTML =
     `<div><b>Medidas Internas:</b> ${wIn.toFixed(1)} × ${hIn.toFixed(1)} × ${dIn.toFixed(1)} cm (média)</div>` +

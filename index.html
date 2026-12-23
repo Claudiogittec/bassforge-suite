@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="72e83a56082b">
+<meta name="bf-build-id" content="02128c3a4262">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -1925,7 +1925,7 @@
             </div>
             <div class="form-group">
               <label for="elCoils">Tipo de Bobina</label>
-              <select id="elCoils" onchange="updateElectrical()">
+              <select id="elCoils" onchange="updateElectrical(true)">
                 <option value="1" selected>Bobina Simples (SVC)</option>
                 <option value="2">Bobina Dupla (DVC)</option>
               </select>
@@ -1934,7 +1934,7 @@
           <div class="input-row" style="margin-bottom:8px;">
             <div class="form-group">
               <label for="elZCoil">Impedância Nominal / Bobina (Ω)</label>
-              <select id="elZCoil" onchange="updateElectrical()">
+              <select id="elZCoil" onchange="updateElectrical(true)">
                 <option value="2">2.0 Ω</option>
                 <option value="4">4.0 Ω</option>
                 <option value="8" selected>8.0 Ω</option>
@@ -1942,7 +1942,7 @@
             </div>
             <div class="form-group">
               <label for="elCoilMode">Ligação das Bobinas (se DVC)</label>
-              <select id="elCoilMode" onchange="updateElectrical()">
+              <select id="elCoilMode" onchange="updateElectrical(true)">
                 <option value="parallel" selected>Bobinas em Paralelo</option>
                 <option value="series">Bobinas em Série</option>
               </select>
@@ -1950,7 +1950,7 @@
           </div>
           <div class="form-group" style="margin-bottom:10px;">
             <label for="elSpkMode">Ligação entre Alto-Falantes</label>
-            <select id="elSpkMode" onchange="updateElectrical()">
+            <select id="elSpkMode" onchange="updateElectrical(true)">
               <option value="parallel" selected>Todos em Paralelo</option>
               <option value="series">Todos em Série</option>
               <option value="series-parallel">Série-Paralelo (Grupos Balanceados)</option>
@@ -1965,7 +1965,7 @@
           <div class="input-row" style="margin-bottom:8px;">
             <div class="form-group">
               <label for="elAmpPower">Potência Total RMS (W)</label>
-              <input type="number" id="elAmpPower" value="1600" min="50" max="20000" step="50" onchange="updateElectrical()">
+              <input type="number" id="elAmpPower" value="1600" min="50" max="20000" step="50" onchange="updateElectrical(true)">
             </div>
             <div class="form-group">
               <label for="elVbat">Tensão da Bateria (V)</label>
@@ -1992,11 +1992,11 @@
           <div class="input-row" style="margin-bottom:10px;">
             <div class="form-group">
               <label for="elSpkLen">Comp. Cabo Áudio (m)</label>
-              <input type="number" id="elSpkLen" value="3.0" min="0.5" max="30.0" step="0.5" onchange="updateElectrical()">
+              <input type="number" id="elSpkLen" value="3.0" min="0.5" max="30.0" step="0.5" onchange="updateElectrical(true)">
             </div>
             <div class="form-group">
               <label for="elSpkGauge">Bitola Cabo Áudio (mm²)</label>
-              <select id="elSpkGauge" onchange="updateElectrical()">
+              <select id="elSpkGauge" onchange="updateElectrical(true)">
                 <option value="1.5">1.5 mm² (16 AWG)</option>
                 <option value="2.5">2.5 mm² (14 AWG)</option>
                 <option value="4.0" selected>4.0 mm² (11 AWG)</option>
@@ -2041,7 +2041,7 @@
               <input type="number" id="elMeasV" value="" min="0" max="300" step="0.5" placeholder="Opcional p/ temp. bobina" oninput="updateElectrical()">
             </div>
             <div class="form-group" style="display:flex; align-items:center; gap:6px; padding-top:16px;">
-              <input type="checkbox" id="elDerate70" style="width:auto;" onchange="updateElectrical()">
+              <input type="checkbox" id="elDerate70" style="width:auto;" onchange="updateElectrical(true)">
               <label for="elDerate70" style="margin:0; cursor:pointer; font-size:11px; color:var(--warning);">Derating 70% (Proteção IEC/NBR)</label>
             </div>
           </div>
@@ -2417,7 +2417,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "72e83a56082b";
+const BF_BUILD_ID = "02128c3a4262";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -3177,12 +3177,21 @@ function captureSnapshotA() {
   const m = currentCurves.meta || {};
   const sel = document.getElementById('driverPreset');
   const dName = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text.split('(')[0].trim() : 'Ref';
-  const tuneTxt = m.boxType === 'bass-reflex'
-    ? `${(m.Vb || 0).toFixed(0)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
-    : `Selada ${(m.Vb || 0).toFixed(0)}L`;
+  const tuneTxt = m.boxType === 'bp6'
+    ? `BP6 ${(m.Vb || 0).toFixed(0)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
+    : (m.boxType === 'bp4'
+        ? `BP4 ${(m.Vb || 0).toFixed(0)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
+        : (m.boxType === 'planar'
+            ? `Planar ${(m.Vb || 0).toFixed(0)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
+            : (m.boxType === 'free-air'
+                ? `Free-Air Fs=${(m.Fs || 0).toFixed(1)}Hz`
+                : (m.boxType === 'bass-reflex'
+                    ? `${(m.Vb || 0).toFixed(0)}L @ ${(m.Fb || 0).toFixed(1)}Hz`
+                    : `Selada ${(m.Vb || 0).toFixed(0)}L`))));
   const extra = (m.nDrivers > 1 ? ` ${m.nDrivers}x` : '') + (m.deltaT > 0 ? ` +${m.deltaT}°C` : '');
   const cloned = {};
   Object.values(CHART_REGISTRY).forEach(c => { if (c && c.key && currentCurves[c.key]) cloned[c.key] = Array.from(currentCurves[c.key]); });
+  if (Array.isArray(currentCurves.G6_SPLMaxReal)) cloned.G6_SPLMaxReal = Array.from(currentCurves.G6_SPLMaxReal);
   referenceSnapshot = {
     label: `Ref A: ${dName.slice(0, 18)} (${tuneTxt}${extra})`,
     shortLabel: 'Ref A',
@@ -3377,9 +3386,20 @@ function applyProjectData(proj, opts = {}) {
   if (typeof proj.isLpfEnabled === 'boolean') setLpfEnabled(proj.isLpfEnabled, false);
   if (typeof proj.isLtEnabled === 'boolean') setLinkwitzEnabled(proj.isLtEnabled, false);
   if (Array.isArray(proj.importedRoomGainProfile)) {
-    const validPts = proj.importedRoomGainProfile
-      .filter(p => p && Number.isFinite(Number(p.freq)) && Number(p.freq) > 0 && Number.isFinite(Number(p.db)))
-      .map(p => ({ freq: Number(p.freq), db: Number(p.db) }));
+    const isNumLike = v => v !== null && v !== '' && typeof v !== 'boolean' && !Array.isArray(v) && Number.isFinite(Number(v));
+    const sortedPts = proj.importedRoomGainProfile
+      .filter(p => p && isNumLike(p.freq) && isNumLike(p.db))
+      .map(p => ({ freq: Number(p.freq), db: Number(p.db) }))
+      .filter(p => p.freq > 0 && p.freq <= 200000 && p.db >= -60 && p.db <= 60)
+      .sort((a, b) => a.freq - b.freq);
+    const validPts = [];
+    for (let i = 0; i < sortedPts.length; i++) {
+      if (validPts.length > 0 && Math.abs(sortedPts[i].freq - validPts[validPts.length - 1].freq) < 1e-6) {
+        validPts[validPts.length - 1] = sortedPts[i];
+      } else {
+        validPts.push(sortedPts[i]);
+      }
+    }
     if (validPts.length >= 2) {
       importedRoomGainProfile = validPts;
       importedRoomGainName = String(proj.importedRoomGainName || 'Perfil importado');
@@ -3643,8 +3663,12 @@ function parseRoomGainProfile(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
-    if (/^[#*;\/A-Za-z]/.test(line) || !/^[+-]?\d/.test(line)) {
-      if (/\bkhz\b/i.test(line)) freqScale = 1000.0;
+    if (/^[#*;\/]/.test(line) || !/^[+-]?(?:\d|\.\d)/.test(line)) {
+      const hdr = line.replace(/^[#*;/]+\s*/, '');
+      const col1 = hdr.split(/\t|,|\s{2,}/)[0] || '';
+      if (/\bkhz\b/i.test(col1) && !/\bhz\b/i.test(col1) && /(?:freq|\(khz\)|\[khz\]|^khz\b)/i.test(col1)) {
+        freqScale = 1000.0;
+      }
       continue;
     }
     const cols = typeof parseNumericRowCols === 'function' ? parseNumericRowCols(line) : null;
@@ -3708,7 +3732,12 @@ function updateImportedRoomGainUI() {
 function importRoomGainFile(input) {
   const file = input?.files?.[0];
   if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    if (typeof showToast === 'function') showToast('Arquivo excede o limite de 5 MB.', 'warn');
+    return;
+  }
   const reader = new FileReader();
+  reader.onerror = () => { if (typeof showToast === 'function') showToast('Erro ao ler arquivo de ganho de sala.', 'warn'); };
   reader.onload = () => {
     const pts = parseRoomGainProfile(String(reader.result || ''));
     if (pts.length < 2) {
@@ -3743,13 +3772,14 @@ function buildFrdString(curves = (typeof currentCurves !== 'undefined' ? current
   const m = curves.meta || {};
   const lines = [
     '* BassForge Frequency Response Data (.frd)',
-    `* Topology: ${m.boxType || 'bass-reflex'} | Vb: ${Number(m.Vb || 0).toFixed(2)} L | Fb: ${Number(m.Fb || 0).toFixed(2)} Hz`,
+    `* Topology: ${m.boxType || 'bass-reflex'} | Vb: ${Number(m.Vb || 0).toFixed(2)} L | Fb: ${Number(m.Fb || 0).toFixed(2)} Hz | Pe: ${Number(m.Pe || 0).toFixed(0)} W @ 1m`,
     '* Freq(Hz)\tSPL(dB)\tPhase(deg)'
   ];
   for (let i = 0; i < curves.frequencies.length; i++) {
     const f = curves.frequencies[i];
-    const spl = Number.isFinite(curves.G6_SPLThermic?.[i]) ? curves.G6_SPLThermic[i] : 0;
-    const ph = Number.isFinite(curves.G12_Phase?.[i]) ? curves.G12_Phase[i] : 0;
+    const spl = curves.G6_SPLThermic?.[i];
+    const ph = curves.G12_Phase?.[i];
+    if (!Number.isFinite(f) || f <= 0 || !Number.isFinite(spl) || !Number.isFinite(ph)) continue;
     lines.push(`${f.toFixed(4)}\t${spl.toFixed(4)}\t${ph.toFixed(3)}`);
   }
   return lines.join('\r\n') + '\r\n';
@@ -3765,8 +3795,9 @@ function buildZmaString(curves = (typeof currentCurves !== 'undefined' ? current
   ];
   for (let i = 0; i < curves.frequencies.length; i++) {
     const f = curves.frequencies[i];
-    const z = Number.isFinite(curves.G11_InBoxZ?.[i]) ? curves.G11_InBoxZ[i] : 0;
-    const ph = Number.isFinite(curves.G11_PhaseDeg?.[i]) ? curves.G11_PhaseDeg[i] : 0;
+    const z = curves.G11_InBoxZ?.[i];
+    const ph = curves.G11_PhaseDeg?.[i];
+    if (!Number.isFinite(f) || f <= 0 || !Number.isFinite(z) || !(z > 0) || !Number.isFinite(ph)) continue;
     lines.push(`${f.toFixed(4)}\t${z.toFixed(4)}\t${ph.toFixed(3)}`);
   }
   return lines.join('\r\n') + '\r\n';
@@ -5906,7 +5937,7 @@ function _evalZLe(f, leMh, leExp) {
   if (typeof evalVoiceCoilInductanceZ === 'function') return evalVoiceCoilInductanceZ(f, leMh, leExp);
   const leH = Math.max(0, Number(leMh) || 0) / 1000.0;
   if (!(leH > 0) || !Number.isFinite(f) || f <= 0) return { re: 0.0, im: 0.0 };
-  const n = (Number.isFinite(Number(leExp)) && Number(leExp) > 0) ? Math.min(1.0, Math.max(0.3, Number(leExp))) : 1.0;
+  const n = (Number.isFinite(Number(leExp)) && Number(leExp) > 0) ? Math.min(1.0, Math.max(0.40, Number(leExp))) : 1.0;
   const wRef = 2.0 * Math.PI * 1000.0;
   const w = 2.0 * Math.PI * f;
   const zMag = wRef * leH * Math.pow(w / wRef, n);
@@ -6323,7 +6354,7 @@ function planarRadiationImpedance(ka, radiationModel) {
 }
 
 function buildPlanarAcousticModel(p) {
-  const Fs = Math.max(10.0, p.Fs || 40.0);
+  const Fs = Math.max(1.0, p.Fs || 40.0);
   const Qms = Math.max(0.2, p.Qms || 7.0);
   const Qts_in = Math.max(0.05, Math.min(Qms * 0.95, p.Qts || 0.40));
   const Qes = Math.max(0.05, p.Qes || ((Qts_in * Qms) / Math.max(0.05, Qms - Qts_in)));
@@ -6846,6 +6877,8 @@ function analyzeTransferAlignment(p) {
     const xRefRms = hasAcoustic ? Math.sqrt((p.Pe * Cms_s) / (ws_s * Qes_s)) : 0;
     const hpfOn = Number.isFinite(p.hpfHz) && p.hpfHz > 0;
     const hpfType = p.hpfType || 'LR24';
+    const lpfOn = Number.isFinite(p.lpfHz) && p.lpfHz > 0;
+    const lpfType = p.lpfType || 'LR24';
     let maxUp = 0;
     for (let i = 0; i < N; i++) {
       const f = Math.pow(10, logMin + (i / (N - 1)) * (logMax - logMin));
@@ -6860,7 +6893,8 @@ function analyzeTransferAlignment(p) {
       if (db > peakDb) { peakDb = db; fPeak = f; peakIdx = i; }
       if (hasAcoustic) {
         const hpfMag = hpfOn ? evalFilterComplex(f, p.hpfHz, 'hpf', hpfType).mag : 1.0;
-        const up = (2.0 * Math.PI * f * p.Sd_m2 * xRefRms / Math.sqrt(Math.max(1e-18, dMag2))) * hpfMag;
+        const lpfMag = lpfOn ? evalFilterComplex(f, p.lpfHz, 'lpf', lpfType).mag : 1.0;
+        const up = (2.0 * Math.PI * f * p.Sd_m2 * xRefRms / Math.sqrt(Math.max(1e-18, dMag2))) * hpfMag * lpfMag;
         if (up > maxUp) maxUp = up;
       }
     }
@@ -7177,7 +7211,7 @@ function applyZobelParallel(zRe, zIm, f, rZobel, cZobelUf) {
 
 let lastInputValidationError = null;
 
-function recalculate() {
+function recalculate(opts = {}) {
   const boxType = document.getElementById('boxType').value;
   const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
   const isPlanarVented = (boxType === 'planar' && planarRearMode !== 'sealed');
@@ -7859,12 +7893,15 @@ function recalculate() {
   const spkLenOpt = Math.max(0.1, parseFloat(document.getElementById('elSpkLen')?.value) || 3.0);
   const spkGaugeOpt = Math.max(0.5, parseFloat(document.getElementById('elSpkGauge')?.value) || 4.0);
   const ampRgOhm = applyAmpLimits ? (0.04 + (0.017241 * 2.0 * spkLenOpt) / spkGaugeOpt) : 0.0;
-  const ampPowerW = applyAmpLimits ? Math.max(1.0, parseFloat(document.getElementById('elAmpPower')?.value) || Pe) : Pe;
+  const rawAmpPowerW = applyAmpLimits ? Math.max(1.0, parseFloat(document.getElementById('elAmpPower')?.value) || Pe) : Pe;
+  const ampDerate70 = !!(applyAmpLimits && document.getElementById('elDerate70')?.checked);
+  const ampPowerW = rawAmpPowerW * (ampDerate70 ? 0.70 : 1.0);
   const elNSpkAmp = Math.max(1, parseInt(document.getElementById('elNumSpk')?.value) || nDrivers || 1);
   const elCoilsAmp = parseInt(document.getElementById('elCoils')?.value) === 2 ? 2 : 1;
   const elZCoilAmp = Math.max(0.25, parseFloat(document.getElementById('elZCoil')?.value) || zNomMeta);
   const elCoilModeAmp = document.getElementById('elCoilMode')?.value || 'parallel';
-  const elSpkModeAmp = document.getElementById('elSpkMode')?.value || 'parallel';
+  const elSpkModeElAmp = document.getElementById('elSpkMode');
+  const elSpkModeAmp = (elNSpkAmp > 1 && elSpkModeElAmp) ? elSpkModeElAmp.value : 'parallel';
   const zPerSpkAmp = (elCoilsAmp === 1) ? elZCoilAmp : (elCoilModeAmp === 'series' ? elZCoilAmp * 2.0 : elZCoilAmp / 2.0);
   const rePerSpkAmp = (elCoilsAmp === 1) ? Re : (elCoilModeAmp === 'series' ? Re * 2.0 : Re / 2.0);
   let ampZTotal = zPerSpkAmp / elNSpkAmp;
@@ -8000,6 +8037,21 @@ function recalculate() {
   drawAllCharts();
   renderExpanded();
   updateWoodlock();
+  if (usePathDelay && !opts._skipPathDelaySync && typeof lastBuildPack !== 'undefined' && lastBuildPack?.validation && Array.isArray(lastBuildPack.validation.holes)) {
+    const bpHolesAfter = lastBuildPack.validation.holes;
+    const hDrvA = bpHolesAfter.find(h => h.kind === 'driver');
+    const hPortsA = bpHolesAfter.filter(h => h.kind === 'port');
+    const newDelayM = (hDrvA && hPortsA[0])
+      ? Math.hypot((hPortsA[0].xExt || 0) - (hDrvA.xExt || 0), (hPortsA[0].yExt || 0) - (hDrvA.yExt || 0)) / 1000.0
+      : Math.max(0.15, diaNom * 0.0254);
+    const newDelayVrM = (hPortsA.length >= 2)
+      ? Math.hypot((hPortsA[1].xExt || 0) - (hPortsA[0].xExt || 0), (hPortsA[1].yExt || 0) - (hPortsA[0].yExt || 0)) / 1000.0
+      : 0.35;
+    if (Math.abs(newDelayM - pathDelayM) > 0.005 || Math.abs(newDelayVrM - pathDelayVrM) > 0.005) {
+      recalculate({ ...opts, _skipPathDelaySync: true });
+      return;
+    }
+  }
   updateElectrical();
   updateSimAdvancedTelemetry({ Fs, Qes: Qes_nom, Qms, Qts: (Qms * Qes_nom) / (Qms + Qes_nom), Vas: Vas_single, Re: Re_nom, Pe: Pe_single, Sd_m2: Sd_single_m2, Xmax_mm, c, rho, spl_1w, spl_rated, Vd, EBP: Fs / Qes_nom, no_frac });
   updateDesktopStatusBar({ boxType, nDrivers, Vb, Vr, Fb, FbVr, fc, F3, FH, LvCm, LvVrCm: portGeomVr ? portGeomVr.LvCm : 0, airVel, airVelVr: portGeomVr ? airVelVr : 0, fPipe1, fQuarterWave, fHalfWave, planarTunnelMm, planarStyle, deltaT, powerCompDb, EBP, alpha, Vtot, Qts, Xmax_mm, Pe });
@@ -8152,7 +8204,7 @@ function generateSimulationData(p) {
   const a3_m = (1.0 / (sh * Qms_s)) + (sh / QL_s);
 
   // Parâmetros mecânicos e acústicos analíticos para G11, EPDR e G8
-  const rho_val = p.rho || airDensity(p.tempC || 20.0);
+  const rho_val = (Number.isFinite(Number(p.rho)) && Number(p.rho) > 0) ? Number(p.rho) : airDensity(Number.isFinite(Number(p.tempC)) ? Number(p.tempC) : 20.0);
   const c_val = p.c || speedOfSound(20);
   const Cms = (p.Vas / 1000.0) / (rho_val * Math.pow(c_val, 2) * Math.pow(p.Sd_m2, 2));
   const ws = 2.0 * Math.PI * Fs_s;
@@ -8564,21 +8616,23 @@ function generateSimulationData(p) {
   const peSafeG6 = Math.max(1e-6, p.Pe || 1.0);
   const ampPSafe = (applyAmpLimits && Number.isFinite(p.ampPowerW) && p.ampPowerW > 0) ? p.ampPowerW : peSafeG6;
   const zRefAmp = (applyAmpLimits && Number.isFinite(p.ampZTotal) && p.ampZTotal > 0) ? p.ampZTotal : Math.max(0.5, Number(p.zNom) || Number(p.Re) || 4.0);
-  const vAmpMax2 = ampPSafe * zRefAmp;
-  const iAmpMax2 = ampPSafe / zRefAmp;
+  const reTotG6 = Math.max(0.1, (Number(p.Re) || 4.0) * ampZScale);
+  const vLimVolt = Math.sqrt(Math.max(1e-6, ampPSafe * zRefAmp));
+  const iAmpMax = Math.sqrt(Math.max(1e-6, ampPSafe / zRefAmp));
   const G6_maxReal = G6.map((splTh, i) => {
     const pMech = G1[i] != null ? G1[i] : peSafeG6;
     let pLimit = Math.min(peSafeG6, pMech);
     let splBase = splTh;
     if (applyAmpLimits) {
       const zI = Math.max(0.2, (G11[i] != null ? G11[i] * ampZScale : zRefAmp));
-      const pVoltLim = vAmpMax2 / zI;
-      const pCurrLim = iAmpMax2 * zI;
-      const pAmpAtF = Math.min(ampPSafe, pVoltLim, pCurrLim);
-      if (pAmpAtF < pLimit) {
-        pLimit = pAmpAtF;
-        // Se limitado por corrente ou potência de placa (não por Vmax), compensa a atenuação de cabo já aplicada em splTh
-        if (pCurrLim <= pVoltLim || ampPSafe <= pVoltLim) {
+      const vLimCurr = iAmpMax * zI;
+      const vLimPwr = Math.sqrt(Math.max(1e-6, ampPSafe * zI));
+      const vLim = Math.min(vLimVolt, vLimCurr, vLimPwr);
+      const pEqAmp = (vLim * vLim) / reTotG6;
+      if (pEqAmp < pLimit) {
+        pLimit = pEqAmp;
+        // Compensa a atenuação de cabo apenas quando o limitador ativo é estritamente corrente (I_max)
+        if (vLimCurr < vLimVolt && vLimCurr < vLimPwr) {
           const cblDb = evalCableTransfer(
             G11_re[i] != null ? G11_re[i] : zRefAmp,
             G11_im[i] != null ? G11_im[i] : 0
@@ -8754,6 +8808,7 @@ function generateSimulationData(p) {
       Pe: p.Pe,
       Re: p.Re,
       c: c_val,
+      tempC: Number.isFinite(Number(p.tempC)) ? Number(p.tempC) : 20.0,
       airVel: p.airVel,
       fPipe1: p.fPipe1,
       fQuarterWave: fQW,
@@ -8929,8 +8984,8 @@ function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded,
       }
     }
     const yMin = (Number.isFinite(dMin) && dMin < 1.0) ? 0.5 : 1.0;
-    const yMax = dMax > 100 ? 200 : (dMax > 50 ? 100 : (dMax > 20 ? 50 : 20));
-    const allTicks = [0.5, 1, 2, 5, 10, 20, 50, 100, 200];
+    const yMax = dMax > 1000 ? 2000 : (dMax > 500 ? 1000 : (dMax > 200 ? 500 : (dMax > 100 ? 200 : (dMax > 50 ? 100 : (dMax > 20 ? 50 : 20)))));
+    const allTicks = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000];
     const ticks = allTicks.filter(t => t >= yMin - 1e-6 && t <= yMax + 1e-6);
     return { yMin, yMax, ticks, step: 0.5, isLogY: true };
   }
@@ -8995,7 +9050,8 @@ function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded,
       if (cfg.id === 'G8' && meta && meta.Xmax > 0 && dMax < meta.Xmax * 1.4) {
         dMax = Math.max(dMax, meta.Xmax);
       }
-      if (cfg.id === 'G9' && meta && (meta.boxType === 'sealed' || meta.boxType === 'free-air') && dMax === 0) {
+      const isPlanarSealedScale = (meta && meta.boxType === 'planar' && meta.planarRearMode === 'sealed');
+      if (cfg.id === 'G9' && meta && (meta.boxType === 'sealed' || meta.boxType === 'free-air' || isPlanarSealedScale) && dMax === 0) {
         dMax = 10;
       }
       dMin = cfg.nonNeg ? 0 : dMin;
@@ -9169,7 +9225,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   const yLogMax = yScale.isLogY ? Math.log10(yScale.yMax) : 1;
   const yMap = yScale.isLogY
     ? (v => {
-        const safeV = Math.max(yScale.yMin, Math.min(yScale.yMax, Number.isFinite(v) ? v : yScale.yMin));
+        const safeV = Math.max(1e-6, Number.isFinite(v) ? v : yScale.yMin);
         return padT + ((yLogMax - Math.log10(safeV)) / Math.max(1e-6, yLogMax - yLogMin)) * ph;
       })
     : (v => padT + ((yScale.yMax - v) / (yScale.yMax - yScale.yMin)) * ph);
@@ -9304,6 +9360,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   ctx.clip();
 
   // Faixa de perigo e linhas horizontais de limite (Xmax, Mach, Pe, Re, -3dB)
+  const isPlanarSealed = (meta.boxType === 'planar' && meta.planarRearMode === 'sealed');
   const hLimits = [];
   if (chartOpts.showLimits) {
     if (cfg.id === 'G4') {
@@ -9313,7 +9370,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
       hLimits.push({ val: 0, label: '0 dB', color: '#64748b', dash: [4, 3] });
     } else if (cfg.id === 'G8' && meta.Xmax > 0) {
       hLimits.push({ val: meta.Xmax, label: `Xmax ${meta.Xmax.toFixed(1)}mm`, color: '#ef4444', dash: [5, 3], dangerAbove: true });
-    } else if (cfg.id === 'G9' && (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar')) {
+    } else if (cfg.id === 'G9' && (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || (meta.boxType === 'planar' && !isPlanarSealed))) {
       const cVel = meta.c || speedOfSound(20);
       hLimits.push({ val: cVel * 0.05, label: `5% Mach (${(cVel * 0.05).toFixed(1)})`, color: '#f59e0b', dash: [4, 3] });
       hLimits.push({ val: cVel * 0.07, label: `7% Mach (${(cVel * 0.07).toFixed(1)})`, color: '#ef4444', dash: [4, 3], dangerAbove: true });
@@ -9351,7 +9408,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
 
   // Marcadores verticais de engenharia (Fs, HPF, Fb/Fc, F3/FL/FH, λ/4)
   if (chartOpts.showMarkers && meta.Fs) {
-    const isVentedMeta = (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar');
+    const isVentedMeta = (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || (meta.boxType === 'planar' && !isPlanarSealed));
     const isBpMeta = (meta.boxType === 'bp4' || meta.boxType === 'bp6');
     const rawMarkers = [
       { f: meta.Fs, tag: 'Fs', color: '#94a3b8' },
@@ -9403,7 +9460,8 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
         }
       }
       lastRowEndX[row] = boxX + lw;
-      const boxY = padT + 3 + row * (isExpanded ? 14 : 12);
+      const markerTopOffset = (isExpanded && fMax >= 10000 && pw > 420) ? 17 : 3;
+      const boxY = padT + markerTopOffset + row * (isExpanded ? 14 : 12);
 
       ctx.fillStyle = 'rgba(6, 9, 15, 0.85)';
       ctx.fillRect(boxX, boxY, lw, isExpanded ? 12 : 10.5);
@@ -9413,10 +9471,10 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     });
   }
 
-  // Área preenchida sutil abaixo da curva principal
+  // Área preenchida sutil abaixo da curva principal (desativada em fase wrapped)
   const primarySeries = seriesList[0];
-  if (seriesList.length === 1) {
-    const baseLineY = yMap(cfg.id === 'G4' || cfg.id === 'G7' || cfg.kind === 'phase' ? 0 : yScale.yMin);
+  if (seriesList.length === 1 && cfg.kind !== 'phase') {
+    const baseLineY = yMap(cfg.id === 'G4' || cfg.id === 'G7' ? 0 : yScale.yMin);
     ctx.beginPath();
     let started = false;
     let firstX = padL, lastX = padL;
@@ -9448,12 +9506,19 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     if (s.dash) ctx.setLineDash(s.dash); else ctx.setLineDash([]);
     ctx.beginPath();
     let started = false;
+    let prevVal = null;
     freqs.forEach((f, i) => {
       if (f < fMin * 0.95 || f > fMax * 1.05) return;
+      const curVal = s.values[i];
       const x = xMap(f);
-      const y = yMap(s.values[i]);
-      if (!started) { ctx.moveTo(x, y); started = true; }
-      else ctx.lineTo(x, y);
+      const y = yMap(curVal);
+      if (!started || (cfg.kind === 'phase' && prevVal !== null && Math.abs(curVal - prevVal) > 180)) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+      prevVal = curVal;
     });
     ctx.stroke();
     ctx.setLineDash([]);
@@ -9524,7 +9589,8 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     const fCur = (options.crosshairFreq != null && options.crosshairX == null)
       ? options.crosshairFreq
       : Math.pow(10, logMin + ratio * (logMax - logMin));
-    const vCur = interpolateSeriesAtFreq(freqs, primarySeries.values, fCur);
+    const interpSeries = (s, fq) => (cfg.kind === 'phase' ? interpolateWrappedAngleDeg(freqs, s.values, fq) : interpolateSeriesAtFreq(freqs, s.values, fq));
+    const vCur = interpSeries(primarySeries, fCur);
     const yCur = yMap(vCur);
 
     ctx.strokeStyle = isPinned ? 'rgba(0, 212, 255, 0.90)' : 'rgba(148, 163, 184, 0.75)';
@@ -9537,7 +9603,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.setLineDash([]);
 
     seriesList.forEach(s => {
-      const sv = interpolateSeriesAtFreq(freqs, s.values, fCur);
+      const sv = interpSeries(s, fCur);
       const sy = yMap(sv);
       ctx.fillStyle = '#06090f';
       ctx.beginPath(); ctx.arc(crossX, sy, isExpanded ? 5.5 : 4.2, 0, Math.PI * 2); ctx.fill();
@@ -9549,13 +9615,14 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     if (isExpanded) {
       const lines = [`${isPinned ? '[FIXO] ' : ''}${fCur.toFixed(1)} Hz`];
       seriesList.forEach(s => {
-        const sv = interpolateSeriesAtFreq(freqs, s.values, fCur);
+        const sv = interpSeries(s, fCur);
         const prefix = seriesList.length > 1 ? s.shortLabel + ': ' : '';
         lines.push(`${prefix}${sv.toFixed(2)} ${cfg.unit}`);
       });
-      if (seriesList.length === 2 && seriesList[1].isRefA) {
-        const vB = interpolateSeriesAtFreq(freqs, seriesList[0].values, fCur);
-        const vA = interpolateSeriesAtFreq(freqs, seriesList[1].values, fCur);
+      const refSTip = seriesList.find(s => s.isRefA);
+      if (refSTip) {
+        const vB = interpSeries(seriesList[0], fCur);
+        const vA = interpSeries(refSTip, fCur);
         const dv = vB - vA;
         lines.push(`Δ (B−A): ${dv >= 0 ? '+' : ''}${dv.toFixed(2)} ${cfg.unit}`);
       }
@@ -9733,13 +9800,14 @@ function getExpandedOverlayConfig(baseCfg) {
   }
   const bp6VelSeries = getBp6DualPortVelSeries(baseCfg);
   const defPh = getDefaultPhaseOverlay(baseCfg);
-  if (referenceSnapshot && referenceSnapshot.curves[baseCfg.key]) {
+  const refKeyExp = (baseCfg.id === 'G6' && referenceSnapshot && referenceSnapshot.curves.G6_SPLMaxReal) ? 'G6_SPLMaxReal' : baseCfg.key;
+  if (referenceSnapshot && referenceSnapshot.curves[refKeyExp]) {
     if (bp6VelSeries) {
       return {
         cfg: baseCfg,
         series: [
           ...bp6VelSeries,
-          { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[baseCfg.key], primary: false, isRefA: true }
+          { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[refKeyExp], primary: false, isRefA: true }
         ],
         ...defPh
       };
@@ -9748,7 +9816,7 @@ function getExpandedOverlayConfig(baseCfg) {
       cfg: baseCfg,
       series: [
         { shortLabel: 'Atual (B)', label: 'Atual (B): ' + baseCfg.title, unit: baseCfg.unit, color: baseCfg.color, values: currentCurves[baseCfg.key], primary: true },
-        { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[baseCfg.key], primary: false, isRefA: true }
+        { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[refKeyExp], primary: false, isRefA: true }
       ],
       ...defPh
     };
@@ -9792,16 +9860,17 @@ function drawAllCharts() {
     const infoEl = document.getElementById('info_' + c.id);
     if (!cv) return;
     const bp6VelSeries = getBp6DualPortVelSeries(c);
-    const hasRefA = Boolean(referenceSnapshot && referenceSnapshot.curves[c.key]);
+    const refKeyGrid = (c.id === 'G6' && referenceSnapshot && referenceSnapshot.curves.G6_SPLMaxReal) ? 'G6_SPLMaxReal' : c.key;
+    const hasRefA = Boolean(referenceSnapshot && referenceSnapshot.curves[refKeyGrid]);
     const abSeries = hasRefA
       ? (bp6VelSeries
           ? [
               ...bp6VelSeries,
-              { shortLabel: 'A', label: referenceSnapshot.label, unit: c.unit, color: '#fbbf24', dash: [5, 3], values: referenceSnapshot.curves[c.key], primary: false, isRefA: true }
+              { shortLabel: 'A', label: referenceSnapshot.label, unit: c.unit, color: '#fbbf24', dash: [5, 3], values: referenceSnapshot.curves[refKeyGrid], primary: false, isRefA: true }
             ]
           : [
               { shortLabel: 'B', label: c.title, unit: c.unit, color: c.color, values: currentCurves[c.key], primary: true },
-              { shortLabel: 'A', label: referenceSnapshot.label, unit: c.unit, color: '#fbbf24', dash: [5, 3], values: referenceSnapshot.curves[c.key], primary: false, isRefA: true }
+              { shortLabel: 'A', label: referenceSnapshot.label, unit: c.unit, color: '#fbbf24', dash: [5, 3], values: referenceSnapshot.curves[refKeyGrid], primary: false, isRefA: true }
             ])
       : bp6VelSeries;
     const setSummary = () => {
@@ -9832,26 +9901,34 @@ function drawAllCharts() {
       infoEl.innerHTML = `<span>Pico: <b style="color:${c.color}">${pk.maxV.toFixed(1)} ${c.unit}</b> @ ${pk.maxF.toFixed(0)} Hz</span><span>${hasRefA ? 'A/B Ativo' : 'Passe o cursor'}</span>`;
     };
     const setReadout = (f, _x, pinned) => {
-      const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[c.key], f);
+      const interpGrid = arr => (c.kind === 'phase' ? interpolateWrappedAngleDeg(currentCurves.frequencies, arr, f) : interpolateSeriesAtFreq(currentCurves.frequencies, arr, f));
+      const val = interpGrid(currentCurves[c.key]);
       const outOfBand = pinned && (f < chartOpts.fMin || f > chartOpts.fMax);
       const pinTag = pinned ? (outOfBand ? '[FIXO · fora da banda] ' : '[FIXO] ') : '';
+      const refS = Array.isArray(abSeries) ? abSeries.find(s => s.isRefA) : null;
+      const refTag = refS ? (() => {
+        const curV = (abSeries[0] ? interpGrid(abSeries[0].values) : val);
+        const refV = interpGrid(refS.values);
+        const dv = curV - refV;
+        return ` | <span style="color:#fbbf24">A:${refV.toFixed(1)}</span> (Δ${dv >= 0 ? '+' : ''}${dv.toFixed(1)})`;
+      })() : '';
       if (bp6VelSeries && c.id === 'G6') {
         const vReal = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vTh = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
         const loss = vReal - vTh;
         const lossTag = (loss < -0.15) ? ` <span style="color:#f59e0b">(${loss.toFixed(1)}dB Xmax)</span>` : '';
-        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#ef4444">Real:${vReal.toFixed(1)}</span> | <span style="color:#94a3b8">Pe:${vTh.toFixed(1)}</span>${lossTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
+        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#ef4444">Real:${vReal.toFixed(1)}</span> | <span style="color:#94a3b8">Pe:${vTh.toFixed(1)}</span>${lossTag}${refTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
       } else if (bp6VelSeries && c.id === 'G9') {
         const vF = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vR = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
-        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#00d4ff">VF:${vF.toFixed(1)}</span> | <span style="color:#a855f7">VR:${vR.toFixed(1)}</span> ${c.unit}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
+        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#00d4ff">VF:${vF.toFixed(1)}</span> | <span style="color:#a855f7">VR:${vR.toFixed(1)}</span> ${c.unit}${refTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
       } else if (bp6VelSeries && c.id === 'G2') {
         const vT = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vF = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
         const vR = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[2].values, f);
-        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#f97316">${vT.toFixed(1)}</span> · <span style="color:#00d4ff">VF:${vF.toFixed(1)}</span> · <span style="color:#a855f7">VR:${vR.toFixed(1)}</span> dB</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
-      } else if (hasRefA) {
-        const valA = interpolateSeriesAtFreq(currentCurves.frequencies, abSeries[1].values, f);
+        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#f97316">${vT.toFixed(1)}</span> · <span style="color:#00d4ff">VF:${vF.toFixed(1)}</span> · <span style="color:#a855f7">VR:${vR.toFixed(1)}</span> dB${refTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
+      } else if (refS) {
+        const valA = interpGrid(refS.values);
         const dv = val - valA;
         if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> B:${val.toFixed(1)} | <span style="color:#fbbf24">A:${valA.toFixed(1)}</span> (Δ${dv >= 0 ? '+' : ''}${dv.toFixed(1)})</span>`;
       } else {
@@ -9915,15 +9992,17 @@ function renderExpanded() {
       const kind = phDeg > 1.0 ? 'indutiva' : (phDeg < -1.0 ? 'capacitiva' : 'resistiva');
       impExtra = ` · ∠${phDeg >= 0 ? '+' : ''}${phDeg.toFixed(1)}° (${kind})`;
     }
+    const interpExp = arr => (cfg.kind === 'phase' ? interpolateWrappedAngleDeg(currentCurves.frequencies, arr, f) : interpolateSeriesAtFreq(currentCurves.frequencies, arr, f));
     if (series && series.length > 1) {
-      let txt = series.map(s => `${s.shortLabel}: ${interpolateSeriesAtFreq(currentCurves.frequencies, s.values, f).toFixed(2)} ${cfg.unit}`).join(' | ');
-      if (series.length === 2 && series[1].isRefA) {
-        const dv = interpolateSeriesAtFreq(currentCurves.frequencies, series[0].values, f) - interpolateSeriesAtFreq(currentCurves.frequencies, series[1].values, f);
+      let txt = series.map(s => `${s.shortLabel}: ${interpExp(s.values).toFixed(2)} ${cfg.unit}`).join(' | ');
+      const refSExp = series.find(s => s.isRefA);
+      if (refSExp) {
+        const dv = interpExp(series[0].values) - interpExp(refSExp.values);
         txt += ` | Δ: ${dv >= 0 ? '+' : ''}${dv.toFixed(2)} ${cfg.unit}`;
       }
       if (cursorInfo) cursorInfo.textContent = `${pinTag}${f.toFixed(1)} Hz ➔ ${txt}${impExtra}${pinned ? ' (Clique p/ soltar)' : ''}`;
     } else {
-      const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[cfg.key], f);
+      const val = interpExp(currentCurves[cfg.key]);
       let extraExp = impExtra;
       if (cfg.id === 'G13') {
         const cyc = (val / 1000.0) * f;
@@ -9983,12 +10062,14 @@ function exportExpandedPNG() {
                     : `Selada Vb=${(m.Vb || 0).toFixed(1)}L | Fc=${(m.fc || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`))));
 
   const offscreen = document.createElement('canvas');
+  const isImpPng = (cfg.id === 'G3' || cfg.id === 'G11');
   drawLogChart(offscreen, currentCurves.frequencies, currentCurves[cfg.key], cfg, {
     isExpanded: true,
     overlaySeries: series,
     phaseOverlay,
     phaseRange,
     phaseLabel,
+    logY: expandedLogY && isImpPng,
     exportW: 1280,
     exportH: 720,
     exportHeaderH: 52,
@@ -17465,6 +17546,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     const rawHtml = String(el.innerHTML || '');
     const withBreaks = rawHtml
       ? rawHtml.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p|li|tr|h\d)>/gi, '\n').replace(/<[^>]+>/g, ' ')
+          .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
       : String(el.textContent || '');
     return withBreaks.split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
   };
@@ -17727,10 +17809,12 @@ function generateBuildPackHtml() {
       if (!cfg || !cfg.key || !currentCurves[cfg.key]) return;
       const displayTitle = formatChartDisplayTitle(entry, posIndex);
       const off = document.createElement('canvas');
+      const defPh = (typeof getDefaultPhaseOverlay === 'function') ? getDefaultPhaseOverlay(cfg) : {};
       drawLogChart(off, currentCurves.frequencies, currentCurves[cfg.key], cfg, {
-        isExpanded: true, exportW: 720, exportH: 380, exportHeaderH: 36,
+        isExpanded: true, exportW: 720, exportH: 380, exportHeaderH: 52,
         exportTitle: displayTitle, exportSubtitle,
-        overlaySeries: getBp6DualPortVelSeries(cfg)
+        overlaySeries: getBp6DualPortVelSeries(cfg),
+        ...defPh
       });
       if (typeof off.toDataURL === 'function') {
         chartImages.push({ id, title: displayTitle, dataUrl: off.toDataURL('image/png') });
@@ -19765,29 +19849,37 @@ function computeNormativeAmpacityA(gaugeMm2) {
 }
 
 let lastElectricalAudit = { valid: true, issues: [], zTotal: 0, reTotal: 0, iMax: 0, maxAmp: 0, vDropPct: 0, vAmp: 0, peTotal: 0, estCoilC: null };
+let _inUpdateElectrical = false;
+const posNumOr = (raw, fb, minV = 0) => {
+  const v = parseFloat(raw);
+  return (Number.isFinite(v) && v > 0) ? Math.max(minV, v) : fb;
+};
 
 function updateElectrical(fromUser) {
-  const numSpkEl = document.getElementById('elNumSpk');
-  if (!numSpkEl) return;
+  if (_inUpdateElectrical) return;
+  _inUpdateElectrical = true;
+  try {
+    const numSpkEl = document.getElementById('elNumSpk');
+    if (!numSpkEl) return;
 
-  const nSpk = Math.max(1, Math.min(16, parseInt(numSpkEl.value) || 1));
-  if (fromUser) {
-    const simN = document.getElementById('simNumDrivers');
-    if (simN && parseInt(simN.value) !== nSpk) {
-      if (simN.options) {
-        const hasOpt = [...simN.options].some(o => String(o.value) === String(nSpk));
-        if (!hasOpt && typeof document.createElement === 'function') {
-          const opt = document.createElement('option');
-          opt.value = String(nSpk);
-          opt.textContent = `${nSpk}x`;
-          simN.appendChild(opt);
+    const nSpk = Math.max(1, Math.min(16, parseInt(numSpkEl.value) || 1));
+    if (fromUser) {
+      const simN = document.getElementById('simNumDrivers');
+      if (simN && parseInt(simN.value) !== nSpk) {
+        if (simN.options) {
+          const hasOpt = [...simN.options].some(o => String(o.value) === String(nSpk));
+          if (!hasOpt && typeof document.createElement === 'function') {
+            const opt = document.createElement('option');
+            opt.value = String(nSpk);
+            opt.textContent = `${nSpk}x`;
+            simN.appendChild(opt);
+          }
         }
+        simN.value = String(nSpk);
+        recalculate();
+        return;
       }
-      simN.value = String(nSpk);
-      recalculate();
-      return;
     }
-  }
   const elIssues = [];
   const coils = parseInt(document.getElementById('elCoils').value) || 1;
   const zCoil = Math.max(0.25, parseFloat(document.getElementById('elZCoil').value) || 8.0);
@@ -19799,7 +19891,7 @@ function updateElectrical(fromUser) {
   if (coilModeEl) coilModeEl.disabled = (coils === 1);
   if (spkModeEl) spkModeEl.disabled = (nSpk <= 1);
   const coilMode = coilModeEl ? coilModeEl.value : 'parallel';
-  const spkMode = spkModeEl ? spkModeEl.value : 'parallel';
+  const spkMode = (nSpk > 1 && spkModeEl) ? spkModeEl.value : 'parallel';
 
   const zPerSpk = (coils === 1) ? zCoil : (coilMode === 'series' ? zCoil * 2.0 : zCoil / 2.0);
   const rePerSpk = (coils === 1) ? reCoil : (coilMode === 'series' ? reCoil * 2.0 : reCoil / 2.0);
@@ -19846,7 +19938,7 @@ function updateElectrical(fromUser) {
       msg: `Impedância resultante Z_final = ${zTotal.toFixed(2)} Ω < 0.50 Ω — risco crítico de curto/queima do amplificador.`
     });
   }
-  const pwrW = Math.max(1, parseFloat(document.getElementById('elAmpPower').value) || 1600.0);
+  const pwrW = posNumOr(document.getElementById('elAmpPower')?.value, 1600.0, 1);
   const derate70 = Boolean(document.getElementById('elDerate70')?.checked);
   const effPwrW = derate70 ? pwrW * 0.70 : pwrW;
   const vRmsTarget = Math.sqrt(effPwrW * Math.max(0.1, zTotal));
@@ -19922,11 +20014,11 @@ function updateElectrical(fromUser) {
   }
 
   // Cabos de Força 12V (ida + volta) e Áudio
-  const vBat = Math.max(1, parseFloat(document.getElementById('elVbat').value) || 12.6);
-  const pwrLen = Math.max(0.1, parseFloat(document.getElementById('elPwrLen').value) || 4.5);
-  const pwrGauge = Math.max(0.5, parseFloat(document.getElementById('elPwrGauge').value) || 21.0);
-  const spkLen = Math.max(0.1, parseFloat(document.getElementById('elSpkLen').value) || 3.0);
-  const spkGauge = Math.max(0.5, parseFloat(document.getElementById('elSpkGauge').value) || 4.0);
+  const vBat = posNumOr(document.getElementById('elVbat')?.value, 12.6, 1);
+  const pwrLen = posNumOr(document.getElementById('elPwrLen')?.value, 4.5, 0.1);
+  const pwrGauge = posNumOr(document.getElementById('elPwrGauge')?.value, 21.0, 0.5);
+  const spkLen = posNumOr(document.getElementById('elSpkLen')?.value, 3.0, 0.1);
+  const spkGauge = posNumOr(document.getElementById('elSpkGauge')?.value, 4.0, 0.5);
 
   const rho25 = 0.017241 * (1.0 + 0.00393 * 5.0);
   const iMax = pwrW / (vBat * 0.82);
@@ -20001,12 +20093,12 @@ function updateElectrical(fromUser) {
     });
   }
 
-  const preoutV = Math.max(0.05, parseFloat(document.getElementById('elPreoutV').value) || 2.0);
+  const preoutV = posNumOr(document.getElementById('elPreoutV')?.value, 2.0, 0.05);
   const limProfile = document.getElementById('elLimProfile').value;
-  const xoverHz = Math.max(10, parseFloat(document.getElementById('elXoverHz').value) || 80.0);
+  const xoverHz = posNumOr(document.getElementById('elXoverHz')?.value, 80.0, 10);
   const leMh = Math.max(0, parseFloat(document.getElementById('elLeMh').value) || 0);
-  const hpfHzRaw = parseFloat(document.getElementById('hpfCutoff').value) || 36.0;
-  const hpfHz = isHpfEnabled ? Math.max(10.0, hpfHzRaw) : 20.0;
+  const hpfHzRaw = parseFloat(document.getElementById('hpfCutoff').value);
+  const hpfHz = (isHpfEnabled && Number.isFinite(hpfHzRaw) && hpfHzRaw > 0) ? Math.max(10.0, hpfHzRaw) : 20.0;
 
   const measV = Math.max(0, parseFloat(document.getElementById('elMeasV')?.value) || 0);
   const gainDb = 20.0 * Math.log10(vRmsTarget / Math.max(0.05, preoutV));
@@ -20082,6 +20174,12 @@ function updateElectrical(fromUser) {
       ${dspAlerts}
     `;
   }
+  if (fromUser && document.getElementById('simApplyAmpLimits')?.checked && typeof recalculate === 'function') {
+    recalculate();
+  }
+  } finally {
+    _inUpdateElectrical = false;
+  }
 }
 
 // Conversão analítica Q <-> Slope (S) para equalizadores Shelving de 2ª ordem (Audio EQ Cookbook)
@@ -20106,7 +20204,7 @@ function updateReverseVolume() {
   const hIn = Math.max(1, h - 2 * tCm);
   const dIn = Math.max(1, 0.5 * (d1 + d2) - 2 * tCm);
   const volBrutoInt = (wIn * hIn * dIn) / 1000.0;
-  const vSub = parseFloat(document.getElementById('tsVsub')?.value) || 0;
+  const vSub = Math.max(0, parseFloat(document.getElementById('tsVsub')?.value) || 0);
   const volLiq = Math.max(1, volBrutoInt - vSub);
   resEl.innerHTML =
     `<div><b>Medidas Internas:</b> ${wIn.toFixed(1)} × ${hIn.toFixed(1)} × ${dIn.toFixed(1)} cm (média)</div>` +
@@ -20124,16 +20222,21 @@ let zmaLabBoxName = '';
 let lastZmaExtracted = null;
 
 function parseNumericRowCols(rawLine) {
-  const noComment = rawLine.replace(/\s+(#|\/\/).*$/, '').trim();
-  if (!noComment || !/^[+-]?\d/.test(noComment)) return null;
+  const noComment = rawLine.replace(/\s+(?:#|\/\/|;|\*).*$/, '').trim();
+  if (!noComment || !/^[+-]?(?:\d|\.\d)/.test(noComment)) return null;
   const isCommaCsv = noComment.includes(',') && !noComment.includes(';') && (
     /,\s+/.test(noComment) ||
     (!/\s/.test(noComment) && ((noComment.match(/,/g) || []).length >= 2 || /\d\.\d/.test(noComment))) ||
     ((noComment.match(/,/g) || []).length >= 2 && /\d\.\d/.test(noComment))
   );
+  const hasDotDecimal = /\d\.\d/.test(noComment);
   const tokens = isCommaCsv
     ? noComment.split(/\s*,\s*/).map(tok => tok.trim())
-    : noComment.split(/[\s;]+/).map(tok => tok.replace(/(\d),(\d)/g, '$1.$2'));
+    : noComment.split(/[\s;]+/).map(tok => {
+      if (/^[+-]?\d{1,3}(?:,\d{3})+$/.test(tok)) return hasDotDecimal ? tok.replace(/,/g, '') : tok;
+      if (hasDotDecimal) return tok;
+      return tok.replace(/(\d),(\d)/g, '$1.$2');
+    });
   if (tokens.length < 2) return null;
   const cols = [];
   for (let i = 0; i < tokens.length; i++) {
@@ -20154,8 +20257,12 @@ function parseZmaText(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
-    if (!/^[+-]?\d/.test(line)) {
-      if (/\bkhz\b/i.test(line)) freqScale = 1000.0;
+    if (!/^[+-]?(?:\d|\.\d)/.test(line)) {
+      const hdr = line.replace(/^[#*;/]+\s*/, '');
+      const col1 = hdr.split(/\t|,|\s{2,}/)[0] || '';
+      if (/\bkhz\b/i.test(col1) && !/\bhz\b/i.test(col1) && /(?:freq|\(khz\)|\[khz\]|^khz\b)/i.test(col1)) {
+        freqScale = 1000.0;
+      }
       continue;
     }
     const cols = parseNumericRowCols(line);
@@ -20248,6 +20355,13 @@ function findResonancePeakIdx(pts, maxFreqHz = 2500) {
     }
   }
   if (pkIdx >= 0) return pkIdx;
+  for (let i = 1; i < pts.length - 1; i++) {
+    if (pts[i].freq > maxFreqHz && pts[i].mag > pts[i - 1].mag && pts[i].mag >= pts[i + 1].mag && pts[i].mag > pkMag) {
+      pkMag = pts[i].mag;
+      pkIdx = i;
+    }
+  }
+  if (pkIdx >= 0) return pkIdx;
   for (let i = 0; i < pts.length; i++) {
     if (pts[i].freq >= 8 && pts[i].freq <= maxFreqHz && pts[i].mag > pkMag) {
       pkMag = pts[i].mag;
@@ -20261,7 +20375,7 @@ function findResonancePeakIdx(pts, maxFreqHz = 2500) {
   return pkIdx;
 }
 
-function estimateReFromZma(pts, fPeakHint = null) {
+function estimateReFromZma(pts, fPeakHint = null, diagOut = null) {
   if (!Array.isArray(pts) || !pts.length) return 4.0;
   let fPk = fPeakHint;
   if (!(fPk > 0)) {
@@ -20270,16 +20384,28 @@ function estimateReFromZma(pts, fPeakHint = null) {
   }
   const hasPhase = pts.some(pt => Math.abs(pt.phaseDeg) > 0.5);
   const effR = pt => (hasPhase ? Math.max(0.05, pt.mag * Math.cos((pt.phaseDeg * Math.PI) / 180.0)) : pt.mag);
-  let minPre = Infinity;
-  let minPost = Infinity;
+  const preVals = [];
+  const postVals = [];
   for (let i = 0; i < pts.length; i++) {
     const f = pts[i].freq;
+    if (hasPhase && Math.abs(pts[i].phaseDeg) > 70.0) continue;
     const rv = effR(pts[i]);
-    if (f <= fPk * 0.40 && rv < minPre) minPre = rv;
-    if (f >= fPk * 1.6 && f <= Math.max(fPk * 8.0, 500.0) && rv < minPost) minPost = rv;
+    if (f <= fPk * 0.40) preVals.push(rv);
+    if (f >= fPk * 1.6 && f <= Math.max(fPk * 8.0, 500.0)) postVals.push(rv);
   }
-  const best = Math.min(minPre, minPost);
+  const smoothMin = arr => {
+    if (!arr.length) return Infinity;
+    if (arr.length < 3) return Math.min(...arr);
+    let m = Infinity;
+    for (let i = 1; i < arr.length - 1; i++) {
+      const med = [arr[i - 1], arr[i], arr[i + 1]].sort((a, b) => a - b)[1];
+      if (med < m) m = med;
+    }
+    return m;
+  };
+  const best = Math.min(smoothMin(preVals), smoothMin(postVals));
   if (Number.isFinite(best)) return Math.max(0.1, best);
+  if (diagOut) diagOut.narrowSweepReWarning = true;
   return Math.max(0.1, effR(pts[0]));
 }
 
@@ -20292,9 +20418,10 @@ function extractFreeAirTSFromZma(pts, opts = {}) {
   const refPk = refineExtremumLogQuad(pts, pkIdx, false);
   const fs = refPk.freq;
   const zMax = Math.max(pkMag, refPk.val);
+  const reDiag = { narrowSweepReWarning: false };
   const re = (Number.isFinite(Number(opts.reOverride)) && Number(opts.reOverride) > 0)
     ? Number(opts.reOverride)
-    : estimateReFromZma(pts, fs);
+    : estimateReFromZma(pts, fs, reDiag);
 
   if (!(zMax > re * 1.05)) {
     return { valid: false, error: `Pico Zmax (${zMax.toFixed(2)} Ω) próximo de Re (${re.toFixed(2)} Ω): sem ressonância clara.` };
@@ -20331,49 +20458,56 @@ function extractFreeAirTSFromZma(pts, opts = {}) {
   const qes = qms / Math.max(1e-6, r0 - 1.0);
   const qts = (qms * qes) / (qms + qes);
   const zNom = inferNominalImpedanceIEC(re);
+  const asymmetryPct = ((Math.sqrt(f1 * f2) / fs) - 1.0) * 100.0;
 
   // Indutância em 1 kHz + constantes de semi-indutância (Leach / Wright corrigido em 7k e 14k Hz)
   let leMh = 0;
   let leExpN = 1.0;
   let wright = null;
+  const minF = pts[0].freq;
   const maxF = pts[pts.length - 1].freq;
-  if (maxF >= 1000) {
-    const p1k = interpZmaPoint(pts, 1000);
-    if (p1k) {
-      const rad = (p1k.phaseDeg * Math.PI) / 180.0;
-      const xIm = Math.abs(p1k.phaseDeg) > 1e-3
-        ? (p1k.mag * Math.sin(rad))
-        : Math.sqrt(Math.max(0, p1k.mag * p1k.mag - re * re));
-      leMh = Math.max(0, (xIm / (2.0 * Math.PI * 1000.0)) * 1000.0);
-    }
-  }
   const fHi2 = maxF >= 14000 ? 14000 : (maxF >= 4000 ? maxF * 0.9 : 0);
   const fHi1 = fHi2 > 0 ? fHi2 * 0.5 : 0;
-  if (fHi1 >= 1500 && fHi2 > fHi1) {
+  if (fHi1 >= 1500 && fHi2 > fHi1 && minF <= fHi1) {
     const pA = interpZmaPoint(pts, fHi1);
     const pB = interpZmaPoint(pts, fHi2);
     if (pA && pB) {
       const w1 = 2.0 * Math.PI * fHi1;
       const w2 = 2.0 * Math.PI * fHi2;
       const hasPh = Math.abs(pA.phaseDeg) > 0.5 || Math.abs(pB.phaseDeg) > 0.5;
-      const im1 = hasPh ? Math.abs(pA.mag * Math.sin(pA.phaseDeg * Math.PI / 180)) : Math.sqrt(Math.max(0, pA.mag * pA.mag - re * re));
-      const im2 = hasPh ? Math.abs(pB.mag * Math.sin(pB.phaseDeg * Math.PI / 180)) : Math.sqrt(Math.max(0, pB.mag * pB.mag - re * re));
-      if (im1 > 0.05 && im2 > im1) {
-        const slope = Math.log(im2 / im1) / Math.log(w2 / w1);
-        leExpN = Math.max(0.40, Math.min(1.0, slope));
-      }
-      if (hasPh) {
-        const dRe1 = Math.max(1e-4, pA.mag * Math.cos(pA.phaseDeg * Math.PI / 180) - re);
-        const dRe2 = Math.max(1e-4, pB.mag * Math.cos(pB.phaseDeg * Math.PI / 180) - re);
-        if (dRe1 > 0.02 && dRe2 > dRe1 && im1 > 0.05 && im2 > im1) {
-          const Xr = Math.log(dRe2 / dRe1) / Math.log(w2 / w1);
-          const Kr = dRe1 / Math.pow(w1, Xr);
-          const lem1 = im1 / w1;
-          const lem2 = im2 / w2;
-          const Xi = Math.log(lem2 / lem1) / Math.log(w2 / w1);
-          const Ki = lem1 / Math.pow(w1, Xi);
-          wright = { f1Hz: fHi1, f2Hz: fHi2, Kr, Xr, Ki, Xi };
+      const inductiveOk = !hasPh || (pA.phaseDeg > 0 && pA.phaseDeg < 90 && pB.phaseDeg > 0 && pB.phaseDeg < 90);
+      if (inductiveOk) {
+        const im1 = hasPh ? (pA.mag * Math.sin(pA.phaseDeg * Math.PI / 180)) : Math.sqrt(Math.max(0, pA.mag * pA.mag - re * re));
+        const im2 = hasPh ? (pB.mag * Math.sin(pB.phaseDeg * Math.PI / 180)) : Math.sqrt(Math.max(0, pB.mag * pB.mag - re * re));
+        if (im1 > 0.05 && im2 > im1) {
+          const slope = Math.log(im2 / im1) / Math.log(w2 / w1);
+          leExpN = Math.max(0.40, Math.min(1.0, slope));
         }
+        if (hasPh) {
+          const dRe1 = Math.max(1e-4, pA.mag * Math.cos(pA.phaseDeg * Math.PI / 180) - re);
+          const dRe2 = Math.max(1e-4, pB.mag * Math.cos(pB.phaseDeg * Math.PI / 180) - re);
+          if (dRe1 > 0.02 && dRe2 > dRe1 && im1 > 0.05 && im2 > im1) {
+            const Xr = Math.log(dRe2 / dRe1) / Math.log(w2 / w1);
+            const Kr = dRe1 / Math.pow(w1, Xr);
+            const lem1 = im1 / w1;
+            const lem2 = im2 / w2;
+            const Xi = Math.log(lem2 / lem1) / Math.log(w2 / w1);
+            const Ki = lem1 / Math.pow(w1, Xi);
+            wright = { f1Hz: fHi1, f2Hz: fHi2, Kr, Xr, Ki, Xi };
+          }
+        }
+      }
+    }
+  }
+  if (minF <= 1000 && maxF >= 1000) {
+    const p1k = interpZmaPoint(pts, 1000);
+    if (p1k) {
+      const hasPh1k = Math.abs(p1k.phaseDeg) > 1e-3;
+      if (!hasPh1k || (p1k.phaseDeg > 0 && p1k.phaseDeg < 90)) {
+        const rad = (p1k.phaseDeg * Math.PI) / 180.0;
+        const xIm = hasPh1k ? (p1k.mag * Math.sin(rad)) : Math.sqrt(Math.max(0, p1k.mag * p1k.mag - re * re));
+        const sinN = Math.max(0.2, Math.sin(0.5 * Math.PI * leExpN));
+        leMh = Math.max(0, (xIm / (2.0 * Math.PI * 1000.0 * sinN)) * 1000.0);
       }
     }
   }
@@ -20392,6 +20526,8 @@ function extractFreeAirTSFromZma(pts, opts = {}) {
     zNom,
     Le_mH: leMh,
     leExpN,
+    asymmetryPct,
+    narrowSweepReWarning: reDiag.narrowSweepReWarning,
     wright
   };
 }
@@ -20399,9 +20535,14 @@ function extractFreeAirTSFromZma(pts, opts = {}) {
 // Calcula Vas, Cms, Mms, Bl e eta0 a partir de (Fs, Qes, Qms, Re) pelos 4 métodos clássicos
 function computeVasFromMethod(freeAir, method, params = {}) {
   if (!freeAir || !freeAir.valid) return { valid: false, error: 'Parâmetros em ar livre inválidos.' };
-  const c = Number(params.c) || speedOfSound(20);
-  const rho = Number(params.rho) || airDensity(20);
-  const sdCm2 = Math.max(1.0, Number(params.sdCm2) || 500.0);
+  const cNum = Number(params.c);
+  const rhoNum = Number(params.rho);
+  const c = (Number.isFinite(cNum) && cNum > 0) ? cNum : speedOfSound(20);
+  const rho = (Number.isFinite(rhoNum) && rhoNum > 0) ? rhoNum : airDensity(20);
+  const sdCm2 = Number(params.sdCm2);
+  if (!Number.isFinite(sdCm2) || !(sdCm2 > 0)) {
+    return { valid: false, error: 'Sd (área efetiva do cone) deve ser > 0 cm².' };
+  }
   const Sd_m2 = sdCm2 / 10000.0;
   const Fs = freeAir.Fs;
   const Qes = freeAir.Qes;
@@ -20543,7 +20684,9 @@ function auditEnclosureFromZma(pts, opts = {}) {
   if (peaks.length >= 2) {
     // Escolhe o par dominante (dois maiores picos adjacentes em baixa frequência)
     let pLow = peaks[0], pHigh = peaks[1];
+    let multiPeak = false;
     if (peaks.length > 2) {
+      multiPeak = true;
       const sorted = [...peaks].sort((a, b) => b.mag - a.mag).slice(0, 2).sort((a, b) => a.freq - b.freq);
       pLow = sorted[0]; pHigh = sorted[1];
     }
@@ -20565,6 +20708,8 @@ function auditEnclosureFromZma(pts, opts = {}) {
       zPeakHigh: pHigh.mag,
       fbMeasured: fbMeas,
       zValley,
+      multiPeak,
+      peakCount: peaks.length,
       heuristic: heuristicMeta
     };
   }
@@ -20591,7 +20736,7 @@ function openZmaLabModal(tab = 'ts') {
   const sdInp = document.getElementById('zmaSdCm2');
   const peInp = document.getElementById('zmaPeW');
   const xmInp = document.getElementById('zmaXmaxMm');
-  if (sdInp && (!sdInp.value || sdInp.value === '850')) {
+  if (sdInp && !sdInp.value) {
     const curSd = parseFloat(document.getElementById('tsSd')?.value);
     if (Number.isFinite(curSd) && curSd > 0) sdInp.value = curSd;
   }
@@ -20655,10 +20800,15 @@ function loadSimulatedZmaToLab(target) {
 function onZmaFreeAirFile(input) {
   const file = input?.files?.[0];
   if (!file) return;
+  const st = document.getElementById('zmaFreeStatus');
+  if (file.size > 5 * 1024 * 1024) {
+    if (st) st.textContent = 'Arquivo excede o limite de 5 MB.';
+    return;
+  }
   const reader = new FileReader();
+  reader.onerror = () => { if (st) st.textContent = 'Erro ao ler arquivo .ZMA.'; };
   reader.onload = () => {
     const pts = parseZmaText(String(reader.result || ''));
-    const st = document.getElementById('zmaFreeStatus');
     if (pts.length < 7) {
       if (st) st.textContent = 'Arquivo inválido (< 7 pontos).';
       return;
@@ -20674,10 +20824,15 @@ function onZmaFreeAirFile(input) {
 function onZmaSecondFile(input) {
   const file = input?.files?.[0];
   if (!file) return;
+  const out = document.getElementById('zmaTsOutput');
+  if (file.size > 5 * 1024 * 1024) {
+    if (out) out.innerHTML = '<span style="color:var(--danger);">2ª curva excede o limite de 5 MB.</span>';
+    return;
+  }
   const reader = new FileReader();
+  reader.onerror = () => { if (out) out.innerHTML = '<span style="color:var(--danger);">Erro ao ler 2ª curva .ZMA.</span>'; };
   reader.onload = () => {
     const pts = parseZmaText(String(reader.result || ''));
-    const out = document.getElementById('zmaTsOutput');
     if (pts.length < 7) {
       if (out) out.innerHTML = `<span style="color:var(--danger);">2ª curva .ZMA inválida (${escapeHtmlStr(file.name)}: &lt; 7 pontos).</span>`;
       return;
@@ -20707,10 +20862,15 @@ function onZmaSecondFile(input) {
 function onZmaBoxAuditFile(input) {
   const file = input?.files?.[0];
   if (!file) return;
+  const st = document.getElementById('zmaBoxStatus');
+  if (file.size > 5 * 1024 * 1024) {
+    if (st) st.textContent = 'Arquivo excede o limite de 5 MB.';
+    return;
+  }
   const reader = new FileReader();
+  reader.onerror = () => { if (st) st.textContent = 'Erro ao ler arquivo .ZMA da caixa.'; };
   reader.onload = () => {
     const pts = parseZmaText(String(reader.result || ''));
-    const st = document.getElementById('zmaBoxStatus');
     if (pts.length < 11) {
       if (st) st.textContent = 'Arquivo inválido (< 11 pontos).';
       return;
@@ -20732,17 +20892,34 @@ function recomputeZmaLabTS() {
     return;
   }
   const reOv = parseFloat(document.getElementById('zmaReOverride')?.value);
-  const freeAir = extractFreeAirTSFromZma(zmaLabFreePts, {
-    reOverride: (Number.isFinite(reOv) && reOv > 0) ? reOv : undefined
-  });
+  const reOpt = (Number.isFinite(reOv) && reOv > 0) ? reOv : undefined;
+  const method = document.getElementById('zmaMethod')?.value || 'test_box';
+  if (Array.isArray(zmaLabSecondPts) && zmaLabSecondPts.length >= 7) {
+    const res2 = extractFreeAirTSFromZma(zmaLabSecondPts, { reOverride: reOpt });
+    if (res2.valid) {
+      if (method === 'added_mass') {
+        const fsaEl = document.getElementById('zmaFsaHz');
+        if (fsaEl) fsaEl.value = res2.Fs.toFixed(2);
+      } else if (method === 'test_box') {
+        const fctEl = document.getElementById('zmaFctHz');
+        const qectEl = document.getElementById('zmaQect');
+        if (fctEl) fctEl.value = res2.Fs.toFixed(2);
+        if (qectEl) qectEl.value = res2.Qes.toFixed(3);
+      }
+    }
+  }
+  const freeAir = extractFreeAirTSFromZma(zmaLabFreePts, { reOverride: reOpt });
   if (!freeAir.valid) {
     lastZmaExtracted = null;
     out.innerHTML = `<span style="color:var(--danger);">${escapeHtmlStr(freeAir.error)}</span>`;
     return;
   }
-  const method = document.getElementById('zmaMethod')?.value || 'test_box';
-  const sdCm2 = parseFloat(document.getElementById('zmaSdCm2')?.value) || 850;
+  const atmo = (typeof getProjectAtmosphere === 'function') ? getProjectAtmosphere() : { c: speedOfSound(20), rho: airDensity(20) };
+  const sdRaw = parseFloat(document.getElementById('zmaSdCm2')?.value);
+  const sdCm2 = (Number.isFinite(sdRaw) && sdRaw > 0) ? sdRaw : NaN;
   const vasRes = computeVasFromMethod(freeAir, method, {
+    c: atmo.c,
+    rho: atmo.rho,
     sdCm2,
     vtL: parseFloat(document.getElementById('zmaVtL')?.value),
     fct: parseFloat(document.getElementById('zmaFctHz')?.value),
@@ -20753,15 +20930,23 @@ function recomputeZmaLabTS() {
     mmdG: parseFloat(document.getElementById('zmaMmdG')?.value)
   });
 
+  const peRaw = parseFloat(document.getElementById('zmaPeW')?.value);
+  const xmRaw = parseFloat(document.getElementById('zmaXmaxMm')?.value);
   lastZmaExtracted = {
     freeAir,
     vasRes,
     sdCm2,
-    peW: Math.max(10, parseFloat(document.getElementById('zmaPeW')?.value) || 500),
-    xmaxMm: Math.max(0.5, parseFloat(document.getElementById('zmaXmaxMm')?.value) || 9.0),
+    peW: (Number.isFinite(peRaw) && peRaw > 0) ? Math.max(10, peRaw) : 500,
+    xmaxMm: (Number.isFinite(xmRaw) && xmRaw > 0) ? Math.max(0.5, xmRaw) : 9.0,
     name: (document.getElementById('zmaDriverName')?.value || 'Driver Extraído').trim()
   };
 
+  const asymWarn = (Number.isFinite(freeAir.asymmetryPct) && Math.abs(freeAir.asymmetryPct) > 2.0)
+    ? `<div style="color:var(--warning);font-size:10.5px;">⚠ Assimetria √(f₁·f₂)/Fs = ${freeAir.asymmetryPct >= 0 ? '+' : ''}${freeAir.asymmetryPct.toFixed(2)}% (&gt;2% — possível efeito de Le/caixa).</div>`
+    : '';
+  const narrowWarn = freeAir.narrowSweepReWarning
+    ? '<div style="color:var(--warning);font-size:10.5px;">⚠ Varredura estreita sem pontos fora de [0.4·Fs, 1.6·Fs]: informe Re manualmente.</div>'
+    : '';
   const wr = freeAir.wright
     ? `<div><b>Modelo HF (Wright):</b> Kr=${freeAir.wright.Kr.toExponential(2)} | Xr=${freeAir.wright.Xr.toFixed(3)} | Ki=${freeAir.wright.Ki.toExponential(2)} | Xi=${freeAir.wright.Xi.toFixed(3)}</div>`
     : '';
@@ -20773,7 +20958,7 @@ function recomputeZmaLabTS() {
     `<div><b>Fs:</b> <span style="color:var(--accent);font-weight:700;">${freeAir.Fs.toFixed(2)} Hz</span> | <b>Re:</b> ${freeAir.Re.toFixed(2)} Ω (Znom IEC: ${freeAir.zNom} Ω) | <b>Zmax:</b> ${freeAir.Zmax.toFixed(1)} Ω</div>` +
     `<div><b>Qts:</b> ${freeAir.Qts.toFixed(3)} | <b>Qes:</b> ${freeAir.Qes.toFixed(3)} | <b>Qms:</b> ${freeAir.Qms.toFixed(2)} (f₁=${freeAir.f1.toFixed(1)}, f₂=${freeAir.f2.toFixed(1)} Hz)</div>` +
     `<div><b>Le (1 kHz):</b> ${freeAir.Le_mH.toFixed(2)} mH | <b>Semi-indutância Leach n:</b> ${freeAir.leExpN.toFixed(3)}</div>` +
-    wr + vasHtml;
+    asymWarn + narrowWarn + wr + vasHtml;
 }
 
 function recomputeZmaLabBoxAudit() {
@@ -20792,16 +20977,19 @@ function recomputeZmaLabBoxAudit() {
     return;
   }
   const m = currentCurves?.meta || {};
+  const isPlanarSealed = (m.boxType === 'planar' && m.planarRearMode === 'sealed');
   if (aud.kind === 'vented') {
-    const fbRef = (m.boxType === 'bass-reflex' || m.boxType === 'planar' || m.boxType === 'bp4' || m.boxType === 'bp6') ? m.Fb : null;
+    const fbRef = (m.boxType === 'bass-reflex' || (m.boxType === 'planar' && !isPlanarSealed) || m.boxType === 'bp4' || m.boxType === 'bp6') ? m.Fb : null;
     const dFb = fbRef ? ` (Δ vs simulação: ${(aud.fbMeasured - fbRef) >= 0 ? '+' : ''}${(aud.fbMeasured - fbRef).toFixed(2)} Hz)` : '';
+    const multiNote = aud.multiPeak ? `<div style="color:var(--warning);font-size:10.5px;">⚠ Detectados ${aud.peakCount} picos (ex.: BP6): exibindo par dominante.</div>` : '';
     out.innerHTML =
       `<div><b>Topologia Detectada:</b> <span style="color:var(--accent);font-weight:700;">Caixa Dutada (2 Picos)</span> | <b>Re:</b> ${aud.Re.toFixed(2)} Ω</div>` +
       `<div><b>Sintonia Real Medida (Vale Fb):</b> <span style="color:var(--success);font-weight:700;">${aud.fbMeasured.toFixed(2)} Hz</span>${dFb} | <b>Z_vale:</b> ${aud.zValley.toFixed(2)} Ω</div>` +
       `<div><b>Picos:</b> f_L = ${aud.fPeakLow.toFixed(1)} Hz (${aud.zPeakLow.toFixed(1)} Ω) | f_H = ${aud.fPeakHigh.toFixed(1)} Hz (${aud.zPeakHigh.toFixed(1)} Ω)</div>` +
+      multiNote +
       `<div style="font-size:10.5px;color:var(--text-dim);margin-top:3px;">${escapeHtmlStr(aud.heuristic.note)}</div>`;
   } else {
-    const fcRef = (m.boxType === 'sealed') ? m.fc : null;
+    const fcRef = (m.boxType === 'sealed' || isPlanarSealed) ? m.fc : null;
     const dFc = fcRef ? ` (Δ vs simulação: ${(aud.fcMeasured - fcRef) >= 0 ? '+' : ''}${(aud.fcMeasured - fcRef).toFixed(2)} Hz)` : '';
     out.innerHTML =
       `<div><b>Topologia Detectada:</b> <span style="color:var(--accent);font-weight:700;">Caixa Selada (1 Pico)</span> | <b>Re:</b> ${aud.Re.toFixed(2)} Ω</div>` +
@@ -20840,8 +21028,13 @@ function saveExtractedTsToDb() {
   const vr = lastZmaExtracted.vasRes;
   const name = lastZmaExtracted.name || 'Driver Medido (.ZMA)';
   const parts = name.split(/\s+/);
+  const existingList = Object.values(DB_DRIVERS_MAP);
+  const maxNumId = existingList.reduce((mx, d) => {
+    const n = Number(d && d.id);
+    return (Number.isFinite(n) && n > mx) ? n : mx;
+  }, 0);
   const drvObj = {
-    id: 'zma_' + Date.now(),
+    id: maxNumId + 1,
     brand: parts[0] || 'Medido',
     model: parts.slice(1).join(' ') || name,
     diameter_in: Math.max(4, Math.round(2.0 * Math.sqrt(lastZmaExtracted.sdCm2 / Math.PI) / 2.54)),
@@ -20862,9 +21055,16 @@ function saveExtractedTsToDb() {
   if (typeof upsertDbDrivers === 'function') {
     const keys = upsertDbDrivers([drvObj]);
     try {
+      let prevFactoryCount = null;
+      const prevRaw = localStorage.getItem(DB_STORAGE_KEY);
+      if (prevRaw) {
+        const prevParsed = JSON.parse(prevRaw);
+        if (prevParsed && Number.isFinite(Number(prevParsed.factoryCount))) prevFactoryCount = Number(prevParsed.factoryCount);
+      }
       const payload = {
         schema: 'bassforge-driver-db/v1',
         updatedAt: new Date().toISOString(),
+        ...(prevFactoryCount !== null ? { factoryCount: prevFactoryCount } : {}),
         drivers: Object.values(DB_DRIVERS_MAP)
       };
       localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(payload));
@@ -21509,8 +21709,12 @@ function ctxAction(action) {
   else if (action === 'prefs') openConfigModal('modalGraphPrefs');
   else if (action === 'exportPng') {
     const sel = document.getElementById('expandedSelect');
+    const ov = document.getElementById('expandedOverlay');
+    const prevOv = ov ? ov.value : null;
     if (sel) sel.value = ctxTargetChartId;
+    if (ov) ov.value = 'none';
     exportExpandedPNG();
+    if (ov && prevOv !== null) ov.value = prevOv;
   }
 }
 

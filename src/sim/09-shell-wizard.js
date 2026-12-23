@@ -627,8 +627,12 @@ function ctxAction(action) {
   else if (action === 'prefs') openConfigModal('modalGraphPrefs');
   else if (action === 'exportPng') {
     const sel = document.getElementById('expandedSelect');
+    const ov = document.getElementById('expandedOverlay');
+    const prevOv = ov ? ov.value : null;
     if (sel) sel.value = ctxTargetChartId;
+    if (ov) ov.value = 'none';
     exportExpandedPNG();
+    if (ov && prevOv !== null) ov.value = prevOv;
   }
 }
 

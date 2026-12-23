@@ -119,8 +119,8 @@ function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded,
       }
     }
     const yMin = (Number.isFinite(dMin) && dMin < 1.0) ? 0.5 : 1.0;
-    const yMax = dMax > 100 ? 200 : (dMax > 50 ? 100 : (dMax > 20 ? 50 : 20));
-    const allTicks = [0.5, 1, 2, 5, 10, 20, 50, 100, 200];
+    const yMax = dMax > 1000 ? 2000 : (dMax > 500 ? 1000 : (dMax > 200 ? 500 : (dMax > 100 ? 200 : (dMax > 50 ? 100 : (dMax > 20 ? 50 : 20)))));
+    const allTicks = [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000];
     const ticks = allTicks.filter(t => t >= yMin - 1e-6 && t <= yMax + 1e-6);
     return { yMin, yMax, ticks, step: 0.5, isLogY: true };
   }
@@ -185,7 +185,8 @@ function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded,
       if (cfg.id === 'G8' && meta && meta.Xmax > 0 && dMax < meta.Xmax * 1.4) {
         dMax = Math.max(dMax, meta.Xmax);
       }
-      if (cfg.id === 'G9' && meta && (meta.boxType === 'sealed' || meta.boxType === 'free-air') && dMax === 0) {
+      const isPlanarSealedScale = (meta && meta.boxType === 'planar' && meta.planarRearMode === 'sealed');
+      if (cfg.id === 'G9' && meta && (meta.boxType === 'sealed' || meta.boxType === 'free-air' || isPlanarSealedScale) && dMax === 0) {
         dMax = 10;
       }
       dMin = cfg.nonNeg ? 0 : dMin;
@@ -359,7 +360,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   const yLogMax = yScale.isLogY ? Math.log10(yScale.yMax) : 1;
   const yMap = yScale.isLogY
     ? (v => {
-        const safeV = Math.max(yScale.yMin, Math.min(yScale.yMax, Number.isFinite(v) ? v : yScale.yMin));
+        const safeV = Math.max(1e-6, Number.isFinite(v) ? v : yScale.yMin);
         return padT + ((yLogMax - Math.log10(safeV)) / Math.max(1e-6, yLogMax - yLogMin)) * ph;
       })
     : (v => padT + ((yScale.yMax - v) / (yScale.yMax - yScale.yMin)) * ph);
@@ -494,6 +495,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   ctx.clip();
 
   // Faixa de perigo e linhas horizontais de limite (Xmax, Mach, Pe, Re, -3dB)
+  const isPlanarSealed = (meta.boxType === 'planar' && meta.planarRearMode === 'sealed');
   const hLimits = [];
   if (chartOpts.showLimits) {
     if (cfg.id === 'G4') {
@@ -503,7 +505,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
       hLimits.push({ val: 0, label: '0 dB', color: '#64748b', dash: [4, 3] });
     } else if (cfg.id === 'G8' && meta.Xmax > 0) {
       hLimits.push({ val: meta.Xmax, label: `Xmax ${meta.Xmax.toFixed(1)}mm`, color: '#ef4444', dash: [5, 3], dangerAbove: true });
-    } else if (cfg.id === 'G9' && (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar')) {
+    } else if (cfg.id === 'G9' && (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || (meta.boxType === 'planar' && !isPlanarSealed))) {
       const cVel = meta.c || speedOfSound(20);
       hLimits.push({ val: cVel * 0.05, label: `5% Mach (${(cVel * 0.05).toFixed(1)})`, color: '#f59e0b', dash: [4, 3] });
       hLimits.push({ val: cVel * 0.07, label: `7% Mach (${(cVel * 0.07).toFixed(1)})`, color: '#ef4444', dash: [4, 3], dangerAbove: true });
@@ -541,7 +543,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
 
   // Marcadores verticais de engenharia (Fs, HPF, Fb/Fc, F3/FL/FH, λ/4)
   if (chartOpts.showMarkers && meta.Fs) {
-    const isVentedMeta = (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || meta.boxType === 'planar');
+    const isVentedMeta = (meta.boxType === 'bass-reflex' || meta.boxType === 'bp4' || meta.boxType === 'bp6' || (meta.boxType === 'planar' && !isPlanarSealed));
     const isBpMeta = (meta.boxType === 'bp4' || meta.boxType === 'bp6');
     const rawMarkers = [
       { f: meta.Fs, tag: 'Fs', color: '#94a3b8' },
@@ -593,7 +595,8 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
         }
       }
       lastRowEndX[row] = boxX + lw;
-      const boxY = padT + 3 + row * (isExpanded ? 14 : 12);
+      const markerTopOffset = (isExpanded && fMax >= 10000 && pw > 420) ? 17 : 3;
+      const boxY = padT + markerTopOffset + row * (isExpanded ? 14 : 12);
 
       ctx.fillStyle = 'rgba(6, 9, 15, 0.85)';
       ctx.fillRect(boxX, boxY, lw, isExpanded ? 12 : 10.5);
@@ -603,10 +606,10 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     });
   }
 
-  // Área preenchida sutil abaixo da curva principal
+  // Área preenchida sutil abaixo da curva principal (desativada em fase wrapped)
   const primarySeries = seriesList[0];
-  if (seriesList.length === 1) {
-    const baseLineY = yMap(cfg.id === 'G4' || cfg.id === 'G7' || cfg.kind === 'phase' ? 0 : yScale.yMin);
+  if (seriesList.length === 1 && cfg.kind !== 'phase') {
+    const baseLineY = yMap(cfg.id === 'G4' || cfg.id === 'G7' ? 0 : yScale.yMin);
     ctx.beginPath();
     let started = false;
     let firstX = padL, lastX = padL;
@@ -638,12 +641,19 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     if (s.dash) ctx.setLineDash(s.dash); else ctx.setLineDash([]);
     ctx.beginPath();
     let started = false;
+    let prevVal = null;
     freqs.forEach((f, i) => {
       if (f < fMin * 0.95 || f > fMax * 1.05) return;
+      const curVal = s.values[i];
       const x = xMap(f);
-      const y = yMap(s.values[i]);
-      if (!started) { ctx.moveTo(x, y); started = true; }
-      else ctx.lineTo(x, y);
+      const y = yMap(curVal);
+      if (!started || (cfg.kind === 'phase' && prevVal !== null && Math.abs(curVal - prevVal) > 180)) {
+        ctx.moveTo(x, y);
+        started = true;
+      } else {
+        ctx.lineTo(x, y);
+      }
+      prevVal = curVal;
     });
     ctx.stroke();
     ctx.setLineDash([]);
@@ -714,7 +724,8 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     const fCur = (options.crosshairFreq != null && options.crosshairX == null)
       ? options.crosshairFreq
       : Math.pow(10, logMin + ratio * (logMax - logMin));
-    const vCur = interpolateSeriesAtFreq(freqs, primarySeries.values, fCur);
+    const interpSeries = (s, fq) => (cfg.kind === 'phase' ? interpolateWrappedAngleDeg(freqs, s.values, fq) : interpolateSeriesAtFreq(freqs, s.values, fq));
+    const vCur = interpSeries(primarySeries, fCur);
     const yCur = yMap(vCur);
 
     ctx.strokeStyle = isPinned ? 'rgba(0, 212, 255, 0.90)' : 'rgba(148, 163, 184, 0.75)';
@@ -727,7 +738,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.setLineDash([]);
 
     seriesList.forEach(s => {
-      const sv = interpolateSeriesAtFreq(freqs, s.values, fCur);
+      const sv = interpSeries(s, fCur);
       const sy = yMap(sv);
       ctx.fillStyle = '#06090f';
       ctx.beginPath(); ctx.arc(crossX, sy, isExpanded ? 5.5 : 4.2, 0, Math.PI * 2); ctx.fill();
@@ -739,13 +750,14 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     if (isExpanded) {
       const lines = [`${isPinned ? '[FIXO] ' : ''}${fCur.toFixed(1)} Hz`];
       seriesList.forEach(s => {
-        const sv = interpolateSeriesAtFreq(freqs, s.values, fCur);
+        const sv = interpSeries(s, fCur);
         const prefix = seriesList.length > 1 ? s.shortLabel + ': ' : '';
         lines.push(`${prefix}${sv.toFixed(2)} ${cfg.unit}`);
       });
-      if (seriesList.length === 2 && seriesList[1].isRefA) {
-        const vB = interpolateSeriesAtFreq(freqs, seriesList[0].values, fCur);
-        const vA = interpolateSeriesAtFreq(freqs, seriesList[1].values, fCur);
+      const refSTip = seriesList.find(s => s.isRefA);
+      if (refSTip) {
+        const vB = interpSeries(seriesList[0], fCur);
+        const vA = interpSeries(refSTip, fCur);
         const dv = vB - vA;
         lines.push(`Δ (B−A): ${dv >= 0 ? '+' : ''}${dv.toFixed(2)} ${cfg.unit}`);
       }
@@ -923,13 +935,14 @@ function getExpandedOverlayConfig(baseCfg) {
   }
   const bp6VelSeries = getBp6DualPortVelSeries(baseCfg);
   const defPh = getDefaultPhaseOverlay(baseCfg);
-  if (referenceSnapshot && referenceSnapshot.curves[baseCfg.key]) {
+  const refKeyExp = (baseCfg.id === 'G6' && referenceSnapshot && referenceSnapshot.curves.G6_SPLMaxReal) ? 'G6_SPLMaxReal' : baseCfg.key;
+  if (referenceSnapshot && referenceSnapshot.curves[refKeyExp]) {
     if (bp6VelSeries) {
       return {
         cfg: baseCfg,
         series: [
           ...bp6VelSeries,
-          { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[baseCfg.key], primary: false, isRefA: true }
+          { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[refKeyExp], primary: false, isRefA: true }
         ],
         ...defPh
       };
@@ -938,7 +951,7 @@ function getExpandedOverlayConfig(baseCfg) {
       cfg: baseCfg,
       series: [
         { shortLabel: 'Atual (B)', label: 'Atual (B): ' + baseCfg.title, unit: baseCfg.unit, color: baseCfg.color, values: currentCurves[baseCfg.key], primary: true },
-        { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[baseCfg.key], primary: false, isRefA: true }
+        { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[refKeyExp], primary: false, isRefA: true }
       ],
       ...defPh
     };
@@ -982,16 +995,17 @@ function drawAllCharts() {
     const infoEl = document.getElementById('info_' + c.id);
     if (!cv) return;
     const bp6VelSeries = getBp6DualPortVelSeries(c);
-    const hasRefA = Boolean(referenceSnapshot && referenceSnapshot.curves[c.key]);
+    const refKeyGrid = (c.id === 'G6' && referenceSnapshot && referenceSnapshot.curves.G6_SPLMaxReal) ? 'G6_SPLMaxReal' : c.key;
+    const hasRefA = Boolean(referenceSnapshot && referenceSnapshot.curves[refKeyGrid]);
     const abSeries = hasRefA
       ? (bp6VelSeries
           ? [
               ...bp6VelSeries,
-              { shortLabel: 'A', label: referenceSnapshot.label, unit: c.unit, color: '#fbbf24', dash: [5, 3], values: referenceSnapshot.curves[c.key], primary: false, isRefA: true }
+              { shortLabel: 'A', label: referenceSnapshot.label, unit: c.unit, color: '#fbbf24', dash: [5, 3], values: referenceSnapshot.curves[refKeyGrid], primary: false, isRefA: true }
             ]
           : [
               { shortLabel: 'B', label: c.title, unit: c.unit, color: c.color, values: currentCurves[c.key], primary: true },
-              { shortLabel: 'A', label: referenceSnapshot.label, unit: c.unit, color: '#fbbf24', dash: [5, 3], values: referenceSnapshot.curves[c.key], primary: false, isRefA: true }
+              { shortLabel: 'A', label: referenceSnapshot.label, unit: c.unit, color: '#fbbf24', dash: [5, 3], values: referenceSnapshot.curves[refKeyGrid], primary: false, isRefA: true }
             ])
       : bp6VelSeries;
     const setSummary = () => {
@@ -1022,26 +1036,34 @@ function drawAllCharts() {
       infoEl.innerHTML = `<span>Pico: <b style="color:${c.color}">${pk.maxV.toFixed(1)} ${c.unit}</b> @ ${pk.maxF.toFixed(0)} Hz</span><span>${hasRefA ? 'A/B Ativo' : 'Passe o cursor'}</span>`;
     };
     const setReadout = (f, _x, pinned) => {
-      const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[c.key], f);
+      const interpGrid = arr => (c.kind === 'phase' ? interpolateWrappedAngleDeg(currentCurves.frequencies, arr, f) : interpolateSeriesAtFreq(currentCurves.frequencies, arr, f));
+      const val = interpGrid(currentCurves[c.key]);
       const outOfBand = pinned && (f < chartOpts.fMin || f > chartOpts.fMax);
       const pinTag = pinned ? (outOfBand ? '[FIXO · fora da banda] ' : '[FIXO] ') : '';
+      const refS = Array.isArray(abSeries) ? abSeries.find(s => s.isRefA) : null;
+      const refTag = refS ? (() => {
+        const curV = (abSeries[0] ? interpGrid(abSeries[0].values) : val);
+        const refV = interpGrid(refS.values);
+        const dv = curV - refV;
+        return ` | <span style="color:#fbbf24">A:${refV.toFixed(1)}</span> (Δ${dv >= 0 ? '+' : ''}${dv.toFixed(1)})`;
+      })() : '';
       if (bp6VelSeries && c.id === 'G6') {
         const vReal = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vTh = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
         const loss = vReal - vTh;
         const lossTag = (loss < -0.15) ? ` <span style="color:#f59e0b">(${loss.toFixed(1)}dB Xmax)</span>` : '';
-        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#ef4444">Real:${vReal.toFixed(1)}</span> | <span style="color:#94a3b8">Pe:${vTh.toFixed(1)}</span>${lossTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
+        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#ef4444">Real:${vReal.toFixed(1)}</span> | <span style="color:#94a3b8">Pe:${vTh.toFixed(1)}</span>${lossTag}${refTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
       } else if (bp6VelSeries && c.id === 'G9') {
         const vF = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vR = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
-        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#00d4ff">VF:${vF.toFixed(1)}</span> | <span style="color:#a855f7">VR:${vR.toFixed(1)}</span> ${c.unit}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
+        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#00d4ff">VF:${vF.toFixed(1)}</span> | <span style="color:#a855f7">VR:${vR.toFixed(1)}</span> ${c.unit}${refTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
       } else if (bp6VelSeries && c.id === 'G2') {
         const vT = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vF = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
         const vR = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[2].values, f);
-        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#f97316">${vT.toFixed(1)}</span> · <span style="color:#00d4ff">VF:${vF.toFixed(1)}</span> · <span style="color:#a855f7">VR:${vR.toFixed(1)}</span> dB</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
-      } else if (hasRefA) {
-        const valA = interpolateSeriesAtFreq(currentCurves.frequencies, abSeries[1].values, f);
+        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#f97316">${vT.toFixed(1)}</span> · <span style="color:#00d4ff">VF:${vF.toFixed(1)}</span> · <span style="color:#a855f7">VR:${vR.toFixed(1)}</span> dB${refTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
+      } else if (refS) {
+        const valA = interpGrid(refS.values);
         const dv = val - valA;
         if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> B:${val.toFixed(1)} | <span style="color:#fbbf24">A:${valA.toFixed(1)}</span> (Δ${dv >= 0 ? '+' : ''}${dv.toFixed(1)})</span>`;
       } else {
@@ -1105,15 +1127,17 @@ function renderExpanded() {
       const kind = phDeg > 1.0 ? 'indutiva' : (phDeg < -1.0 ? 'capacitiva' : 'resistiva');
       impExtra = ` · ∠${phDeg >= 0 ? '+' : ''}${phDeg.toFixed(1)}° (${kind})`;
     }
+    const interpExp = arr => (cfg.kind === 'phase' ? interpolateWrappedAngleDeg(currentCurves.frequencies, arr, f) : interpolateSeriesAtFreq(currentCurves.frequencies, arr, f));
     if (series && series.length > 1) {
-      let txt = series.map(s => `${s.shortLabel}: ${interpolateSeriesAtFreq(currentCurves.frequencies, s.values, f).toFixed(2)} ${cfg.unit}`).join(' | ');
-      if (series.length === 2 && series[1].isRefA) {
-        const dv = interpolateSeriesAtFreq(currentCurves.frequencies, series[0].values, f) - interpolateSeriesAtFreq(currentCurves.frequencies, series[1].values, f);
+      let txt = series.map(s => `${s.shortLabel}: ${interpExp(s.values).toFixed(2)} ${cfg.unit}`).join(' | ');
+      const refSExp = series.find(s => s.isRefA);
+      if (refSExp) {
+        const dv = interpExp(series[0].values) - interpExp(refSExp.values);
         txt += ` | Δ: ${dv >= 0 ? '+' : ''}${dv.toFixed(2)} ${cfg.unit}`;
       }
       if (cursorInfo) cursorInfo.textContent = `${pinTag}${f.toFixed(1)} Hz ➔ ${txt}${impExtra}${pinned ? ' (Clique p/ soltar)' : ''}`;
     } else {
-      const val = interpolateSeriesAtFreq(currentCurves.frequencies, currentCurves[cfg.key], f);
+      const val = interpExp(currentCurves[cfg.key]);
       let extraExp = impExtra;
       if (cfg.id === 'G13') {
         const cyc = (val / 1000.0) * f;
@@ -1173,12 +1197,14 @@ function exportExpandedPNG() {
                     : `Selada Vb=${(m.Vb || 0).toFixed(1)}L | Fc=${(m.fc || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`))));
 
   const offscreen = document.createElement('canvas');
+  const isImpPng = (cfg.id === 'G3' || cfg.id === 'G11');
   drawLogChart(offscreen, currentCurves.frequencies, currentCurves[cfg.key], cfg, {
     isExpanded: true,
     overlaySeries: series,
     phaseOverlay,
     phaseRange,
     phaseLabel,
+    logY: expandedLogY && isImpPng,
     exportW: 1280,
     exportH: 720,
     exportHeaderH: 52,

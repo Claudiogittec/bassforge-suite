@@ -211,7 +211,7 @@ const INDEX_BP4_GD60_MS = 13.748;
 // 2026-12-13): preset bfrd01, boxType='bp6', bp6Mode='parallel',
 // isAutoTune=false, Vr=30 L, Vb=30 L, FbVr=44,942409 Hz, Fb=89,868054 Hz,
 // QL=7, 1×Ø80 mm em cada duto, HPF=0, LPF=0, Zobel=off, pathDelay=off.
-// 1000 Hz excluído da comparação: app omite jωLe no denominador de Uc.
+// 1000 Hz excluído da comparação histórica porque o snapshot abaixo foi capturado antes da inclusão de Z_Le em Uc.
 const INDEX_BP6_PARALLEL_POINTS = {
   '10':        { G4: -47.960449, G8mm: 31.127014, G9_VF:  9.169420, G9_VR:  9.521622, G11:  8.475690 },
   '20':        { G4: -26.247945, G8mm: 20.829089, G9_VF: 12.743304, G9_VR: 15.048137, G11: 31.173799 },

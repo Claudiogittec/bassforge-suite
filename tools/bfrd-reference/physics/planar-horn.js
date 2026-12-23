@@ -168,7 +168,7 @@ function effectiveParams(p, derived, geometry, env) {
   const mouth = geometry.mouth_area.value;
   const St = Math.sqrt(throat * mouth);
   const Lt = geometry.length.value;
-  const style = (geometry.planar_style === 'triangle') ? 'triangle' : 'square';
+  const style = (geometry.planar_style === 'triangle' || geometry.planar_style === 'round') ? geometry.planar_style : 'square';
   const radiation = (geometry.planar_radiation === 'exact') ? 'exact' : 'beranek';
 
   const vent = resolveRearVent(geometry.rear_vent, env.rho0, env.c0, Vr);
@@ -211,7 +211,7 @@ function effectiveParams(p, derived, geometry, env) {
 function rearVentRadiationR(f, vent, rho0, c0) {
   if (!vent) return 0;
   const w = 2 * Math.PI * f;
-  const area = Math.max(1e-9, vent.area_m2 || (vent.portLike && vent.portLike.Sp) || 0.01);
+  const area = Math.max(1e-9, vent.Sp || (vent.portLike && vent.portLike.Sp) || 0.01);
   return Math.min((rho0 * w * w) / (2 * Math.PI * c0), (rho0 * c0) / area);
 }
 
@@ -296,7 +296,7 @@ function solveAt(f_Hz, excOrV, p, eff, env) {
     rPortRe = 0; rPortIm = 0;
     rMouthRe = tuRe; rMouthIm = tuIm;
     rOutRe = tuRe; rOutIm = tuIm;
-  } else if (eff.style === 'triangle') {
+  } else if (eff.style === 'triangle' || eff.style === 'round') {
     const yPZthRe = yPRe * zThRe - yPIm * zThIm;
     const yPZthIm = yPRe * zThIm + yPIm * zThRe;
     const dCoupRe = 1 + (zrCbRe * yPZthRe - zrCbIm * yPZthIm);

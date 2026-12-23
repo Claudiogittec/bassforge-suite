@@ -142,6 +142,7 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     const rawHtml = String(el.innerHTML || '');
     const withBreaks = rawHtml
       ? rawHtml.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p|li|tr|h\d)>/gi, '\n').replace(/<[^>]+>/g, ' ')
+          .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
       : String(el.textContent || '');
     return withBreaks.split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
   };
@@ -404,10 +405,12 @@ function generateBuildPackHtml() {
       if (!cfg || !cfg.key || !currentCurves[cfg.key]) return;
       const displayTitle = formatChartDisplayTitle(entry, posIndex);
       const off = document.createElement('canvas');
+      const defPh = (typeof getDefaultPhaseOverlay === 'function') ? getDefaultPhaseOverlay(cfg) : {};
       drawLogChart(off, currentCurves.frequencies, currentCurves[cfg.key], cfg, {
-        isExpanded: true, exportW: 720, exportH: 380, exportHeaderH: 36,
+        isExpanded: true, exportW: 720, exportH: 380, exportHeaderH: 52,
         exportTitle: displayTitle, exportSubtitle,
-        overlaySeries: getBp6DualPortVelSeries(cfg)
+        overlaySeries: getBp6DualPortVelSeries(cfg),
+        ...defPh
       });
       if (typeof off.toDataURL === 'function') {
         chartImages.push({ id, title: displayTitle, dataUrl: off.toDataURL('image/png') });

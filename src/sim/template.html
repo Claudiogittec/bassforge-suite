@@ -844,7 +844,7 @@
             </div>
             <div class="form-group">
               <label for="elCoils">Tipo de Bobina</label>
-              <select id="elCoils" onchange="updateElectrical()">
+              <select id="elCoils" onchange="updateElectrical(true)">
                 <option value="1" selected>Bobina Simples (SVC)</option>
                 <option value="2">Bobina Dupla (DVC)</option>
               </select>
@@ -853,7 +853,7 @@
           <div class="input-row" style="margin-bottom:8px;">
             <div class="form-group">
               <label for="elZCoil">Impedância Nominal / Bobina (Ω)</label>
-              <select id="elZCoil" onchange="updateElectrical()">
+              <select id="elZCoil" onchange="updateElectrical(true)">
                 <option value="2">2.0 Ω</option>
                 <option value="4">4.0 Ω</option>
                 <option value="8" selected>8.0 Ω</option>
@@ -861,7 +861,7 @@
             </div>
             <div class="form-group">
               <label for="elCoilMode">Ligação das Bobinas (se DVC)</label>
-              <select id="elCoilMode" onchange="updateElectrical()">
+              <select id="elCoilMode" onchange="updateElectrical(true)">
                 <option value="parallel" selected>Bobinas em Paralelo</option>
                 <option value="series">Bobinas em Série</option>
               </select>
@@ -869,7 +869,7 @@
           </div>
           <div class="form-group" style="margin-bottom:10px;">
             <label for="elSpkMode">Ligação entre Alto-Falantes</label>
-            <select id="elSpkMode" onchange="updateElectrical()">
+            <select id="elSpkMode" onchange="updateElectrical(true)">
               <option value="parallel" selected>Todos em Paralelo</option>
               <option value="series">Todos em Série</option>
               <option value="series-parallel">Série-Paralelo (Grupos Balanceados)</option>
@@ -884,7 +884,7 @@
           <div class="input-row" style="margin-bottom:8px;">
             <div class="form-group">
               <label for="elAmpPower">Potência Total RMS (W)</label>
-              <input type="number" id="elAmpPower" value="1600" min="50" max="20000" step="50" onchange="updateElectrical()">
+              <input type="number" id="elAmpPower" value="1600" min="50" max="20000" step="50" onchange="updateElectrical(true)">
             </div>
             <div class="form-group">
               <label for="elVbat">Tensão da Bateria (V)</label>
@@ -911,11 +911,11 @@
           <div class="input-row" style="margin-bottom:10px;">
             <div class="form-group">
               <label for="elSpkLen">Comp. Cabo Áudio (m)</label>
-              <input type="number" id="elSpkLen" value="3.0" min="0.5" max="30.0" step="0.5" onchange="updateElectrical()">
+              <input type="number" id="elSpkLen" value="3.0" min="0.5" max="30.0" step="0.5" onchange="updateElectrical(true)">
             </div>
             <div class="form-group">
               <label for="elSpkGauge">Bitola Cabo Áudio (mm²)</label>
-              <select id="elSpkGauge" onchange="updateElectrical()">
+              <select id="elSpkGauge" onchange="updateElectrical(true)">
                 <option value="1.5">1.5 mm² (16 AWG)</option>
                 <option value="2.5">2.5 mm² (14 AWG)</option>
                 <option value="4.0" selected>4.0 mm² (11 AWG)</option>
@@ -960,7 +960,7 @@
               <input type="number" id="elMeasV" value="" min="0" max="300" step="0.5" placeholder="Opcional p/ temp. bobina" oninput="updateElectrical()">
             </div>
             <div class="form-group" style="display:flex; align-items:center; gap:6px; padding-top:16px;">
-              <input type="checkbox" id="elDerate70" style="width:auto;" onchange="updateElectrical()">
+              <input type="checkbox" id="elDerate70" style="width:auto;" onchange="updateElectrical(true)">
               <label for="elDerate70" style="margin:0; cursor:pointer; font-size:11px; color:var(--warning);">Derating 70% (Proteção IEC/NBR)</label>
             </div>
           </div>

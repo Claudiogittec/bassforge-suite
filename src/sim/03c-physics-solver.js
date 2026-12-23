@@ -29,6 +29,8 @@ function analyzeTransferAlignment(p) {
     const xRefRms = hasAcoustic ? Math.sqrt((p.Pe * Cms_s) / (ws_s * Qes_s)) : 0;
     const hpfOn = Number.isFinite(p.hpfHz) && p.hpfHz > 0;
     const hpfType = p.hpfType || 'LR24';
+    const lpfOn = Number.isFinite(p.lpfHz) && p.lpfHz > 0;
+    const lpfType = p.lpfType || 'LR24';
     let maxUp = 0;
     for (let i = 0; i < N; i++) {
       const f = Math.pow(10, logMin + (i / (N - 1)) * (logMax - logMin));
@@ -43,7 +45,8 @@ function analyzeTransferAlignment(p) {
       if (db > peakDb) { peakDb = db; fPeak = f; peakIdx = i; }
       if (hasAcoustic) {
         const hpfMag = hpfOn ? evalFilterComplex(f, p.hpfHz, 'hpf', hpfType).mag : 1.0;
-        const up = (2.0 * Math.PI * f * p.Sd_m2 * xRefRms / Math.sqrt(Math.max(1e-18, dMag2))) * hpfMag;
+        const lpfMag = lpfOn ? evalFilterComplex(f, p.lpfHz, 'lpf', lpfType).mag : 1.0;
+        const up = (2.0 * Math.PI * f * p.Sd_m2 * xRefRms / Math.sqrt(Math.max(1e-18, dMag2))) * hpfMag * lpfMag;
         if (up > maxUp) maxUp = up;
       }
     }
@@ -360,7 +363,7 @@ function applyZobelParallel(zRe, zIm, f, rZobel, cZobelUf) {
 
 let lastInputValidationError = null;
 
-function recalculate() {
+function recalculate(opts = {}) {
   const boxType = document.getElementById('boxType').value;
   const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
   const isPlanarVented = (boxType === 'planar' && planarRearMode !== 'sealed');
@@ -1042,12 +1045,15 @@ function recalculate() {
   const spkLenOpt = Math.max(0.1, parseFloat(document.getElementById('elSpkLen')?.value) || 3.0);
   const spkGaugeOpt = Math.max(0.5, parseFloat(document.getElementById('elSpkGauge')?.value) || 4.0);
   const ampRgOhm = applyAmpLimits ? (0.04 + (0.017241 * 2.0 * spkLenOpt) / spkGaugeOpt) : 0.0;
-  const ampPowerW = applyAmpLimits ? Math.max(1.0, parseFloat(document.getElementById('elAmpPower')?.value) || Pe) : Pe;
+  const rawAmpPowerW = applyAmpLimits ? Math.max(1.0, parseFloat(document.getElementById('elAmpPower')?.value) || Pe) : Pe;
+  const ampDerate70 = !!(applyAmpLimits && document.getElementById('elDerate70')?.checked);
+  const ampPowerW = rawAmpPowerW * (ampDerate70 ? 0.70 : 1.0);
   const elNSpkAmp = Math.max(1, parseInt(document.getElementById('elNumSpk')?.value) || nDrivers || 1);
   const elCoilsAmp = parseInt(document.getElementById('elCoils')?.value) === 2 ? 2 : 1;
   const elZCoilAmp = Math.max(0.25, parseFloat(document.getElementById('elZCoil')?.value) || zNomMeta);
   const elCoilModeAmp = document.getElementById('elCoilMode')?.value || 'parallel';
-  const elSpkModeAmp = document.getElementById('elSpkMode')?.value || 'parallel';
+  const elSpkModeElAmp = document.getElementById('elSpkMode');
+  const elSpkModeAmp = (elNSpkAmp > 1 && elSpkModeElAmp) ? elSpkModeElAmp.value : 'parallel';
   const zPerSpkAmp = (elCoilsAmp === 1) ? elZCoilAmp : (elCoilModeAmp === 'series' ? elZCoilAmp * 2.0 : elZCoilAmp / 2.0);
   const rePerSpkAmp = (elCoilsAmp === 1) ? Re : (elCoilModeAmp === 'series' ? Re * 2.0 : Re / 2.0);
   let ampZTotal = zPerSpkAmp / elNSpkAmp;
@@ -1183,6 +1189,21 @@ function recalculate() {
   drawAllCharts();
   renderExpanded();
   updateWoodlock();
+  if (usePathDelay && !opts._skipPathDelaySync && typeof lastBuildPack !== 'undefined' && lastBuildPack?.validation && Array.isArray(lastBuildPack.validation.holes)) {
+    const bpHolesAfter = lastBuildPack.validation.holes;
+    const hDrvA = bpHolesAfter.find(h => h.kind === 'driver');
+    const hPortsA = bpHolesAfter.filter(h => h.kind === 'port');
+    const newDelayM = (hDrvA && hPortsA[0])
+      ? Math.hypot((hPortsA[0].xExt || 0) - (hDrvA.xExt || 0), (hPortsA[0].yExt || 0) - (hDrvA.yExt || 0)) / 1000.0
+      : Math.max(0.15, diaNom * 0.0254);
+    const newDelayVrM = (hPortsA.length >= 2)
+      ? Math.hypot((hPortsA[1].xExt || 0) - (hPortsA[0].xExt || 0), (hPortsA[1].yExt || 0) - (hPortsA[0].yExt || 0)) / 1000.0
+      : 0.35;
+    if (Math.abs(newDelayM - pathDelayM) > 0.005 || Math.abs(newDelayVrM - pathDelayVrM) > 0.005) {
+      recalculate({ ...opts, _skipPathDelaySync: true });
+      return;
+    }
+  }
   updateElectrical();
   updateSimAdvancedTelemetry({ Fs, Qes: Qes_nom, Qms, Qts: (Qms * Qes_nom) / (Qms + Qes_nom), Vas: Vas_single, Re: Re_nom, Pe: Pe_single, Sd_m2: Sd_single_m2, Xmax_mm, c, rho, spl_1w, spl_rated, Vd, EBP: Fs / Qes_nom, no_frac });
   updateDesktopStatusBar({ boxType, nDrivers, Vb, Vr, Fb, FbVr, fc, F3, FH, LvCm, LvVrCm: portGeomVr ? portGeomVr.LvCm : 0, airVel, airVelVr: portGeomVr ? airVelVr : 0, fPipe1, fQuarterWave, fHalfWave, planarTunnelMm, planarStyle, deltaT, powerCompDb, EBP, alpha, Vtot, Qts, Xmax_mm, Pe });
@@ -1335,7 +1356,7 @@ function generateSimulationData(p) {
   const a3_m = (1.0 / (sh * Qms_s)) + (sh / QL_s);
 
   // Parâmetros mecânicos e acústicos analíticos para G11, EPDR e G8
-  const rho_val = p.rho || airDensity(p.tempC || 20.0);
+  const rho_val = (Number.isFinite(Number(p.rho)) && Number(p.rho) > 0) ? Number(p.rho) : airDensity(Number.isFinite(Number(p.tempC)) ? Number(p.tempC) : 20.0);
   const c_val = p.c || speedOfSound(20);
   const Cms = (p.Vas / 1000.0) / (rho_val * Math.pow(c_val, 2) * Math.pow(p.Sd_m2, 2));
   const ws = 2.0 * Math.PI * Fs_s;
@@ -1747,21 +1768,23 @@ function generateSimulationData(p) {
   const peSafeG6 = Math.max(1e-6, p.Pe || 1.0);
   const ampPSafe = (applyAmpLimits && Number.isFinite(p.ampPowerW) && p.ampPowerW > 0) ? p.ampPowerW : peSafeG6;
   const zRefAmp = (applyAmpLimits && Number.isFinite(p.ampZTotal) && p.ampZTotal > 0) ? p.ampZTotal : Math.max(0.5, Number(p.zNom) || Number(p.Re) || 4.0);
-  const vAmpMax2 = ampPSafe * zRefAmp;
-  const iAmpMax2 = ampPSafe / zRefAmp;
+  const reTotG6 = Math.max(0.1, (Number(p.Re) || 4.0) * ampZScale);
+  const vLimVolt = Math.sqrt(Math.max(1e-6, ampPSafe * zRefAmp));
+  const iAmpMax = Math.sqrt(Math.max(1e-6, ampPSafe / zRefAmp));
   const G6_maxReal = G6.map((splTh, i) => {
     const pMech = G1[i] != null ? G1[i] : peSafeG6;
     let pLimit = Math.min(peSafeG6, pMech);
     let splBase = splTh;
     if (applyAmpLimits) {
       const zI = Math.max(0.2, (G11[i] != null ? G11[i] * ampZScale : zRefAmp));
-      const pVoltLim = vAmpMax2 / zI;
-      const pCurrLim = iAmpMax2 * zI;
-      const pAmpAtF = Math.min(ampPSafe, pVoltLim, pCurrLim);
-      if (pAmpAtF < pLimit) {
-        pLimit = pAmpAtF;
-        // Se limitado por corrente ou potência de placa (não por Vmax), compensa a atenuação de cabo já aplicada em splTh
-        if (pCurrLim <= pVoltLim || ampPSafe <= pVoltLim) {
+      const vLimCurr = iAmpMax * zI;
+      const vLimPwr = Math.sqrt(Math.max(1e-6, ampPSafe * zI));
+      const vLim = Math.min(vLimVolt, vLimCurr, vLimPwr);
+      const pEqAmp = (vLim * vLim) / reTotG6;
+      if (pEqAmp < pLimit) {
+        pLimit = pEqAmp;
+        // Compensa a atenuação de cabo apenas quando o limitador ativo é estritamente corrente (I_max)
+        if (vLimCurr < vLimVolt && vLimCurr < vLimPwr) {
           const cblDb = evalCableTransfer(
             G11_re[i] != null ? G11_re[i] : zRefAmp,
             G11_im[i] != null ? G11_im[i] : 0
@@ -1937,6 +1960,7 @@ function generateSimulationData(p) {
       Pe: p.Pe,
       Re: p.Re,
       c: c_val,
+      tempC: Number.isFinite(Number(p.tempC)) ? Number(p.tempC) : 20.0,
       airVel: p.airVel,
       fPipe1: p.fPipe1,
       fQuarterWave: fQW,

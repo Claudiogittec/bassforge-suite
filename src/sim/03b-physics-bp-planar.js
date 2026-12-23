@@ -7,7 +7,7 @@ function _evalZLe(f, leMh, leExp) {
   if (typeof evalVoiceCoilInductanceZ === 'function') return evalVoiceCoilInductanceZ(f, leMh, leExp);
   const leH = Math.max(0, Number(leMh) || 0) / 1000.0;
   if (!(leH > 0) || !Number.isFinite(f) || f <= 0) return { re: 0.0, im: 0.0 };
-  const n = (Number.isFinite(Number(leExp)) && Number(leExp) > 0) ? Math.min(1.0, Math.max(0.3, Number(leExp))) : 1.0;
+  const n = (Number.isFinite(Number(leExp)) && Number(leExp) > 0) ? Math.min(1.0, Math.max(0.40, Number(leExp))) : 1.0;
   const wRef = 2.0 * Math.PI * 1000.0;
   const w = 2.0 * Math.PI * f;
   const zMag = wRef * leH * Math.pow(w / wRef, n);
@@ -424,7 +424,7 @@ function planarRadiationImpedance(ka, radiationModel) {
 }
 
 function buildPlanarAcousticModel(p) {
-  const Fs = Math.max(10.0, p.Fs || 40.0);
+  const Fs = Math.max(1.0, p.Fs || 40.0);
   const Qms = Math.max(0.2, p.Qms || 7.0);
   const Qts_in = Math.max(0.05, Math.min(Qms * 0.95, p.Qts || 0.40));
   const Qes = Math.max(0.05, p.Qes || ((Qts_in * Qms) / Math.max(0.05, Qms - Qts_in)));

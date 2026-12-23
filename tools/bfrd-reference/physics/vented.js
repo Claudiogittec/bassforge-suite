@@ -4,7 +4,7 @@
 //   Zap   = Rap(ω) + jω·Map
 //           Rap(ω) = Rap_rad(ω) + Rap_visc(ω)
 //           Map = rho0·Lp_eff/Sp_total,  Lp_eff = Lp + k·sqrt(Sp_um)
-//           Rap_rad = rho0·c0·(k·a)² / (2·Sp_total),  k = ω/c0, a = Øporta/2
+//           Rap_rad = min(rho0·w² / (2π·c0), rho0·c0 / Sp_total), w = 2π·f
 //           Rap_visc = sqrt(2·rho0·mu·ω)·(Lp + 2a) / (Sp_total·a)
 //   Ybox  = 1/Rleak + jω·Cab_ac + 1/Zap        [admitância acústica, (m³/s)/Pa]
 //           Cab_ac = Vb/(rho0·c0²)            [m³/Pa]
@@ -52,8 +52,8 @@ function calcFb(port, Vb_m3, rho0, c0 /* , Sd_m2 — não usado: Helmholtz é ac
   return 1 / (2 * Math.PI * Math.sqrt(Map * Cab_ac));
 }
 
-// Resistência de radiação acústica do conjunto de dutos (pistão em baffle, ka << 1):
-//   Rap_rad = rho0·c0·(k·a)² / (2·Sp_total)
+// Resistência de radiação acústica do conjunto de dutos em 2π (teto rho0·c0/Sp_total):
+//   Rap_rad = min(rho0·w² / (2π·c0), rho0·c0 / Sp_total)
 function portRadiationResistance(f_Hz, port, rho0, c0) {
   const w = 2 * Math.PI * f_Hz;
   return Math.min((rho0 * w * w) / (2 * Math.PI * c0), (rho0 * c0) / Math.max(1e-9, port.Sp));
