@@ -1,7 +1,7 @@
 # BF-PROT-SEALED — Protocolo Oficial de Caixas Seladas
 
 - **Documento:** `BF-PROT-SEALED`
-- **Estado:** `Draft 0.4 — Correções das 2 pendências da auditoria do Draft 0.3 (reconciliação efetiva de SCIENCE-TRACEABILITY.md e contrato completo de BF-EXC-SEAL-001); pronto para homologação da Etapa 3`
+- **Estado:** `Draft 0.5 — Ajuste de estabilidade LHP dos polos remanescentes no contrato SEAL-EXC-001 (BF-EXC-SEAL-001); pronto para homologação da Etapa 3`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
@@ -107,9 +107,9 @@ Este protocolo governa os contratos de entrada/saída, invariantes, proteção, 
    - **Regra operacional:** após redução coprima, fatora-se $H(s) = s^m \cdot H_{\text{rem}}(s)$; aplica-se `|Re(s_r)| >= σ_min` (`1e-4 rad/s`) às raízes de $H_{\text{rem}}(s)$ para `M_φ` e `L_τ`, mantendo $N(s)$ integral em `L_y` (`BF-WF-020-R3`).
    - **Contrato de verificação (`SEAL-EXC-001`) e critérios objetivos:**
      - **Identificador do teste futuro:** `SEAL-EXC-001` (gate `v1.5` em `tests/guardian.test.js` / `tests/sealed-contract.test.js`).
-     - **Casos e tolerâncias numéricas:** avaliar `Qtc ∈ {0,43; 0,577; 1/√2; 1,036}`, sem HPF e com HPF BW2 `20 Hz`, em malha log de 200 pontos (`5..20000 Hz`): (i) todas as raízes de $H_{\text{rem}}(s)$ devem satisfazer `|Re(s_r)| >= 1e-4 rad/s`; (ii) o resíduo de atraso de grupo entre a derivada analítica integral de $H(s)$ e a obtida via $H_{\text{rem}}(s)$ deve satisfazer `|\Delta\tau_g| <= 1e-6 s` (`1e-3 ms`); (iii) o erro relativo em `L_y` (com $N(s)$ integral) deve ser `<= 1e-4%`.
+     - **Casos e tolerâncias numéricas:** avaliar `Qtc ∈ {0,43; 0,577; 1/√2; 1,036}`, sem HPF e com HPF BW2 `20 Hz`, em malha log de 200 pontos (`5..20000 Hz`): (i-a) **estabilidade estrita LHP dos polos:** todos os polos remanescentes $p_k$ de $H_{\text{rem}}(s)$ devem satisfazer `Re(p_k) <= -1e-4 rad/s`; (i-b) **guarda do eixo imaginário:** todas as raízes remanescentes $s_r$ (polos e zeros) de $H_{\text{rem}}(s)$ devem satisfazer `|Re(s_r)| >= 1e-4 rad/s`; (ii) o resíduo de atraso de grupo entre a derivada analítica integral de $H(s)$ e a obtida via $H_{\text{rem}}(s)$ deve satisfazer `|\Delta\tau_g| <= 1e-6 s` (`1e-3 ms`); (iii) o erro relativo em `L_y` (com $N(s)$ integral) deve ser `<= 1e-4%`.
      - **Status atual e condição de aprovação:** **CONDICIONADA À IMPLEMENTAÇÃO E APROVAÇÃO DO GATE FUTURO `v1.5` (`SEAL-EXC-001` ainda não implementado nem executado nesta Etapa 3 documental; permanece `UNVERIFIED` até evidência `PASS` no CI).**
-     - **Comportamento em caso de falha:** se `SEAL-EXC-001` não estiver aprovado no gate `v1.5`, falhar em qualquer ponto da malha ou detectar raiz remanescente com `|Re(s_r)| < 1e-4 rad/s`, a certificação sob `BF-WF-016-R6` é **rejeitada** (`FAIL` / `EXTREMUM_UNVERIFIED` para `M_φ` e `L_τ`), bloqueando aprovação automática do candidato.
+     - **Comportamento em caso de falha:** se `SEAL-EXC-001` não estiver aprovado no gate `v1.5`, falhar em qualquer ponto da malha, detectar qualquer polo remanescente com `Re(p_k) > -1e-4 rad/s`, ou detectar qualquer raiz remanescente (polo ou zero) com `|Re(s_r)| < 1e-4 rad/s`, a certificação sob `BF-WF-016-R6` é **rejeitada** (`FAIL` / `EXTREMUM_UNVERIFIED` para `M_φ` e `L_τ`), bloqueando aprovação automática do candidato.
 3. **Certificação racional sob `LT` e `evalCableTransfer`:**
    - A certificação em `s` utiliza o protótipo contínuo `H_LT(s) = (s² + (ω_0/Q_0)s + ω_0²)/(s² + (ω_p/Q_p)s + ω_p²)` composto com `H_sealed(s)`: em `ΔT = 0`, reduz-se a 2ª ordem em `(ω_p, Q_p)`; em `ΔT > 0` com biquad frio congelado, o núcleo `sealed × LT` reduz-se a 4ª ordem (2 zeros LHP + 4 polos LHP; ordem total cresce se houver `HPF`, `LPF`, `Zobel` ou cabo `Rg > 0`).
    - O Estágio 3 opera estritamente com `Rg = 0` frio. Nos Estágios 4–5 com `ampRgOhm > 0`: `leExp < 1,0` (Leach fracionário não-racional) retorna **`UNVERIFIED`** (`EXTREMUM_UNVERIFIED`); se `leExp === 1,0`, `Z_tot(s)/(Z_tot(s)+Rg)` integra a redução coprima.
@@ -190,7 +190,7 @@ Este protocolo governa os contratos de entrada/saída, invariantes, proteção, 
 | ID | Síntese do Achado | Seção de Correção no `Draft 0.3` | Disposição |
 |---|---|---|---|
 | `BF-SEAL-001` | `G1_LT`/`pEqAmp_LT` sob `HPF`+`LT` e `\|H_DSP\| < 1`; planos pré-cabo vs pós-cabo | `§4.3` (item 1) | Resolvido (`max(1, \|H_DSP\|²)` + 5 planos) |
-| `BF-SEAL-002` | Fatoração $s^m$, redução coprima `LT`, `Re(p_k) < -σ_min`, `evalCableTransfer` (`leExp < 1`) | `§4.2` (item 2) | Contrato completo (`SEAL-EXC-001` condicionado ao gate `v1.5`; `UNVERIFIED` até execução) |
+| `BF-SEAL-002` | Fatoração $s^m$, redução coprima `LT`, `Re(p_k) < -σ_min`, `evalCableTransfer` (`leExp < 1`) | `§4.2` (item 2) | Contrato completo em `Draft 0.5` (`Re(p_k) <= -1e-4` LHP + `|Re(s_r)| >= 1e-4`; `SEAL-EXC-001` condicionado ao gate `v1.5`; `UNVERIFIED` até execução) |
 | `BF-SEAL-003` | `QL_mode` JSON-seguro (`lossless`/`finite`), `io.js` aceitando `Vb<0`/`Ql<0` (`minReZ < 0`), `03c:525` | `§3` (`SEAL-CRIT-03`), `§4.1` (item 2) | Resolvido |
 | `BF-SEAL-004` | `ampZScale` vs `G11`/`G3`, `ΔT` DC nominal, `-2,103 dB` @ `1 kHz`, `BL=19,75993641`, `ΔZ`, `141826,4 Pa`, `+0,140 dB`, `-0,0348%`, `L61`, pré-condições, `G12` graus, `03a:388..425`, `01:248` | `§1.3`, `§2.1`, `§2.2`, `§2.3`, `§3` (`SEAL-CRIT-01,04,05,06,07,08`), `§6.3, 6.5` | Resolvido |
 | `BF-SEAL-005` | Correção integral de linhas/caminhos em 15 arquivos no checkout `7527ac1` | `§2`–`§7` | Resolvido |
