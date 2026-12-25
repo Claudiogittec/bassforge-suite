@@ -1,7 +1,7 @@
 # BF-PROT-SEALED — Protocolo Oficial de Caixas Seladas
 
 - **Documento:** `BF-PROT-SEALED`
-- **Estado:** `Draft 0.5 — Ajuste de estabilidade LHP dos polos remanescentes no contrato SEAL-EXC-001 (BF-EXC-SEAL-001); pronto para homologação da Etapa 3`
+- **Estado:** `Homologado — Etapa 3 concluída em 2026-12-25 (Draft 0.5 aprovado e congelado sobre commit 681aa56)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
