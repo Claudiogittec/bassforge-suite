@@ -1,7 +1,7 @@
 # BF-PROT-GRAPHS — Protocolo Oficial de Gráficos, Séries e Proveniência Visual
 
 - **Documento:** `BF-PROT-GRAPHS`
-- **Estado:** `Draft 0.2 — Em revisão de conformidade (Etapa 7)`
+- **Estado:** `Draft 0.3 — Em revisão de conformidade final (Etapa 7)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
@@ -85,6 +85,8 @@ Três identificadores independentes: `seriesId` (`G1..G15`, canônico e imutáve
 - `gridId` identifica a grade efetiva (`xDomainHz` informa apenas extremos). Curvas parcialmente fora do domínio exibido são recortadas sem extrapolação.
 - O método de interpolação é declarado: `ln f` para magnitude em dB/linear, ângulo mais curto para fase (`interpolateWrappedAngleDeg`).
 
+**Identidade por instância (`BF-GRF-RV-016`):** `seriesId` identifica a família semântica canônica (ex.: `G2`); `curveId` identifica **uma instância de curva** e é único e estável dentro do projeto. Uma mesma `seriesId` pode gerar várias instâncias (`_VF`/`_VR` em `bp6`, Ref A e atual B, curva calculada e importada da mesma grandeza, condições distintas). `curveId` é derivado de forma determinística de `seriesId`, variante (`_VF`/`_VR`/nenhuma), papel (`current` | `refA`), origem (`calculated` | `imported` | outra) e `dependsOn`, e nunca é reutilizado para dados diferentes. `isRefA` é um atributo da instância (`curveId`), não da série.
+
 **Identidade e unidade:** cada série declara `seriesId`, `quantity`, `unit` (`'dB'` relativo, `'dB-SPL'` absoluto, `'ohm'`, `'deg'`, `'ms'`, `'mm'`, `'m/s'`, `'W'` como valores distintos, nunca inferidos do nome) e `referenceKind` (`§1.2`). O rótulo do eixo Y deriva desses metadados.
 
 **Proveniência:** `provenanceClass` em `{ 'calculated', 'modeled_physical', 'modeled_heuristic', 'imported_unverified', 'measured_verified' }`. `measured_verified` exige evidência associada: identificação da medição original, instrumento/calibração, método de processamento e aceitação explícita pelo usuário; carregar um arquivo com sucesso nunca promove a classe. Campos de origem: `modelId`, `modelVersion`, `dataSource`, `processingMethod`.
@@ -97,7 +99,19 @@ Três identificadores independentes: `seriesId` (`G1..G15`, canônico e imutáve
 
 **Revisões e `STALE` (`BF-GRF-RV-006`):** a curva carrega `dependsOn`, vetor das revisões efetivamente usadas (`driverRev`, `simRefRev`, `alignmentRev`, `limitsRev`, `protectionRev`, `envRev`, `cadRev`, conforme `BF-ENGINEERING-WORKFLOW-01 §2.1`). `STALE` é calculado comparando esse vetor com as revisões atuais; não se cria segunda autoridade de versionamento.
 
-**Estados ausentes distintos:** `null` (não aplicável), `UNKNOWN` (não informado), `UNVERIFIED` (não verificável) e `N/A` permanecem distintos em dados e exportações; nunca colapsados em `0` ou texto genérico.
+**Estados de valor ausente (`BF-GRF-RV-017`, normativo):**
+
+| Estado | Representação em dados | Representação em exportação textual | Significado | Consequência |
+|---|---|---|---|---|
+| Valor presente | número/objeto válido | valor | dado informado e válido | usado normalmente |
+| `null` | JSON `null` | `null` | o campo não existe no contrato desta curva (ausência estrutural) | ignorado; nunca vira `0` |
+| `NOT_APPLICABLE` | string `'NOT_APPLICABLE'` | `N/A` | o campo existe no contrato, mas a grandeza não se aplica à topologia/condição (ex.: `G9` em `sealed`) | exibido como `N/A`; não gera aviso |
+| `UNKNOWN` | string `'UNKNOWN'` | `N/D` | aplicável, porém não informado | gera aviso de proveniência incompleta |
+| `UNVERIFIED` | string `'UNVERIFIED'` | `N/V` | informado, mas não verificável ou fora do domínio certificado | curva não recebe classe `measured_verified`; gera aviso |
+
+Os quatro estados nunca são colapsados entre si nem em `0` ou texto genérico.
+
+**Estrutura de `dspApplied`:** coleção `filters` contendo **apenas** os filtros efetivamente aplicados, cada um com `{ kind: 'hpf' | 'lpf' | 'lt', type, order, frequencyHz }`. Ausência de filtros é `filters: []` (coleção vazia, DSP não aplicado), nunca campos `null` por filtro; `hasDspFilter` equivale a `filters.length > 0`. Se o estado do DSP não puder ser determinado, `dspApplied` recebe `UNKNOWN`.
 
 **Não aplicabilidade por topologia:** `G2`/`G9` são `null` em `sealed`, `planar (sealed)` e `free-air`; `bp6` publica `_VF` e `_VR`.
 
@@ -194,3 +208,6 @@ Interpolação em `ln f` na banda; cursor fixado, teclado e `Escape` conforme `v
 | `BF-GRF-RV-015` | GPT (P2) | `§3.8` PNG determinístico independente de DPR |
 | `BF-GRF-DS-001` | DeepSeek | `§3.5` item 1 (`isRefA` obrigatório em overlays) |
 | `BF-GRF-DS-002` | DeepSeek | `§3.1` unidades, `§3.6` `expandedLogY`, `§3.8` DPR |
+| `BF-GRF-RV-016` | GPT (P1) | `Draft 0.3`, `§3.1`: `curveId` por instância, distinto de `seriesId`; relação com `isRefA`, variante, origem e `dependsOn` |
+| `BF-GRF-RV-017` | GPT (P2) | `Draft 0.3`, `§3.1`: tabela normativa de estados (`null`, `NOT_APPLICABLE`, `UNKNOWN`, `UNVERIFIED`) e `dspApplied.filters` como coleção |
+| `BF-GRF-DS-003` | DeepSeek | Recusado como falso positivo: `BF-MASTER` contém `## 9. Governança de Gráficos e Relatórios (BF-PROT-GRAPHS)` (linha 148); o invariante `isRefA` está na linha 152. Nenhuma alteração de citação necessária. |
