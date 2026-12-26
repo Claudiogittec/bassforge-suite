@@ -1,7 +1,7 @@
 # BF-PROT-BP4 — Protocolo Oficial de Caixas Passa-Banda (4ª Ordem)
 
 - **Documento:** `BF-PROT-BP4`
-- **Estado:** `Draft 0.1 (em revisão externa — Etapa 5)`
+- **Estado:** `Draft 0.2 (em revisão externa — Etapa 5; corrige BF-BP4-RV-001..005 sobre 893628e)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
@@ -22,7 +22,7 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 3. **Premissas físicas explícitas da linha `v1.x`:**
    - **Domínio linear de pequenos sinais:** sem modelagem de não-linearidades de grandes sinais (`BL(x)`, `Cms(x)`, `Le(x, i)` — `IEC 62458:2010` pendente) nem compressão aerodinâmica não-linear no duto frontal.
    - **Gabinetes rígidos sem absorvente (`Q_A = ∞`):** apenas perda concentrada de vazamento **`Q_L`** é modelada em ambas as câmaras (default `7` conforme `BF-MASTER §6.4`), ancorada em `ωcR = 2π·Fs·√(1 + Vas/Vr)` na câmara traseira selada e em `ωb = 2π·Fb` na câmara frontal dutada.
-   - **Divergência de perda no duto entre `03b` e `bp4.js`:** o motor principal `03b` adiciona amortecimento constante **`Qp = 60` fixo** (`Rapf = ωb·Mapf/60`, Classe C sem fonte primária), sem `Rap_rad(ω)` nem `Rap_visc(√ω)`. O satélite `bp4.js` não usa `Qp`: aplica **`Rap_rad(ω)`** (radiação) + **`Rap_visc(√ω)`** opt-in (`port.viscous_losses === true`, default `false`).
+   - **Divergência de perda no duto entre `03b` e `bp4.js`:** em `buildBandPassAcousticModel()` (`03b:32, 50`), o motor principal aplica `Rapf = ωbf·Mapf/Qp` com **`Qp = Math.max(10.0, p.Qp || 60.0)`** — ou seja, a função de baixo nível permite sobrescrita via `p.Qp` (piso `10`), mas no fluxo atual da aplicação (`recalculate` / `analyzeTransferAlignment` não passam `Qp`) o **default efetivo é `Qp = 60`** (Classe C sem fonte primária), sem `Rap_rad(ω)` nem `Rap_visc(√ω)`. O satélite `bp4.js` não usa `Qp`: aplica **`Rap_rad(ω)`** (radiação) + **`Rap_visc(√ω)`** opt-in (`port.viscous_losses === true`, default `false`).
    - **Inclusão de `Z_Le(jω)` na corrente motriz:** ao contrário do ramo `bass-reflex` em `03c` (`PAR-FOR-001`), o motor acoplado `03b` (`evalBandPassFrequency:83-88, 162-167`) **já inclui `Z_Le(jω)` na corrente motriz**, inclusive com expoente de semi-indutância fracionária `leExp` em `[0,40; 1,0]`. O satélite `bp4.js` usa indutância pura `jωLe` (`n = 1,0`).
    - **Radiação externa exclusiva do duto frontal:** a câmara traseira é estritamente selada (`rPr = 0`, `rOut = rPf = +Zf·Ypf`). No motor principal, `G10_ConeSPL` é um marcador heurístico `G2_VentSPL - 24 dB`.
    - **`usePathDelay` e `Linkwitz Transform` inativos em `bp4`:** ambos permanecem bloqueados/ignorados para `boxType === 'bp4'` (`03c:1079-1099, 1549-1555`).
@@ -40,7 +40,7 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 - **Malha acústica acoplada (`03b:18-184`):**
   - Transdutor: `Cas = Vas/(ρc²)`, `Mas = 1/(ωs²·Cas)`, `Ram = ωs·Mas/Qms`, `Rae = ωs·Mas/Qes`, `(Bl/Sd)² = Rae·Re`, `Pg_pk = √(2·Pe·Rae)`.
   - Câmaras: `Car = Vr/(ρc²)`, `Caf = Vf/(ρc²)`, `αR = Vas/Vr`, `αF = Vas/Vf`, `fcR = Fs·√(1 + αR)`, `qtcR = Qts·√(1 + αR)`.
-  - Duto frontal e perdas: `ωbf = 2π·Fb`, `Mapf = 1/(ωbf²·Caf)`, `Rapf = ωbf·Mapf/Qp` (`Qp = 60` fixo), `Gaf = ωbf·Caf/QL`, `Gar = ωcR·Car/QL`.
+  - Duto frontal e perdas: `ωbf = 2π·Fb`, `Mapf = 1/(ωbf²·Caf)`, `Rapf = ωbf·Mapf/Qp` (default efetivo `Qp = 60`; `p.Qp` configurável com piso `10` em `03b:32`), `Gaf = ωbf·Caf/QL`, `Gar = ωcR·Car/QL`.
   - Carga e fluxo: `Zr = 1/(Gar + jωCar)`, `Ypf = 1/(Rapf + jωMapf)`, `Zf = 1/(Gaf + jωCaf + Ypf)`, `Zload = Zr + Zf`, `rPf = Upf/Uc = +Zf·Ypf`, `rOut = rPf`.
   - Corrente motriz com `Z_Le`: `Uc/Pg = (Re/(Re + Z_Le)) / (Zad + Zload)` (`03b:162-167`), `H(jω) = jωMas·(Uout/Pg)`.
   - **`Uc_mag` e `Upf_mag` são valores de PICO** (multiplicados por `Pg_pk`).
@@ -65,7 +65,7 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 - **`io.js:82-98`:** `validateArchitecture()` verifica apenas `type`, `schema_version === '1.0'` e `isObj(geometry)`, **sem validar `V_rear`, `V_front`, `Fb`, `Ql` nem `port.*`**.
 
 ### 2.3 Sonda Analítica Derivada da Geometria de `BP4-001` (Não é execução direta do fixture congelado)
-> **Condições explícitas da sonda (derivada de `BP4-001.json`):** `V_rear = 40 L`, `V_front = 20 L`, `Fb = 60,000 Hz`, `fcR = 39,403 Hz`, `QL = 7`, `1×Ø80 mm × 15,6601 cm`, `k = 0,732`, excitação alterada de `2,83 V` para **`1 W` Thévenin** (`Rg = 0`), ambiente `BP4-001.json` (`ρ0 = 1,204 kg/m³`, `c0 = 343,37 m/s`), confrontando `bp4.js` (`Rap_rad` + `Rap_visc` opt-in) contra `03b` (`Qp = 60` fixo):
+> **Condições explícitas da sonda (derivada de `BP4-001.json`):** `V_rear = 40 L`, `V_front = 20 L`, `Fb = 60,000 Hz`, `fcR = 39,403 Hz`, `QL = 7`, `1×Ø80 mm × 15,6601 cm`, `k = 0,732`, excitação alterada de `2,83 V` para **`1 W` Thévenin** (`Rg = 0`), ambiente `BP4-001.json` (`ρ0 = 1,204 kg/m³`, `c0 = 343,37 m/s`), confrontando `bp4.js` (`Rap_rad(ω)` sem viscosidade; `Rap_rad(ω) + Rap_visc(√ω)` com viscosidade) contra `03b` (default efetivo `Qp = 60`):
 
 | Regime (`bp4.js` vs `03b`) | `20 Hz` | `35 Hz` | `50 Hz` | `60 Hz (Fb)` | `75 Hz` | `100 Hz` | `150 Hz` | `300 Hz` | `1000 Hz` |
 |---|---|---|---|---|---|---|---|---|---|
@@ -73,7 +73,9 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 | **`Le = 0,8 mH, viscous = false`** | `+0,0610 dB` / `+0,409% X` / `-0,020% Z` / `+0,704% v` | `+0,1148 dB` / `+0,825% X` / `+1,960% Z` / `+1,331% v` | `+0,2021 dB` / `+0,463% X` / `-1,746% Z` / `+2,354% v` | **`+0,2621 dB` / `-4,992% X` / `-2,178% Z` / `+3,063% v`** | `+0,0878 dB` / `+0,550% X` / `+1,891% Z` / `+1,016% v` | `+0,0052 dB` / `+0,032% X` / `-0,009% Z` / `+0,060% v` | `-0,0012 dB` / `-0,004% X` / `+0,002% Z` / `-0,013% v` | `-0,0023 dB` / `-0,001% X` / `+0,000% Z` / `-0,026% v` | `-0,0215 dB` / **`0,000% X` / `0,000% Z`** / `-0,248% v` |
 | **`Le = 0,8 mH, viscous = true`** | `+0,0435 dB` / `+0,292% X` / `-0,013% Z` / `+0,502% v` | `+0,0685 dB` / `+0,489% X` / `+1,160% Z` / `+0,792% v` | `+0,0937 dB` / `+0,203% X` / `-0,812% Z` / `+1,085% v` | **`+0,0921 dB` / `-1,739% X` / `-0,769% Z` / `+1,066% v`** | `+0,0097 dB` / `+0,059% X` / `+0,201% Z` / `+0,112% v` | `-0,0059 dB` / `-0,035% X` / `+0,009% Z` / `-0,068% v` | `-0,0030 dB` / `-0,008% X` / `+0,005% Z` / `-0,034% v` | `-0,0031 dB` / `-0,001% X` / `+0,000% Z` / `-0,036% v` | `-0,0228 dB` / **`0,000% X` / `0,000% Z`** / `-0,262% v` |
 
-- **Observação chave sobre `Z_Le`:** em `1000 Hz`, `ΔX = 0,000%` e `Δ|Z| = 0,000%`, confirmando que `03b` já inclui `Z_Le(jω)` na corrente motriz (diferente de `03c` em `bass-reflex`, que divergia `-21,5% X` em `1000 Hz`). A diferença residual entre `03b` e `bp4.js` concentra-se em torno de `Fb` devido exclusivamente a `Qp = 60` fixo vs `Rap_rad(ω) + Rap_visc(√ω)`.
+- **Observação chave sobre `Z_Le` e atribuição das perdas do duto (`BF-BP4-RV-003`):** em `1000 Hz`, `ΔX = 0,000%` e `Δ|Z| = 0,000%`, confirmando que `03b` já inclui `Z_Le(jω)` na corrente motriz (diferente de `03c` em `bass-reflex`, que divergia `-21,5% X` em `1000 Hz`). As diferenças residuais em torno de `Fb` devem ser atribuídas separadamente:
+  - **Sem viscosidade (`viscous = false`, 1ª e 2ª linhas):** default efetivo `Qp = 60` (`03b`) vs **`Rap_rad(ω)` pura** (`bp4.js`).
+  - **Com viscosidade (`viscous = true`, 3ª linha):** default efetivo `Qp = 60` (`03b`) vs **`Rap_rad(ω) + Rap_visc(√ω)`** (`bp4.js`).
 - **Desvio `PAR-FOR-002` medido em `BP4-001` (`D = 80 mm`, `Vf = 20 L`, `Fb = 60 Hz`, `k = 0,732`):** `Lp(k·√Sp) = 15,6601 cm` vs `Lp(k·D) = 14,9938 cm` (`ΔL = 0,6663 cm`). Alimentar `Lp(k·D)` em `bp4.js` desloca `Fb` para **`60,9823 Hz`** (`+0,9823 Hz`, **`+1,637%`**). No sentido inverso, alimentar `BP4-001.json` (`15,6601 cm`) em `03a` desloca `Fb` para **`59,0637 Hz`** (`-0,9363 Hz`, **`-1,560%`**).
 
 ---
@@ -84,7 +86,7 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 |---|---|---|---|
 | **`BP4-CRIT-01`** | `03c:77, 847-853`; `03a:620, 650, 667, 687, 742`; `05b:929-937` | **Inconsistência `v_peak` vs `v_rms` no duto frontal BP4:** `03b` calcula `Upf_mag` em **pico** (`Pg_pk`). `G9_PortAirVel` (`03c:1604`) divide por `√2` (RMS), mas `recalculate` (`airVel`, `#kpiVelVal`, `meta.airVel`, `CAD-06`) e `autoSizeBandPassPorts` **não dividem por `√2`**, superestimando a velocidade em **`+41,4%`**. | `v1.5` |
 | **`BP4-CRIT-02`** | `tools/bfrd-reference/io.js:82-98`; `bp4.js:61-80` | **Falha crítica de validação em `io.js` para `bp4`:** `Ql = -2` retorna **`status: 'ok'`, `minReZ = -55,1200 Ω`, `minP = -0,2192 W`**; `Ql = -7` retorna **`status: 'ok'`, `minReZ = -25,8241 Ω`, `minP = -0,3339 W`**; `port.diameter = -0,08` e `port.length = 0` retornam `status: 'ok'`; `Ql = 0`, `V_rear <= 0`, `V_front <= 0`, `port.length = -0,1` e `k_factor = -5` escapam até `SIM_ERROR`. | `v1.5` |
-| **`BP4-CRIT-03`** | `03b:32, 50, 60`; `bp4.js:11-18, 86-88` | **Divergência sistemática `Qp = 60` fixo vs `Rap_rad(ω) + Rap_visc(√ω)`:** `03b` fixa `Rapf = ωb·Mapf/60` (Classe C sem fonte primária), enquanto `bp4.js` aplica `Rap_rad(ω)` + `Rap_visc(√ω)` opt-in (causando `-4,97% X`, `-2,21% |Z|`, `+3,09% v` @ `Fb = 60 Hz` em `BP4-001` sem viscosidade). | `v2.0` |
+| **`BP4-CRIT-03`** | `03b:32, 50, 60`; `bp4.js:11-18, 86-88` | **Divergência sistemática de perda no duto:** `03b` aplica `Rapf = ωbf·Mapf/Qp` com default efetivo `Qp = 60` (`Math.max(10.0, p.Qp || 60.0)`, Classe C sem fonte primária), enquanto `bp4.js` usa `Rap_rad(ω)` quando `viscous = false` (`-4,97% X`, `-2,21% |Z|`, `+3,09% v` @ `Fb = 60 Hz` em `BP4-001`) e `Rap_rad(ω) + Rap_visc(√ω)` quando `viscous = true` (`-1,74% X`, `-0,77% |Z|`, `+1,07% v` @ `Fb = 60 Hz`). | `v2.0` |
 | **`BP4-CRIT-04`** | `03a:968`; `bp4.js:60` (`PAR-FOR-002`) | **Divergência de correção de extremidade:** `03a` usa `kEnd·D`, enquanto `bp4.js` e `BP4-001.json` usam `k·√SpEach = 0,8862·k·D`. Em `BP4-001`, `ΔL = 6,663 mm`, deslocando `Fb` em `~1,6%` (`60,98 Hz` ou `59,06 Hz`). | `v2.0` |
 | **`BP4-CRIT-05`** | `tools/bfrd-reference/physics/bp4.js:235` | **`spl_rel_db` normalizado em `fRef = 1000 Hz`:** para uma passa-banda subgrave (`BP4-001`, `Fb = 60 Hz`), `1000 Hz` está em queda profunda, produzindo **`+53,83 dB`** (`Le = 0`) e **`+55,95 dB`** (`Le = 0,8 mH`) em `Fb`. | `v2.0` |
 | **`BP4-CRIT-06`** | `03a:369-435`; `09:365, 582` | **HPF automático ancorado em `Fb` em vez de `fcR`/`fL`:** `computeOptimalHpfHz` usa `fRef = Fb` (`03a:371`), gerando `fallback = 0,74·Fb` e `fSubHi = 0,96·Fb` dentro da banda passante. O Wizard `F6` calcula `0,68·fcR` (`09:365`), mas `applyWizardRecommendation` (`09:582`) sobrescreve via `computeOptimalHpfHz`. Mantém clamp `hLin > 1e-4` e falta `hpfStatus` tri-state. | `v1.5` |
@@ -93,7 +95,7 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 | **`BP4-CRIT-09`** | `03c:74, 525, 1041, 1309, 1880-1910`; `01:785-787` | **Lacunas de validação, bordas DSP e `Strouhal` multi-duto:** `FIS-02` (`03c:525`) e `applyProjectData` (`01:785`) deixam passar `vrInput` vazio/`NaN` (`applyProjectData` aceita até `vrInput <= 0`); `analyzeTransferAlignment` (`03c:74`) ignora `hpfMag·lpfMag` em `fL`/`fH`/`peakDb`/`rippleDb`; `F3_sys` omite `FH_sys`; `portRadM = sqrt(Sp_total/π)` (`03c:1041, 1309`) infla `Strouhal` por `√N`. | `v1.5` |
 | **`BP4-CRIT-10`** | `01:239-241, 290-299, 321-329`; `03c:120` | **Janela truncada de alertas e campo morto:** `evaluatePhysicalConstraints` limita `G1` e `G13` a `[Fb, fHi]`, ignorando `[fL, Fb]` e abaixo de `fL`; `paTheoDb` (`03c:120`) é calculado e nunca exibido. | `v1.5` |
 | **`BP4-CRIT-11`** | `01:658, 1249`; `04:1198`; `05c:1043-1112`; `07a:8-454` | **Omissão de `Vr` e metadados em exportações:** `Ref A` (`01:658`), `PNG` (`04:1198`) e cabeçalho `.frd` (`01:1249`) exibem apenas `Vb`/`VF` e `Fb`, omitindo `Vr`; `BuildPack` e `Dossiê A4` omitem parte dos metadados de duto, `QL` e `hpfTuple`. | `v1.5` |
-| **`BP4-CRIT-12`** | `docs/SCIENCE-TRACEABILITY.md:227, 232`; `docs/BF-MASTER.md` (`M-06`) | **Não conformidade documental:** `SCIENCE-TRACEABILITY.md §4.7` não possuía bloco `Hipóteses comuns`, apontava `evalBandPassFrequency` na L80 (real L73) e não registrava `Qp = 60` (Classe C) vs `Rap_rad(ω)` de `bp4.js` (**reconciliada neste `Draft 0.1`**). Imprecisões de `BF-MASTER §15 M-06` ressalvadas em §1.4. | `Draft 0.1` (`SCIENCE-TRACEABILITY.md`); ressalva em §1.4 |
+| **`BP4-CRIT-12`** | `docs/SCIENCE-TRACEABILITY.md:227, 232`; `docs/BF-MASTER.md` (`M-06`) | **Não conformidade documental:** `SCIENCE-TRACEABILITY.md §4.7` não possuía bloco `Hipóteses comuns`, apontava `evalBandPassFrequency` na L80 (real L73) e não registrava o default efetivo `Qp = 60` (Classe C) vs `Rap_rad(ω)` / `Rap_visc(√ω)` de `bp4.js` (**reconciliada no `Draft 0.2`**). Imprecisões de `BF-MASTER §15 M-06` ressalvadas em §1.4. | `Draft 0.1/0.2` (`SCIENCE-TRACEABILITY.md`); ressalva em §1.4 |
 
 ---
 
@@ -103,7 +105,12 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 1. **Desacoplamento `BF-PROT-DRIVER §4.2`:** exige `driverSpecValidity === 'VALID'` para executar o Estágio 2 (`Vr`, `Vf`, `Fb`, `fcR`, `F3_low_raw`, `F3_high_raw`, `G4_RawAcoustic`, `spl_1w`, `G11`, `G12`, `G13`). Sob `driverDataCompleteness === 'PARTIAL'` (`Pe === null` ou `Xmax === null`), `FIS-02` não bloqueia o Estágio 2, e os Estágios 4–5 retornam **`UNVERIFIED`** sem defaults silenciosos. `Le === null` é preservado (`EPDR`/Zobel/HF = `UNVERIFIED`). Propagar `driverKey`, `parameterProvenance`, `driverProvenanceClass`, `isMixedProvenance`, `hasMissingParameterProvenance`, `tsAuditVerdict` e `impedanceRatingVerdict`.
 2. **Semântica JSON-segura de `ql_mode` e endurecimento de `io.js`:**
    - Campos canônicos RFC 8259: `geometry.ql_mode: 'lossless' | 'finite'` e `geometry.ql_value: null | number` (exclusão mútua: `'lossless'` equivale a `ql_value === null`; `'finite'` equivale a `Number.isFinite(ql_value) && ql_value > 0`), aplicados a ambas as câmaras (`Vr`, `Vf`). Proibido serializar `Infinity`.
-   - **Rejeição obrigatória `IO_INVALID` em `io.js` (proibido `status: 'ok'`):** `V_rear <= 0`, `V_front <= 0`, `Ql <= 0`, `NaN`, `-Infinity`, `port.diameter <= 0`, `port.length <= 0`, `port.count < 1` ou não inteiro, `port.k_factor < 0`, ou unidade inválida.
+   - **Rejeição obrigatória `IO_INVALID` em `io.js` antes da execução do solver (proibido `status: 'ok'`, `BF-BP4-RV-002`):**
+     - **Regra geral de finitude:** **todo** campo numérico obrigatório deve satisfazer `Number.isFinite(value)` — rejeitar explicitamente **`+Infinity`**, **`-Infinity`**, **`NaN`**, strings numéricas não convertidas e tipos inválidos.
+     - Volumes (`V_rear`, `V_front`), `port.diameter` e `port.length`: finitos e **estritamente positivos** (`Number.isFinite(x) && x > 0`).
+     - `port.count`: finito, **inteiro** e `>= 1` (`Number.isInteger(x) && x >= 1`).
+     - `port.k_factor`: finito e **não negativo** (`Number.isFinite(x) && x >= 0`).
+     - `ql_mode` e `ql_value`: devem obedecer integralmente ao contrato JSON-seguro acima (`'lossless'` <=> `null`; `'finite'` <=> `Number.isFinite(x) && x > 0`); unidade inválida também retorna `IO_INVALID`.
    - Em `03c` (e `applyProjectData`), `#vrInput` vazio/`NaN`/`<= 0` e `#fbInput` vazio/`NaN`/`<= 0` (em modo Manual) devem disparar `FIS-02`, sem fallback silencioso para `0,75·Vb` ou sintonia simétrica.
 3. **Preservação de `0`/`null`, Referência fria `2π / 1 W / 1 m` e `projectStateRev`:**
    - `Le = 0` e `Vsub = 0` preservados; `FbVr`, `portR*`, `lt*`, `planar*` = `null`.
@@ -123,13 +130,15 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
    - **Restrições não-racionais:** quando `Le_mH > 0` e `leExp < 1,0` (semi-indutância fracionária de Leach, $s^n$), ou qualquer termo exponencial de atraso, a função deixa de ser racional em `s` e a certificação retorna **`UNVERIFIED`** (`EXTREMUM_UNVERIFIED`), sendo avaliada apenas em modo diagnóstico/malha.
    - **Contrato de verificação (`BP4-EXC-001`) e critérios objetivos:**
      - **Identificador do teste futuro:** `BP4-EXC-001` (gate `v1.5` em `tests/guardian.test.js` / `tests/bp4-contract.test.js`).
-     - **Casos e tolerâncias numéricas:** avaliar alinhamentos Butterworth (`S = 0,707, Pa = 0`), Bessel (`S = 0,866, Pa = -1,5`) e Chebyshev (`S = 0,50..0,60, Pa = +1,5..+3,0`), com `QL` em `{5, 7, 15, lossless}`, `Le` em `{0, 0,8 mH}` com `leExp = 1,0`, sem HPF e com HPF `LR24` / `BW2`, em malha log de 200 pontos (`5..20000 Hz`):
-       - `(i-a)` **estabilidade estrita LHP dos polos:** todos os polos remanescentes $p_k$ de $H_{\text{rem}}(s)$ devem satisfazer `Re(p_k) <= -1e-4 rad/s`;
-       - `(i-b)` **guarda do eixo imaginário:** todas as raízes remanescentes $s_r$ (polos e zeros) de $H_{\text{rem}}(s)$ devem satisfazer `|Re(s_r)| >= 1e-4 rad/s`;
-       - `(ii)` o resíduo de atraso de grupo entre a derivada analítica integral de $H(s)$ e a obtida via $H_{\text{rem}}(s)$ deve satisfazer `|Δτ_g| <= 1e-6 s` (`1e-3 ms`);
-       - `(iii)` o erro relativo em `L_y` (com $N(s)$ integral) deve ser `<= 1e-4%`.
+     - **Casos e tolerâncias numéricas (positivos e negativos obrigatórios, `BF-BP4-RV-004`):**
+       - *Casos positivos racionais:* avaliar alinhamentos Butterworth (`S = 0,707, Pa = 0`), Bessel (`S = 0,866, Pa = -1,5`) e Chebyshev (`S = 0,50..0,60, Pa = +1,5..+3,0`), com `QL` em `{5, 7, 15, lossless}`, `Le` em `{0, 0,8 mH}` com `leExp = 1,0`, sem HPF e com HPF `LR24` / `BW2`, em malha log de 200 pontos (`5..20000 Hz`):
+         - `(i-a)` **estabilidade estrita LHP dos polos:** todos os polos remanescentes $p_k$ de $H_{\text{rem}}(s)$ devem satisfazer `Re(p_k) <= -1e-4 rad/s`;
+         - `(i-b)` **guarda do eixo imaginário:** todas as raízes remanescentes $s_r$ (polos e zeros) de $H_{\text{rem}}(s)$ devem satisfazer `|Re(s_r)| >= 1e-4 rad/s`;
+         - `(ii)` o resíduo de atraso de grupo entre a derivada analítica integral de $H(s)$ e a obtida via $H_{\text{rem}}(s)$ deve satisfazer `|Δτ_g| <= 1e-6 s` (`1e-3 ms`);
+         - `(iii)` o erro relativo em `L_y` (com $N(s)$ integral) deve ser `<= 1e-4%`.
+       - *Casos negativos não-racionais obrigatórios:* (1) `Le_mH > 0` (ex.: `0,8 mH`) com `leExp < 1,0` (ex.: `0,65` e `0,80`); e (2) termo exponencial de atraso ativo (`e^{-sτ}`, `τ > 0`). Em **ambos** os casos, verificar que a rotina retorna explicitamente **`UNVERIFIED` / `EXTREMUM_UNVERIFIED`** e que **nenhum** caminho de fallback promove certificação racional.
      - **Status atual e condição de aprovação:** **CONDICIONADA À IMPLEMENTAÇÃO E APROVAÇÃO DO GATE FUTURO `v1.5` (`BP4-EXC-001` ainda não implementado nem executado nesta Etapa 5 documental; permanece `UNVERIFIED` até evidência `PASS` no CI).**
-     - **Comportamento em caso de falha:** se `BP4-EXC-001` não estiver aprovado no gate `v1.5`, falhar em qualquer ponto da malha, detectar polo remanescente com `Re(p_k) > -1e-4 rad/s`, ou detectar raiz remanescente com `|Re(s_r)| < 1e-4 rad/s`, a certificação sob `BF-WF-016-R6` é **rejeitada** (`FAIL` / `EXTREMUM_UNVERIFIED`), bloqueando aprovação automática do candidato.
+     - **Comportamento em caso de falha:** se `BP4-EXC-001` não estiver aprovado no gate `v1.5`, falhar em qualquer caso positivo ou negativo, detectar polo remanescente com `Re(p_k) > -1e-4 rad/s`, detectar raiz remanescente com `|Re(s_r)| < 1e-4 rad/s`, ou certificar caso não-racional por fallback, a certificação sob `BF-WF-016-R6` é **rejeitada** (`FAIL` / `EXTREMUM_UNVERIFIED`), bloqueando aprovação automática do candidato.
 
 ### 4.3 Planos Elétricos, Aerodinâmica de Dutos, HPF Tri-State, `F3_sys` e `EPDR`
 1. **Planos de referência elétrica/DSP (5 planos explícitos):** (1) Entrada do DSP (`0 dBFS` referência), (2) Saída do DSP (`H_HPF·H_LPF`; `LT` bloqueada em `bp4`), (3) Terminais do amplificador (pré-cabo), (4) Terminais do alto-falante (pós-cabo + Zobel opcional), (5) Bobina do driver (teto térmico `Pe` sobre `Re(T)`).
@@ -141,10 +150,18 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
    - Corrigir `computeOptimalHpfHz()` (`BP4-CRIT-06`) para ancorar a banda subsônica em **`fcR` / `F3_low_Hz`** (em vez de `Fb`), alinhando com o Assistente F6 (`09:365`), remover o clamp `hLin > 1e-4` devolvendo valor atenuado, verificar `Xmax`, `Pe`, `v_rms` do duto, `Z_min_amp` e `NBR 5410`, adotar `hpfStatus` tri-state (`'FEASIBLE' | 'INFEASIBLE' | 'UNVERIFIED'`, `hpfSelected: null` quando não `'FEASIBLE'`) e expor a **tupla operacional completa de 14 campos** conforme `BF-ENGINEERING-WORKFLOW-01 §3`:
      `(excitationMode, sourceVoltageRmsV, nominalRefPowerW, sourceImpedanceOhm, activePowerAtPeakW, filterType, hpfCandidate, hpfStatus, hpfSelected, F3_sistema, xMaxPredictedMm, xMaxFreqHz, xMaxMarginPct, infeasibilityReason)`.
    - Estender `evaluatePhysicalConstraints()` (`BP4-CRIT-10`) para cobrir `f < Fb` em `G1` e `G13`.
-4. **Convenções de banda passa-banda (`F3_low` / `F3_high`):**
-   - `F3_low_raw` / `F3_high_raw` (sem DSP): cruzamentos em **`-3,0103 dB`** re `peakDb`.
-   - `F3_low_Hz` / `F3_high_Hz` (Pareto `BF-ENGINEERING-WORKFLOW-01 §3`): cruzamentos log-lineares em **`-3,0000 dB`** re `refPassbandLevel_dB` (platô da banda ativa).
-   - `F3_sys_low` / `F3_sys_high` (pós-DSP): cruzamentos log-lineares em **`-3,0000 dB`** sobre `G4_NormAmp` (`FH_sys` obrigatório em `v1.5`, sanando `BP4-CRIT-09`).
+4. **Convenções determinísticas de banda passa-banda e `refPassbandLevel_dB` (`BF-BP4-RV-001`):**
+   - **Algoritmo determinístico para `refPassbandLevel_dB` (resposta pura `G4_RawAcoustic`, sem DSP, `2π`, malha fixa `N = 320` log-espaçada em `[5, 2000] Hz`):**
+     1. Calcular `peakDb = max_i G4_raw(f_i)` e `fPeak = f_i` correspondente (em empate exato, menor `f_i`). Se `peakDb` não for finito ou `<= -80 dB` (sem resposta válida), retornar **`UNVERIFIED`** (`INVALID_PASSBAND`).
+     2. **Caso unimodal** (único máximo local dentro de `3,0 dB` abaixo de `peakDb`): `refPassbandLevel_dB = peakDb` (alinhamentos Butterworth/Bessel/estendida).
+     3. **Caso multimodal / Chebyshev com ondulação:** identificar todos os máximos locais dentro de `6,0 dB` abaixo de `peakDb` em ordem crescente de frequência (`f_p1 < ... < f_pk`). Se houver ao menos 2 máximos locais, definir `fCenter = sqrt(f_p1 · f_pk)` e avaliar `G4_raw(fCenter)`; se existir mínimo local único (vale central) entre `f_p1` e `f_pk`, `refPassbandLevel_dB = G4_raw(f_vale)` (alinhando com o nível de ganho central `Pa` de síntese BP4); caso contrário, `refPassbandLevel_dB = 0,5 · (peakDb + min_{f em [f_p1, f_pk]} G4_raw(f))`.
+   - **`F3_low_raw` / `F3_high_raw` (sem DSP, diagnóstico de transferência):** cruzamentos log-lineares em **`peakDb - 3,0103 dB`** sobre `G4_RawAcoustic`.
+   - **`F3_low_Hz` / `F3_high_Hz` (Pareto `BF-ENGINEERING-WORKFLOW-01 §3`):** cruzamentos log-lineares em **`refPassbandLevel_dB - 3,0000 dB`** sobre `G4_RawAcoustic`.
+   - **`F3_sys_low` / `F3_sys_high` (pós-DSP, sobre `G4_NormAmp`):** aplicar exatamente o mesmo algoritmo determinístico acima sobre `G4_NormAmp` para obter **`refPassbandLevel_sys_dB`**, buscando os cruzamentos log-lineares em **`refPassbandLevel_sys_dB - 3,0000 dB`**. `FH_sys` (`F3_sys_high`) é obrigatório em `v1.5` (`BP4-CRIT-09`).
+   - **Tratamento determinístico de cruzamentos múltiplos, bandas descontínuas e falhas:**
+     - Em múltiplos cruzamentos acima de `limiar = ref - 3,0 dB`, selecionar o **intervalo contínuo que contém `fPeak`** (banda principal); `F3_low` é o primeiro cruzamento ascendente à esquerda de `fPeak` e `F3_high` é o primeiro cruzamento descendente à direita de `fPeak`. Bandas secundárias desconectadas são registradas em flag `DISCONNECTED_PASSBAND_DETECTED` (não fundidas).
+     - Ausência de cruzamento inferior (`G4[0] >= limiar`) ➔ `F3_low: null` + `F3_LOW_BELOW_GRID_MIN`; ausência de cruzamento superior (`G4[N-1] >= limiar`) ➔ `F3_high: null` + `F3_HIGH_ABOVE_GRID_MAX`.
+     - Se `G4` nunca atingir `refPassbandLevel` finito, ou se `F3_low >= F3_high`, retornar **`F3_low: null`, `F3_high: null`, `UNVERIFIED` / `INVALID_PASSBAND`**.
 5. **`EPDR` — Passividade, fronteira `Re(Z) = 0` e incerteza própria:** `Re(Z) < 0` ➔ `FIS_PASSIVITY_VIOLATION` (`EPDR: null`); `Re(Z) === 0` (`|θ| = π/2`) ➔ `EPDR: null` + `'UNBOUNDED_REACTIVE_BOUNDARY'` / `'UNVERIFIED'`; publicar `minEpdrGlobal`, `minEpdrInBand` e `epdrUncertaintyStatus` (`ZERO_UNCERTAINTY | UNCERTAINTY_DECLARED | UNCERTAINTY_UNKNOWN`).
 
 ---
@@ -168,7 +185,7 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 
 ## 6. Revisões Matemáticas Reservadas para `v2.0` (`GM-BFRD-01-v2`)
 
-1. **Unificação de perdas de duto (`Qp = 60` vs `Rap_rad(ω) + Rap_visc(√ω)`):** decidir se `03b` substitui `Qp = 60` (Classe C) por `Rap_rad(ω)` + `Rap_visc(√ω)` alinhando com `bp4.js` (`BP4-CRIT-03`).
+1. **Unificação de perdas de duto (default efetivo `Qp = 60` vs `Rap_rad(ω)` / `Rap_visc(√ω)`):** decidir se `03b` substitui o default efetivo `Qp = 60` (Classe C) por `Rap_rad(ω)` + `Rap_visc(√ω)` opt-in alinhando com `bp4.js` (`BP4-CRIT-03`).
 2. **`PAR-FOR-002`:** unificar correção de extremidade entre `03a:968` (`kEnd·D`) e `bp4.js:60` (`k·√SpEach`) com regeneração de `BP4-001.json` e `GM-BFRD-01-v2`.
 3. **Normalização de `spl_rel_db` em `bp4.js:235`:** substituir `fRef = 1000 Hz` (`+55,95 dB` em `Fb = 60 Hz`) pelo platô da banda passante ou pico de referência (`BP4-CRIT-05`).
 4. **Semi-indutância `leExp` no satélite `bp4.js`:** avaliar suporte a `leExp` (Leach) em `bp4.js` ou declarar explicitamente o escopo racional `n = 1,0` (`BP4-CRIT-08`).
@@ -204,7 +221,7 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 | `BF-BP4-002` | Sonda de paridade explicitamente rotulada como derivada (não execução direta do fixture congelado `BP4-001`) | `§2.3` | Incorporado no `Draft 0.1` |
 | `BF-BP4-003` | Reprodução de violação ativa de passividade em `io.js` para `bp4` (`Ql=-2` ➔ `minReZ=-55,1200 Ω`, `minP=-0,2192 W`, `status:'ok'`) | `§3` (`BP4-CRIT-02`), `§4.1` | Incorporado no `Draft 0.1` |
 | `BF-BP4-004` | Inconsistência `v_peak` vs `v_rms` (`+41,4%`) em `03c:77, 847-853` e `03a:620+`; barreira normativa mantida estritamente em `v_rms` | `§2.1`, `§3` (`BP4-CRIT-01`), `§4.2`, `§4.3` | Incorporado no `Draft 0.1` |
-| `BF-BP4-005` | Divergência `Qp=60` fixo (`03b`) vs `Rap_rad(ω)+Rap_visc(√ω)` (`bp4.js`) e `spl_rel_db` em `fRef=1000 Hz` (`+55,95 dB` @ `Fb`) | `§2.2`, `§2.3`, `§3` (`BP4-CRIT-03/05`), `§6` | Incorporado no `Draft 0.1` |
+| `BF-BP4-005` | Divergência do default efetivo `Qp=60` (`03b`) vs `Rap_rad(ω)` / `Rap_visc(√ω)` (`bp4.js`) e `spl_rel_db` em `fRef=1000 Hz` (`+55,95 dB` @ `Fb`) | `§2.2`, `§2.3`, `§3` (`BP4-CRIT-03/05`), `§6` | Incorporado no `Draft 0.1/0.2` |
 | `BF-BP4-006` | `PAR-FOR-002` medido em `BP4-001` (`ΔL = 6,663 mm`, `Fb = 60,9823 Hz` ou `59,0637 Hz`) | `§2.3`, `§3` (`BP4-CRIT-04`), `§6` | Incorporado no `Draft 0.1` |
 | `BF-BP4-007` | Descasamento `slot`/`slot_wall`, `C_min`, `05b:572`, `06:729` e `isBpDualSlot` no CAD | `§3` (`BP4-CRIT-07`), `§5` | Incorporado no `Draft 0.1` |
 | `BF-BP4-008` | Semi-indutância fracionária `leExp < 1,0` não-racional (`UNVERIFIED`) e `Zin` sem `Z_Le` em `03b:179` | `§2.1`, `§3` (`BP4-CRIT-08`), `§4.2` | Incorporado no `Draft 0.1` |
@@ -214,3 +231,8 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 | `BF-BP4-012` | HPF tri-state ancorado em `fcR`/`fL` com tupla operacional completa de 14 campos verbatim e `EPDR` `Re(Z) === 0` + `epdrUncertaintyStatus` | `§3` (`BP4-CRIT-06`), `§4.3` | Incorporado no `Draft 0.1` |
 | `BF-BP4-013` | Matriz de 10 canais de persistência/exportação (com `Vr` obrigatório) e reconciliação de `docs/SCIENCE-TRACEABILITY.md §4.7` / `EQ-SYS-02` | `§3` (`BP4-CRIT-11/12`), `§5` | Incorporado no `Draft 0.1` |
 | `BF-BP4-014` | Higiene de IP e compatibilidade de renderização na revisão externa (notação ASCII para pertinência) | Todo o documento | Incorporado no `Draft 0.1` |
+| `BF-BP4-RV-001` | Algoritmos determinísticos para `refPassbandLevel_dB` (unimodal/multimodal), `refPassbandLevel_sys_dB`, múltiplos cruzamentos, banda descontínua e `UNVERIFIED` | `§4.3` item 4 | Corrigido no `Draft 0.2` |
+| `BF-BP4-RV-002` | Exigir `Number.isFinite(value)` em todos os campos obrigatórios de `io.js` (rejeitando `+Infinity`, `-Infinity`, `NaN`) com `IO_INVALID` antes do solver | `§4.1` item 2 | Corrigido no `Draft 0.2` |
+| `BF-BP4-RV-003` | Separar atribuição na sonda `§2.3` e `BP4-CRIT-03`: sem viscosidade = `Qp=60` vs `Rap_rad(ω)`; com viscosidade = `Qp=60` vs `Rap_rad(ω)+Rap_visc(√ω)` | `§2.3`, `§3` (`BP4-CRIT-03`) | Corrigido no `Draft 0.2` |
+| `BF-BP4-RV-004` | Adicionar casos negativos obrigatórios em `BP4-EXC-001`: `Le > 0` com `leExp < 1,0` e atraso exponencial `e^{-sτ}` retornando `UNVERIFIED` sem fallback racional | `§4.2` | Corrigido no `Draft 0.2` |
+| `BF-BP4-RV-005` | Corrigir "Qp=60 fixo" para "default efetivo `Qp = 60` (`Math.max(10.0, p.Qp || 60.0)` em `03b:32`)" em `BF-PROT-BP4.md` e `SCIENCE-TRACEABILITY.md §4.7` | `§1.3`, `§2.1`, `§2.3`, `§3`, `§6`, `SCIENCE-TRACEABILITY.md §4.7` | Corrigido no `Draft 0.2` |
