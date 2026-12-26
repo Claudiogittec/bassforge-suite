@@ -1,7 +1,7 @@
 # BF-PROT-ALIGNMENT — Protocolo Oficial de Síntese, Alinhamento e Proteção HPF
 
 - **Documento:** `BF-PROT-ALIGNMENT`
-- **Estado:** `Draft 0.3 — Em revisão de conformidade final (Etapa 6)`
+- **Estado:** `Draft 0.4 — Homologação pendente de CI verde (Etapa 6)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
@@ -105,7 +105,9 @@ As entradas numéricas são validadas em **três categorias distintas** (sem mis
        - *Justificativa:* o `BF-ENGINEERING-WORKFLOW-01 §3` congelado contém uma tensão textual interna entre a exclusão de `free-air` do Estágio 3 (`'free_air_passthrough'`) e a menção a `free-air` no texto de `B_exc,ref`. Para não alterar silenciosamente uma autoridade superior congelada, registra-se formalmente esta exceção.
        - *Escopo:* exclusivamente `free-air` no Estágio 3 (`BF-PROT-ALIGNMENT` e `BF-PROT-FREEAIR §1.3 / §4.2`). Não afeta `sealed`, `bass-reflex`, `bp4`, `bp6` ou `planar`.
        - *Regra efetiva:* `free-air` permanece excluída do Estágio 3 (`B_exc,ref = null`); o teto `min(200 Hz, f_exc_max)` é aplicado em `B_exc,op` nos Estágios 4–5.
-       - *Versão-alvo e regressão:* vigente em `v1.5` (e até eventual revisão formal consolidada do `BF-ENGINEERING-WORKFLOW-01`); teste de regressão futuro deve confirmar que `free-air` não entra em Pareto no Estágio 3 e que sua excursão é certificada em `B_exc,op` nos Estágios 4–5.
+       - *Vigência normativa:* aprovada e vigente a partir da homologação de `BF-PROT-ALIGNMENT v1.0`.
+       - *Versão-alvo de implementação e regressão:* `v1.5` (teste de regressão futuro deve confirmar que `free-air` não entra em Pareto no Estágio 3 e que sua excursão é certificada em `B_exc,op` nos Estágios 4–5).
+       - *Condição de encerramento:* permanece registrada até eventual revisão formal consolidada do `BF-ENGINEERING-WORKFLOW-01`, sem alterar retroativamente as etapas congeladas.
      - *Estágios 4–5 (`B_exc,op`):* `[f_exc_min, f_exc_max]` (padrão `[5 Hz, 200 Hz]`, inclusive para `free-air`; ou `[5 Hz, max(200 Hz, 2·F3_high_Hz)]` em `bp4`/`bp6`) com HPF/LPF/LT ativos.
    - `Xpk_time_domain` (`mm`, `waveformDomain: 'composite_time_domain'`): exige forma de onda $v(t)$ ou modelo dinâmico declarado; varredura senoidal **não** certifica sinais compostos (sem modelo temporal declarado, retorna **`UNVERIFIED`** / `COMPOSITE_TIME_DOMAIN_UNVERIFIED`). Energia declarada fora de `B_exc` sem atenuação verificada retorna **`UNVERIFIED`** (`EXCURSION_DOMAIN_INCOMPLETE`).
 2. **Busca global certificada com `L_y` (`BF-WF-020-R3`, `BF-ALN-RV-004`):**
@@ -213,6 +215,6 @@ Dominância de Pareto estrita: `A` domina `B` se e somente se `A` é melhor ou i
 | `BF-ALN-RV-004` | GPT (P1) | Certificação branch-and-bound incompleta (Seção Áurea não substitui critério de erro `U - max <= tol`) | Corrigido em `§3.3` item 2 (condição obrigatória `U - max(y(f_a), y(f_b)) <= max(1e-3·y_best, ε_abs_y)` e restrição explícita da Seção Áurea) |
 | `BF-ALN-RV-005` | GPT (P2) | Desempate em empate exato de `d_cell` e composição explícita de `K(topologia, variante)` | Corrigido em `§3.5` item 1 (lista explícita de `K` por topologia/variante + desempate pela chave canônica física completa e tupla original não arredondada) |
 | `BF-ALN-RV-006` | GPT (P1) | Contradição na aplicabilidade de `Xmax` entre Estágio 3 e Estágios 4–5 | Corrigido no `Draft 0.3` (`§3.1` item 2: duas verificações distintas; sem `Xmax`, Estágio 3 retorna `UNVERIFIED` / `EXCURSION_LIMIT_UNVERIFIED` sem invalidar o registro T/S) |
-| `BF-ALN-RV-007` | GPT (P1) | Interpretação subordinada de `free-air` em `B_exc,ref` sem exceção formal de governança | Corrigido no `Draft 0.3` (`§3.3` item 1: **Exceção Formal `BF-EXC-ALN-001`** nos termos de `BF-MASTER §14.1`, com justificativa, escopo, regra, versão e regressão) |
-| `BF-ALN-DS-002` | DeepSeek | Tensão interpretativa literal com `BF-ENGINEERING-WORKFLOW-01` congelado sobre `B_exc,ref` em `free-air` | Coberto no `Draft 0.3` pela mesma **Exceção Formal `BF-EXC-ALN-001`** (`§3.3` item 1, prevalência explícita sem reabrir o Workflow congelado) |
+| `BF-ALN-RV-007` | GPT (P1) | Interpretação subordinada de `free-air` em `B_exc,ref` sem exceção formal / vigência ambígua | Fechado no `Draft 0.4` (`§3.3` item 1: `BF-EXC-ALN-001` vigente a partir da homologação de `v1.0`; implementação e regressão em `v1.5`) |
+| `BF-ALN-DS-002` | DeepSeek | Tensão interpretativa literal com `BF-ENGINEERING-WORKFLOW-01` congelado sobre `B_exc,ref` em `free-air` | Fechado no `Draft 0.4` pela mesma `BF-EXC-ALN-001` com vigência normativa explícita em `v1.0` |
 | `BF-ALN-RV-008` | GPT (P2) | `portCount` ausente da identidade de variante de `bass-reflex` em `K` | Corrigido no `Draft 0.3` (`§3.5` item 1: variante `bass-reflex` parametrizada por `portCount`, impedindo colisão de `d_cell` entre quantidades distintas de dutos) |
