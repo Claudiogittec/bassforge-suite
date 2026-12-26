@@ -1,7 +1,7 @@
 # BF-PROT-PLANAR — Protocolo Oficial de Caixas Planar Horn / Euclides
 
 - **Documento:** `BF-PROT-PLANAR`
-- **Estado:** `Draft 0.3 (em revisão externa — Etapa 5; corrige BF-PLN-RV-003 sobre 0904fc7)`
+- **Estado:** `Homologado — Etapa 5 (Planar Horn / Euclides) concluída em 2026-12-26 (Draft 0.3 aprovado por GPT + DeepSeek e congelado sobre commit f5c5ce6)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
