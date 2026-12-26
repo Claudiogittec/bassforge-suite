@@ -1,7 +1,7 @@
 # BF-PROT-BP4 — Protocolo Oficial de Caixas Passa-Banda (4ª Ordem)
 
 - **Documento:** `BF-PROT-BP4`
-- **Estado:** `Draft 0.2 (em revisão externa — Etapa 5; corrige BF-BP4-RV-001..005 sobre 893628e)`
+- **Estado:** `Homologado — Etapa 5 (BP4) concluída em 2026-12-26 (Draft 0.2 aprovado e congelado sobre commit 9754f2e)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
