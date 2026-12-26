@@ -1,7 +1,7 @@
 # BF-PROT-ALIGNMENT — Protocolo Oficial de Síntese, Alinhamento e Proteção HPF
 
 - **Documento:** `BF-PROT-ALIGNMENT`
-- **Estado:** `Draft 0.2 — Em revisão de conformidade (Etapa 6)`
+- **Estado:** `Draft 0.3 — Em revisão de conformidade final (Etapa 6)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
@@ -84,10 +84,13 @@ O contrato abaixo reproduz e operacionaliza integralmente `BF-ENGINEERING-WORKFL
 ### 3.1 Validação de Entradas por Autoridade, Etapa e Aplicabilidade (`BF-ALN-RV-001`)
 As entradas numéricas são validadas em **três categorias distintas** (sem misturar validade do registro T/S, síntese acústica e proteção operacional):
 1. **Validade intrínseca do registro do driver (`driverSpec`, `BF-PROT-DRIVER §4.2`):** `Fs`, `Qes`, `Qms`, `Qts`, `Vas`, `Re`, `Sd` e `nDrivers` devem satisfazer `Number.isFinite(value)` (rejeitando `+Infinity`, `-Infinity`, `NaN`, `null` e tipos inválidos com `INVALID_METRIC` / `UNVERIFIED`). A ausência de `Xmax` ou `Pe` **não invalida** automaticamente o registro T/S intrínseco.
-2. **Entradas necessárias para a síntese acústica (Estágio 3):** `tempC` e os parâmetros de caixa/duto aplicáveis à topologia.
+2. **Entradas necessárias para a síntese e avaliação de referência (Estágio 3):** `tempC` e os parâmetros de caixa/duto aplicáveis à topologia.
    - **Aplicabilidade de `QL` por topologia:** `QL` (`Number.isFinite`, `> 0`) é aplicável apenas em topologias com câmara acústica fechada/dutada (`sealed` quando modelada com perda, `bass-reflex`, `bp4`, `bp6` paralela e `planar`). Em `free-air`, `QL` **não se aplica** (`null`).
+   - **Separação de `Xmax` entre Estágio 3 e Estágios 4–5 (`BF-ALN-RV-006`):** `Xmax` é exigido em **duas verificações distintas**, sem invalidar o registro T/S intrínseco quando ausente:
+     - *Estágio 3 (excursão de referência):* certifica `Xpk_sinusoidal_sweep <= Xmax` sob a condição nominal de referência em `B_exc,ref`. Sem `Xmax` finito e positivo, o candidato **não pode ser certificado** no Estágio 3 e retorna **`UNVERIFIED`** (`EXCURSION_LIMIT_UNVERIFIED`).
+     - *Estágios 4–5 (proteção operacional):* certifica `Xpk <= Xmax` pós-filtro sob a condição real de operação em `B_exc,op` (com HPF/LPF/LT ativos). Sem `Xmax` finito e positivo, a proteção retorna **`UNVERIFIED`**.
    - Campos não aplicáveis (`N/A`) devem ser explicitamente `null` (ex.: `Fb_Hz`, `portArea_cm2`, `portLen_cm`, `portVelocityMargin_ref_pct` em `sealed`, `planar (sealed)` e `free-air`; `Vr_L`, `FbVr_Hz` fora de `bp4`/`bp6`; `QL` em `free-air`). Nunca substituir `null` por sentinel numérico (`0` ou `Fs`).
-3. **Entradas necessárias para barreiras operacionais e de proteção (Estágios 4–5):** `Xmax` e `Pe` (além de parâmetros de amplificador/cabo quando aplicáveis). A ausência de `Pe` **não bloqueia** a síntese acústica que não depende desse dado; a ausência de `Xmax` impede certificar a barreira de excursão e retorna **`UNVERIFIED`** (sem ser confundida com falha intrínseca do registro T/S).
+3. **Entradas necessárias para barreiras operacionais adicionais (Estágios 4–5):** `Pe` (além de parâmetros de amplificador/cabo quando aplicáveis). A ausência de `Pe` **não bloqueia** a síntese acústica que não depende desse dado (deixando apenas o limite térmico/potência como **`UNVERIFIED`** nos Estágios 4–5).
 
 ### 3.2 Separação de Restrições por Disponibilidade no Pipeline
 - **Intrínsecas (Estágio 3):** avaliadas apenas com `simRefRev` e parâmetros do candidato (`Xpk_sinusoidal_sweep <= Xmax` sob excitação nominal declarada, `portVelocityMargin_ref_pct >= 0%` nos dutos aplicáveis, `B_usable` válido, `passbandRipple_dB <= maxAllowedRippleDb` [padrão `6,0 dB`], estabilidade/passividade e derivabilidade de fase/GD, viabilidade física básica do duto, e bloqueio de `BP6 Série`).
@@ -98,7 +101,11 @@ As entradas numéricas são validadas em **três categorias distintas** (sem mis
 ### 3.3 Passo A — Filtro Eliminatório Intrínseco e Busca Global Certificada
 1. **Excursão senoidal vs temporal composta + domínios (`BF-WF-019-R4`, `BF-ALN-RV-002`, `BF-ALN-DS-001`):**
    - `Xpk_sinusoidal_sweep` (`mm`, `waveformDomain: 'steady_state_sinusoidal'`): pico $\sqrt{2}\,x_{\mathrm{rms}}(f)$ sobre:
-     - *Estágio 3 (`B_exc,ref`):* `[max(10 Hz, f_exc_min), min(f_upper_passband, f_exc_max)]` para topologias participantes do Estágio 3 (`bp4`/`bp6`: teto `min(max(200 Hz, 2·F3_high_Hz), f_exc_max)`). Para **`free-air`**, `B_exc,ref = null` (excluída do Estágio 3 em modo `'free_air_passthrough'`; **nota de reconciliação documental sem reabrir o Workflow congelado:** a referência a `free-air` em `B_exc,ref` no `BF-ENGINEERING-WORKFLOW-01 §3` é interpretada neste protocolo como especificação do teto `min(200 Hz, f_exc_max)` aplicado **exclusivamente** em `B_exc,op` nos Estágios 4–5, coerente com `BF-PROT-FREEAIR §1.3` e `§4.2`).
+     - *Estágio 3 (`B_exc,ref`):* `[max(10 Hz, f_exc_min), min(f_upper_passband, f_exc_max)]` para topologias participantes do Estágio 3 (`bp4`/`bp6`: teto `min(max(200 Hz, 2·F3_high_Hz), f_exc_max)`). Para **`free-air`**, `B_exc,ref = null` sob a **Exceção Formal de Governança `BF-EXC-ALN-001` (`BF-MASTER §14.1`, `BF-ALN-RV-007`):**
+       - *Justificativa:* o `BF-ENGINEERING-WORKFLOW-01 §3` congelado contém uma tensão textual interna entre a exclusão de `free-air` do Estágio 3 (`'free_air_passthrough'`) e a menção a `free-air` no texto de `B_exc,ref`. Para não alterar silenciosamente uma autoridade superior congelada, registra-se formalmente esta exceção.
+       - *Escopo:* exclusivamente `free-air` no Estágio 3 (`BF-PROT-ALIGNMENT` e `BF-PROT-FREEAIR §1.3 / §4.2`). Não afeta `sealed`, `bass-reflex`, `bp4`, `bp6` ou `planar`.
+       - *Regra efetiva:* `free-air` permanece excluída do Estágio 3 (`B_exc,ref = null`); o teto `min(200 Hz, f_exc_max)` é aplicado em `B_exc,op` nos Estágios 4–5.
+       - *Versão-alvo e regressão:* vigente em `v1.5` (e até eventual revisão formal consolidada do `BF-ENGINEERING-WORKFLOW-01`); teste de regressão futuro deve confirmar que `free-air` não entra em Pareto no Estágio 3 e que sua excursão é certificada em `B_exc,op` nos Estágios 4–5.
      - *Estágios 4–5 (`B_exc,op`):* `[f_exc_min, f_exc_max]` (padrão `[5 Hz, 200 Hz]`, inclusive para `free-air`; ou `[5 Hz, max(200 Hz, 2·F3_high_Hz)]` em `bp4`/`bp6`) com HPF/LPF/LT ativos.
    - `Xpk_time_domain` (`mm`, `waveformDomain: 'composite_time_domain'`): exige forma de onda $v(t)$ ou modelo dinâmico declarado; varredura senoidal **não** certifica sinais compostos (sem modelo temporal declarado, retorna **`UNVERIFIED`** / `COMPOSITE_TIME_DOMAIN_UNVERIFIED`). Energia declarada fora de `B_exc` sem atenuação verificada retorna **`UNVERIFIED`** (`EXCURSION_DOMAIN_INCOMPLETE`).
 2. **Busca global certificada com `L_y` (`BF-WF-020-R3`, `BF-ALN-RV-004`):**
@@ -134,9 +141,9 @@ Dominância de Pareto estrita: `A` domina `B` se e somente se `A` é melhor ou i
 ### 3.5 Passo C — Quantização Determinística e Desempate Lexicográfico
 1. **Quantização transitiva (`BF-WF-015-R3`, `BF-ALN-RV-005`):** para cada coordenada aplicável em `K(topologia, variante)` (`null` excluído):
    `idx_k = sign(x_k) · floor(|x_k| / Δ_k + 0,5 + 1e-12)` (`-0 -> +0`, exige `Number.isSafeInteger(idx_k)`).
-   **Composição explícita de `K(topologia, variante)` (ordem fixa das coordenadas de `d_cell`):**
+   **Composição explícita de `K(topologia, variante)` (ordem fixa das coordenadas de `d_cell`, `BF-ALN-RV-008`):**
    - `sealed`: `[Vb_L, Fc_Hz]`
-   - `bass-reflex`: `[Vb_L, Fb_Hz, portArea_cm2, portLen_cm]`
+   - `bass-reflex` (variante definida por `(boxType = 'bass-reflex', portCount)` — **quantidades distintas de dutos pertencem a variantes distintas e nunca compartilham célula de quantização nem comparação de `d_cell`**): `[Vb_L, Fb_Hz, portArea_cm2, portLen_cm]`
    - `planar (sealed)`: `[Vb_L, throatArea_cm2, mouthArea_cm2, hornLen_cm]`
    - `planar (vented)`: `[Vb_L, Fb_Hz, throatArea_cm2, mouthArea_cm2, hornLen_cm, portArea_cm2, portLen_cm]`
    - `bp4`: `[Vf_L, Vr_L, Fb_Hz, portF_Area_cm2, portF_Len_cm]`
@@ -205,3 +212,7 @@ Dominância de Pareto estrita: `A` domina `B` se e somente se `A` é melhor ou i
 | `BF-ALN-RV-003` | GPT (P1) | `F3_high_Hz` sem regra determinística completa para banda contínua/múltiplos cruzamentos | Corrigido em `§3.4` (`F3_low_Hz` ascendente menor frequência; `F3_high_Hz` primeiro descendente encerrando a mesma banda; `INVALID_PASSBAND`/`UNVERIFIED`) |
 | `BF-ALN-RV-004` | GPT (P1) | Certificação branch-and-bound incompleta (Seção Áurea não substitui critério de erro `U - max <= tol`) | Corrigido em `§3.3` item 2 (condição obrigatória `U - max(y(f_a), y(f_b)) <= max(1e-3·y_best, ε_abs_y)` e restrição explícita da Seção Áurea) |
 | `BF-ALN-RV-005` | GPT (P2) | Desempate em empate exato de `d_cell` e composição explícita de `K(topologia, variante)` | Corrigido em `§3.5` item 1 (lista explícita de `K` por topologia/variante + desempate pela chave canônica física completa e tupla original não arredondada) |
+| `BF-ALN-RV-006` | GPT (P1) | Contradição na aplicabilidade de `Xmax` entre Estágio 3 e Estágios 4–5 | Corrigido no `Draft 0.3` (`§3.1` item 2: duas verificações distintas; sem `Xmax`, Estágio 3 retorna `UNVERIFIED` / `EXCURSION_LIMIT_UNVERIFIED` sem invalidar o registro T/S) |
+| `BF-ALN-RV-007` | GPT (P1) | Interpretação subordinada de `free-air` em `B_exc,ref` sem exceção formal de governança | Corrigido no `Draft 0.3` (`§3.3` item 1: **Exceção Formal `BF-EXC-ALN-001`** nos termos de `BF-MASTER §14.1`, com justificativa, escopo, regra, versão e regressão) |
+| `BF-ALN-DS-002` | DeepSeek | Tensão interpretativa literal com `BF-ENGINEERING-WORKFLOW-01` congelado sobre `B_exc,ref` em `free-air` | Coberto no `Draft 0.3` pela mesma **Exceção Formal `BF-EXC-ALN-001`** (`§3.3` item 1, prevalência explícita sem reabrir o Workflow congelado) |
+| `BF-ALN-RV-008` | GPT (P2) | `portCount` ausente da identidade de variante de `bass-reflex` em `K` | Corrigido no `Draft 0.3` (`§3.5` item 1: variante `bass-reflex` parametrizada por `portCount`, impedindo colisão de `d_cell` entre quantidades distintas de dutos) |
