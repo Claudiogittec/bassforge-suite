@@ -1,7 +1,7 @@
 # BF-PROT-ALIGNMENT — Protocolo Oficial de Síntese, Alinhamento e Proteção HPF
 
 - **Documento:** `BF-PROT-ALIGNMENT`
-- **Estado:** `Draft 0.4 — Homologação pendente de CI verde (Etapa 6)`
+- **Estado:** `Homologado — Etapa 6 (BF-PROT-ALIGNMENT) concluída em 2026-12-26 (Draft 0.4 aprovado por GPT + DeepSeek e congelado como v1.0; base auditada c31221f)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
@@ -101,7 +101,7 @@ As entradas numéricas são validadas em **três categorias distintas** (sem mis
 ### 3.3 Passo A — Filtro Eliminatório Intrínseco e Busca Global Certificada
 1. **Excursão senoidal vs temporal composta + domínios (`BF-WF-019-R4`, `BF-ALN-RV-002`, `BF-ALN-DS-001`):**
    - `Xpk_sinusoidal_sweep` (`mm`, `waveformDomain: 'steady_state_sinusoidal'`): pico $\sqrt{2}\,x_{\mathrm{rms}}(f)$ sobre:
-     - *Estágio 3 (`B_exc,ref`):* `[max(10 Hz, f_exc_min), min(f_upper_passband, f_exc_max)]` para topologias participantes do Estágio 3 (`bp4`/`bp6`: teto `min(max(200 Hz, 2·F3_high_Hz), f_exc_max)`). Para **`free-air`**, `B_exc,ref = null` sob a **Exceção Formal de Governança `BF-EXC-ALN-001` (`BF-MASTER §14.1`, `BF-ALN-RV-007`):**
+     - *Estágio 3 (`B_exc,ref`):* `[max(10 Hz, f_exc_min), min(f_upper_passband, f_exc_max)]` para topologias participantes do Estágio 3 (`bp4`/`bp6`: teto `min(max(200 Hz, 2·F3_high_Hz), f_exc_max)`). Para **`free-air`**, `B_exc,ref = null` sob a **Exceção Formal de Governança `BF-EXC-ALN-001` (`BF-MASTER §14, item 1 — Gestão de Conflitos, Exceções e Ordem de Homologação`, `BF-ALN-RV-007`, `BF-ALN-DS-003`):**
        - *Justificativa:* o `BF-ENGINEERING-WORKFLOW-01 §3` congelado contém uma tensão textual interna entre a exclusão de `free-air` do Estágio 3 (`'free_air_passthrough'`) e a menção a `free-air` no texto de `B_exc,ref`. Para não alterar silenciosamente uma autoridade superior congelada, registra-se formalmente esta exceção.
        - *Escopo:* exclusivamente `free-air` no Estágio 3 (`BF-PROT-ALIGNMENT` e `BF-PROT-FREEAIR §1.3 / §4.2`). Não afeta `sealed`, `bass-reflex`, `bp4`, `bp6` ou `planar`.
        - *Regra efetiva:* `free-air` permanece excluída do Estágio 3 (`B_exc,ref = null`); o teto `min(200 Hz, f_exc_max)` é aplicado em `B_exc,op` nos Estágios 4–5.
@@ -217,4 +217,5 @@ Dominância de Pareto estrita: `A` domina `B` se e somente se `A` é melhor ou i
 | `BF-ALN-RV-006` | GPT (P1) | Contradição na aplicabilidade de `Xmax` entre Estágio 3 e Estágios 4–5 | Corrigido no `Draft 0.3` (`§3.1` item 2: duas verificações distintas; sem `Xmax`, Estágio 3 retorna `UNVERIFIED` / `EXCURSION_LIMIT_UNVERIFIED` sem invalidar o registro T/S) |
 | `BF-ALN-RV-007` | GPT (P1) | Interpretação subordinada de `free-air` em `B_exc,ref` sem exceção formal / vigência ambígua | Fechado no `Draft 0.4` (`§3.3` item 1: `BF-EXC-ALN-001` vigente a partir da homologação de `v1.0`; implementação e regressão em `v1.5`) |
 | `BF-ALN-DS-002` | DeepSeek | Tensão interpretativa literal com `BF-ENGINEERING-WORKFLOW-01` congelado sobre `B_exc,ref` em `free-air` | Fechado no `Draft 0.4` pela mesma `BF-EXC-ALN-001` com vigência normativa explícita em `v1.0` |
-| `BF-ALN-RV-008` | GPT (P2) | `portCount` ausente da identidade de variante de `bass-reflex` em `K` | Corrigido no `Draft 0.3` (`§3.5` item 1: variante `bass-reflex` parametrizada por `portCount`, impedindo colisão de `d_cell` entre quantidades distintas de dutos) |
+| `BF-ALN-RV-008` | GPT (P2) | `portCount` ausente da identidade de variante de `bass-reflex` em `K` | Fechado no `Draft 0.3` (`§3.5` item 1: variante `bass-reflex` parametrizada por `portCount`, impedindo colisão de `d_cell` entre quantidades distintas de dutos) |
+| `BF-ALN-DS-003` | DeepSeek | Abreviação `BF-MASTER §14.1` sem subseção numerada literal no documento congelado | Fechado na homologação `v1.0` (`§3.3` item 1: citação ajustada para `BF-MASTER §14, item 1 — Gestão de Conflitos, Exceções e Ordem de Homologação`) |
