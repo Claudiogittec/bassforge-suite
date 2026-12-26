@@ -1,7 +1,7 @@
 # BF-PROT-ALIGNMENT — Protocolo Oficial de Síntese, Alinhamento e Proteção HPF
 
 - **Documento:** `BF-PROT-ALIGNMENT`
-- **Estado:** `Draft 0.1 — Em revisão cruzada (Etapa 6)`
+- **Estado:** `Draft 0.2 — Em revisão de conformidade (Etapa 6)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
@@ -81,9 +81,13 @@ Este protocolo governa os contratos de **Adequação do Driver**, **Síntese de 
 
 O contrato abaixo reproduz e operacionaliza integralmente `BF-ENGINEERING-WORKFLOW-01 §3` para o motor de alinhamento (`Estágio 3`) e proteção HPF (`Estágio 5`), sem alterar equações físicas congeladas.
 
-### 3.1 Validação de Entradas Obrigatórias vs Opcionais
-- **Campos numéricos obrigatórios** (`Fs`, `Qes`, `Qms`, `Qts`, `Vas`, `Re`, `Sd`, `Xmax`, `Pe`, `QL`, `tempC`, `nDrivers`, além dos parâmetros de caixa/duto aplicáveis à topologia): devem satisfazer `Number.isFinite(value)` (rejeitando `+Infinity`, `-Infinity`, `NaN`, `null` e tipos inválidos com `INVALID_METRIC` / `UNVERIFIED`).
-- **Campos opcionais / não aplicáveis (`N/A`):** devem ser explicitamente `null` (ex.: `Fb_Hz`, `portArea_cm2`, `portLen_cm`, `portVelocityMargin_ref_pct` em `sealed`, `planar (sealed)` e `free-air`; `Vr_L`, `FbVr_Hz` fora de `bp4`/`bp6`). Nunca substituir `null` por sentinel numérico (`0` ou `Fs`).
+### 3.1 Validação de Entradas por Autoridade, Etapa e Aplicabilidade (`BF-ALN-RV-001`)
+As entradas numéricas são validadas em **três categorias distintas** (sem misturar validade do registro T/S, síntese acústica e proteção operacional):
+1. **Validade intrínseca do registro do driver (`driverSpec`, `BF-PROT-DRIVER §4.2`):** `Fs`, `Qes`, `Qms`, `Qts`, `Vas`, `Re`, `Sd` e `nDrivers` devem satisfazer `Number.isFinite(value)` (rejeitando `+Infinity`, `-Infinity`, `NaN`, `null` e tipos inválidos com `INVALID_METRIC` / `UNVERIFIED`). A ausência de `Xmax` ou `Pe` **não invalida** automaticamente o registro T/S intrínseco.
+2. **Entradas necessárias para a síntese acústica (Estágio 3):** `tempC` e os parâmetros de caixa/duto aplicáveis à topologia.
+   - **Aplicabilidade de `QL` por topologia:** `QL` (`Number.isFinite`, `> 0`) é aplicável apenas em topologias com câmara acústica fechada/dutada (`sealed` quando modelada com perda, `bass-reflex`, `bp4`, `bp6` paralela e `planar`). Em `free-air`, `QL` **não se aplica** (`null`).
+   - Campos não aplicáveis (`N/A`) devem ser explicitamente `null` (ex.: `Fb_Hz`, `portArea_cm2`, `portLen_cm`, `portVelocityMargin_ref_pct` em `sealed`, `planar (sealed)` e `free-air`; `Vr_L`, `FbVr_Hz` fora de `bp4`/`bp6`; `QL` em `free-air`). Nunca substituir `null` por sentinel numérico (`0` ou `Fs`).
+3. **Entradas necessárias para barreiras operacionais e de proteção (Estágios 4–5):** `Xmax` e `Pe` (além de parâmetros de amplificador/cabo quando aplicáveis). A ausência de `Pe` **não bloqueia** a síntese acústica que não depende desse dado; a ausência de `Xmax` impede certificar a barreira de excursão e retorna **`UNVERIFIED`** (sem ser confundida com falha intrínseca do registro T/S).
 
 ### 3.2 Separação de Restrições por Disponibilidade no Pipeline
 - **Intrínsecas (Estágio 3):** avaliadas apenas com `simRefRev` e parâmetros do candidato (`Xpk_sinusoidal_sweep <= Xmax` sob excitação nominal declarada, `portVelocityMargin_ref_pct >= 0%` nos dutos aplicáveis, `B_usable` válido, `passbandRipple_dB <= maxAllowedRippleDb` [padrão `6,0 dB`], estabilidade/passividade e derivabilidade de fase/GD, viabilidade física básica do duto, e bloqueio de `BP6 Série`).
@@ -92,29 +96,32 @@ O contrato abaixo reproduz e operacionaliza integralmente `BF-ENGINEERING-WORKFL
 - **Heurísticas Classe C:** `EBP`, `Qts`, `dia`, `Strouhal < 1,0`, `f_pipe1 < 400 Hz` e `AR > 8:1` emitem apenas `warn`; **nunca** eliminam candidatos no Passo A.
 
 ### 3.3 Passo A — Filtro Eliminatório Intrínseco e Busca Global Certificada
-1. **Excursão senoidal vs temporal composta + domínios (`BF-WF-019-R4`):**
+1. **Excursão senoidal vs temporal composta + domínios (`BF-WF-019-R4`, `BF-ALN-RV-002`, `BF-ALN-DS-001`):**
    - `Xpk_sinusoidal_sweep` (`mm`, `waveformDomain: 'steady_state_sinusoidal'`): pico $\sqrt{2}\,x_{\mathrm{rms}}(f)$ sobre:
-     - *Estágio 3 (`B_exc,ref`):* `[max(10 Hz, f_exc_min), min(f_upper_passband, f_exc_max)]` (`free-air`: `min(200 Hz, f_exc_max)`; `bp4`/`bp6`: `min(max(200 Hz, 2·F3_high_Hz), f_exc_max)`).
-     - *Estágios 4–5 (`B_exc,op`):* `[f_exc_min, f_exc_max]` (padrão `[5 Hz, 200 Hz]`, ou `[5 Hz, max(200 Hz, 2·F3_high_Hz)]` em `bp4`/`bp6`) com HPF/LPF/LT ativos.
+     - *Estágio 3 (`B_exc,ref`):* `[max(10 Hz, f_exc_min), min(f_upper_passband, f_exc_max)]` para topologias participantes do Estágio 3 (`bp4`/`bp6`: teto `min(max(200 Hz, 2·F3_high_Hz), f_exc_max)`). Para **`free-air`**, `B_exc,ref = null` (excluída do Estágio 3 em modo `'free_air_passthrough'`; **nota de reconciliação documental sem reabrir o Workflow congelado:** a referência a `free-air` em `B_exc,ref` no `BF-ENGINEERING-WORKFLOW-01 §3` é interpretada neste protocolo como especificação do teto `min(200 Hz, f_exc_max)` aplicado **exclusivamente** em `B_exc,op` nos Estágios 4–5, coerente com `BF-PROT-FREEAIR §1.3` e `§4.2`).
+     - *Estágios 4–5 (`B_exc,op`):* `[f_exc_min, f_exc_max]` (padrão `[5 Hz, 200 Hz]`, inclusive para `free-air`; ou `[5 Hz, max(200 Hz, 2·F3_high_Hz)]` em `bp4`/`bp6`) com HPF/LPF/LT ativos.
    - `Xpk_time_domain` (`mm`, `waveformDomain: 'composite_time_domain'`): exige forma de onda $v(t)$ ou modelo dinâmico declarado; varredura senoidal **não** certifica sinais compostos (sem modelo temporal declarado, retorna **`UNVERIFIED`** / `COMPOSITE_TIME_DOMAIN_UNVERIFIED`). Energia declarada fora de `B_exc` sem atenuação verificada retorna **`UNVERIFIED`** (`EXCURSION_DOMAIN_INCOMPLETE`).
-2. **Busca global certificada com `L_y` (`BF-WF-020-R3`):**
+2. **Busca global certificada com `L_y` (`BF-WF-020-R3`, `BF-ALN-RV-004`):**
    - Aplicada à função analítica direta para `Xpk_sinusoidal_sweep` e `max v_rms_ref,p(f)` sobre forma racional coprima reduzida $Y(s) = K\,N(s)/D(s)$ com raízes listadas com multiplicidade algébrica.
    - Guarda de singularidade: todos os polos reduzidos devem satisfazer $\operatorname{Re}(p_k) < -\sigma_{\min}$ ($\sigma_{\min} = 10^{-4}\ \mathrm{rad/s}$); falha retorna **`UNVERIFIED`** / `INVALID_METRIC`.
    - Cota fechada sem divisão por zeros (`N'(s)` soma produtos excluindo o fator `j`):
      $$L_y([f_a, f_b]) = 2\pi \left(\frac{|K|\,M_{N'}([f_a, f_b])}{\prod_{k=1}^n d_{\inf}(p_k)} + M_Y([f_a, f_b]) \sum_{k=1}^n \frac{1}{d_{\inf}(p_k)}\right)$$
-   - Exclusão branch-and-bound: `U([f_a, f_b]) = max(y(f_a), y(f_b)) + 0,5·L_y·(f_b - f_a)`; exclui subintervalos com `U <= y_best + max(1e-3·y_best, ε_abs_y)` (pisos: `ε_abs_x = 1e-3 mm`, `ε_abs_v = 1e-2 m/s`); refina por bisseção (ou Seção Áurea até `Δf/f_mid <= 1e-4`), orçamento máximo **`4096` subdivisões**.
-   - Se a representação coprima não puder ser estabelecida (`planar` TMM sem cota analítica), se `L_y` não for finita ou se o orçamento de `4096` esgotar: encerra estritamente como **`UNVERIFIED`** (`EXTREMUM_UNVERIFIED`).
+   - Exclusão branch-and-bound e **condição obrigatória de certificação**: `U([f_a, f_b]) = max(y(f_a), y(f_b)) + 0,5·L_y·(f_b - f_a)`. Exclui subintervalos com `U <= y_best + max(1e-3·y_best, ε_abs_y)` (pisos: `ε_abs_x = 1e-3 mm`, `ε_abs_v = 1e-2 m/s`) e subdivide os restantes por bisseção até satisfazer obrigatoriamente **`U - max(y(f_a), y(f_b)) <= max(1e-3·y_best, ε_abs_y)`**. O refinamento por Seção Áurea (`Δf/f_mid <= 1e-4`) é permitido **apenas** após isolamento unimodal certificado e **nunca** substitui a condição de erro acima. Orçamento máximo: **`4096` subdivisões**.
+   - Se a representação coprima não puder ser estabelecida (`planar` TMM sem cota analítica), se `L_y` não for finita ou se o orçamento de `4096` subdivisões esgotar sem satisfazer a condição de certificação: encerra estritamente como **`UNVERIFIED`** (`EXTREMUM_UNVERIFIED`).
 3. **Eliminação obrigatória antes de qualquer pontuação:** descarta candidatos com `Xpk > Xmax`, `portVelocityMargin_ref_pct < 0%` (`PORT_VELOCITY_REF_EXCEEDED`), `passbandRipple_dB > maxAllowedRippleDb` (`RIPPLE_LIMIT_EXCEEDED`, padrão `6,0 dB`), `INVALID_PASSBAND`, `INVALID_GROUP_DELAY`, `INVALID_METRIC`, ou **`UNVERIFIED`** em qualquer barreira obrigatória. Conjunto vazio retorna `'INFEASIBLE'` (ou `'UNVERIFIED'` quando nenhum candidato pôde ser certificado) com lista de motivos por barreira.
 
 ### 3.4 Passo B — Fronteira de Pareto Estrita (Sem `ε`)
 Dominância de Pareto estrita: `A` domina `B` se e somente se `A` é melhor ou igual a `B` em todas as coordenadas e estritamente melhor em ao menos uma.
 
-- **Frequências de corte `F3_Hz`, `F3_low_Hz`, `F3_high_Hz` e banda `B_usable`:** sobre a resposta pura `2π` sem DSP (`refPassbandLevel_dB` = platô `0 dB` em `sealed`/`bass-reflex`/`planar`, ou platô da banda ativa em `bp4`/`bp6`), cruzamentos em `refPassbandLevel_dB - 3,0 dB` por **interpolação log-linear em frequência (`ln f`)**. Em múltiplos cruzamentos/platôs, desempate pela **menor frequência** do cruzamento ascendente da banda contínua acima de `-3 dB`.
+- **Frequências de corte `F3_Hz`, `F3_low_Hz`, `F3_high_Hz` e banda `B_usable` (`BF-ALN-RV-003`):** sobre a resposta pura `2π` sem DSP (`refPassbandLevel_dB` = platô `0 dB` em `sealed`/`bass-reflex`/`planar`, ou platô da banda ativa em `bp4`/`bp6`), os cruzamentos em `refPassbandLevel_dB - 3,0 dB` são obtidos por **interpolação log-linear em frequência (`ln f`)**:
+  - `F3_Hz` / `F3_low_Hz`: cruzamento **ascendente de menor frequência** que inicia a banda contínua acima de `-3,0 dB` (em platôs ou múltiplos cruzamentos, desempate pela menor frequência).
+  - `F3_high_Hz`: **primeiro cruzamento descendente** que encerra **essa mesma banda contínua** acima de `-3,0 dB` (cruzamentos tangenciais que não cruzam estritamente abaixo do limiar não encerram a banda).
+  - Se não houver banda contínua identificável de forma inequívoca (ex.: banda descontínua, ausência de cruzamento ascendente ou ausência de cruzamento superior em `bp4`/`bp6`), retornar **`INVALID_PASSBAND`** (ou **`UNVERIFIED`** quando a malha/modelo impedir certificação).
   - `sealed`, `bass-reflex`, `planar` (`sealed`/`vented`): `B_usable = [F3_Hz, f_upper_passband]`, onde `f_upper_passband = 200 Hz` se não houver corte superior `-3 dB` abaixo de `200 Hz`, ou `min(200 Hz, F3_high_Hz)` caso contrário (`F3_Hz >= f_upper_passband` invalida no Passo A).
   - `bp4`, `bp6` (paralela): `B_usable = [F3_low_Hz, F3_high_Hz]` (`F3_low_Hz < F3_high_Hz`).
 - **`usableSensitivity_dB` (`BF-WF-018-R1`):** média aritmética `(1/64) Σ SPL_Ref1W_2Pi(f_i)` sob `'thevenin_re_1w'` (`V_ref = √(1,0 W · R_e)`, `Rg = 0`, `ΔT = 0`, sem DSP), avaliada exclusivamente pela função analítica direta sobre malha fixa de **`N = 64`** pontos log-uniformes em `B_usable`: `f_i = f_min · (f_max / f_min)^(i / 63)` (`i = 0..63`).
 - **`passbandRipple_dB` (`BF-WF-018-R1`):** `max_{i=0..63}(G4_raw(f_i)) - min_{i=0..63}(G4_raw(f_i))` (`dB`, `>= 0`) na mesma malha fixa de `N = 64` pontos (explicitado como **ripple amostrado**).
-- **`groupDelayPeak_ms` (`BF-WF-016-R6`):** sobre `B_gd = [max(10 Hz, 0,5·f_low), f_high]`. Guarda de domínio: `g_max > g_min > 0`, todas as raízes com `|Re(s_r)| >= σ_min` (`1e-4 rad/s`), todos os polos com `Re(p_k) < 0` e `|H(jω)| >= 1e-4·|H_ref|`. Cota completa de fase `M_φ([f_a, f_b])` (todos os polos e zeros com multiplicidade, garantindo `(f_b - f_a)·M_φ < 0,5·π`) e cota `L_τ = 2π Σ m_r · n_termos,r · (3√3 / (8·σ_r²))` com exclusão branch-and-bound até erro **`<= 0,05 ms`** (`4096` subdivisões). Modelos sem cota derivada (`planar` TMM) ou esgotamento marcam **`UNVERIFIED`**.
+- **`groupDelayPeak_ms` (contrato normativo completo em `BF-ENGINEERING-WORKFLOW-01 §3`, `BF-WF-016-R6`):** sobre `B_gd = [max(10 Hz, 0,5·f_low), f_high]`. Guarda de domínio: `g_max > g_min > 0`, todas as raízes com `|Re(s_r)| >= σ_min` (`1e-4 rad/s`), todos os polos com `Re(p_k) < 0` e `|H(jω)| >= 1e-4·|H_ref|`. A cota analítica completa de fase `M_φ([f_a, f_b])` (definida integralmente em `BF-WF-016-R6`, incluindo todos os polos e zeros com multiplicidade e garantindo `(f_b - f_a)·M_φ < 0,5·π`) e a cota `L_τ = 2π Σ m_r · n_termos,r · (3√3 / (8·σ_r²))` com exclusão branch-and-bound até erro **`<= 0,05 ms`** (`4096` subdivisões) são obrigatórias. Modelos sem cota derivada (`planar` TMM) ou esgotamento marcam **`UNVERIFIED`**.
 - **`portVelocityMargin_ref_pct` (`BF-WF-014-R1`):**
   - `bass-reflex` e `planar (vented)`: `B_ref,p = [min(F3_Hz, max(10 Hz, 0,5·Fb_p)), max(4·Fb_p, f_upper_passband)]`.
   - `bp4` e `bp6` paralela: cada duto independente `p` avaliado em `B_ref,p = [min(F3_low_Hz, max(10 Hz, 0,5·Fb_p)), max(2·F3_high_Hz, 4·Fb_p)]`.
@@ -125,10 +132,17 @@ Dominância de Pareto estrita: `A` domina `B` se e somente se `A` é melhor ou i
   - `bp4` e `bp6` (paralela): `(F3_low_Hz [min], bandwidth_Hz [max], passbandRipple_dB [min], groupDelayPeak_ms [min], Vtotal_L [min], portVelocityMargin_ref_pct [max], usableSensitivity_dB [max])`
 
 ### 3.5 Passo C — Quantização Determinística e Desempate Lexicográfico
-1. **Quantização transitiva (`BF-WF-015-R3`):** para cada coordenada aplicável em `K(topologia, variante)` (`null` excluído):
+1. **Quantização transitiva (`BF-WF-015-R3`, `BF-ALN-RV-005`):** para cada coordenada aplicável em `K(topologia, variante)` (`null` excluído):
    `idx_k = sign(x_k) · floor(|x_k| / Δ_k + 0,5 + 1e-12)` (`-0 -> +0`, exige `Number.isSafeInteger(idx_k)`).
-   Passos fixos: `Vb_L`/`Vr_L`/`Vf_L`: `Δ = 0,01 L`; `Fb_Hz`/`FbVr_Hz`/`Fc_Hz`: `Δ = 0,01 Hz`; `portArea_cm2`/`throatArea_cm2`/`mouthArea_cm2`: `Δ = 0,1 cm²`; `portLen_cm`/`hornLen_cm`: `Δ = 0,1 cm`.
-   Em colisão na mesma célula, mantém o menor `d_cell = sqrt( Σ_{k em K} ((x_k - idx_k·Δ_k) / Δ_k)² )`.
+   **Composição explícita de `K(topologia, variante)` (ordem fixa das coordenadas de `d_cell`):**
+   - `sealed`: `[Vb_L, Fc_Hz]`
+   - `bass-reflex`: `[Vb_L, Fb_Hz, portArea_cm2, portLen_cm]`
+   - `planar (sealed)`: `[Vb_L, throatArea_cm2, mouthArea_cm2, hornLen_cm]`
+   - `planar (vented)`: `[Vb_L, Fb_Hz, throatArea_cm2, mouthArea_cm2, hornLen_cm, portArea_cm2, portLen_cm]`
+   - `bp4`: `[Vf_L, Vr_L, Fb_Hz, portF_Area_cm2, portF_Len_cm]`
+   - `bp6` (paralela): `[Vf_L, Vr_L, Fb_Hz, FbVr_Hz, portF_Area_cm2, portF_Len_cm, portR_Area_cm2, portR_Len_cm]`
+   Passos fixos: `Vb_L`/`Vr_L`/`Vf_L`: `Δ = 0,01 L`; `Fb_Hz`/`FbVr_Hz`/`Fc_Hz`: `Δ = 0,01 Hz`; `portArea_cm2`/`portF_Area_cm2`/`portR_Area_cm2`/`throatArea_cm2`/`mouthArea_cm2`: `Δ = 0,1 cm²`; `portLen_cm`/`portF_Len_cm`/`portR_Len_cm`/`hornLen_cm`: `Δ = 0,1 cm`.
+   Em colisão na mesma célula, mantém o candidato de **menor `d_cell = sqrt( Σ_{k em K} ((x_k - idx_k·Δ_k) / Δ_k)² )`**; **em empate exato de `d_cell`**, desempata-se pela **menor chave canônica física completa** do item 4 abaixo (aplicando igualdade física exata exclusivamente pela tupla original não arredondada conforme `BF-WF-015-R4`).
 2. **Serialização `s_k` vs igualdade física exata (`BF-WF-015-R4`):**
    `s_k = sign(x_k) · floor(|x_k| · 10^4 + 0,5 + 1e-12)` (`Number.isSafeInteger`, `-0 -> +0`, apenas para ordenação).
    **Igualdade física exata (`d_exact = 0`):** dois candidatos são duplicatas idênticas se e somente se suas tuplas físicas originais não arredondadas forem idênticas coordenada a coordenada (`null === null` e igualdade exata IEEE-754 `x_k === y_k` com `-0 -> +0`). Se `s_k` coincidir entre valores físicos distintos, nenhum é descartado e o desempate ordena pela tupla original não arredondada (`null < número`, strings em ordem ASCII, `[min]` crescente, `[max]` decrescente).
@@ -178,3 +192,16 @@ Dominância de Pareto estrita: `A` domina `B` se e somente se `A` é melhor ou i
 | `ALN-06` | HPF mínimo tri-state e tupla operacional de 14 campos | `03a:370–436, 560–577`, `09:578–587` | `forensic-auto-design` (`AUTO-004`), `forensic-wizard-f6` (`WIZ-003`) | Limpa HPF residual em `Pe=50 W`; ativa em `lowbass` | `Testada` | Falta `hpfStatus` tri-state, tupla 14 campos, cobertura `sealed` e âncora `fcR` em `bp4` (`ALN-CRIT-05`) | `v1.5` |
 | `ALN-07` | Paridade Assistente F6 (`09`) vs Auto-Design (`03a`) | `09:276–628` | `forensic-wizard-f6` (`WIZ-001..006`) | `trio` planar `>= 65 L`, anti-XSS, `autoDesignExactFb=null` | `Testada` | `WIZ-002` tolera `<= 3,0 m/s`; prévia diverge de `apply` em `bp4`/`sealed` (`ALN-CRIT-08`) | `v1.5` |
 | `ALN-08` | `selectTopology` e `projectStateRev` (`alignmentRev`/`protectionRev`) | `03a:753–833` | — | Não limpa HPF/LPF obsoletos ao trocar topologia | `Implementada` | Falta invalidação formal e 3 dimensões ortogonais (`ALN-CRIT-08/09`) | `v1.5` |
+
+---
+
+## 5. Registro de Revisão Cruzada (`Draft 0.1` → `Draft 0.2`)
+
+| ID | Origem | Achado | Disposição no `Draft 0.2` |
+|---|---|---|---|
+| `BF-ALN-DS-001` | DeepSeek | Contradição redacional: `free-air` aparecia em `B_exc,ref` do Estágio 3 | Corrigido em `§3.3` item 1 (`B_exc,ref = null` para `free-air`; `min(200 Hz, f_exc_max)` exclusivo de `B_exc,op`) |
+| `BF-ALN-RV-001` | GPT (P1) | Campos obrigatórios misturavam etapas e autoridades (`Xmax`, `Pe`, `QL`) | Corrigido em `§3.1` (3 categorias: driver intrínseco, síntese acústica com `QL = null` em `free-air`, proteção operacional) |
+| `BF-ALN-RV-002` | GPT (P1) | Fronteira `free-air` / Estágio 3 em `B_exc,ref` | Corrigido em `§3.3` item 1 com nota de reconciliação interpretativa sem reabrir o Workflow congelado |
+| `BF-ALN-RV-003` | GPT (P1) | `F3_high_Hz` sem regra determinística completa para banda contínua/múltiplos cruzamentos | Corrigido em `§3.4` (`F3_low_Hz` ascendente menor frequência; `F3_high_Hz` primeiro descendente encerrando a mesma banda; `INVALID_PASSBAND`/`UNVERIFIED`) |
+| `BF-ALN-RV-004` | GPT (P1) | Certificação branch-and-bound incompleta (Seção Áurea não substitui critério de erro `U - max <= tol`) | Corrigido em `§3.3` item 2 (condição obrigatória `U - max(y(f_a), y(f_b)) <= max(1e-3·y_best, ε_abs_y)` e restrição explícita da Seção Áurea) |
+| `BF-ALN-RV-005` | GPT (P2) | Desempate em empate exato de `d_cell` e composição explícita de `K(topologia, variante)` | Corrigido em `§3.5` item 1 (lista explícita de `K` por topologia/variante + desempate pela chave canônica física completa e tupla original não arredondada) |
