@@ -1,7 +1,7 @@
 # BF-PROT-FREEAIR — Protocolo Oficial de Operação Free-Air (Baffle Infinito `2π`)
 
 - **Documento:** `BF-PROT-FREEAIR`
-- **Estado:** `Draft 0.2 (em revisão externa — Etapa 5; corrige BF-FA-RV-001..006 e incorpora BF-FA-DS-001..004 sobre f482b98)`
+- **Estado:** `Homologado — Etapa 5 (Free-Air / Baffle Infinito 2π) concluída em 2026-12-26 (Draft 0.2 aprovado por GPT + DeepSeek e congelado sobre commit a4a3e4b)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
