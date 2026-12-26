@@ -187,7 +187,7 @@ Estas decisões foram incorporadas como **normas** deste documento e devem orien
 ### 4.5 Domínio 5 — Caixa Bass-Reflex (`EQ-VB`)
 
 **Implementação:** `sim:03c-physics-solver.js` `analyzeTransferAlignment` L1 (polinômio Small, L1–110), `recalculate` L606–607 (`Fb`, `F3` empíricos), `generateSimulationData` L1421–1498 (Zin, SPL, deslocamento, velocidade); espelho `bfrd:vented.js` (`portMap` L35, `calcFb` L49, `effectiveParams` L74, `solveAt` L115, `findImpedancePeaks` L235); desenho automático `sim:03a-auto-design-ports.js` (`synthesizeOptimalEnclosure` L60, QB3 L155–156).
-**Hipóteses comuns:** 4ª ordem de Small com perdas concentradas `Q_L`, `Q_A`, `Q_P`; duto como massa concentrada com correção de extremidade; parede rígida; domínio linear.
+**Hipóteses comuns:** motor principal `03c` com 4ª ordem de Small usando apenas perda de vazamento concentrada `Q_L` (`Q_A = ∞`; `Q_P` ausente em `03c`); satélite `vented.js` com `Q_L` concentrado mais perdas dependentes da frequência por `Rap_rad(ω)` e `Rap_visc(√ω)` opcional; duto como massa concentrada com correção de extremidade; parede rígida; domínio linear.
 
 | ID | Equação / variáveis (SI) | Derivação | Fonte primária (status) | Pág./eq. | Hipóteses | Validade | Implementação | Teste independente | Incerteza | Classe | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
