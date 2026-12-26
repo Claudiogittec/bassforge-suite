@@ -1,7 +1,7 @@
 # BF-PROT-GRAPHS — Protocolo Oficial de Gráficos, Séries e Proveniência Visual
 
 - **Documento:** `BF-PROT-GRAPHS`
-- **Estado:** `Draft 0.3 — Em revisão de conformidade final (Etapa 7)`
+- **Estado:** `Draft 0.4 — Em revisão de conformidade final (Etapa 7)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
@@ -92,7 +92,7 @@ Três identificadores independentes: `seriesId` (`G1..G15`, canônico e imutáve
 **Proveniência:** `provenanceClass` em `{ 'calculated', 'modeled_physical', 'modeled_heuristic', 'imported_unverified', 'measured_verified' }`. `measured_verified` exige evidência associada: identificação da medição original, instrumento/calibração, método de processamento e aceitação explícita pelo usuário; carregar um arquivo com sucesso nunca promove a classe. Campos de origem: `modelId`, `modelVersion`, `dataSource`, `processingMethod`.
 
 **Condições operacionais (campos distintos):**
-- `dspApplied`: objeto descrevendo filtros efetivamente aplicados (`hpf`, `lpf`, `lt`, ordens e frequências) ou `null` por filtro ausente. **Resistência de cabo, impedância da instalação e limites de amplificador não constituem DSP** e são registrados em campos próprios (`installation`, `ampLimits`); `hasDspFilter` deriva somente de filtros efetivamente aplicados (`GRF-CRIT-13`).
+- `dspApplied`: coleção `filters` com os filtros efetivamente aplicados, conforme a estrutura normativa abaixo (`filters: []` quando nenhum filtro foi aplicado; `UNKNOWN` quando o estado do DSP não puder ser determinado). **Resistência de cabo, impedância da instalação e limites de amplificador não constituem DSP** e são registrados em campos próprios (`installation`, `ampLimits`); `hasDspFilter` deriva somente de filtros efetivamente aplicados (`GRF-CRIT-13`).
 - `ambientTempC` (atmosfera, `getProjectAtmosphere`) e `coilDeltaT_C` (elevação térmica manual) são campos separados.
 - `referencePowerMode` (`'thevenin_re_1w'`) e demais campos de referência são **condicionais**: presentes quando aplicáveis, `null` caso contrário, nunca inferidos.
 - `radiationModel` declara o modelo realmente usado por série, em `{ '2pi_ground_plane', '2pi_infinite_baffle', 'finite_panel', 'monopole_4pi', 'open_baffle_dipole', 'room_model', 'cabin_model', 'imported', 'not_applicable' }`; nunca é inferido da topologia ou do perfil visual.
@@ -113,7 +113,7 @@ Os quatro estados nunca são colapsados entre si nem em `0` ou texto genérico.
 
 **Estrutura de `dspApplied`:** coleção `filters` contendo **apenas** os filtros efetivamente aplicados, cada um com `{ kind: 'hpf' | 'lpf' | 'lt', type, order, frequencyHz }`. Ausência de filtros é `filters: []` (coleção vazia, DSP não aplicado), nunca campos `null` por filtro; `hasDspFilter` equivale a `filters.length > 0`. Se o estado do DSP não puder ser determinado, `dspApplied` recebe `UNKNOWN`.
 
-**Não aplicabilidade por topologia:** `G2`/`G9` são `null` em `sealed`, `planar (sealed)` e `free-air`; `bp6` publica `_VF` e `_VR`.
+**Não aplicabilidade por topologia:** `G2`/`G9` recebem `NOT_APPLICABLE` em `sealed`, `planar (sealed)` e `free-air`; `bp6` publica `_VF` e `_VR`. `null` fica reservado à ausência estrutural do campo.
 
 ### 3.2 Rotulagem e Separação de Grandezas
 1. `G4_RawAcoustic`: `Caixa pura (sem DSP, normalizada)`; nunca `1 W`. SPL absoluto `1 W / 1 m, 2π` pertence a `spl_1w`.
@@ -210,4 +210,6 @@ Interpolação em `ln f` na banda; cursor fixado, teclado e `Escape` conforme `v
 | `BF-GRF-DS-002` | DeepSeek | `§3.1` unidades, `§3.6` `expandedLogY`, `§3.8` DPR |
 | `BF-GRF-RV-016` | GPT (P1) | `Draft 0.3`, `§3.1`: `curveId` por instância, distinto de `seriesId`; relação com `isRefA`, variante, origem e `dependsOn` |
 | `BF-GRF-RV-017` | GPT (P2) | `Draft 0.3`, `§3.1`: tabela normativa de estados (`null`, `NOT_APPLICABLE`, `UNKNOWN`, `UNVERIFIED`) e `dspApplied.filters` como coleção |
+| `BF-GRF-RV-018` | GPT (P1) | `Draft 0.4`, `§3.1`: `G2`/`G9` não aplicáveis usam `NOT_APPLICABLE` (e não `null`) |
+| `BF-GRF-RV-019` | GPT (P1) | `Draft 0.4`, `§3.1`: definição única de `dspApplied.filters`; removida a definição antiga com `null` por filtro |
 | `BF-GRF-DS-003` | DeepSeek | Recusado como falso positivo: `BF-MASTER` contém `## 9. Governança de Gráficos e Relatórios (BF-PROT-GRAPHS)` (linha 148); o invariante `isRefA` está na linha 152. Nenhuma alteração de citação necessária. |
