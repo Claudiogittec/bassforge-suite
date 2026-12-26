@@ -1,7 +1,7 @@
 # BF-PROT-BP6 — Protocolo Oficial de Caixas Passa-Banda (6ª Ordem Paralela)
 
 - **Documento:** `BF-PROT-BP6`
-- **Estado:** `Draft 0.1 (em revisão externa — Etapa 5)`
+- **Estado:** `Draft 0.2 (em revisão externa — Etapa 5; corrige BF-BP6-RV-001..003 sobre 6e5d803)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
@@ -109,7 +109,10 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 ### 4.1 Entradas, Validação Numérica Completa, `ql_mode` e Revisões
 1. **Desacoplamento `BF-PROT-DRIVER §4.2`:** exige `driverSpecValidity === 'VALID'` para o Estágio 2; sob `PARTIAL` (`Pe === null` ou `Xmax === null`), Estágios 4–5 retornam `UNVERIFIED`. Propagar `driverKey`, `parameterProvenance`, `driverProvenanceClass`, `isMixedProvenance`, `hasMissingParameterProvenance`, `tsAuditVerdict` e `impedanceRatingVerdict`.
 2. **Semântica JSON-segura de `ql_mode` e validação `IO_INVALID` completa em `io.js` (antes do solver):**
-   - `geometry.ql_mode: 'lossless' | 'finite'` e `geometry.ql_value: null | number` (exclusão mútua; proibido `Infinity`; **proibida conversão silenciosa de `Ql <= 0 / NaN / Infinity` para `lossless`**).
+   - **Contrato JSON-seguro de `ql_mode` / `ql_value` (`BF-BP6-RV-001`):** aceitam-se **exclusivamente** duas combinações válidas; qualquer outra deve ser rejeitada com **`IO_INVALID`** antes da execução do solver (proibido `Infinity` e **proibida conversão silenciosa de `Ql <= 0 / NaN / Infinity` para `lossless`**):
+     - `ql_mode === 'finite'` **exige** `Number.isFinite(ql_value) && ql_value > 0` (`ql_value === 0`, negativos, `NaN`, `+Infinity`, `-Infinity`, `null` ou string são rejeitados).
+     - `ql_mode === 'lossless'` **exige** `ql_value === null` (qualquer valor numérico, `NaN`, `Infinity` ou string é rejeitado).
+     - *Testes negativos obrigatórios (`v1.5`):* `('finite', 0)`, `('finite', -2)`, `('finite', NaN)`, `('finite', +Infinity)`, `('finite', -Infinity)`, `('finite', null)`, `('finite', '7')`, `('lossless', 7)`, `('lossless', 0)`, `('invalid', 7)`.
    - **Regra geral de finitude:** **todo** campo numérico obrigatório deve satisfazer `Number.isFinite(value)` — rejeitar explicitamente **`+Infinity`**, **`-Infinity`**, **`NaN`** e tipos inválidos com `IO_INVALID`.
    - `V_rear`, `V_front`, `port_front.diameter`, `port_front.length`, `port_rear.diameter`, `port_rear.length`: finitos e `> 0`.
    - `port_front.count`, `port_rear.count`: finitos, inteiros e `>= 1`.
@@ -140,13 +143,17 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 3. **Proteção HPF tri-state (tupla de 14 campos):** ancorada em `min(Fb, FbVr)` / `F3_low_Hz`, removendo clamp `hLin > 1e-4`, verificando `Xmax`, `Pe`, `v_rms` de `VF` e `VR`, `Z_min_amp` e `NBR 5410`, com `hpfStatus` tri-state e tupla completa:
    `(excitationMode, sourceVoltageRmsV, nominalRefPowerW, sourceImpedanceOhm, activePowerAtPeakW, filterType, hpfCandidate, hpfStatus, hpfSelected, F3_sistema, xMaxPredictedMm, xMaxFreqHz, xMaxMarginPct, infeasibilityReason)`.
    Estender `evaluatePhysicalConstraints()` para cobrir `f < Fb` em `G1` e `G13` (`BP6-CRIT-11`).
-4. **Algoritmo determinístico para `refPassbandLevel_dB`, `F3_low`, `F3_high`, `F3_sys_low` e `F3_sys_high`:**
+4. **Algoritmo determinístico para `refPassbandLevel_dB`, `F3_low`, `F3_high`, `F3_sys_low` e `F3_sys_high` (`BF-BP6-RV-002`):**
    - Malha fixa `N = 320` log-espaçada em `[5, 2000] Hz` sobre `G4_RawAcoustic` (sem DSP e sem `usePathDelay`).
    - Se `peakDb = max_i G4_raw(f_i)` não for finito ou `<= -80 dB` (inclui `BP6_DEGENERATE_CANCELLATION`), retornar **`UNVERIFIED` / `INVALID_PASSBAND`**.
+   - **Desempate de máximos locais e platôs:** em empate exato entre máximos locais de mesma amplitude (ou em platô plano consecutivo `G4_raw(f_i) === peakDb`), selecionar sempre a **menor frequência** `f_i` (`fPeak` determinístico).
    - **Caso unimodal** (único máximo local em `3,0 dB` abaixo de `peakDb`): `refPassbandLevel_dB = peakDb`.
-   - **Caso multimodal / 2 picos:** listar máximos locais dentro de `6,0 dB` de `peakDb` (`f_p1 < ... < f_pk`); se existir mínimo local único (vale central) entre `f_p1` e `f_pk`, `refPassbandLevel_dB = G4_raw(f_vale)`; caso contrário, `0,5·(peakDb + min_{f em [f_p1, f_pk]} G4_raw(f))`.
-   - **`F3_low_raw`/`F3_high_raw`:** cruzamentos em `peakDb - 3,0103 dB`. **`F3_low_Hz`/`F3_high_Hz` (Pareto):** cruzamentos em `refPassbandLevel_dB - 3,0000 dB`. **`F3_sys_low`/`F3_sys_high`:** mesmo algoritmo sobre `G4_NormAmp` (`refPassbandLevel_sys_dB - 3,0000 dB`).
-   - **Múltiplos cruzamentos / bandas descontínuas / ausentes:** selecionar o intervalo contínuo contendo `fPeak` (bandas secundárias em `DISCONNECTED_PASSBAND_DETECTED`); ausentes ➔ `F3_LOW_BELOW_GRID_MIN` / `F3_HIGH_ABOVE_GRID_MAX` / `INVALID_PASSBAND`.
+   - **Caso multimodal / 2 picos:** listar máximos locais dentro de `6,0 dB` de `peakDb` (`f_p1 < ... < f_pk`); se existir mínimo local único (vale central) entre `f_p1` e `f_pk` (em empate/platô no vale, menor frequência), `refPassbandLevel_dB = G4_raw(f_vale)`; caso contrário, `0,5·(peakDb + min_{f em [f_p1, f_pk]} G4_raw(f))`.
+   - **Interpolação normativa obrigatória (`BF-ENGINEERING-WORKFLOW-01 §3`):** **todos** os cruzamentos abaixo devem ser obtidos por **interpolação log-linear em frequência** (`ln f`):
+     - **`F3_low_raw`/`F3_high_raw`:** cruzamentos em `peakDb - 3,0103 dB`.
+     - **`F3_low_Hz`/`F3_high_Hz` (Pareto):** cruzamentos em `refPassbandLevel_dB - 3,0000 dB`.
+     - **`F3_sys_low`/`F3_sys_high`:** mesmo algoritmo sobre `G4_NormAmp` (`refPassbandLevel_sys_dB - 3,0000 dB`).
+   - **Múltiplos cruzamentos / bandas descontínuas / ausentes:** selecionar o intervalo contínuo contendo `fPeak` (bandas secundárias em `DISCONNECTED_PASSBAND_DETECTED`); ausentes ➔ `F3_LOW_BELOW_GRID_MIN` / `F3_HIGH_ABOVE_GRID_MAX` / `INVALID_PASSBAND`; sempre que não for possível determinar uma banda válida (`F3_low >= F3_high` ou referência não finita), retornar **`UNVERIFIED` / `INVALID_PASSBAND`**.
 5. **`EPDR`:** `Re(Z) < 0` ➔ `FIS_PASSIVITY_VIOLATION` (`EPDR: null`); `Re(Z) === 0` ➔ `EPDR: null` + `'UNBOUNDED_REACTIVE_BOUNDARY'` / `'UNVERIFIED'`; publicar `minEpdrGlobal`, `minEpdrInBand` e `epdrUncertaintyStatus`.
 
 ---
@@ -215,3 +222,6 @@ Este protocolo governa os contratos de entrada/saída, invariantes, aerodinâmic
 | `BF-BP6-013` | Defeitos CAD `bp6` (`slot` vs `slot_wall`, `slotW×slotH` acoplado, clamp `B-40` em `VF` e `DUTO_BP_TOP_VR`, `05b:579–585`) | `§3` (`BP6-CRIT-08`), `§5` | Incorporado no `Draft 0.1` |
 | `BF-BP6-014` | Matriz completa de 10 canais incluindo Dossiê A4 (`07a`) e Auditor `.ZMA` (`08b:769`) + reconciliação `EQ-SYS-03` (`L18–213`) | `§3` (`BP6-CRIT-12/14`), `§5` | Incorporado no `Draft 0.1` |
 | `BF-BP6-015` | Higiene de IP e compatibilidade de renderização na revisão externa (notação ASCII para pertinência) | Todo o documento | Incorporado no `Draft 0.1` |
+| `BF-BP6-RV-001` | Formalizar as duas combinações válidas de `ql_mode`/`ql_value` (`'finite'` exige `> 0` finito; `'lossless'` exige `null`), rejeitar demais com `IO_INVALID` e listar testes negativos | `§4.1` item 2 | Corrigido no `Draft 0.2` |
+| `BF-BP6-RV-002` | Exigir interpolação log-linear em `ln f` para todos os cruzamentos `F3`, desempate de máximos/platôs pela menor frequência, intervalo contínuo em `fPeak` e retorno `UNVERIFIED` | `§4.3` item 4 | Corrigido no `Draft 0.2` |
+| `BF-BP6-RV-003` | Distinguir em `EQ-SYS-03` a degenerescência de `03b` (`Fb === FbVr` mesmo se `Vr ≠ Vf`) da de `bp6.js` (câmaras e dutos geometricamente idênticos) | `SCIENCE-TRACEABILITY.md §4.7` (`EQ-SYS-03`) | Corrigido no `Draft 0.2` |
