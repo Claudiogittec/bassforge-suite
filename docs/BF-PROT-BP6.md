@@ -1,7 +1,7 @@
 # BF-PROT-BP6 — Protocolo Oficial de Caixas Passa-Banda (6ª Ordem Paralela)
 
 - **Documento:** `BF-PROT-BP6`
-- **Estado:** `Draft 0.2 (em revisão externa — Etapa 5; corrige BF-BP6-RV-001..003 sobre 6e5d803)`
+- **Estado:** `Homologado — Etapa 5 (BP6 Paralela) concluída em 2026-12-26 (Draft 0.2 aprovado e congelado sobre commit 775d031)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
