@@ -477,6 +477,7 @@ function buildChartGridForEnv() {
         <span class="chart-title">${displayTitle}</span>
         <span style="display:flex; align-items:center; gap:5px;">
           <span class="chart-alert" id="badge_${entry.id}" style="display:none;"></span>
+          ${entry.id === 'G4' ? '<button type="button" id="btnTogglePhase_G4" class="chart-phase-btn" aria-pressed="false" title="Mostrar curva de fase acústica (±180°)" onclick="toggleAmpPhase(event)">Fase</button>' : ''}
           <button type="button" class="chart-expand-btn" aria-label="Expandir ${displayTitle}">⤢</button>
         </span>
       </div>
@@ -486,6 +487,7 @@ function buildChartGridForEnv() {
     grid.appendChild(box);
   });
   syncExpandedSelectForEnv();
+  syncAmpPhaseButtons();
 }
 
 /** Reordena o seletor do modo Expandido pelo perfil ativo (séries calculadas). */
@@ -539,6 +541,27 @@ let isAutoTune = true;
 let analysisEnv = BF_FACTORY_DEFAULTS.analysisEnv;
 const chartOpts = { ...BF_FACTORY_DEFAULTS.chartOpts };
 
+function syncAmpPhaseButtons() {
+  const on = Boolean(chartOpts.showAmpPhase);
+  const title = on ? 'Ocultar curva de fase acústica (±180°)' : 'Mostrar curva de fase acústica (±180°)';
+  ['btnTogglePhase_G4', 'btnExpandedAmpPhase'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.setAttribute('title', title);
+  });
+}
+
+function toggleAmpPhase(ev) {
+  if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+  chartOpts.showAmpPhase = !chartOpts.showAmpPhase;
+  syncAmpPhaseButtons();
+  saveUserPrefs();
+  drawAllCharts();
+  renderExpanded();
+}
+
 function syncPrefsModalUI() {
   const key = `${chartOpts.fMin}-${chartOpts.fMax}`;
   document.querySelectorAll('[data-freq-btn], [data-freq-btn-modal]').forEach(b => b.classList.remove('active'));
@@ -552,6 +575,7 @@ function syncPrefsModalUI() {
   document.querySelectorAll('[data-env-btn]').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-env-btn') === analysisEnv);
   });
+  syncAmpPhaseButtons();
 }
 
 function saveUserPrefs() {
@@ -591,6 +615,7 @@ function loadUserPrefs() {
       if (typeof p.chartOpts.autoScaleY === 'boolean') chartOpts.autoScaleY = p.chartOpts.autoScaleY;
       if (typeof p.chartOpts.showMarkers === 'boolean') chartOpts.showMarkers = p.chartOpts.showMarkers;
       if (typeof p.chartOpts.showLimits === 'boolean') chartOpts.showLimits = p.chartOpts.showLimits;
+      if (typeof p.chartOpts.showAmpPhase === 'boolean') chartOpts.showAmpPhase = p.chartOpts.showAmpPhase;
     }
     const thickEl = document.getElementById('wlThickness');
     if (thickEl && [15, 18, 20, 22, 25].includes(Number(p.wlThickness))) thickEl.value = String(p.wlThickness);
@@ -879,6 +904,7 @@ function applyProjectData(proj, opts = {}) {
     if (typeof proj.chartOpts.autoScaleY === 'boolean') chartOpts.autoScaleY = proj.chartOpts.autoScaleY;
     if (typeof proj.chartOpts.showMarkers === 'boolean') chartOpts.showMarkers = proj.chartOpts.showMarkers;
     if (typeof proj.chartOpts.showLimits === 'boolean') chartOpts.showLimits = proj.chartOpts.showLimits;
+    if (typeof proj.chartOpts.showAmpPhase === 'boolean') chartOpts.showAmpPhase = proj.chartOpts.showAmpPhase;
     syncPrefsModalUI();
   }
   if (typeof lastActiveTopology !== 'undefined') {

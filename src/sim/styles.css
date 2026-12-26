@@ -879,6 +879,29 @@
     border-color: var(--accent-border);
     background: var(--accent-muted);
   }
+  .chart-phase-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 3px;
+    cursor: pointer;
+    line-height: 1;
+    transition: 0.12s;
+  }
+  .chart-phase-btn:hover {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.45);
+    background: rgba(251, 191, 36, 0.08);
+  }
+  .chart-phase-btn.active {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.6);
+    background: rgba(251, 191, 36, 0.14);
+  }
   .chart-canvas {
     width: 100%;
     flex: 1 1 0;

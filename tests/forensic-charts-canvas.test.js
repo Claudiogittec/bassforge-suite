@@ -32,6 +32,7 @@ function makeRecordingCtx2d() {
 
 function makeMockEl(tag = 'div', id = '') {
   const classes = new Set();
+  const attrs = new Map();
   const ctx2d = makeRecordingCtx2d();
   const baseOpts = id === 'driverPreset'
     ? [{ tagName: 'OPTION', text: 'BFRD-01 Referência BassForge', value: 'bfrd01' }]
@@ -70,7 +71,8 @@ function makeMockEl(tag = 'div', id = '') {
       toggle(c, f) { if (f === undefined) { if (classes.has(c)) classes.delete(c); else classes.add(c); } else if (f) classes.add(c); else classes.delete(c); },
       contains(c) { return classes.has(c); },
     },
-    setAttribute() {},
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
     click() {},
     addEventListener() {},
     removeEventListener() {},
@@ -215,6 +217,34 @@ test('CHT-FOR-007 & CHT-FOR-008: Planar selada não exibe linhas de Mach em G9 e
   });
   const texts = cv.getContext('2d').ops.filter(o => o.fn === 'fillText').map(o => o.args[0]);
   assert(!texts.some(t => String(t).includes('Mach')), 'Planar selada não deve desenhar limites de Mach em G9');
+});
+
+test('CHT-FOR-009: Fase em G4 desligada por padrão e alternável sem afetar G11/G3', () => {
+  const fDef = vm.runInContext('BF_FACTORY_DEFAULTS', ctx);
+  assert.strictEqual(fDef.chartOpts.showAmpPhase, false, 'showAmpPhase deve ser false por padrão');
+  const g4Cfg = vm.runInContext("CHART_REGISTRY['G4']", ctx);
+  const g11Cfg = vm.runInContext("CHART_REGISTRY['G11']", ctx);
+  const g3Cfg = vm.runInContext("CHART_REGISTRY['G3']", ctx);
+  const curves = getState().currentCurves;
+
+  const offG4 = sb.getDefaultPhaseOverlay(g4Cfg);
+  assert.strictEqual(offG4.phaseOverlay, null, 'G4 não deve exibir phaseOverlay por padrão');
+  assert(Array.isArray(sb.getDefaultPhaseOverlay(g11Cfg).phaseOverlay), 'G11 deve manter phaseOverlay ativo');
+  assert(Array.isArray(sb.getDefaultPhaseOverlay(g3Cfg).phaseOverlay), 'G3 deve manter phaseOverlay ativo');
+
+  let stopped = false;
+  sb.toggleAmpPhase({ stopPropagation() { stopped = true; } });
+  assert.strictEqual(stopped, true, 'toggleAmpPhase deve chamar stopPropagation');
+  assert.strictEqual(vm.runInContext('chartOpts.showAmpPhase', ctx), true, 'toggleAmpPhase deve ativar showAmpPhase');
+  assert.strictEqual(sb.getDefaultPhaseOverlay(g4Cfg).phaseOverlay, curves.G12_Phase, 'G4 deve retornar G12_Phase quando ativo');
+  assert.strictEqual(sb.document.getElementById('btnExpandedAmpPhase').getAttribute('aria-pressed'), 'true', 'Botão expandido deve refletir aria-pressed=true');
+
+  sb.toggleAmpPhase({ stopPropagation() {} });
+  assert.strictEqual(vm.runInContext('chartOpts.showAmpPhase', ctx), false, 'Segundo clique deve desativar showAmpPhase');
+  assert.strictEqual(sb.getDefaultPhaseOverlay(g4Cfg).phaseOverlay, null, 'G4 deve ocultar phaseOverlay ao desativar');
+  assert(Array.isArray(sb.getDefaultPhaseOverlay(g11Cfg).phaseOverlay), 'G11 deve continuar com phaseOverlay ativo');
+  assert(Array.isArray(sb.getDefaultPhaseOverlay(g3Cfg).phaseOverlay), 'G3 deve continuar com phaseOverlay ativo');
+  assert.strictEqual(sb.document.getElementById('btnExpandedAmpPhase').getAttribute('aria-pressed'), 'false', 'Botão expandido deve refletir aria-pressed=false');
 });
 
 console.log(`\nResumo forensic-charts-canvas: ${passed} testes aprovados.`);

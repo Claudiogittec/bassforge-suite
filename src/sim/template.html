@@ -597,6 +597,7 @@
             <option value="z_zobel">Impedância: Com Zobel vs Sem Zobel</option>
           </select>
           <button type="button" id="btnExpandedLogY" class="chart-pill-btn" style="display:none;" onclick="toggleExpandedLogY()" title="Alternar eixo vertical logarítmico para impedância">Y Log (Ω)</button>
+          <button type="button" id="btnExpandedAmpPhase" class="chart-pill-btn" style="display:none;" aria-pressed="false" onclick="toggleAmpPhase(event)" title="Mostrar ou ocultar a curva de fase acústica (±180°)">Fase</button>
           <button type="button" class="chart-pill-btn" onclick="exportExpandedPNG()" title="Salvar imagem PNG do gráfico atual">Exportar PNG</button>
         </div>
         <span id="expandedCursorInfo" style="font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600;">Passe o cursor sobre a curva</span>

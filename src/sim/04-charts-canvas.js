@@ -983,7 +983,7 @@ function getDefaultPhaseOverlay(cfg) {
     return { phaseOverlay: currentCurves.G3_PhaseDeg, phaseRange: 90, phaseLabel: 'θ(Z)' };
   }
   if (cfg.id === 'G4' && Array.isArray(currentCurves.G12_Phase)) {
-    return { phaseOverlay: currentCurves.G12_Phase, phaseRange: 180, phaseLabel: 'Fase' };
+    return { phaseOverlay: chartOpts.showAmpPhase ? currentCurves.G12_Phase : null, phaseRange: 180, phaseLabel: 'Fase' };
   }
   return { phaseOverlay: null, phaseRange: 90, phaseLabel: 'Fase θ' };
 }
@@ -1117,6 +1117,15 @@ function renderExpanded() {
   if (btnLogY) {
     btnLogY.style.display = isImpChart ? 'inline-flex' : 'none';
     btnLogY.classList.toggle('active', expandedLogY);
+  }
+  const btnAmpPhase = document.getElementById('btnExpandedAmpPhase');
+  if (btnAmpPhase) {
+    const isAmpChart = (cfg.id === 'G4');
+    const phaseOn = Boolean(chartOpts.showAmpPhase);
+    btnAmpPhase.style.display = isAmpChart ? 'inline-flex' : 'none';
+    btnAmpPhase.classList.toggle('active', phaseOn);
+    btnAmpPhase.setAttribute('aria-pressed', phaseOn ? 'true' : 'false');
+    btnAmpPhase.setAttribute('title', phaseOn ? 'Ocultar curva de fase acústica (±180°)' : 'Mostrar curva de fase acústica (±180°)');
   }
   const setExpReadout = (f, _x, pinned) => {
     const pinTag = pinned ? '[FIXO] ' : '';

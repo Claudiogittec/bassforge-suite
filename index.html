@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.0">
-<meta name="bf-build-id" content="41b17334d71c">
+<meta name="bf-build-id" content="6e5ced215287">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -896,6 +896,29 @@
     border-color: var(--accent-border);
     background: var(--accent-muted);
   }
+  .chart-phase-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 3px;
+    cursor: pointer;
+    line-height: 1;
+    transition: 0.12s;
+  }
+  .chart-phase-btn:hover {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.45);
+    background: rgba(251, 191, 36, 0.08);
+  }
+  .chart-phase-btn.active {
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.6);
+    background: rgba(251, 191, 36, 0.14);
+  }
   .chart-canvas {
     width: 100%;
     flex: 1 1 0;
@@ -1679,6 +1702,7 @@
             <option value="z_zobel">Impedância: Com Zobel vs Sem Zobel</option>
           </select>
           <button type="button" id="btnExpandedLogY" class="chart-pill-btn" style="display:none;" onclick="toggleExpandedLogY()" title="Alternar eixo vertical logarítmico para impedância">Y Log (Ω)</button>
+          <button type="button" id="btnExpandedAmpPhase" class="chart-pill-btn" style="display:none;" aria-pressed="false" onclick="toggleAmpPhase(event)" title="Mostrar ou ocultar a curva de fase acústica (±180°)">Fase</button>
           <button type="button" class="chart-pill-btn" onclick="exportExpandedPNG()" title="Salvar imagem PNG do gráfico atual">Exportar PNG</button>
         </div>
         <span id="expandedCursorInfo" style="font-family:var(--mono); font-size:12px; font-variant-numeric:tabular-nums; color:var(--accent); font-weight:600;">Passe o cursor sobre a curva</span>
@@ -2418,7 +2442,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.0";
-const BF_BUILD_ID = "41b17334d71c";
+const BF_BUILD_ID = "6e5ced215287";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -2528,7 +2552,7 @@ const BF_FACTORY_DEFAULTS = Object.freeze({
   cabinLen: 3.4,
   room: Object.freeze({ len: 5.0, wid: 4.0, hgt: 2.7, placement: 'quarter', rt60: 0.45 }),
   analysisEnv: 'automotive',
-  chartOpts: Object.freeze({ fMin: 5, fMax: 1000, autoScaleY: true, showMarkers: false, showLimits: true }),
+  chartOpts: Object.freeze({ fMin: 5, fMax: 1000, autoScaleY: true, showMarkers: false, showLimits: true, showAmpPhase: false }),
   cad: Object.freeze({
     shape: 'rectangular', thickness: 18, mountMode: 'normal', angle: 15,
     portLayout: 'independent', portRouting: 'straight', portOffset: 0,
@@ -3023,6 +3047,7 @@ function buildChartGridForEnv() {
         <span class="chart-title">${displayTitle}</span>
         <span style="display:flex; align-items:center; gap:5px;">
           <span class="chart-alert" id="badge_${entry.id}" style="display:none;"></span>
+          ${entry.id === 'G4' ? '<button type="button" id="btnTogglePhase_G4" class="chart-phase-btn" aria-pressed="false" title="Mostrar curva de fase acústica (±180°)" onclick="toggleAmpPhase(event)">Fase</button>' : ''}
           <button type="button" class="chart-expand-btn" aria-label="Expandir ${displayTitle}">⤢</button>
         </span>
       </div>
@@ -3032,6 +3057,7 @@ function buildChartGridForEnv() {
     grid.appendChild(box);
   });
   syncExpandedSelectForEnv();
+  syncAmpPhaseButtons();
 }
 
 /** Reordena o seletor do modo Expandido pelo perfil ativo (séries calculadas). */
@@ -3085,6 +3111,27 @@ let isAutoTune = true;
 let analysisEnv = BF_FACTORY_DEFAULTS.analysisEnv;
 const chartOpts = { ...BF_FACTORY_DEFAULTS.chartOpts };
 
+function syncAmpPhaseButtons() {
+  const on = Boolean(chartOpts.showAmpPhase);
+  const title = on ? 'Ocultar curva de fase acústica (±180°)' : 'Mostrar curva de fase acústica (±180°)';
+  ['btnTogglePhase_G4', 'btnExpandedAmpPhase'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.setAttribute('title', title);
+  });
+}
+
+function toggleAmpPhase(ev) {
+  if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+  chartOpts.showAmpPhase = !chartOpts.showAmpPhase;
+  syncAmpPhaseButtons();
+  saveUserPrefs();
+  drawAllCharts();
+  renderExpanded();
+}
+
 function syncPrefsModalUI() {
   const key = `${chartOpts.fMin}-${chartOpts.fMax}`;
   document.querySelectorAll('[data-freq-btn], [data-freq-btn-modal]').forEach(b => b.classList.remove('active'));
@@ -3098,6 +3145,7 @@ function syncPrefsModalUI() {
   document.querySelectorAll('[data-env-btn]').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-env-btn') === analysisEnv);
   });
+  syncAmpPhaseButtons();
 }
 
 function saveUserPrefs() {
@@ -3137,6 +3185,7 @@ function loadUserPrefs() {
       if (typeof p.chartOpts.autoScaleY === 'boolean') chartOpts.autoScaleY = p.chartOpts.autoScaleY;
       if (typeof p.chartOpts.showMarkers === 'boolean') chartOpts.showMarkers = p.chartOpts.showMarkers;
       if (typeof p.chartOpts.showLimits === 'boolean') chartOpts.showLimits = p.chartOpts.showLimits;
+      if (typeof p.chartOpts.showAmpPhase === 'boolean') chartOpts.showAmpPhase = p.chartOpts.showAmpPhase;
     }
     const thickEl = document.getElementById('wlThickness');
     if (thickEl && [15, 18, 20, 22, 25].includes(Number(p.wlThickness))) thickEl.value = String(p.wlThickness);
@@ -3425,6 +3474,7 @@ function applyProjectData(proj, opts = {}) {
     if (typeof proj.chartOpts.autoScaleY === 'boolean') chartOpts.autoScaleY = proj.chartOpts.autoScaleY;
     if (typeof proj.chartOpts.showMarkers === 'boolean') chartOpts.showMarkers = proj.chartOpts.showMarkers;
     if (typeof proj.chartOpts.showLimits === 'boolean') chartOpts.showLimits = proj.chartOpts.showLimits;
+    if (typeof proj.chartOpts.showAmpPhase === 'boolean') chartOpts.showAmpPhase = proj.chartOpts.showAmpPhase;
     syncPrefsModalUI();
   }
   if (typeof lastActiveTopology !== 'undefined') {
@@ -9849,7 +9899,7 @@ function getDefaultPhaseOverlay(cfg) {
     return { phaseOverlay: currentCurves.G3_PhaseDeg, phaseRange: 90, phaseLabel: 'θ(Z)' };
   }
   if (cfg.id === 'G4' && Array.isArray(currentCurves.G12_Phase)) {
-    return { phaseOverlay: currentCurves.G12_Phase, phaseRange: 180, phaseLabel: 'Fase' };
+    return { phaseOverlay: chartOpts.showAmpPhase ? currentCurves.G12_Phase : null, phaseRange: 180, phaseLabel: 'Fase' };
   }
   return { phaseOverlay: null, phaseRange: 90, phaseLabel: 'Fase θ' };
 }
@@ -9983,6 +10033,15 @@ function renderExpanded() {
   if (btnLogY) {
     btnLogY.style.display = isImpChart ? 'inline-flex' : 'none';
     btnLogY.classList.toggle('active', expandedLogY);
+  }
+  const btnAmpPhase = document.getElementById('btnExpandedAmpPhase');
+  if (btnAmpPhase) {
+    const isAmpChart = (cfg.id === 'G4');
+    const phaseOn = Boolean(chartOpts.showAmpPhase);
+    btnAmpPhase.style.display = isAmpChart ? 'inline-flex' : 'none';
+    btnAmpPhase.classList.toggle('active', phaseOn);
+    btnAmpPhase.setAttribute('aria-pressed', phaseOn ? 'true' : 'false');
+    btnAmpPhase.setAttribute('title', phaseOn ? 'Ocultar curva de fase acústica (±180°)' : 'Mostrar curva de fase acústica (±180°)');
   }
   const setExpReadout = (f, _x, pinned) => {
     const pinTag = pinned ? '[FIXO] ' : '';

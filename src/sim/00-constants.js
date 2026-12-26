@@ -104,7 +104,7 @@ const BF_FACTORY_DEFAULTS = Object.freeze({
   cabinLen: 3.4,
   room: Object.freeze({ len: 5.0, wid: 4.0, hgt: 2.7, placement: 'quarter', rt60: 0.45 }),
   analysisEnv: 'automotive',
-  chartOpts: Object.freeze({ fMin: 5, fMax: 1000, autoScaleY: true, showMarkers: false, showLimits: true }),
+  chartOpts: Object.freeze({ fMin: 5, fMax: 1000, autoScaleY: true, showMarkers: false, showLimits: true, showAmpPhase: false }),
   cad: Object.freeze({
     shape: 'rectangular', thickness: 18, mountMode: 'normal', angle: 15,
     portLayout: 'independent', portRouting: 'straight', portOffset: 0,
