@@ -1,7 +1,7 @@
 # BF-PROT-BASSREFLEX — Protocolo Oficial de Caixas Dutadas (4ª Ordem)
 
 - **Documento:** `BF-PROT-BASSREFLEX`
-- **Estado:** `Draft 0.2 — Em auditoria documental (Etapa 4 de BF-MASTER §14.2; revisado conforme BF-BR-RV-001..005)`
+- **Estado:** `Homologado — Etapa 4 concluída em 2026-12-26 (Draft 0.2 aprovado e congelado sobre commit 8cb0fda)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
