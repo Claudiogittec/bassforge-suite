@@ -511,12 +511,16 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
       const dyR = p.rightTopExtend ? (p.size[1] + t) : p.size[1];
       const xR = F - t + p.explodeDist * er;
       if (isTrap3d) {
-        pushTrapSide(oxP, oyP, ozP + p.size[2], dyL, p.size[0], rgb, lrgb, cls, p.id);
+        const slopeTan = Math.max(0, env.D - env.C) / Math.max(1, env.B);
+        const zShift = (ozP + p.size[2]) - D;
+        const zTopExtL = zRt3d + zShift + Math.max(0, dyL - env.B) * slopeTan;
+        const zTopExtR = zRt3d + zShift + Math.max(0, dyR - env.B) * slopeTan;
+        pushTrapSide(oxP, oyP, ozP + p.size[2], dyL, p.size[0], rgb, lrgb, cls, p.id, zRb3d + zShift, zTopExtL);
         const sideHsTrap = resolveSlabHoles('P_SIDES', xR, xR + p.size[0], ex, ey, ez);
         if (sideHsTrap.length > 0 && pushPerforatedSlab(zRt3d, ozP + p.size[2], oyP, oyP + dyR, xR, xR + p.size[0], sideHsTrap, (u, v, w) => [w, v, u], [1, 0, 0], [-1, 0, 0], rgb, lrgb, cls, p.id, xR)) {
           // perforated trapezoidal side wall rendered with cutout
         } else {
-          pushTrapSide(xR, oyP, ozP + p.size[2], dyR, p.size[0], rgb, lrgb, cls, p.id);
+          pushTrapSide(xR, oyP, ozP + p.size[2], dyR, p.size[0], rgb, lrgb, cls, p.id, zRb3d + zShift, zTopExtR);
         }
       } else {
         pushBox(oxP, oyP, ozP, p.size[0], dyL, p.size[2], rgb, lrgb, cls, p.id);
@@ -526,12 +530,16 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
         }
       }
     } else if (p.id === 'P_REAR' && isTrap3d) {
-      const tRearZ = t / Math.max(0.5, Math.cos(((env.angle || 0) * Math.PI) / 180));
-      const rp = [
-        [0, t, zRb3d - tRearZ + ez], [F, t, zRb3d - tRearZ + ez], [F, t, zRb3d + ez], [0, t, zRb3d + ez],
-        [0, t + env.B, zRt3d - tRearZ + ez], [F, t + env.B, zRt3d - tRearZ + ez], [F, t + env.B, zRt3d + ez], [0, t + env.B, zRt3d + ez]
-      ];
       const angR = ((env.angle || 0) * Math.PI) / 180;
+      const tRearZ = t / Math.max(0.5, Math.cos(angR));
+      const fullR = p.size[1] >= env.E - 0.5;
+      const tanR = Math.max(0, env.D - env.C) / Math.max(1, env.B);
+      const y0R = fullR ? 0 : t, y1R = fullR ? env.E : (t + env.B);
+      const zB0 = zRb3d + ez, zT0 = zRt3d + (fullR ? t * tanR : 0) + ez;
+      const rp = [
+        [0, y0R, zB0 - tRearZ], [F, y0R, zB0 - tRearZ], [F, y0R, zB0], [0, y0R, zB0],
+        [0, y1R, zT0 - tRearZ], [F, y1R, zT0 - tRearZ], [F, y1R, zT0], [0, y1R, zT0]
+      ];
       const nBack = [0, Math.sin(angR), -Math.cos(angR)], nFront = [0, -Math.sin(angR), Math.cos(angR)];
       pushQuad(rp[0], rp[4], rp[5], rp[1], nBack, rgb, false, 1.0, cls);
       pushQuad(rp[3], rp[2], rp[6], rp[7], nFront, rgb, false, computeAo(p.id, [0, 0, 1], 0, false), cls);

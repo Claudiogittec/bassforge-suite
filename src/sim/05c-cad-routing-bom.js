@@ -560,12 +560,14 @@ function updateWoodlock() {
 
   const isTrap = (!isFreeAir && shape === 'trapezoidal');
   const bev = isTrap ? angle : 0.0;
-  const rearH = isTrap ? (B / Math.cos((angle * Math.PI) / 180.0)) : B;
-
   const isSideFiring = (boxType === 'bass-reflex' && portRoutingRaw === 'side_firing' && !(portGeom && portGeom.isTri));
   const isSlotFrontReduced = (isVented && !isBp && !isSideFiring && portGeom && portGeom.isSlot);
   const isTriFrontEmbedded = (isVented && !isBp && portGeom && portGeom.isTri);
   const isSharedSlotVert = (isSharedCenterPort && isSlotType);
+  const isFullExternalFront = (!isFreeAir && !isPlanar && !isSlotFrontReduced && !isTriFrontEmbedded && !isSharedSlotVert);
+  const rearH = isFullExternalFront
+    ? (isTrap ? (E_ext / Math.cos((angle * Math.PI) / 180.0)) : E_ext)
+    : (isTrap ? (B / Math.cos((angle * Math.PI) / 180.0)) : B);
   const slotC4 = Math.max(50.0, B - (slotH * 10.0) - slotWallThick);
   const slotAbaffle = isSharedSlotVert
     ? Math.max(50.0, (A - (slotH * 10.0) - 2.0 * slotWallThick) / 2.0)
@@ -584,8 +586,9 @@ function updateWoodlock() {
     ? B
     : (isSlotFrontReduced
         ? (slotOrient === 'horizontal' ? slotC4 : B)
-        : (isPlanar ? (isPlanarSealedMode ? B : (planarGeom.style === 'square' ? planarGeom.C4 : B)) : (isFreeAir ? E_ext : (isBpSlot ? (B + t) : B))));
-  const topDepthCut = isBpSlot ? Math.max(50.0, C_ext_top - t) : C_ext_top;
+        : (isPlanar ? (isPlanarSealedMode ? B : (planarGeom.style === 'square' ? planarGeom.C4 : B)) : ((isFreeAir || isFullExternalFront) ? E_ext : (isBpSlot ? (B + t) : B))));
+  const topDepthCut = isFullExternalFront ? C_top : (isBpSlot ? Math.max(50.0, C_ext_top - t) : C_ext_top);
+  const baseDepthCut = isFullExternalFront ? D_bot : D_ext_bot;
   const frontQty = (isSharedSlotVert || isSplitSlotHorizFront || (isPlanar && hasCenterDiv)) ? 2 : 1;
   const bpSlotPortW = slotH * 10.0;
   const isBpDualSlot = !!(isBpSlot && bpChambers && bpChambers.dualDiv);
@@ -640,8 +643,8 @@ function updateWoodlock() {
         }
       ]
     : [
-        { kind: 'mdf', orient: 'CIMA', name: isBpSlot ? (isBpDualSlot ? "Tampo Superior Duplo [2× F2]" : "Tampo Superior Reduzido [F2]") : "Tampo Superior [CIMA]", qty: topQty, w: topW, h: topDepthCut, t, bev: bev, area: (topQty * topW * topDepthCut) / 1e6, note: isBpSlot ? `Tampo reduzido F2=${topW.toFixed(0)} mm × ${topDepthCut.toFixed(0)} mm para abertura de duto quadrado no topo` : (isPlanar ? `Cobre câmara + boca planar (F × CG_ext=${C_ext_top.toFixed(0)} mm)` : "Sobrepõe laterais, frente e trás (F × C_ext)") },
-        { kind: 'mdf', orient: 'BASE', name: "Base Inferior [BASE]", qty: 1, w: F_ext, h: D_ext_bot, t, bev: bev, area: (F_ext * D_ext_bot) / 1e6, note: isPlanar ? `Base completa câmara + boca planar (F × DG_ext=${D_ext_bot.toFixed(0)} mm)` : "Base estrutural completa (F × D_ext)" },
+        { kind: 'mdf', orient: 'CIMA', name: isBpSlot ? (isBpDualSlot ? "Tampo Superior Duplo [2× F2]" : "Tampo Superior Reduzido [F2]") : "Tampo Superior [CIMA]", qty: topQty, w: topW, h: topDepthCut, t, bev: bev, area: (topQty * topW * topDepthCut) / 1e6, note: isBpSlot ? `Tampo reduzido F2=${topW.toFixed(0)} mm × ${topDepthCut.toFixed(0)} mm para abertura de duto quadrado no topo` : (isPlanar ? `Cobre câmara + boca planar (F × CG_ext=${C_ext_top.toFixed(0)} mm)` : (isFullExternalFront ? "Entre frente e trás (F × C)" : "Sobrepõe laterais, frente e trás (F × C_ext)")) },
+        { kind: 'mdf', orient: 'BASE', name: "Base Inferior [BASE]", qty: 1, w: F_ext, h: baseDepthCut, t, bev: bev, area: (F_ext * baseDepthCut) / 1e6, note: isPlanar ? `Base completa câmara + boca planar (F × DG_ext=${D_ext_bot.toFixed(0)} mm)` : (isFullExternalFront ? "Entre frente e trás (F × D)" : "Base estrutural completa (F × D_ext)") },
         { kind: 'mdf', orient: 'FRENTE', name: isSharedSlotVert ? "Baffles Frontais Duplos [2× A2×B]" : (isSlotFrontReduced ? "Painel Frontal Reduzido [Baffle A×C4]" : (isPlanar ? (isPlanarSealedMode ? "Baffle Planar Selado [A×B]" : (planarGeom.style === 'triangle' ? "Baffle Octogonal Planar [4×45°]" : "Baffle Planar Recuado [A×C4]")) : "Painel Frontal [FRENTE / Baffle]")), qty: frontQty, w: frontW, h: frontH, t, bev: (isPlanar && !isPlanarSealedMode && planarGeom.style === 'triangle') ? 45.0 : 0.0, area: (frontQty * frontW * frontH) / 1e6, note: frontNote },
         { kind: 'mdf', orient: 'TRÁS', name: "Painel Traseiro [TRÁS]", qty: 1, w: F_ext, h: rearH, t, bev: bev, area: (F_ext * rearH) / 1e6, note: isTrap ? "Inclinado com chanfro superior/inferior" : `Corte reto 90° (F × B = ${F_ext.toFixed(0)} × ${rearH.toFixed(0)} mm)` },
         { kind: 'mdf', orient: 'LADO ESQ/DIR', name: isPlanar ? "Laterais Embutidas Planar [B×(CG+t)]" : ((isSlotFrontReduced || isTriFrontEmbedded) ? "Laterais Embutidas Flush [B×(C+t)]" : (isBpSlot ? "Laterais BP Duto Topo [B/BM×C]" : "Laterais Embutidas [ESQ + DIR]")), qty: 2, w: (isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B, h: Math.max(depthForShellTop, depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0), t, bev: bev, area: (isBpSlot && !isBp6Parallel && !isBpDualSlot) ? ((B + (B + t)) * (0.5 * (depthForShellTop + depthForShellBot)) / 1e6) : (2.0 * (((isBpSlot && (isBp6Parallel || !isBpDualSlot)) ? (B + t) : B) * (0.5 * (depthForShellTop + depthForShellBot) + ((isPlanar || isSlotFrontReduced || isTriFrontEmbedded) ? t : 0))) / 1e6), ...((isBpSlot && !isBp6Parallel && !isBpDualSlot) ? { asymmetricCut: [{ name: 'Lateral Esquerda BP [B×C]', qty: 1, w: B, h: Math.max(depthForShellTop, depthForShellBot), t, bev, note: `Lateral esquerda padrão (B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` }, { name: 'Lateral Direita BP Estendida [BM×C]', qty: 1, w: B + t, h: Math.max(depthForShellTop, depthForShellBot), t, bev, note: `Lateral direita estendida BM=B+t=${(B + t).toFixed(0)} mm para apoio do duto topo` }] } : {}), note: isPlanar ? `Profundidade média CG+t=${(0.5*(planarGeom.CG + planarGeom.DG) + t).toFixed(1)} mm (rente à boca planar${isTrap ? ` · C_top=${depthForShellTop.toFixed(0)} / D_bot=${depthForShellBot.toFixed(0)} mm` : ''})` : ((isSlotFrontReduced || isTriFrontEmbedded) ? `Avançam até a face frontal (C+t=${(0.5*(C_top + D_bot) + t).toFixed(1)} mm${isTrap ? ` · C_top=${C_top.toFixed(0)} / D_bot=${D_bot.toFixed(0)} mm` : ''}) fechando as quinas para baffle embutido/recuado` : (isBpSlot ? (isBp6Parallel ? `2× Laterais estendidas BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : (!isBpDualSlot ? `1× Esq. B=${B.toFixed(0)} mm + 1× Dir. estendida BM=B+t=${(B+t).toFixed(0)} mm (prof. C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm)` : `Embutidas B=${B.toFixed(0)} × C=${C_top.toFixed(0)}/${D_bot.toFixed(0)} mm`)) : `Embutidas entre tampo/base e frente/trás (B=${B.toFixed(0)} × C_top=${C_top.toFixed(0)}/D_bot=${D_bot.toFixed(0)} mm)`)) }

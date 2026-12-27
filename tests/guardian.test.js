@@ -893,7 +893,11 @@ runSuite('19. Expansão CAD 3D P1 (Trapézio, BP6 Paralela, Duto Triângulo & R�
   const pTop = trapPack.geometry.parts.find(p => p.id === 'P_TOP');
   const pSides = trapPack.geometry.parts.find(p => p.id === 'P_SIDES');
   const pRear = trapPack.geometry.parts.find(p => p.id === 'P_REAR');
-  approx(pTop.origin[2] + pTop.size[2], trapPack.geometry.envelope.D_ext, 0.3, 'P_TOP trapezoidal deve alinhar à frente D_ext');
+  const pFrontCap = trapPack.geometry.parts.find(p => p.id === 'P_FRONT_BAFFLE');
+  const expectedTopFront = (pFrontCap && pFrontCap.size[1] >= trapPack.geometry.envelope.E - 0.5)
+    ? (trapPack.geometry.envelope.D_ext - trapPack.geometry.material.thickness)
+    : trapPack.geometry.envelope.D_ext;
+  approx(pTop.origin[2] + pTop.size[2], expectedTopFront, 0.3, 'P_TOP trapezoidal deve alinhar atrás da tampa frontal (D_ext-t) ou à frente D_ext');
   assert(pSides.trapezoid && pRear.trapezoid, 'P_SIDES e P_REAR devem carregar metadados trapezoidais');
   elements.get('wlShape').value = 'rectangular';
 

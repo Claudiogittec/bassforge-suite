@@ -68,4 +68,34 @@ check('AE-50: total proven reference enclosure molds == 50/50', () => {
   assert.strictEqual(totalProven, 50);
 });
 
-console.log(`ALL ${passed}/6 Assembly Engine v1.0 checks PASSED (${totalProven}/50 PROVEN molds).`);
+check('AE-BRIDGE: project_to_assembly.py runs BFRD-01 project through FreeCAD 1.1.4', () => {
+  const { execFileSync } = require('child_process');
+  const os = require('os');
+  const freecadCmd = 'C:\\Program Files\\FreeCAD 1.1\\bin\\freecadcmd.exe';
+  const bridgePath = path.join(ROOT, 'tools', 'assembly_engine', 'project_to_assembly.py');
+  assert.ok(fs.existsSync(bridgePath), 'project_to_assembly.py missing');
+  if (!fs.existsSync(freecadCmd)) {
+    console.log('    (skipped live freecadcmd.exe bridge test)');
+    return;
+  }
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bf-asm-bridge-'));
+  const projPath = path.join(tmpDir, 'bfrd01_sealed.json');
+  const repPath = path.join(tmpDir, 'bfrd01_proof.json');
+  fs.writeFileSync(projPath, JSON.stringify({
+    acoustics: { boxType: 'sealed', driverQty: 1, mountMode: 'normal' },
+    dimensions: { shape: 'rectangular', A: 500, B: 340, C_top: 240, D_bot: 240, t: 18 },
+    driver: { name: 'BFRD-01', cutoutMm: 280, outerDiaMm: 312, depthMm: 145 },
+  }));
+  const out = execFileSync(freecadCmd, [bridgePath], {
+    encoding: 'utf8',
+    timeout: 60000,
+    env: { ...process.env, BF_PROJECT_JSON: projPath, BF_ASM_OUT: tmpDir, BF_ASM_REPORT: repPath },
+  });
+  assert.ok(out.includes('"status": "PROVEN"'), 'bridge did not emit PROVEN');
+  const rep = JSON.parse(fs.readFileSync(repPath, 'utf8'));
+  assert.strictEqual(rep.all_proofs_passed, true);
+  assert.strictEqual(rep.proofs['P-02'].collisions.length, 0);
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+console.log(`ALL ${passed}/7 Assembly Engine v1.0 checks PASSED (${totalProven}/50 PROVEN molds).`);

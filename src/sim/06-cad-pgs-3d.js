@@ -475,9 +475,11 @@ function buildPgsGeometryModel(pack) {
   (pack.pieces || []).forEach(p => {
     let id = 'P_MISC', origin = [0, 0, 0], size = [p.w, p.h, p.t], explodeDir = [0, 0, 0], explodeDist = expBase, assemblyOrder = 5, frontFace = '+Z', extraMeta = {};
     if (p.orient === 'BASE') {
-      id = 'P_BASE'; origin = [0, 0, 0]; size = [F, t, D_ext]; explodeDir = [0, -1, 0]; explodeDist = +(expBase * 0.85).toFixed(1); assemblyOrder = 1; frontFace = '+Y';
+      const isExtCapBase = (p.h <= D + 0.5 && !ac.planarGeom && ac.boxType !== 'free-air');
+      id = 'P_BASE'; origin = [0, 0, isExtCapBase ? t : 0]; size = [F, t, isExtCapBase ? +p.h.toFixed(1) : D_ext]; explodeDir = [0, -1, 0]; explodeDist = +(expBase * 0.85).toFixed(1); assemblyOrder = 1; frontFace = '+Y';
     } else if (p.orient === 'TRÁS') {
-      id = 'P_REAR'; origin = [0, t, 0]; size = [F, B, t]; explodeDir = [0, 0, -1]; assemblyOrder = 2; frontFace = '+Z';
+      const isExtCapRear = (p.h >= E - 0.5 && !ac.planarGeom && ac.boxType !== 'free-air');
+      id = 'P_REAR'; origin = [0, isExtCapRear ? 0 : t, 0]; size = [F, isExtCapRear ? E : B, t]; explodeDir = [0, 0, -1]; assemblyOrder = 2; frontFace = '+Z';
       if (isTrapModel) extraMeta.trapezoid = { cTop: C, dBot: D, angleDeg: dm.angle || 0, rearH: dm.rearH || B };
     } else if (p.orient === 'LADO ESQ/DIR') {
       // Gera referência espacial da lateral esquerda (e segunda instância em X = F - t)
@@ -714,7 +716,8 @@ function buildPgsGeometryModel(pack) {
       assemblyOrder = 5; frontFace = extraMeta.sideFiring ? '-X' : ((isBpTopSlotP || isBpTopRoundP) ? '-Y' : '+Z');
       ducts.push({ id, name: p.name, lvMm: Math.round(p.h), origin, size, axis: ductAxis, chamber: isRearP ? 'rear' : 'front' });
     } else if (p.orient === 'CIMA') {
-      const topZ = isTrapModel ? +(D_ext - C_ext).toFixed(1) : 0;
+      const isExtCapTop = (p.h <= C + 0.5 && !ac.planarGeom && ac.boxType !== 'free-air');
+      const topZ = isTrapModel ? +(D_ext - (isExtCapTop ? (t + p.h) : C_ext)).toFixed(1) : (isExtCapTop ? t : 0);
       // Lote 3 (item 3): largura/offset do Tampo Superior F2 vêm do descritor único do BOM (05c).
       const topPanelsMeta = (ac.bpChambers && ac.bpChambers.topPanel && Array.isArray(ac.bpChambers.topPanel.panels))
         ? ac.bpChambers.topPanel.panels : null;
@@ -737,7 +740,7 @@ function buildPgsGeometryModel(pack) {
       const fX = (isSharedVertFront || isPlanarDualFront || isSplitSlotHorizFront3d)
         ? t
         : (isSlotVert1Front ? +(F - t - p.w).toFixed(1) : +((F - p.w) / 2).toFixed(1));
-      const fY = (ac.boxType === 'free-air')
+      const fY = (ac.boxType === 'free-air' || p.h >= E - 0.5)
         ? 0
         : (((ac.planarGeom && ac.planarGeom.slotPos === 'top') || ac.isBpSlot) ? t : +(E - t - p.h).toFixed(1));
       const fZ = (ac.boxType === 'free-air') ? 0 : (ac.planarGeom ? +(t + D).toFixed(1) : +(D_ext - t).toFixed(1));
