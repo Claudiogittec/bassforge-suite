@@ -21,8 +21,9 @@ const quantities = require('../quantities.js');
 // ─────────────────────────────────────────────────────────────────────────────
 function calcZe(f_Hz, p, mech) {
   const w = 2 * Math.PI * f_Hz;
-  const Zm_re = mech.Rms;
-  const Zm_im = w * p.Mms - 1 / (w * mech.Cms);
+  const zBox = (typeof mech.boxImpedance === 'function') ? mech.boxImpedance(w) : { re: 0, im: 0 };
+  const Zm_re = mech.Rms + zBox.re;
+  const Zm_im = w * p.Mms - 1 / (w * mech.Cms) + zBox.im;
   const Zm_mag2 = Zm_re * Zm_re + Zm_im * Zm_im;
   const BL2 = p.BL * p.BL;
   return {
@@ -41,8 +42,9 @@ function calcZeMag(f_Hz, p, mech) {
 // ─────────────────────────────────────────────────────────────────────────────
 function solvePoint(f_Hz, p, mech, env, excNorm) {
   const w = 2 * Math.PI * f_Hz;
-  const Zm_re = mech.Rms;
-  const Zm_im = w * p.Mms - 1 / (w * mech.Cms);
+  const zBox = (typeof mech.boxImpedance === 'function') ? mech.boxImpedance(w) : { re: 0, im: 0 };
+  const Zm_re = mech.Rms + zBox.re;
+  const Zm_im = w * p.Mms - 1 / (w * mech.Cms) + zBox.im;
   const Zm_mag2 = Zm_re * Zm_re + Zm_im * Zm_im;
   const Zm_mag = Math.sqrt(Zm_mag2);
   const BL2 = p.BL * p.BL;

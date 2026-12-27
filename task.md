@@ -235,3 +235,13 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
   - Resíduos mortos de `bp6_series`/`bp6Mode`/`P_PORT_SERIES` removidos de `tools/export_tree_01_08.js`, `tools/export_buildpacks_json.js`, `tools/freecad_live_build.py`, `tools/freecad_live_build.FCMacro` e `tools/pgs_to_freecad.py` (mantidos os bloqueios defensivos fail-closed em `01-presets-analysis.js`, `tools/bfrd-reference/io.js` e testes, agora cobrindo também `tools/` FreeCAD em `L3-BP6-02`).
   - Ambiente canônico `WP-18` aprovado como **Padrão Científico Global** (ISO 2533 / IEC / NIST ar seco a `20 °C`, `101 325 Pa`, `RH = 0%`, `ρ0 = 1,2041 kg/m³`, `c0 = √(γ·R_d·T_K) = 343,237 m/s` + extensão opcional `CIPM-2007`/Cramer) para execução no Lote A da branch `release/v2.0` (`GM-BFRD-01-v2`), mantendo `GM-BFRD-01-v1` congelado em `v1.5.x`.
   - Termo `"Environment PRO"` higienizado em `src/sim/00-constants.js` e `docs/A3-ENVIRONMENT-AUDIT.md`.
+
+## Branch `release/v2.0` — Lote A (2026-12-27)
+
+> `main` permanece congelada na linha `v1.5.0` (`8d0a5d3`). Na branch `release/v2.0`:
+
+- [x] **A1 — Split `03c-physics-solver.js` (`6e770c8`)**: extraído `generateSimulationData` para `src/sim/03d-physics-curves.js` (`03c = 69.959 B`, `03d = 37.476 B`), gate `46/46 PASS`.
+- [x] **A2 — `WP-18` Padrão Científico Global ISO 2533 @ 20 °C (`4bcfb80`)**: unificados `rho0 = 1,204085 kg/m³` e `c0 = 343,236761 m/s` (`BFRD-01 Vas = 28,985382 L`) em `00-constants.js`, `src/db/app.js`, `BFRD-01.json`, `consistency.js` e 9 fixtures `reference-projects/`; corrigido bug matemático real em `f3SecondOrder` (`-b → +b`, `SEALED-002`: `35,78 → 57,98 Hz`, erro `0,00e+0%`), gate `46/46 PASS`.
+- [x] **A3 — `PAR-FOR-005` & `PAR-FOR-006` (perda paralela `QL` em selada)**: admitância paralela ancorada em `Fc` em `sealed.js` / `free-air.js` e `03d-physics-curves.js` (paridade App × Satélite `5,38e-14%` em `QL = 7`); `comparison-report.json` regenerado (`7 projetos, passivity_ok`), provas analíticas sem perdas (`computeAuditRows` e Guardian S36) explicitadas com `QL: 1e9`, gate `46/46 PASS`.
+- [ ] **Próximo (Lote B em `release/v2.0`)**: `PAR-FOR-001` (`FA-CRIT-01`), `PAR-FOR-002` e `FA-CRIT-02`.
+- [ ] **Depois (Lote C em `release/v2.0`)**: `PAR-FOR-004` (planar flare / boca exata) + bump `VERSIONS.json` / `version.json` para `2.0.0`.

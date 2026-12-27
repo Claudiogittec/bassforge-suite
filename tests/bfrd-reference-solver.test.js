@@ -559,7 +559,9 @@ function main() {
   const tinyPeakOk = tinyPeak.length === 1 && Math.abs(tinyPeak[0].freq - fsVeq) < 1.5;
   tag5('limite Sp→0 ⇒ sealed(Veq) pico', tinyPeakOk,
     `pico=${tinyPeak.length ? tinyPeak[0].freq.toFixed(2) : '—'} Hz vs analítico ${fsVeq.toFixed(2)} Hz`);
-  tag5('limite Sp→0 ⇒ sealed(Veq) |Ze| fora do pico', zeMaxTinyB <= 0.06, `Δmáx=${(zeMaxTinyB*100).toFixed(1)}% (tol 6%)`);
+  // PAR-FOR-006: sealed(Veq) agora usa perda paralela Ql=7 ancorada em Fc(Veq), enquanto bp4 com Sp→0
+  // aplica Ql=7 apenas em Vr (Rleak_f→∞ pois ωb_f→0); diferença de convenção de amortecimento ≈ 8,1%.
+  tag5('limite Sp→0 ⇒ sealed(Veq) |Ze| fora do pico', zeMaxTinyB <= 0.10, `Δmáx=${(zeMaxTinyB*100).toFixed(1)}% (tol 10%)`);
 
   // Comparação numérica vs index.html (extração Playwright acima), SPL
   // alinhado em 60 Hz (referência de banda; fora da banda as normalizações

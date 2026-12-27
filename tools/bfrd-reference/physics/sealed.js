@@ -31,27 +31,40 @@ function effectiveParams(p, derived, geometry, env) {
       ? geometry.ql_value
       : ((geometry.Ql && typeof geometry.Ql.value === 'number' && Number.isFinite(geometry.Ql.value) && geometry.Ql.value > 0)
         ? geometry.Ql.value : 7.0);
-  // Rloss = 1/(ω·Cab·Ql) na frequência de referência Fs (convenção série; 0 se lossless)
-  //
-  // ⚠ NÃO UNIFORMIZAR com physics/vented.js e physics/bp4.js.
-  // Aqui o vazamento entra em SÉRIE como Rms adicional (perda mecânica da
-  // caixa somada à do driver), porque a câmara selada age sobre o cone como
-  // rigidez + amortecimento mecânicos. Em vented/bp4 a câmara é ACÚSTICA e o
-  // vazamento é uma admitância PARALELA à compliância acústica:
-  //   Rleak = Ql/(ωb·Cab_ac)
-  const wFs = 2 * Math.PI * p.Fs;
-  const Rloss = isLossless ? 0 : (1 / (wFs * Cab * Ql));
-  const Rms_eff = derived.Rms + Rloss;
-
+  // PAR-FOR-006 (v2.0): vazamento Ql como admitância acústica PARALELA ancorada em Fc,
+  // harmonizada com physics/vented.js, physics/bp4.js e o motor principal (PAR-FOR-005).
+  //   Cab_ac = Vb / (rho0 · c0²)
+  //   Gleak  = (ωc · Cab_ac) / Ql   (0 se lossless)
+  //   Zm_box(jω) = Sd² / (Gleak + jω · Cab_ac)
+  const Cab_ac = Vb / (env.rho0 * env.c0 * env.c0);
   const Fs_sys = p.Fs * Math.sqrt(derived.Cms / Cms_tot);
+  const wFc = 2 * Math.PI * Fs_sys;
+  const Gleak = isLossless ? 0 : ((wFc * Cab_ac) / Ql);
+  const Sd2 = p.Sd * p.Sd;
+  const boxImpedance = (w) => {
+    const yRe = Gleak;
+    const yIm = w * Cab_ac;
+    const yMag2 = yRe * yRe + yIm * yIm;
+    return {
+      re: (Sd2 * yRe) / yMag2,
+      im: -(Sd2 * yIm) / yMag2,
+    };
+  };
+
+  // Mantém Rms_eff/Qms_sys/Qts_sys informativos no limite lossless (convenção mecânica)
+  const Rms_eff = derived.Rms;
   const Qms_sys = (2 * Math.PI * Fs_sys * p.Mms) / Rms_eff;
   const Qes_sys = (2 * Math.PI * Fs_sys * p.Mms * p.Re) / (derived.BL * derived.BL);
   const Qts_sys = (Qes_sys * Qms_sys) / (Qes_sys + Qms_sys);
   return {
-    Cms: Cms_tot,
+    Cms: derived.Cms,
     Rms: Rms_eff,
+    Cms_tot,
     Cab,
+    Cab_ac,
     Ql,
+    Gleak,
+    boxImpedance,
     Fs_sys,
     Qms_sys,
     Qes_sys,
@@ -80,7 +93,7 @@ function simulateSealed({ driver, environment, test_case, derived }) {
     driver,
     environment: env,
     test_case,
-    mech: { Cms: eff.Cms, Rms: eff.Rms },
+    mech: { Cms: eff.Cms, Rms: eff.Rms, boxImpedance: eff.boxImpedance },
     resonances: [{ freq: eff.Fs_sys, type: 'system_fs' }],
     unsupportedAirReason: 'topologia sealed não possui duto acústico',
   });

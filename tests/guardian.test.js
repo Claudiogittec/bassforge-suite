@@ -2756,6 +2756,7 @@ runSuite('36. Auditoria 100% — Regressões P0/P1/P2 (Small Eq.27, PGS, XSS, Of
     loadPreset();
     selectTopology('sealed');
     document.getElementById('vbInput').value = '130';
+    document.getElementById('qlInput').value = '1e9';
     isHpfEnabled = false;
     recalculate();
     const rho = 1.205585 * (293.15 / 293.15);

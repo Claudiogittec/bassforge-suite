@@ -149,7 +149,7 @@ test('1.1 Butterworth 2a ordem (Qtc = 1/sqrt(2), Le=0, Rg=0): -3.0103 dB @fc, +1
   // tau_g(fc) para Butterworth 2a ordem: sqrt(2) / (2 * pi * fc)
   const eff = sealed.effectiveParams(freeAir.extractDriverParams(driver), derived, tc._geometry, ENV);
   const excNorm = require('../tools/bfrd-reference/excitation.js').normalizeExcitation(tc.excitation);
-  const gdFcMs = sealed.calcGroupDelayMs(fc, freeAir.extractDriverParams(driver), { Cms: eff.Cms, Rms: eff.Rms }, ENV, excNorm);
+  const gdFcMs = sealed.calcGroupDelayMs(fc, freeAir.extractDriverParams(driver), { Cms: eff.Cms, Rms: eff.Rms, boxImpedance: eff.boxImpedance }, ENV, excNorm);
   const expectedGdMs = (Math.SQRT2 / (2 * Math.PI * fc)) * 1000;
   approx(gdFcMs, expectedGdMs, expectedGdMs * 0.005, 'tau_g(fc) Butterworth 2a ordem');
 });
@@ -229,7 +229,7 @@ test('3.1 Identidades de excursão/velocidade (BF-AUD-001) + limite DC de Hooke 
   const eff = sealed.effectiveParams(p, derived, tcDc._geometry, ENV);
   const sim = sealed.simulateSealed({ driver, environment: ENV, test_case: tcDc, derived });
   const xDc = sim.results.reference_points['0.01'].excursion_m;
-  const xHooke = (p.BL * V * eff.Cms) / (p.Re + Rg);
+  const xHooke = (p.BL * V * eff.Cms_tot) / (p.Re + Rg);
   approx(xDc, xHooke, xHooke * 1e-3, 'Limite DC Hooke x = BL*V*Cms_tot/(Re+Rg)');
 });
 

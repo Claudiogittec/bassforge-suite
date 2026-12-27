@@ -1456,7 +1456,7 @@ function computeAuditRows() {
         Sd_m2: pSe.Sd / 10000, Vas: pSe.Vas,
         Xmax_mm: pSe.Xmax || 10, Pe: pSe.Pe,
         Vb: pSe.Vb, alpha: alphaSe, fc: fcSe, qtc: qtcSe, F3: fcSe,
-        QL: pSe.QL || 7, tempC, cabinM, c, rho, F100: c / cabinM,
+        QL: 1e9, tempC, cabinM, c, rho, F100: c / cabinM,
         hpfHz: 0, hpfType: 'LR24', lpfHz: 0, lpfType: 'LR24'
       });
       simSe = currentCurves;

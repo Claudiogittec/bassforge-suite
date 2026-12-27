@@ -1,6 +1,6 @@
 {
   "schema": "bassforge-bfrd-comparison-report/v1",
-  "generated_at": "2026-12-27T14:57:52.393Z",
+  "generated_at": "2026-12-27T15:04:03.894Z",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -26,20 +26,20 @@
       "type": "sealed",
       "source_file": "sealed/SEALED-001.json",
       "acoustic_quality": {
-        "f3_hz": 65.52,
+        "f3_hz": 61.875,
         "band_edges_3db": {
-          "fL_hz": 65.52,
+          "fL_hz": 61.875,
           "fH_hz": null
         },
-        "max_gd_ms": 4.7777,
-        "max_excursion_mm": 0.5213,
+        "max_gd_ms": 3.9544,
+        "max_excursion_mm": 0.7953,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 2.3057,
+        "peak_spl_rel_db": 2.4688,
         "max_air_velocity_m_s": null,
-        "min_z_mag_ohm": 5.8609,
-        "min_z_re_ohm": 5.8196,
+        "min_z_mag_ohm": 5.838,
+        "min_z_re_ohm": 5.8129,
         "passivity_ok": true
       },
       "resonances_hz": [
@@ -49,7 +49,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "73975d28772ba1bbd8fa8c7b15981090cef6eea7d07091a26ce01333611bb334"
+        "results_hash": "5909fabac6e212560166468657c5228485f08e4967eba104c2e2d13c574bfdd6"
       }
     },
     {
@@ -59,20 +59,20 @@
       "type": "sealed",
       "source_file": "sealed/SEALED-002.json",
       "acoustic_quality": {
-        "f3_hz": 63.661,
+        "f3_hz": 60.853,
         "band_edges_3db": {
-          "fL_hz": 63.661,
+          "fL_hz": 60.853,
           "fH_hz": null
         },
-        "max_gd_ms": 6.5735,
-        "max_excursion_mm": 0.7775,
+        "max_gd_ms": 4.4601,
+        "max_excursion_mm": 1.0005,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 2.2339,
+        "peak_spl_rel_db": 2.2957,
         "max_air_velocity_m_s": null,
-        "min_z_mag_ohm": 5.8619,
-        "min_z_re_ohm": 5.822,
+        "min_z_mag_ohm": 5.8371,
+        "min_z_re_ohm": 5.8127,
         "passivity_ok": true
       },
       "resonances_hz": [
@@ -82,7 +82,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "a4a5bb9a0fe096bb5d268e2239b5228cc8d9bec444750494f1df28d3b589c919"
+        "results_hash": "82bc833658bd32fa84fac2e13ef01754dcd7aa8fe5a2f8081c914b7308e7c834"
       }
     },
     {

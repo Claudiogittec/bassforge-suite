@@ -426,12 +426,25 @@ function generateSimulationData(p) {
       phaseRadRaw.push(phiRad);
       G12.push(wrapPi(phiRad) * 180.0 / Math.PI);
     } else {
-      // Sealed (Small 1972) ou Free-Air (Baffle Infinito)
-      const c_tot = Cms / (1.0 + p.alpha);
-      // Small (1972): impedância mecânica pura Rms = ws * Mms / Qms (sem amortecimento elétrico Re)
+      // Sealed (Small 1972 + PAR-FOR-005 perda paralela QL ancorada em Fc) ou Free-Air (alpha = 0)
+      const qlSealedRaw = Number(p.QL);
+      const useParallelQl = (p.boxType === 'sealed') && (p.alpha > 0) && Number.isFinite(qlSealedRaw) && qlSealedRaw > 0 && qlSealedRaw < 1e6;
       const r_tot = (ws * Mms) / Qms_s;
-      const z_m_re = r_tot;
-      const z_m_im = (w * Mms) - (1.0 / (w * c_tot));
+      let z_m_re = r_tot;
+      let z_m_im = 0;
+      if (useParallelQl) {
+        const wFc = 2.0 * Math.PI * p.fc;
+        const cBox = Cms / p.alpha; // compliância mecânica equivalente da caixa (m/N)
+        const gBox = (wFc * cBox) / qlSealedRaw;
+        const yBoxRe = gBox;
+        const yBoxIm = w * cBox;
+        const yBoxMag2 = yBoxRe * yBoxRe + yBoxIm * yBoxIm;
+        z_m_re = r_tot + (yBoxRe / yBoxMag2);
+        z_m_im = (w * Mms) - (1.0 / (w * Cms)) - (yBoxIm / yBoxMag2);
+      } else {
+        const c_tot = Cms / (1.0 + p.alpha);
+        z_m_im = (w * Mms) - (1.0 / (w * c_tot));
+      }
       const z_m_mag2 = z_m_re*z_m_re + z_m_im*z_m_im;
       const z_in_re = p.Re + (Bl*Bl * z_m_re) / z_m_mag2 + zLe.re;
       const z_in_im = -(Bl*Bl * z_m_im) / z_m_mag2 + zLe.im;
@@ -444,10 +457,30 @@ function generateSimulationData(p) {
       const tot_phi = flt_phi + cblC.phaseRad + ltC.phaseRad;
 
       const rel_fc = f / p.fc;
-      const den_re_s = 1.0 - Math.pow(rel_fc, 2);
-      const den_im_s = rel_fc / p.qtc;
-      const den_mag2 = den_re_s*den_re_s + den_im_s*den_im_s;
-      const g_mag_db = 10.0 * Math.log10(Math.pow(rel_fc, 4) / den_mag2) + tot_db;
+      let h_re = 0, h_im = 0, g_lin2 = 0, x_norm_mag = 0;
+      if (useParallelQl) {
+        const lam = 1.0 / qlSealedRaw;
+        const a1 = 1.0 + p.alpha;
+        const bDen = lam * lam + rel_fc * rel_fc;
+        const zmNormRe = (1.0 / p.qtc) + (p.alpha * lam) / (a1 * bDen);
+        const zmNormIm = rel_fc - (1.0 / (rel_fc * a1)) - (p.alpha * rel_fc) / (a1 * bDen);
+        const zmNormMag2 = zmNormRe * zmNormRe + zmNormIm * zmNormIm;
+        // Pressão H(ju) = ju / Zm_norm  (no limite lam→0: -u² / (1 - u² + ju/Qtc))
+        h_re = (rel_fc * zmNormIm) / zmNormMag2;
+        h_im = (rel_fc * zmNormRe) / zmNormMag2;
+        g_lin2 = (rel_fc * rel_fc) / zmNormMag2;
+        // Excursão normalizada |X(ju)| = 1 / (u · |Zm_norm|)
+        x_norm_mag = 1.0 / (Math.max(1e-12, rel_fc) * Math.sqrt(zmNormMag2));
+      } else {
+        const den_re_s = 1.0 - Math.pow(rel_fc, 2);
+        const den_im_s = rel_fc / p.qtc;
+        const den_mag2 = den_re_s*den_re_s + den_im_s*den_im_s;
+        h_re = (Math.pow(rel_fc, 4) - Math.pow(rel_fc, 2)) / den_mag2;
+        h_im = (Math.pow(rel_fc, 3) / p.qtc) / den_mag2;
+        g_lin2 = Math.pow(rel_fc, 4) / den_mag2;
+        x_norm_mag = 1.0 / Math.sqrt(den_mag2);
+      }
+      const g_mag_db = 10.0 * Math.log10(Math.max(1e-24, g_lin2)) + tot_db;
       G4.push(g_mag_db);
       G4_raw.push(g_mag_db - tot_db);
 
@@ -464,15 +497,13 @@ function generateSimulationData(p) {
       G9_front.push(0);
       G9_rear.push(0);
 
-      const exc_mm = (x_ref_box_mm / Math.sqrt(den_mag2)) * tot_lin;
+      const exc_mm = x_ref_box_mm * x_norm_mag * tot_lin;
       G8.push(exc_mm);
 
       const p_max_f = (exc_mm > 1e-6) ? Math.min(p.Pe, p.Pe * Math.pow(p.Xmax_mm / exc_mm, 2)) : p.Pe;
       G1.push(p_max_f);
 
-      // Fase Acústica de 2ª Ordem + filtros HPF/LPF + Transformada de Linkwitz
-      const h_re = (Math.pow(rel_fc, 4) - Math.pow(rel_fc, 2)) / den_mag2;
-      const h_im = (Math.pow(rel_fc, 3) / p.qtc) / den_mag2;
+      // Fase Acústica de 2ª Ordem (+ perda paralela QL quando ativa) + filtros HPF/LPF + Transformada de Linkwitz
       const phiRad = Math.atan2(h_im, h_re) + tot_phi;
       phaseRadRaw.push(phiRad);
       G12.push(wrapPi(phiRad) * 180.0 / Math.PI);
