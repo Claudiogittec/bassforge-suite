@@ -3,7 +3,7 @@
   "name": "Free-Air Reference (infinite baffle, no enclosure stiffness)",
   "category": "free-air",
   "topology": "free_air",
-  "contract": "GM-BFRD-01-v1",
+  "contract": "GM-BFRD-01-v2",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -85,5 +85,5 @@
     }
   },
   "expected_hash": "924481ec57d9643ec068d40688c630c575fb575af89b5a66698b8fe5a55c5543",
-  "notes": "Topologia Free-Air do contrato GM-BFRD-01-v1. Sem gabinete, sem duto: o unico valor de sintonia e o proprio Fs."
+  "notes": "Topologia Free-Air do contrato GM-BFRD-01-v2. Sem gabinete, sem duto: o unico valor de sintonia e o proprio Fs."
 }

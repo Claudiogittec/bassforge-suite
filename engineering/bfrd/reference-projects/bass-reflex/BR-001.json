@@ -3,7 +3,7 @@
   "name": "Bass-Reflex 70 L @ 30 Hz (Helmholtz-consistent, 1 x 100 mm)",
   "category": "bass-reflex",
   "topology": "vented",
-  "contract": "GM-BFRD-01-v1",
+  "contract": "GM-BFRD-01-v2",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -117,5 +117,5 @@
     }
   },
   "expected_hash": "5bcc8e16baf3accbbb63642b96bb69f0931e0ce4a4e0fd8d34df79d28f4e9255",
-  "notes": "Caso dutado canonico do contrato GM-BFRD-01-v1: h = 1 (Fb = Fs), duto cilindrico simples, Ql = 7."
+  "notes": "Caso dutado canonico do contrato GM-BFRD-01-v2: h = 1 (Fb = Fs), duto cilindrico simples, Ql = 7."
 }

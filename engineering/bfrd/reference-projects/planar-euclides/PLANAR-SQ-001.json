@@ -3,7 +3,7 @@
   "name": "Planar Horn Square, vented rear 40 L @ 45 Hz (conical, 2.5:1 flare)",
   "category": "planar-euclides",
   "topology": "planar_horn",
-  "contract": "GM-BFRD-01-v1",
+  "contract": "GM-BFRD-01-v2",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -137,5 +137,5 @@
     }
   },
   "expected_hash": "b0e8accb236dc4ed57b16cf5151a54fcf2ee6a23e0101aaf48e4ca8414ec3877",
-  "notes": "Planar Horn quadrado do contrato GM-BFRD-01-v1, camara traseira dutada (45 Hz). Flare 2.5:1 elimina o caso degenerado de flare nulo."
+  "notes": "Planar Horn quadrado do contrato GM-BFRD-01-v2, camara traseira dutada (45 Hz). Flare 2.5:1 elimina o caso degenerado de flare nulo."
 }

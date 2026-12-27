@@ -3,7 +3,7 @@
   "name": "Planar Horn Square, SEALED rear 40 L (conical, 2.5:1 flare)",
   "category": "planar-euclides",
   "topology": "planar_horn",
-  "contract": "GM-BFRD-01-v1",
+  "contract": "GM-BFRD-01-v2",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -123,5 +123,5 @@
     }
   },
   "expected_hash": "975279c957da28a1f5a28ffa65a6cbaa85bdb457cec0038840cc7188e33455f5",
-  "notes": "Planar Horn com camara traseira SELADA do contrato GM-BFRD-01-v1 (submodo sealed). Qtc_rear = 0.4992 — abaixo de 1/sqrt(2), portanto sem pico de resposta."
+  "notes": "Planar Horn com camara traseira SELADA do contrato GM-BFRD-01-v2 (submodo sealed). Qtc_rear = 0.4992 — abaixo de 1/sqrt(2), portanto sem pico de resposta."
 }

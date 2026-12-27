@@ -442,6 +442,37 @@ test('6.1 bp6 degenerado preserva piso relativo finito, aviso e spl_abs finito',
   assert(out.results.power_acoustic_w.every(v => Number.isFinite(v) && v === 0), 'P_ac = 0 no cancelamento');
 });
 
+test('7.1 PAR-FOR-004: flare ABCD conical vs exponential distintos, passivos e limite constante', () => {
+  const makeFlareArch = (flare_type, throat, mouth) => {
+    const a = archPlanar('square', 'sealed');
+    a.geometry.flare_type = flare_type;
+    a.geometry.throat_area = { value: throat, unit: 'm2' };
+    a.geometry.mouth_area = { value: mouth, unit: 'm2' };
+    a.geometry.length = { value: 0.30, unit: 'm' };
+    return a;
+  };
+  const outCon = solve(makeFlareArch('conical', 0.08, 0.20), { id: 'TC-FLARE-CON' });
+  const outExp = solve(makeFlareArch('exponential', 0.08, 0.20), { id: 'TC-FLARE-EXP' });
+  let maxDiffDb = 0;
+  for (let i = 0; i < outCon.results.freq_hz.length; i++) {
+    const d = Math.abs(outCon.results.spl_abs_db[i] - outExp.results.spl_abs_db[i]);
+    if (d > maxDiffDb) maxDiffDb = d;
+    assert(outCon.results.power_acoustic_w[i] >= -1e-12 && outCon.results.power_acoustic_w[i] <= outCon.results.power_elec_w[i] + 1e-9, `conical passividade i=${i}`);
+    assert(outExp.results.power_acoustic_w[i] >= -1e-12 && outExp.results.power_acoustic_w[i] <= outExp.results.power_elec_w[i] + 1e-9, `exponential passividade i=${i}`);
+    assert(outCon.results.impedance[i].re >= BFRD_DRIVER.params.Re.value - 1e-9, `conical Re(Z)>=Re i=${i}`);
+    assert(outExp.results.impedance[i].re >= BFRD_DRIVER.params.Re.value - 1e-9, `exponential Re(Z)>=Re i=${i}`);
+  }
+  assert(maxDiffDb > 0.05, `conical e exponential devem diferir com flare 2.5:1 (maxDiffDb=${maxDiffDb.toFixed(4)})`);
+
+  const outC0 = solve(makeFlareArch('constant', 0.12, 0.12), { id: 'TC-FLARE-C0' });
+  const outCC = solve(makeFlareArch('conical', 0.12, 0.12), { id: 'TC-FLARE-CC' });
+  const outCE = solve(makeFlareArch('exponential', 0.12, 0.12), { id: 'TC-FLARE-CE' });
+  for (let i = 0; i < outC0.results.freq_hz.length; i++) {
+    approx(outCC.results.spl_abs_db[i], outC0.results.spl_abs_db[i], 1e-12, `conical constant limit i=${i}`);
+    approx(outCE.results.spl_abs_db[i], outC0.results.spl_abs_db[i], 1e-12, `exponential constant limit i=${i}`);
+  }
+});
+
 console.log('---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------');

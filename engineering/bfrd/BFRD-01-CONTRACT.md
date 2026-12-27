@@ -470,3 +470,16 @@ A partir de $I(\omega)$:
 - Passividade: $0 \le P_{\text{ac}}(f) \le P_{\text{elec}}(f)$ em toda a grade nas três topologias e nos três modos de excitação.
 - Paridade de limite com `vented` mantida quando `viscous_losses = true` em ambos (BP4 com $V_r \to \infty$ ⇒ vented($V_f$); BP6 com $V_r \to \infty$ ⇒ vented($V_f$)).
 - Testes: `tests/bfrd-module4-bandpass-planar.test.js`.
+
+---
+
+## 17. Adendo v2.0 — Baseline `GM-BFRD-01-v2` (2026-12-27)
+
+Consolidação das seis atualizações físicas e contratuais da linha `v2.0` (branch `release/v2.0`, mantendo `base = "1.0"` e `solver_contract_version = "1.0"`):
+
+1. **`WP-18` (Atmosfera Padrão Científica Global — ISO 2533 / IEC / NIST @ 20 °C):** `P0 = 101325 Pa`, `T = 20 °C`, `rho0 = 1.204085 kg/m³`, `c0 = 343.236761 m/s`, `BFRD-01 Vas = 28.985382 L`.
+2. **`PAR-FOR-005` & `PAR-FOR-006` (Perda paralela `QL` em selada):** admitância paralela ancorada em `Fc` em `sealed.js` / `free-air.js` e `03d-physics-curves.js` (paridade App × Satélite `5.38e-14%` em `QL = 7`).
+3. **`PAR-FOR-001` / `FA-CRIT-01` (Indutância `Z_Le(jω)` na corrente motriz):** `evalInductanceTransfer` em `03d-physics-curves.js` (`bass-reflex`, `sealed`, `free-air`) e `analyzeTransferAlignment` (`03c-physics-solver.js`) + Wizard F6 (`09-shell-wizard.js`). Paridade @ `1 kHz` (`Le = 0.8 mH`): `ΔG4 = -0.0000 dB`, `ΔXpk = 0.0050%`.
+4. **`PAR-FOR-002` (Correção de extremidade de dutos circulares `k · D`):** unificada entre `03a-auto-design-ports.js`, `vented.js`, `bp4.js`, `bp6.js`, `tests/bfrd-golden-master.test.js` e fixtures `BR-001`, `BP4-001`, `BP6-P-001` (`expected_hash` preservados, erro `0.00e+0%`).
+5. **`FA-CRIT-02` (`spl_rel_db` desacoplado de `1000 Hz`):** `splRefPassband2Pi` em `quantities.js` aplicado aos 5 solvers satélites (`BP4-001 @ 60 Hz = +4.9814 dB`, `@ 1 kHz = -50.9701 dB`).
+6. **`PAR-FOR-004` (Planar Horn flare ABCD + `Z0_mouth`):** segmentação ABCD (`M = 16`) para `flare_type` (`conical` / `exponential`) e `Z0_mouth = ρ0·c0 / S_mouth` em `planar-horn.js`; radiação de boca mantém `'beranek'` como default e `'exact'` (Bessel/Struve, `WP-13`) como opt-in.

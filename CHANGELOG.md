@@ -9,6 +9,23 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
+## [2.0.0] — 2026-12-27 (major — paridade física v2.0 e baseline `GM-BFRD-01-v2`)
+
+### Alterado (Lotes A–C em `release/v2.0`)
+- **Lote A — Arquitetura, Atmosfera Global e Selada (`6e770c8`, `4bcfb80`, `2dd276c`)**:
+  - Split de `src/sim/03c-physics-solver.js` em `03c` + `03d-physics-curves.js` (folga confortável abaixo do teto de 105 KB).
+  - **`WP-18`**: atmosfera unificada no Padrão Científico Global (ISO 2533 / IEC / NIST ar seco @ `20 °C`, `101325 Pa`, `ρ0 = 1,204085 kg/m³`, `c0 = 343,236761 m/s`, `BFRD-01 Vas = 28,985382 L`) e correção de sinal em `f3SecondOrder` (`SEALED-002`: `35,78 → 57,98 Hz`, erro `0,00e+0%`).
+  - **`PAR-FOR-005` & `PAR-FOR-006`**: perda paralela `QL` ancorada em `Fc` em caixas seladas (`03d-physics-curves.js`, `sealed.js`, `free-air.js`), paridade App × Satélite `5,38e-14%` em `QL = 7`.
+- **Lote B — Paridade Física (`a0cd36c`)**:
+  - **`PAR-FOR-001` / `FA-CRIT-01`**: `Z_Le(jω)` na corrente motriz de `bass-reflex`, `sealed` e `free-air` (`03d-physics-curves.js`, `03c-physics-solver.js`, `09-shell-wizard.js` com `hpf` alinhado à barreira `Xmax`). Paridade @ `1 kHz` (`Le = 0,8 mH`): `ΔG4 = -0,0000 dB`, `ΔXpk = 0,0050%`.
+  - **`PAR-FOR-002`**: correção de extremidade de dutos circulares unificada para `k · D` em `vented.js`/`bp4.js`/`bp6.js`, `bfrd-golden-master.test.js` e fixtures `BR-001`, `BP4-001`, `BP6-P-001` (`expected_hash` preservados, erro `0,00e+0%`).
+  - **`FA-CRIT-02`**: `spl_rel_db` desacoplado de `1000 Hz` via `splRefPassband2Pi` em `quantities.js` nos 5 solvers satélites (`BP4-001 @ 60 Hz = +4,9814 dB`).
+- **Lote C — Planar Flare & Baseline `GM-BFRD-01-v2`**:
+  - **`PAR-FOR-004`**: segmentação ABCD (`M = 16`) para `flare_type` (`conical` / `exponential`) e impedância de radiação de boca escalada por `Z0_mouth = ρ0·c0 / S_mouth` em `tools/bfrd-reference/physics/planar-horn.js` (mantendo `'beranek'` default e `'exact'` Bessel/Struve opt-in).
+  - Baseline `GM-BFRD-01-v2` publicada (`BFRD-01-CONTRACT.md` Adendo v2.0, `VERSIONS.json` estágio `v2.0`, 9 fixtures promovidas).
+
+---
+
 ## [1.5.0] — 2026-12-27 (minor — endurecimento e conformidade v1.5, Lotes 0–5)
 
 ### Adicionado e Corrigido (Lotes 0–5 sobre os 11 protocolos `BF-*` congelados em `5ad6679`)

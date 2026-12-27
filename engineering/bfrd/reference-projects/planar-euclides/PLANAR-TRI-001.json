@@ -3,7 +3,7 @@
   "name": "Planar Horn Triangle (Euclides), vented rear 40 L @ 43 Hz (conical, 2:1 flare)",
   "category": "planar-euclides",
   "topology": "planar_horn",
-  "contract": "GM-BFRD-01-v1",
+  "contract": "GM-BFRD-01-v2",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -137,5 +137,5 @@
     }
   },
   "expected_hash": "6f001ac81d6955733d2efafae5b46d5009463b1874ef5aacfb05b90eb2146dfa",
-  "notes": "Planar Horn triangular (Euclides) do contrato GM-BFRD-01-v1, camara traseira dutada (43 Hz), flare 2:1."
+  "notes": "Planar Horn triangular (Euclides) do contrato GM-BFRD-01-v2, camara traseira dutada (43 Hz), flare 2:1."
 }

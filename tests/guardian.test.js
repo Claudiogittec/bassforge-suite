@@ -4331,7 +4331,7 @@ runSuite('43. Auditoria Numérica ao Vivo & Resiliência WebGL (context loss/res
   if (!ok) { failed++; console.error(buf); }
 }
 
-// BFRD-01 Golden Master Analítico 6 topologias (GM-BFRD-01-v1, sub-suíte externa):
+// BFRD-01 Golden Master Analítico 6 topologias (GM-BFRD-01-v2, sub-suíte externa):
 {
   const gm = require('./bfrd-golden-master.test.js');
   const origLog = console.log;
@@ -4343,7 +4343,7 @@ runSuite('43. Auditoria Numérica ao Vivo & Resiliência WebGL (context loss/res
 
   const ok = !threw && !buf.includes('[FAIL]') && buf.includes('status=ok') && buf.includes('failed=0');
   if (ok) process.exitCode = 0;
-  console.log(`  [${ok ? 'PASS' : 'FAIL'}] BFRD-01 Golden Master Analítico (GM-BFRD-01-v1)`);
+  console.log(`  [${ok ? 'PASS' : 'FAIL'}] BFRD-01 Golden Master Analítico (GM-BFRD-01-v2)`);
   if (!ok) { failed++; console.error(buf); }
 }
 

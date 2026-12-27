@@ -3,7 +3,7 @@
   "name": "Sealed Bessel B2 (Qtc target = 1/sqrt(3))",
   "category": "sealed",
   "topology": "sealed",
-  "contract": "GM-BFRD-01-v1",
+  "contract": "GM-BFRD-01-v2",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -102,5 +102,5 @@
     }
   },
   "expected_hash": "7180d3c8f9737e5c66ba524d856d5c625f437f3e581aa3e9cfbf0007124cec11",
-  "notes": "Alinhamento Bessel selado do contrato GM-BFRD-01-v1. f3 (35.80 Hz) distinto de Fc (45.55 Hz): caso discriminante contra a hipotese errada f3 = Fc."
+  "notes": "Alinhamento Bessel selado do contrato GM-BFRD-01-v2. f3 (35.80 Hz) distinto de Fc (45.55 Hz): caso discriminante contra a hipotese errada f3 = Fc."
 }

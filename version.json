@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "channel": "stable",
   "released": "2026-12-27",
-  "notes": "Release v1.5.0: endurecimento e conformidade completa (Lotes 0–5) sobre os 11 protocolos BF-* congelados — validação fail-closed FIS-02/io.js, driverKey/proveniência, projectStateRev, barreiras P0 Xmax/HPF tri-state/Stage 7 Gate, Pareto estrito + ln(f) + v_rms, bloqueio bp6_series + airVelVr BP6, governança de gráficos BF-PROT-GRAPHS (GRF-T01..T16), exceções formais s^m (SEAL/BR/BP4/BP6/FA-EXC-001), reconciliação EQ-ELE-03 (ABNT NBR 5410 Tabela 36) e gate 45/45 PASS"
+  "notes": "Release v2.0.0: paridade física completa (Lotes A–C) e baseline GM-BFRD-01-v2 — atmosfera global ISO 2533 @ 20 °C (WP-18), perda paralela QL em selada (PAR-FOR-005/006), indutância Z_Le na corrente motriz (PAR-FOR-001/FA-CRIT-01), correção de duto circular k·D (PAR-FOR-002), referência SPL banda passante 2π (FA-CRIT-02) e segmentação ABCD Planar Flare (PAR-FOR-004)"
 }

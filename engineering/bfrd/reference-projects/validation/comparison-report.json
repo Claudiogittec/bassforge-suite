@@ -1,6 +1,6 @@
 {
   "schema": "bassforge-bfrd-comparison-report/v1",
-  "generated_at": "2026-12-27T15:43:46.017Z",
+  "generated_at": "2026-12-27T15:51:39.440Z",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -224,20 +224,20 @@
       "type": "planar_horn",
       "source_file": "planar-euclides/PLANAR-SQ-001.json",
       "acoustic_quality": {
-        "f3_hz": 149.368,
+        "f3_hz": 181.646,
         "band_edges_3db": {
-          "fL_hz": 149.368,
-          "fH_hz": 220.501
+          "fL_hz": 181.646,
+          "fH_hz": 287.943
         },
-        "max_gd_ms": 23.1164,
-        "max_excursion_mm": 1.7082,
+        "max_gd_ms": 23.0691,
+        "max_excursion_mm": 1.708,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 11.058,
-        "max_air_velocity_m_s": 1.6026,
-        "min_z_mag_ohm": 5.8488,
-        "min_z_re_ohm": 5.8163,
+        "peak_spl_rel_db": 10.9381,
+        "max_air_velocity_m_s": 1.6032,
+        "min_z_mag_ohm": 5.8616,
+        "min_z_re_ohm": 5.8184,
         "passivity_ok": true
       },
       "resonances_hz": [
@@ -259,7 +259,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "b754daf282e05d1ceee6e033cc842b40398362b0edaa52ce54ad0824f8b0d78d"
+        "results_hash": "2bc479c27305b15d805ab7d3a5ad1d2f5a4ac5ba7509d70dd936cd499e4c3d4f"
       }
     },
     {
@@ -269,20 +269,20 @@
       "type": "planar_horn",
       "source_file": "planar-euclides/PLANAR-TRI-001.json",
       "acoustic_quality": {
-        "f3_hz": 167.826,
+        "f3_hz": 193.004,
         "band_edges_3db": {
-          "fL_hz": 167.826,
-          "fH_hz": 244.362
+          "fL_hz": 193.004,
+          "fH_hz": 298.018
         },
-        "max_gd_ms": 25.3746,
+        "max_gd_ms": 25.0923,
         "max_excursion_mm": 1.7081,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 11.0451,
-        "max_air_velocity_m_s": 1.4962,
-        "min_z_mag_ohm": 5.8519,
-        "min_z_re_ohm": 5.8159,
+        "peak_spl_rel_db": 10.8262,
+        "max_air_velocity_m_s": 1.5099,
+        "min_z_mag_ohm": 5.8638,
+        "min_z_re_ohm": 5.8175,
         "passivity_ok": true
       },
       "resonances_hz": [
@@ -295,7 +295,7 @@
           "type": "port_fb_rear"
         },
         {
-          "freq": 50.55371810744368,
+          "freq": 51.00211103806969,
           "type": "impedance_peak"
         },
         {
@@ -304,7 +304,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "881be61618648dfbcef8fd547a7524463d4daad02872e6e6333258d5602f278d"
+        "results_hash": "0f794f136eda566d75fa591c42f722440f96ea875de543347cd6586b02ae6777"
       }
     }
   ]

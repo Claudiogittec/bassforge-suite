@@ -3,7 +3,7 @@
   "name": "Bandpass 4th Order 40 L / 20 L (rear sealed 40 L, front vented 20 L @ 60 Hz)",
   "category": "bp4",
   "topology": "bp4",
-  "contract": "GM-BFRD-01-v1",
+  "contract": "GM-BFRD-01-v2",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -126,5 +126,5 @@
     }
   },
   "expected_hash": "dcc24deff25929a5774eb227c88ada4a3302f37c557344229b26a2d9667e07ca",
-  "notes": "Caso passa-banda de 4a ordem do contrato GM-BFRD-01-v1, com camaras assimetricas (40 L / 20 L) de proposito."
+  "notes": "Caso passa-banda de 4a ordem do contrato GM-BFRD-01-v2, com camaras assimetricas (40 L / 20 L) de proposito."
 }

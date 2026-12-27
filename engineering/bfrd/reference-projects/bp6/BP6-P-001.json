@@ -3,7 +3,7 @@
   "name": "Bandpass 6th Order Parallel 30 L / 30 L (rear 45 Hz, front 90 Hz)",
   "category": "bp6",
   "topology": "bp6_parallel",
-  "contract": "GM-BFRD-01-v1",
+  "contract": "GM-BFRD-01-v2",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -146,5 +146,5 @@
     }
   },
   "expected_hash": "997a2fa1fec5f5b92ac3b73c8e7221497c92316a9de8ca3145b3fa4cf367ffa8",
-  "notes": "Caso passa-banda de 6a ordem PARALELA do contrato GM-BFRD-01-v1. A BP6 Serie foi descontinuada e nao possui caso de referencia."
+  "notes": "Caso passa-banda de 6a ordem PARALELA do contrato GM-BFRD-01-v2. A BP6 Serie foi descontinuada e nao possui caso de referencia."
 }

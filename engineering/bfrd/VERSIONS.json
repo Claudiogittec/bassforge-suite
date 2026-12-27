@@ -3,8 +3,8 @@
   "contract": {
     "id": "BFRD-01",
     "base": "1.0",
-    "latest_adendo": "1.4",
-    "stage": "v1.4",
+    "latest_adendo": "2.0",
+    "stage": "v2.0",
     "solver_contract_version": "1.0",
     "spec_versions": {
       "BFRD-01": "1.0.1"
@@ -38,6 +38,16 @@
       "stage": "v1.4",
       "scope": "BP4, BP6 paralela e Planar Horn harmonizados",
       "tests": ["tests/bfrd-module4-bandpass-planar.test.js"]
+    },
+    {
+      "module": 5,
+      "adendo": "2.0",
+      "stage": "v2.0",
+      "scope": "Baseline GM-BFRD-01-v2: WP-18 ISO 2533, PAR-FOR-005/006 QL paralelo, PAR-FOR-001/FA-CRIT-01 Z_Le motriz, PAR-FOR-002 k*D circular, FA-CRIT-02 splRefPassband2Pi e PAR-FOR-004 Planar flare ABCD",
+      "tests": [
+        "tests/bfrd-golden-master.test.js",
+        "tests/bfrd-module4-bandpass-planar.test.js"
+      ]
     }
   ]
 }

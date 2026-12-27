@@ -169,6 +169,7 @@ function effectiveParams(p, derived, geometry, env) {
   const St = Math.sqrt(throat * mouth);
   const Lt = geometry.length.value;
   const style = (geometry.planar_style === 'triangle' || geometry.planar_style === 'round') ? geometry.planar_style : 'square';
+  const flareType = (geometry.flare_type === 'exponential' || geometry.flare_type === 'conical') ? geometry.flare_type : 'constant';
   const radRaw = geometry.radiation_model !== undefined ? geometry.radiation_model : geometry.planar_radiation;
   const radiation = (radRaw === 'exact') ? 'exact' : 'beranek';
 
@@ -196,6 +197,7 @@ function effectiveParams(p, derived, geometry, env) {
     ? geometry.hydraulic_radius.value
     : Math.sqrt(St / Math.PI);
   const Z0 = (env.rho0 * env.c0) / St;
+  const Z0_mouth = (env.rho0 * env.c0) / mouth;
   const d_end = (8 / (3 * Math.PI)) * a_mouth;
   const L_eff = Lt + d_end;
   const f_qw = env.c0 / (4 * L_eff);
@@ -207,9 +209,9 @@ function effectiveParams(p, derived, geometry, env) {
   const Qt = (style === 'triangle') ? 24.0 : 20.0;
 
   return {
-    Vr, St, throat, mouth, Lt, style, rearMode, vent, radiation,
+    Vr, St, throat, mouth, Lt, style, flareType, rearMode, vent, radiation,
     Ql, Cab_ac, Fb_rear, Rleak_ac,
-    a_mouth, rh, Z0, d_end, L_eff, f_qw, f_hw,
+    a_mouth, rh, Z0, Z0_mouth, d_end, L_eff, f_qw, f_hw,
     alpha_wall, Qt,
   };
 }
@@ -258,29 +260,71 @@ function solveAt(f_Hz, excOrV, p, eff, env) {
   const zRRe = yRRe / yRMag2;
   const zRIm = -yRIm / yRMag2;
 
-  // 2. Guia de onda frontal 1D (ABCD com perdas visco-térmicas + Qt)
-  const alphaAtten = eff.alpha_wall * Math.sqrt(w) + k / (2 * eff.Qt);
-  const aL = Math.min(20, alphaAtten * eff.Lt);
-  const bL = k * eff.Lt;
-  const chA = Math.cosh(aL), shA = Math.sinh(aL);
-  const cosB = Math.cos(bL), sinB = Math.sin(bL);
+  // 2. Guia de onda frontal 1D (ABCD com perdas visco-térmicas + Qt; PAR-FOR-004: segmentação flare conical/exponential)
+  let aRe = 1, aIm = 0, bRe = 0, bIm = 0, cRe = 0, cIm = 0, dRe = 1, dIm = 0;
+  const hasFlare = eff.Lt > 0
+    && eff.flareType !== 'constant'
+    && Math.abs(eff.mouth - eff.throat) > 1e-9 * Math.max(eff.throat, eff.mouth);
+  if (!hasFlare) {
+    const alphaAtten = eff.alpha_wall * Math.sqrt(w) + k / (2 * eff.Qt);
+    const aL = Math.min(20, alphaAtten * eff.Lt);
+    const bL = k * eff.Lt;
+    const chA = Math.cosh(aL), shA = Math.sinh(aL);
+    const cosB = Math.cos(bL), sinB = Math.sin(bL);
+    aRe = chA * cosB; aIm = shA * sinB;
+    const sRe = shA * cosB, sIm = chA * sinB;
+    bRe = eff.Z0 * sRe; bIm = eff.Z0 * sIm;
+    cRe = sRe / eff.Z0; cIm = sIm / eff.Z0;
+    dRe = aRe; dIm = aIm;
+  } else {
+    const M = 16;
+    const dL = eff.Lt / M;
+    const sqrtT = Math.sqrt(eff.throat);
+    const sqrtM = Math.sqrt(eff.mouth);
+    const ratioMT = eff.mouth / eff.throat;
+    for (let i = 0; i < M; i++) {
+      const x = (i + 0.5) / M;
+      const Si = (eff.flareType === 'exponential')
+        ? (eff.throat * Math.pow(ratioMT, x))
+        : Math.pow(sqrtT + x * (sqrtM - sqrtT), 2);
+      const Z0i = (env.rho0 * env.c0) / Si;
+      const alphaWallI = eff.alpha_wall * Math.sqrt(eff.St / Si);
+      const alphaI = alphaWallI * Math.sqrt(w) + k / (2 * eff.Qt);
+      const aL = Math.min(20, alphaI * dL);
+      const bL = k * dL;
+      const chA = Math.cosh(aL), shA = Math.sinh(aL);
+      const cosB = Math.cos(bL), sinB = Math.sin(bL);
+      const saRe = chA * cosB, saIm = shA * sinB;
+      const sRe = shA * cosB, sIm = chA * sinB;
+      const sbRe = Z0i * sRe, sbIm = Z0i * sIm;
+      const scRe = sRe / Z0i, scIm = sIm / Z0i;
+      // Multiplicação complexa 2x2: T_next = T * T_seg (com D_seg = A_seg)
+      const nARe = (aRe * saRe - aIm * saIm) + (bRe * scRe - bIm * scIm);
+      const nAIm = (aRe * saIm + aIm * saRe) + (bRe * scIm + bIm * scRe);
+      const nBRe = (aRe * sbRe - aIm * sbIm) + (bRe * saRe - bIm * saIm);
+      const nBIm = (aRe * sbIm + aIm * sbRe) + (bRe * saIm + bIm * saRe);
+      const nCRe = (cRe * saRe - cIm * saIm) + (dRe * scRe - dIm * scIm);
+      const nCIm = (cRe * saIm + cIm * saRe) + (dRe * scIm + dIm * scRe);
+      const nDRe = (cRe * sbRe - cIm * sbIm) + (dRe * saRe - dIm * saIm);
+      const nDIm = (cRe * sbIm + cIm * sbRe) + (dRe * saIm + dIm * saRe);
+      aRe = nARe; aIm = nAIm;
+      bRe = nBRe; bIm = nBIm;
+      cRe = nCRe; cIm = nCIm;
+      dRe = nDRe; dIm = nDIm;
+    }
+  }
 
-  const aRe = chA * cosB, aIm = shA * sinB;
-  const sRe = shA * cosB, sIm = chA * sinB;
-  const bRe = eff.Z0 * sRe, bIm = eff.Z0 * sIm;
-  const cRe = sRe / eff.Z0, cIm = sIm / eff.Z0;
-
-  // 3. Impedância de radiação de boca em semi-espaço 2π
+  // 3. Impedância de radiação de boca em semi-espaço 2π (usa Z0_mouth — PAR-FOR-004)
   //    Beranek (default, EQ-PLN-04) ou pistão exato Bessel/Struve (KB-05-EQ-005, opt-in)
   const ka = k * eff.a_mouth;
   const rad = planarRadiationImpedance(ka, eff.radiation);
-  const zRadRe = eff.Z0 * rad.rr;
-  const zRadIm = eff.Z0 * rad.xr;
+  const zRadRe = eff.Z0_mouth * rad.rr;
+  const zRadIm = eff.Z0_mouth * rad.xr;
 
   const numTRe = (aRe * zRadRe - aIm * zRadIm) + bRe;
   const numTIm = (aRe * zRadIm + aIm * zRadRe) + bIm;
-  const denTRe = (cRe * zRadRe - cIm * zRadIm) + aRe;
-  const denTIm = (cRe * zRadIm + cIm * zRadRe) + aIm;
+  const denTRe = (cRe * zRadRe - cIm * zRadIm) + dRe;
+  const denTIm = (cRe * zRadIm + cIm * zRadRe) + dIm;
   const denTMag2 = denTRe * denTRe + denTIm * denTIm;
 
   const zThRe = (numTRe * denTRe + numTIm * denTIm) / denTMag2;

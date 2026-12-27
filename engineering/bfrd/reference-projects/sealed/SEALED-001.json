@@ -3,7 +3,7 @@
   "name": "Sealed Butterworth B2 (Qtc target = 1/sqrt(2))",
   "category": "sealed",
   "topology": "sealed",
-  "contract": "GM-BFRD-01-v1",
+  "contract": "GM-BFRD-01-v2",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -102,5 +102,5 @@
     }
   },
   "expected_hash": "cf7012d93892fc26f3892b8d83c7e7fe9544a543e2ff7d9d6250b9c98228bcf5",
-  "notes": "Alinhamento Butterworth selado do contrato GM-BFRD-01-v1. Para Qtc = 1/sqrt(2) exato, f3 = Fc; o f3 armazenado e o resultado exato da raiz de |H| = 1/sqrt(2)."
+  "notes": "Alinhamento Butterworth selado do contrato GM-BFRD-01-v2. Para Qtc = 1/sqrt(2) exato, f3 = Fc; o f3 armazenado e o resultado exato da raiz de |H| = 1/sqrt(2)."
 }

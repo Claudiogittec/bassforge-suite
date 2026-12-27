@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * BassForge GM-BFRD-01-v1 — Golden Master Analítico (6 topologias)
+ * BassForge GM-BFRD-01-v2 — Golden Master Analítico (6 topologias)
  *
  * Harness independente do app (`src/`) e do solver de referência
  * (`tools/bfrd-reference/`). Reimplementa apenas as formas fechadas
@@ -257,7 +257,7 @@ function main() {
       for (const key of REQUIRED) {
         assert(json[key] !== undefined && json[key] !== null, `${rel}: campo obrigatório '${key}' ausente`);
       }
-      assert(json.contract === 'GM-BFRD-01-v1', `${rel}: contract deve ser 'GM-BFRD-01-v1'`);
+      assert(json.contract === 'GM-BFRD-01-v2', `${rel}: contract deve ser 'GM-BFRD-01-v2'`);
       assert(TOPOLOGIES.includes(json.topology), `${rel}: topology '${json.topology}' fora do contrato`);
       assert(typeof json.driver.id === 'string' && typeof json.driver.spec_version === 'string',
         `${rel}: driver.id/spec_version inválidos`);
@@ -437,7 +437,7 @@ function main() {
   // ── Relatório ─────────────────────────────────────────────────────────────
   console.log('');
   console.log('================================================================');
-  console.log('  BassForge GM-BFRD-01-v1 — Golden Master Analítico');
+  console.log('  BassForge GM-BFRD-01-v2 — Golden Master Analítico');
   console.log('================================================================');
   for (const line of checks) console.log(line);
   if (failures.length > 0) {
