@@ -71,3 +71,20 @@ engine.py (FreeCAD 1.1 / OpenCASCADE B-Rep)
   - O arquivo explodido não é aprovado para ensino/publicação.
 - Se `all_proofs_passed == True`:
   - `status = "PROVEN"` e o guia passo a passo + `.FCStd` (montada e explodida) + `.step` + JSON de provas são emitidos.
+
+## 5. Status Congelado — Família `01_CAIXA_SELADA` (`8/8 PROVEN`)
+
+Todos os 8 moldes de referência de `C:\Users\Dinalli\Desktop\BassForge\IMAGENS\01_CAIXA_SELADA\` foram reproduzidos em FreeCAD 1.1.4 e aprovados em `P-01..P-05`:
+
+| # | `template_id` | Pasta de Referência | Peso MDF | Provas | Status |
+|---|---|---|---|---|---|
+| 1 | `01_sealed_rect_1sub_normal` | `Retangulo/1SUB/NORMAL` | `10.29 kg` | `P-01..P-05` | `PROVEN` |
+| 2 | `02_sealed_rect_1sub_inverted` | `Retangulo/1SUB/INVERTIDA` | `10.29 kg` | `P-01..P-05` | `PROVEN` |
+| 3 | `03_sealed_rect_2sub_normal` | `Retangulo/2SUBS/NORMAL` | `15.88 kg` | `P-01..P-05` | `PROVEN` |
+| 4 | `04_sealed_rect_2sub_inverted` | `Retangulo/2SUBS/INVERTIDA` | `15.88 kg` | `P-01..P-05` | `PROVEN` |
+| 5 | `05_sealed_trap_1sub_normal` | `Trapezio/1SUB/NORMAL` | `10.40 kg` | `P-01..P-05` | `PROVEN` |
+| 6 | `06_sealed_trap_1sub_inverted` | `Trapezio/1SUB/INVERTIDA` | `10.40 kg` | `P-01..P-05` | `PROVEN` |
+| 7 | `07_sealed_trap_2sub_normal` | `Trapezio/2SUBS/NORMAL` | `16.06 kg` | `P-01..P-05` | `PROVEN` |
+| 8 | `08_sealed_trap_2sub_inverted` | `Trapezio/2SUBS/INVERTIDA` | `16.06 kg` | `P-01..P-05` | `PROVEN` |
+
+**Nota física validada pelo OpenCASCADE:** nas variantes trapezoidais, o `P_TOP` não pode descer estritamente na vertical `[0, 1, 0]` porque seu chanfro traseiro colide com a `P_REAR` inclinada (`12.769 mm³` em `α = 0.05`). O vetor de inserção aprovado pelo motor é `[0, cos(θ), sin(θ)]` (descida diagonal acompanhando o ângulo traseiro).

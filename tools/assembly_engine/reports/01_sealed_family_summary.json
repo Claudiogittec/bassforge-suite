@@ -1,0 +1,137 @@
+{
+  "schema": "bassforge-assembly-family-summary/v1",
+  "family": "01_CAIXA_SELADA",
+  "total_variants": 8,
+  "proven_variants": 8,
+  "all_passed": true,
+  "variants": [
+    {
+      "template_id": "01_sealed_rect_1sub_normal",
+      "reference_dir": "01_CAIXA_SELADA/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 10.29,
+      "steps_count": 6,
+      "report": "01_sealed_rect_1sub_normal_proof.json"
+    },
+    {
+      "template_id": "02_sealed_rect_1sub_inverted",
+      "reference_dir": "01_CAIXA_SELADA/Retangulo/1SUB/INVERTIDA",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 10.29,
+      "steps_count": 6,
+      "report": "02_sealed_rect_1sub_inverted_proof.json"
+    },
+    {
+      "template_id": "03_sealed_rect_2sub_normal",
+      "reference_dir": "01_CAIXA_SELADA/Retangulo/2SUBS/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 15.88,
+      "steps_count": 6,
+      "report": "03_sealed_rect_2sub_normal_proof.json"
+    },
+    {
+      "template_id": "04_sealed_rect_2sub_inverted",
+      "reference_dir": "01_CAIXA_SELADA/Retangulo/2SUBS/INVERTIDA",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 15.88,
+      "steps_count": 6,
+      "report": "04_sealed_rect_2sub_inverted_proof.json"
+    },
+    {
+      "template_id": "05_sealed_trap_1sub_normal",
+      "reference_dir": "01_CAIXA_SELADA/Trapezio/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 10.4,
+      "steps_count": 6,
+      "report": "05_sealed_trap_1sub_normal_proof.json"
+    },
+    {
+      "template_id": "06_sealed_trap_1sub_inverted",
+      "reference_dir": "01_CAIXA_SELADA/Trapezio/1SUB/INVERTIDA",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 10.4,
+      "steps_count": 6,
+      "report": "06_sealed_trap_1sub_inverted_proof.json"
+    },
+    {
+      "template_id": "07_sealed_trap_2sub_normal",
+      "reference_dir": "01_CAIXA_SELADA/Trapezio/2SUBS/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 16.06,
+      "steps_count": 6,
+      "report": "07_sealed_trap_2sub_normal_proof.json"
+    },
+    {
+      "template_id": "08_sealed_trap_2sub_inverted",
+      "reference_dir": "01_CAIXA_SELADA/Trapezio/2SUBS/INVERTIDA",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 16.06,
+      "steps_count": 6,
+      "report": "08_sealed_trap_2sub_inverted_proof.json"
+    }
+  ]
+}

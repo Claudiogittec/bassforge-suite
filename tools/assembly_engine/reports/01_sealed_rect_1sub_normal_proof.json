@@ -1,6 +1,6 @@
 {
   "schema": "bassforge-assembly-proof/v1",
-  "generated_at": "2026-12-27T19:35:56.387759+00:00",
+  "generated_at": "2026-12-27T19:44:48.880898+00:00",
   "freecad_version": "1.1.4",
   "template_id": "01_sealed_rect_1sub_normal",
   "reference_dir": "01_CAIXA_SELADA/Retangulo/1SUB/NORMAL",
@@ -486,7 +486,7 @@
         "P_REAR"
       ],
       "reference_image": "2.png / 3.png",
-      "instruction": "Encaixe as duas LATERAIS (C × B) sobre a BASE e encostadas na TRASEIRA."
+      "instruction": "Encaixe as laterais (C × B) sobre a BASE e encostadas na TRASEIRA."
     },
     {
       "step": 4,
@@ -502,7 +502,7 @@
         "P_SIDE_R"
       ],
       "reference_image": "3.png",
-      "instruction": "Feche o topo com o TAMPO (F × C) apoiado nas duas LATERAIS e faceado com a TRASEIRA."
+      "instruction": "Feche o topo com o TAMPO (F × C) apoiado nas laterais e faceado com a TRASEIRA."
     },
     {
       "step": 5,
@@ -510,7 +510,7 @@
         "P_FRONT"
       ],
       "labels": [
-        "Baffle Frontal c/ Furo (F × E)"
+        "Baffle Frontal c/ 1 Furo(s) (F × E)"
       ],
       "depends_on": [
         "P_BASE",
@@ -519,7 +519,7 @@
         "P_TOP"
       ],
       "reference_image": "4.png",
-      "instruction": "Feche a frente com o BAFFLE INTEIRIÇO (F × E) vedando BASE, LATERAIS e TAMPO."
+      "instruction": "Feche a frente com o BAFFLE INTEIRIÇO (F × E) vedando todas as bordas."
     },
     {
       "step": 6,
@@ -527,13 +527,13 @@
         "P_DRIVER_MOCK"
       ],
       "labels": [
-        "Subwoofer (Envelope Físico)"
+        "Subwoofer (Normal)"
       ],
       "depends_on": [
         "P_FRONT"
       ],
       "reference_image": "5.png",
-      "instruction": "Insira o subwoofer pelo recorte frontal até assentar a flange na face externa do BAFFLE."
+      "instruction": "Insira o subwoofer pela frente assentando a flange no BAFFLE."
     }
   ],
   "artifacts": {

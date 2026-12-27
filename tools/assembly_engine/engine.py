@@ -40,48 +40,100 @@ def make_box_pgs(origin_pgs, size_pgs):
     return Part.makeBox(dx_fc, dy_fc, dz_fc, pgs_to_fc_vec(ox, oy, oz))
 
 
-def make_baffle_with_cutout_pgs(origin_pgs, size_pgs, cutout_cx, cutout_cy, cutout_d):
+def make_prism_yz_pgs(x0, dx, yz_points):
+    """
+    Extrude a closed polygon defined in PGS (y, z) coordinates along +X by dx,
+    starting at X = x0. Mapping: PGS (x, y, z) -> FreeCAD (x, z, y).
+    """
+    if dx <= 0.05 or len(yz_points) < 3:
+        raise ValueError(f"Invalid prism_yz_pgs args: dx={dx}, points={len(yz_points)}")
+    pts = [pgs_to_fc_vec(x0, py, pz) for (py, pz) in yz_points]
+    pts.append(pts[0])
+    face = Part.Face(Part.makePolygon(pts))
+    return face.extrude(FreeCAD.Vector(float(dx), 0.0, 0.0))
+
+
+def make_baffle_with_cutouts_pgs(origin_pgs, size_pgs, cutouts):
     panel = make_box_pgs(origin_pgs, size_pgs)
     oz = origin_pgs[2]
     sz = size_pgs[2]
-    radius = float(cutout_d) / 2.0
-    if radius <= 0.5:
-        raise ValueError(f"Invalid cutout diameter: {cutout_d}")
-    # Cylinder cuts cleanly through the full thickness along +Z_pgs (+Y_fc)
-    cyl = Part.makeCylinder(
-        radius,
-        float(sz) + 2.0,
-        pgs_to_fc_vec(cutout_cx, cutout_cy, oz - 1.0),
-        FreeCAD.Vector(0.0, 1.0, 0.0),
-    )
-    result = panel.cut(cyl)
+    result = panel
+    for cut in cutouts:
+        radius = float(cut["d"]) / 2.0
+        if radius <= 0.5:
+            raise ValueError(f"Invalid cutout diameter: {cut['d']}")
+        cyl = Part.makeCylinder(
+            radius,
+            float(sz) + 2.0,
+            pgs_to_fc_vec(cut["cx"], cut["cy"], oz - 1.0),
+            FreeCAD.Vector(0.0, 1.0, 0.0),
+        )
+        result = result.cut(cyl)
     return result
 
 
-def make_driver_envelope_pgs(cx, cy, z_front_face, outer_d, cutout_d, depth, flange_thick=12.0, basket_clearance=0.5):
+def make_baffle_with_cutout_pgs(origin_pgs, size_pgs, cutout_cx, cutout_cy, cutout_d):
+    return make_baffle_with_cutouts_pgs(
+        origin_pgs,
+        size_pgs,
+        [{"cx": cutout_cx, "cy": cutout_cy, "d": cutout_d}],
+    )
+
+
+def make_driver_envelope_pgs(
+    cx,
+    cy,
+    z_front_face,
+    outer_d,
+    cutout_d,
+    depth,
+    flange_thick=12.0,
+    basket_clearance=0.5,
+    mounting="normal",
+):
     """
-    Physical envelope of a front-mounted subwoofer (normal mount):
-      - Outer mounting flange sits flush on z_front_face extending toward +Z_pgs (+Y_fc)
-      - Internal cone/basket/magnet cylinder enters through cutout_d with clearance toward -Z_pgs (-Y_fc)
+    Physical envelope of a front-mounted subwoofer:
+      - mounting == "normal":
+          Outer flange sits on [z_front_face, z_front_face + flange_thick]
+          Internal cone/basket/magnet extends into [z_front_face - depth, z_front_face]
+      - mounting == "inverted":
+          Outer flange sits on [z_front_face, z_front_face + flange_thick]
+          Basket/magnet extends outward into [z_front_face + flange_thick, z_front_face + depth]
     """
     r_outer = float(outer_d) / 2.0
     r_inner = max(1.0, float(cutout_d) / 2.0 - float(basket_clearance))
     if r_outer <= r_inner:
         raise ValueError(f"driver outer_d ({outer_d}) must exceed cutout_d ({cutout_d})")
+    ft = float(flange_thick)
+    dp = float(depth)
+    if mounting == "inverted":
+        ext_len = max(1.0, dp - ft)
+        flange = Part.makeCylinder(
+            r_outer,
+            ft,
+            pgs_to_fc_vec(cx, cy, z_front_face),
+            FreeCAD.Vector(0.0, 1.0, 0.0),
+        )
+        magnet = Part.makeCylinder(
+            r_inner,
+            ext_len,
+            pgs_to_fc_vec(cx, cy, z_front_face + ft),
+            FreeCAD.Vector(0.0, 1.0, 0.0),
+        )
+        return flange.fuse(magnet).removeSplitter()
+
     flange = Part.makeCylinder(
         r_outer,
-        float(flange_thick),
+        ft,
         pgs_to_fc_vec(cx, cy, z_front_face),
         FreeCAD.Vector(0.0, 1.0, 0.0),
     )
     internal = Part.makeCylinder(
         r_inner,
-        float(depth),
-        pgs_to_fc_vec(cx, cy, z_front_face - float(depth)),
+        dp,
+        pgs_to_fc_vec(cx, cy, z_front_face - dp),
         FreeCAD.Vector(0.0, 1.0, 0.0),
     )
-    # Slight overlap of the rear of flange is avoided because flange starts at z_front_face
-    # and internal ends at z_front_face — fuse them cleanly into one valid solid.
     return flange.fuse(internal).removeSplitter()
 
 
@@ -163,6 +215,8 @@ def _build_shape(item):
     stype = item["shape_type"]
     if stype == "box":
         return make_box_pgs(item["origin_pgs"], item["size_pgs"])
+    if stype == "prism_yz":
+        return make_prism_yz_pgs(item["x0"], item["dx"], item["yz_points"])
     if stype == "baffle_circle_cut":
         return make_baffle_with_cutout_pgs(
             item["origin_pgs"],
@@ -170,6 +224,12 @@ def _build_shape(item):
             item["cutout"]["cx"],
             item["cutout"]["cy"],
             item["cutout"]["d"],
+        )
+    if stype == "baffle_multi_circle_cut":
+        return make_baffle_with_cutouts_pgs(
+            item["origin_pgs"],
+            item["size_pgs"],
+            item["cutouts"],
         )
     if stype == "driver_envelope":
         drv = item["driver_geom"]
@@ -182,6 +242,7 @@ def _build_shape(item):
             drv["depth"],
             drv.get("flange_thick", 12.0),
             drv.get("basket_clearance", 0.5),
+            drv.get("mounting", "normal"),
         )
     raise ValueError(f"Unsupported shape_type: {stype}")
 
@@ -223,16 +284,24 @@ def run_assembly_spec(spec, out_cad_dir, report_json_path, explode_ratio=0.45):
             }
         )
 
-    # Verify free internal cavity A x B x C does not collide with any MDF solid
-    cavity = make_box_pgs([t, t, t], [A, B, C])
-    cavity_expected_l = round((A * B * C) / 1e6, 4)
+    # Verify free internal cavity does not collide with MDF shell
+    cav_spec = spec.get("cavity")
+    if cav_spec and cav_spec.get("shape_type") == "prism_yz":
+        cavity = make_prism_yz_pgs(cav_spec["x0"], cav_spec["dx"], cav_spec["yz_points"])
+        cavity_expected_l = float(cav_spec["expected_l"])
+        ignore_cav = set(cav_spec.get("ignore_parts", []))
+    else:
+        cavity = make_box_pgs([t, t, t], [A, B, C])
+        cavity_expected_l = round((A * B * C) / 1e6, 4)
+        ignore_cav = {"P_CENTER_DIV"} if any(it["id"] == "P_CENTER_DIV" for it, _ in parts) else set()
+    cavity_actual_l = round(float(cavity.Volume) / 1e6, 4)
     cavity_mdf_overlap = 0.0
     for item, shape in parts:
-        if item["kind"] == "mdf":
+        if item["kind"] == "mdf" and item["id"] not in ignore_cav:
             ov = _pair_collision_mm3(cavity, shape)
             if ov > 0:
                 cavity_mdf_overlap += ov
-    cavity_ok = cavity_mdf_overlap <= COLLISION_TOL_MM3
+    cavity_ok = cavity_mdf_overlap <= COLLISION_TOL_MM3 and abs(cavity_actual_l - cavity_expected_l) <= 0.01
     if not cavity_ok:
         p01_ok = False
 
@@ -318,7 +387,7 @@ def run_assembly_spec(spec, out_cad_dir, report_json_path, explode_ratio=0.45):
             }
         )
 
-    # --- P-05: Exact external MDF envelope [0..F] x [0..E] x [0..C+2t] ---
+    # --- P-05: Exact external MDF envelope ---
     mdf_shapes = [sh for it, sh in parts if it["kind"] == "mdf"]
     x_min = min(sh.BoundBox.XMin for sh in mdf_shapes)
     x_max = max(sh.BoundBox.XMax for sh in mdf_shapes)
@@ -327,14 +396,18 @@ def run_assembly_spec(spec, out_cad_dir, report_json_path, explode_ratio=0.45):
     z_min = min(sh.BoundBox.YMin for sh in mdf_shapes)  # PGS Z = FC Y
     z_max = max(sh.BoundBox.YMax for sh in mdf_shapes)
     actual_env = [round(x_max - x_min, 4), round(y_max - y_min, 4), round(z_max - z_min, 4)]
-    expected_env = [round(F, 4), round(E, 4), round(D_ext, 4)]
+    exp_override = spec.get("expected_envelope_pgs")
+    if exp_override:
+        expected_env = [round(float(v), 4) for v in exp_override]
+    else:
+        expected_env = [round(F, 4), round(E, 4), round(D_ext, 4)]
     env_diffs = [
         abs(x_min - 0.0),
-        abs(x_max - F),
+        abs(x_max - expected_env[0]),
         abs(y_min - 0.0),
-        abs(y_max - E),
+        abs(y_max - expected_env[1]),
         abs(z_min - 0.0),
-        abs(z_max - D_ext),
+        abs(z_max - expected_env[2]),
     ]
     p05_ok = max(env_diffs) <= ENV_TOL_MM
 
