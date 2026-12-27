@@ -88,3 +88,20 @@ Todos os 8 moldes de referência de `C:\Users\Dinalli\Desktop\BassForge\IMAGENS\
 | 8 | `08_sealed_trap_2sub_inverted` | `Trapezio/2SUBS/INVERTIDA` | `16.06 kg` | `P-01..P-05` | `PROVEN` |
 
 **Nota física validada pelo OpenCASCADE:** nas variantes trapezoidais, o `P_TOP` não pode descer estritamente na vertical `[0, 1, 0]` porque seu chanfro traseiro colide com a `P_REAR` inclinada (`12.769 mm³` em `α = 0.05`). O vetor de inserção aprovado pelo motor é `[0, cos(θ), sin(θ)]` (descida diagonal acompanhando o ângulo traseiro).
+
+## 6. Matriz Congelada Completa — `50/50` Moldes de Referência (`PROVEN`)
+
+Todas as 7 famílias de gabinetes de `C:\Users\Dinalli\Desktop\BassForge\IMAGENS\` foram reproduzidas e aprovadas em `P-01..P-05` no FreeCAD 1.1.4 OpenCASCADE:
+
+| Família | Variantes Únicas | Resumo JSON | Status |
+|---|---|---|---|
+| `01_CAIXA_SELADA` | `8` (`Retangulo`/`Trapezio` × `1SUB`/`2SUBS` × `NORMAL`/`INVERTIDA`) | `01_sealed_family_summary.json` | **`8/8 PROVEN`** |
+| `02_CAIXA_DUTADA` | `20` (`Redondo`, `Slot H`, `Slot V`, `Triangulo`, `Duto Único Redondo/Vert` — pasta `Retângulo` tem SHA-256 idêntico a `Retangulo`) | `02_vented_family_summary.json` | **`20/20 PROVEN`** |
+| `03_BANDPASS_4_ORDEM` | `6` (`2` Slot Ret. + `4` Redondo Ret./Trap.) | `03_04_bandpass_family_summary.json` | **`6/6 PROVEN`** |
+| `04_BANDPASS_6_ORDEM_PARALELO` | `6` (`2` Slot Ret. + `4` Redondo Ret./Trap.) | `03_04_bandpass_family_summary.json` | **`6/6 PROVEN`** |
+| `06_BAFFLE_PLANAR_HORN_QUADRADO` | `4` (`Retangulo`/`Trapezio` × `1SUB`/`2SUB`) | `06_08_planar_freeair_summary.json` | **`4/4 PROVEN`** |
+| `07_BAFFLE_PLANAR_HORN_TRIANGULO` | `4` (`Retangulo`/`Trapezio` × `1SUB`/`2SUB`) | `06_08_planar_freeair_summary.json` | **`4/4 PROVEN`** |
+| `08_BAFFLE_INFINITO_FREE_AIR` | `2` (`1SUB`/`2SUB`) | `06_08_planar_freeair_summary.json` | **`2/2 PROVEN`** |
+| **Total de Gabinetes** | **`50`** | **4 resumos / 50 relatórios** | **`50/50 PROVEN`** |
+
+Artefatos CAD (`.FCStd` montada + explodida 45% e `.step`) gerados fora do Git em `C:\Users\Dinalli\Desktop\BassForge\BassForge_CAD_Biblioteca\09_Assembly_Engine_v1\`.

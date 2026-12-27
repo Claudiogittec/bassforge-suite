@@ -1,0 +1,169 @@
+{
+  "schema": "bassforge-assembly-family-summary/v1",
+  "family": "06_08_PLANAR_FREEAIR",
+  "total_variants": 10,
+  "proven_variants": 10,
+  "all_passed": true,
+  "variants": [
+    {
+      "template_id": "41_planar_sq_rect_1sub",
+      "reference_dir": "06_BAFFLE_PLANAR_HORN_QUADRADO/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 13.66,
+      "steps_count": 5,
+      "report": "41_planar_sq_rect_1sub_proof.json"
+    },
+    {
+      "template_id": "42_planar_sq_rect_2sub",
+      "reference_dir": "06_BAFFLE_PLANAR_HORN_QUADRADO/Retangulo/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 24.98,
+      "steps_count": 5,
+      "report": "42_planar_sq_rect_2sub_proof.json"
+    },
+    {
+      "template_id": "43_planar_sq_trap_1sub",
+      "reference_dir": "06_BAFFLE_PLANAR_HORN_QUADRADO/Trapezio/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 13.51,
+      "steps_count": 5,
+      "report": "43_planar_sq_trap_1sub_proof.json"
+    },
+    {
+      "template_id": "44_planar_sq_trap_2sub",
+      "reference_dir": "06_BAFFLE_PLANAR_HORN_QUADRADO/Trapezio/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 24.73,
+      "steps_count": 5,
+      "report": "44_planar_sq_trap_2sub_proof.json"
+    },
+    {
+      "template_id": "45_planar_tri_rect_1sub",
+      "reference_dir": "07_BAFFLE_PLANAR_HORN_TRIANGULO/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 13.93,
+      "steps_count": 5,
+      "report": "45_planar_tri_rect_1sub_proof.json"
+    },
+    {
+      "template_id": "46_planar_tri_rect_2sub",
+      "reference_dir": "07_BAFFLE_PLANAR_HORN_TRIANGULO/Retangulo/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 25.41,
+      "steps_count": 5,
+      "report": "46_planar_tri_rect_2sub_proof.json"
+    },
+    {
+      "template_id": "47_planar_tri_trap_1sub",
+      "reference_dir": "07_BAFFLE_PLANAR_HORN_TRIANGULO/Trapezio/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 13.77,
+      "steps_count": 5,
+      "report": "47_planar_tri_trap_1sub_proof.json"
+    },
+    {
+      "template_id": "48_planar_tri_trap_2sub",
+      "reference_dir": "07_BAFFLE_PLANAR_HORN_TRIANGULO/Trapezio/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 25.15,
+      "steps_count": 5,
+      "report": "48_planar_tri_trap_2sub_proof.json"
+    },
+    {
+      "template_id": "49_free_air_1sub",
+      "reference_dir": "08_BAFFLE_INFINITO_FREE_AIR/1SUB",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 2.04,
+      "steps_count": 2,
+      "report": "49_free_air_1sub_proof.json"
+    },
+    {
+      "template_id": "50_free_air_2sub",
+      "reference_dir": "08_BAFFLE_INFINITO_FREE_AIR/2SUB",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 3.16,
+      "steps_count": 2,
+      "report": "50_free_air_2sub_proof.json"
+    }
+  ]
+}

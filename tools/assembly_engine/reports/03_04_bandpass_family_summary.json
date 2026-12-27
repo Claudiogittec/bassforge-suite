@@ -1,0 +1,201 @@
+{
+  "schema": "bassforge-assembly-family-summary/v1",
+  "family": "03_04_BANDPASS",
+  "total_variants": 12,
+  "proven_variants": 12,
+  "all_passed": true,
+  "variants": [
+    {
+      "template_id": "29_bp4_slot_rect_1sub",
+      "reference_dir": "03_BANDPASS_4_ORDEM/DutoQuadrado/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 14.68,
+      "steps_count": 5,
+      "report": "29_bp4_slot_rect_1sub_proof.json"
+    },
+    {
+      "template_id": "30_bp4_slot_rect_2sub",
+      "reference_dir": "03_BANDPASS_4_ORDEM/DutoQuadrado/Retangulo/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 24.74,
+      "steps_count": 5,
+      "report": "30_bp4_slot_rect_2sub_proof.json"
+    },
+    {
+      "template_id": "31_bp4_round_rect_1sub",
+      "reference_dir": "03_BANDPASS_4_ORDEM/DutoRedondo/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 14.07,
+      "steps_count": 6,
+      "report": "31_bp4_round_rect_1sub_proof.json"
+    },
+    {
+      "template_id": "32_bp4_round_rect_2sub",
+      "reference_dir": "03_BANDPASS_4_ORDEM/DutoRedondo/Retangulo/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 23.52,
+      "steps_count": 6,
+      "report": "32_bp4_round_rect_2sub_proof.json"
+    },
+    {
+      "template_id": "33_bp4_round_trap_1sub",
+      "reference_dir": "03_BANDPASS_4_ORDEM/DutoRedondo/Trapezio/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 13.09,
+      "steps_count": 6,
+      "report": "33_bp4_round_trap_1sub_proof.json"
+    },
+    {
+      "template_id": "34_bp4_round_trap_2sub",
+      "reference_dir": "03_BANDPASS_4_ORDEM/DutoRedondo/Trapezio/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 21.98,
+      "steps_count": 6,
+      "report": "34_bp4_round_trap_2sub_proof.json"
+    },
+    {
+      "template_id": "35_bp6_slot_rect_1sub",
+      "reference_dir": "04_BANDPASS_6_ORDEM_PARALELO/DutoQuadrado/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 15.39,
+      "steps_count": 5,
+      "report": "35_bp6_slot_rect_1sub_proof.json"
+    },
+    {
+      "template_id": "36_bp6_slot_rect_2sub",
+      "reference_dir": "04_BANDPASS_6_ORDEM_PARALELO/DutoQuadrado/Retangulo/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 26.93,
+      "steps_count": 5,
+      "report": "36_bp6_slot_rect_2sub_proof.json"
+    },
+    {
+      "template_id": "37_bp6_round_rect_1sub",
+      "reference_dir": "04_BANDPASS_6_ORDEM_PARALELO/DutoRedondo/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 13.96,
+      "steps_count": 6,
+      "report": "37_bp6_round_rect_1sub_proof.json"
+    },
+    {
+      "template_id": "38_bp6_round_rect_2sub",
+      "reference_dir": "04_BANDPASS_6_ORDEM_PARALELO/DutoRedondo/Retangulo/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 23.31,
+      "steps_count": 6,
+      "report": "38_bp6_round_rect_2sub_proof.json"
+    },
+    {
+      "template_id": "39_bp6_round_trap_1sub",
+      "reference_dir": "04_BANDPASS_6_ORDEM_PARALELO/DutoRedondo/Trapezio/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 12.99,
+      "steps_count": 6,
+      "report": "39_bp6_round_trap_1sub_proof.json"
+    },
+    {
+      "template_id": "40_bp6_round_trap_2sub",
+      "reference_dir": "04_BANDPASS_6_ORDEM_PARALELO/DutoRedondo/Trapezio/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 21.76,
+      "steps_count": 6,
+      "report": "40_bp6_round_trap_2sub_proof.json"
+    }
+  ]
+}

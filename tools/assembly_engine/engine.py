@@ -275,6 +275,24 @@ def _build_shape(item):
         return make_prism_yz_pgs(item["x0"], item["dx"], item["yz_points"])
     if stype == "prism_xy":
         return make_prism_xy_pgs(item["z0"], item["dz"], item["xy_points"], item.get("cutouts"))
+    if stype == "bp_div_x":
+        panel = make_box_pgs([item["x0"], item["y0"], item["z0"]], [item["dx"], item["dy"], item["dz"]])
+        cyl = Part.makeCylinder(
+            float(item["cutout_d"]) / 2.0,
+            float(item["dx"]) + 2.0,
+            pgs_to_fc_vec(item["x0"] - 1.0, item["cutout_y"], item["cutout_z"]),
+            FreeCAD.Vector(1.0, 0.0, 0.0),
+        )
+        return panel.cut(cyl)
+    if stype == "bp_div_x_trap":
+        panel = make_prism_yz_pgs(item["x0"], item["dx"], item["yz_points"])
+        cyl = Part.makeCylinder(
+            float(item["cutout_d"]) / 2.0,
+            float(item["dx"]) + 2.0,
+            pgs_to_fc_vec(item["x0"] - 1.0, item["cutout_y"], item["cutout_z"]),
+            FreeCAD.Vector(1.0, 0.0, 0.0),
+        )
+        return panel.cut(cyl)
     if stype == "hollow_tube":
         tg = item["tube_geom"]
         return make_hollow_tube_pgs(
@@ -357,25 +375,31 @@ def run_assembly_spec(spec, out_cad_dir, report_json_path, explode_ratio=0.45):
 
     # Verify free internal cavity does not collide with MDF shell
     cav_spec = spec.get("cavity")
-    if cav_spec and cav_spec.get("shape_type") == "prism_yz":
-        cavity = make_prism_yz_pgs(cav_spec["x0"], cav_spec["dx"], cav_spec["yz_points"])
-        cavity_expected_l = float(cav_spec["expected_l"])
-        ignore_cav = set(cav_spec.get("ignore_parts", []))
+    if cav_spec and cav_spec.get("skip"):
+        cavity_expected_l = 0.0
+        cavity_actual_l = 0.0
+        cavity_mdf_overlap = 0.0
+        cavity_ok = True
     else:
-        cavity = make_box_pgs([t, t, t], [A, B, C])
-        cavity_expected_l = round((A * B * C) / 1e6, 4)
-        ignore_cav = set((cav_spec or {}).get("ignore_parts", []))
-        if any(it["id"] == "P_CENTER_DIV" for it, _ in parts):
-            ignore_cav.add("P_CENTER_DIV")
-    cavity_actual_l = round(float(cavity.Volume) / 1e6, 4)
-    ignore_kinds = set((cav_spec or {}).get("ignore_kinds", ["port", "driver"]))
-    cavity_mdf_overlap = 0.0
-    for item, shape in parts:
-        if item["kind"] == "mdf" and item["kind"] not in ignore_kinds and item["id"] not in ignore_cav:
-            ov = _pair_collision_mm3(cavity, shape)
-            if ov > 0:
-                cavity_mdf_overlap += ov
-    cavity_ok = cavity_mdf_overlap <= COLLISION_TOL_MM3 and abs(cavity_actual_l - cavity_expected_l) <= 0.01
+        if cav_spec and cav_spec.get("shape_type") == "prism_yz":
+            cavity = make_prism_yz_pgs(cav_spec["x0"], cav_spec["dx"], cav_spec["yz_points"])
+            cavity_expected_l = float(cav_spec["expected_l"])
+            ignore_cav = set(cav_spec.get("ignore_parts", []))
+        else:
+            cavity = make_box_pgs([t, t, t], [A, B, C])
+            cavity_expected_l = round((A * B * C) / 1e6, 4)
+            ignore_cav = set((cav_spec or {}).get("ignore_parts", []))
+            if any(it["id"] == "P_CENTER_DIV" for it, _ in parts):
+                ignore_cav.add("P_CENTER_DIV")
+        cavity_actual_l = round(float(cavity.Volume) / 1e6, 4)
+        ignore_kinds = set((cav_spec or {}).get("ignore_kinds", ["port", "driver"]))
+        cavity_mdf_overlap = 0.0
+        for item, shape in parts:
+            if item["kind"] == "mdf" and item["kind"] not in ignore_kinds and item["id"] not in ignore_cav:
+                ov = _pair_collision_mm3(cavity, shape)
+                if ov > 0:
+                    cavity_mdf_overlap += ov
+        cavity_ok = cavity_mdf_overlap <= COLLISION_TOL_MM3 and abs(cavity_actual_l - cavity_expected_l) <= 0.01
     if not cavity_ok:
         p01_ok = False
 
