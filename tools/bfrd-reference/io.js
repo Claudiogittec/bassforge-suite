@@ -31,6 +31,72 @@ function num(v, path) {
   return v.value;
 }
 
+function posQty(v, expectedUnit, path) {
+  if (!isObj(v) || typeof v.value !== 'number' || !Number.isFinite(v.value) || v.value <= 0) {
+    throw fail('IO_INVALID', `grandeza positiva finita inválida em ${path}`, path);
+  }
+  if (v.unit !== expectedUnit) {
+    throw fail('IO_INVALID', `unidade inválida em ${path}: esperado "${expectedUnit}", recebido "${v.unit}"`, path);
+  }
+  return v.value;
+}
+
+function validateQlConfig(geom, pathPrefix, opts = {}) {
+  const allowLosslessLegacyInfinity = Boolean(opts.allowLosslessLegacyInfinity);
+  const hasMode = ('ql_mode' in geom) && geom.ql_mode !== undefined;
+  const hasVal = ('ql_value' in geom) && geom.ql_value !== undefined;
+  if (hasMode || hasVal) {
+    if (geom.ql_mode === 'finite') {
+      if (typeof geom.ql_value !== 'number' || !Number.isFinite(geom.ql_value) || geom.ql_value <= 0) {
+        throw fail('IO_INVALID', `ql_mode="finite" exige ql_value finito > 0 em ${pathPrefix}`, `${pathPrefix}.ql_value`);
+      }
+    } else if (geom.ql_mode === 'lossless') {
+      if (geom.ql_value !== null) {
+        throw fail('IO_INVALID', `ql_mode="lossless" exige ql_value === null em ${pathPrefix}`, `${pathPrefix}.ql_value`);
+      }
+    } else {
+      throw fail('IO_INVALID', `ql_mode inválido ("${geom.ql_mode}") em ${pathPrefix}`, `${pathPrefix}.ql_mode`);
+    }
+  }
+  if ('Ql' in geom && geom.Ql !== undefined) {
+    const q = geom.Ql;
+    if (!isObj(q) || q.unit !== '1' || typeof q.value !== 'number') {
+      throw fail('IO_INVALID', `Ql inválido em ${pathPrefix}.Ql`, `${pathPrefix}.Ql`);
+    }
+    if (q.value === Infinity) {
+      if (!allowLosslessLegacyInfinity) {
+        throw fail('IO_INVALID', `Ql=Infinity não permitido em ${pathPrefix}.Ql (use ql_mode="lossless", ql_value=null)`, `${pathPrefix}.Ql`);
+      }
+    } else if (!Number.isFinite(q.value) || q.value <= 0) {
+      throw fail('IO_INVALID', `Ql deve ser finito > 0 em ${pathPrefix}.Ql`, `${pathPrefix}.Ql`);
+    }
+  }
+}
+
+function validatePortGeometry(port, path) {
+  if (!isObj(port)) {
+    throw fail('IO_INVALID', `duto ausente ou inválido em ${path}`, path);
+  }
+  const hasDia = ('diameter' in port) && port.diameter !== undefined;
+  const hasArea = ('area' in port) && port.area !== undefined;
+  if (!hasDia && !hasArea) {
+    throw fail('IO_INVALID', `duto exige diameter ou area em ${path}`, path);
+  }
+  if (hasDia) posQty(port.diameter, 'm', `${path}.diameter`);
+  if (hasArea) posQty(port.area, 'm2', `${path}.area`);
+  posQty(port.length, 'm', `${path}.length`);
+  if ('count' in port && port.count !== undefined) {
+    if (typeof port.count !== 'number' || !Number.isInteger(port.count) || port.count < 1) {
+      throw fail('IO_INVALID', `port.count deve ser inteiro >= 1 em ${path}.count`, `${path}.count`);
+    }
+  }
+  if ('k_factor' in port && port.k_factor !== undefined) {
+    if (typeof port.k_factor !== 'number' || !Number.isFinite(port.k_factor) || port.k_factor < 0) {
+      throw fail('IO_INVALID', `port.k_factor deve ser finito >= 0 em ${path}.k_factor`, `${path}.k_factor`);
+    }
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // §3 driver
 // ─────────────────────────────────────────────────────────────────────────────
@@ -65,7 +131,11 @@ function validateDriver(driver) {
       throw fail('IO_DRIVER_MISSING_KEY',
         `driver.params falta primário "${k}"`, `driver.params.${k}`);
     }
-    num(driver.params[k], `driver.params.${k}`);
+    const v = num(driver.params[k], `driver.params.${k}`);
+    if (k === 'Le' ? v < 0 : v <= 0) {
+      throw fail('IO_INVALID',
+        `driver.params.${k} fora de faixa física (${v})`, `driver.params.${k}`);
+    }
   }
   return true;
 }
@@ -82,7 +152,10 @@ function validateEnvironment(env) {
     if (!(k in env)) {
       throw fail('IO_ENV_MISSING_KEY', `environment falta "${k}"`, `environment.${k}`);
     }
-    num(env[k], `environment.${k}`);
+    const v = num(env[k], `environment.${k}`);
+    if (k === 'T' ? v <= -273.15 : v <= 0) {
+      throw fail('IO_INVALID', `environment.${k} fora de faixa física (${v})`, `environment.${k}`);
+    }
   }
   return true;
 }
@@ -105,6 +178,67 @@ function validateArchitecture(arch) {
   }
   if (!isObj(arch.geometry)) {
     throw fail('IO_ARCH_GEOMETRY', 'architecture.geometry ausente');
+  }
+  const g = arch.geometry;
+  const gPath = 'architecture.geometry';
+  if (arch.type === 'free_air') {
+    if (Object.keys(g).length !== 0) {
+      throw fail('IO_INVALID', 'free_air exige architecture.geometry vazio {}', gPath);
+    }
+  } else if (arch.type === 'sealed') {
+    const allowedSealed = new Set(['Vb', 'Ql', 'ql_mode', 'ql_value', 'filling', 'fill']);
+    for (const k of Object.keys(g)) {
+      if (!allowedSealed.has(k)) {
+        throw fail('IO_INVALID', `campo espúrio "${k}" em geometry de sealed`, `${gPath}.${k}`);
+      }
+    }
+    posQty(g.Vb, 'm3', `${gPath}.Vb`);
+    validateQlConfig(g, gPath, { allowLosslessLegacyInfinity: true });
+  } else if (arch.type === 'vented') {
+    posQty(g.Vb, 'm3', `${gPath}.Vb`);
+    if (g.Fb !== undefined && g.Fb !== null) posQty(g.Fb, 'Hz', `${gPath}.Fb`);
+    validatePortGeometry(g.port, `${gPath}.port`);
+    validateQlConfig(g, gPath, { allowLosslessLegacyInfinity: false });
+  } else if (arch.type === 'bp4') {
+    posQty(g.V_rear, 'm3', `${gPath}.V_rear`);
+    posQty(g.V_front, 'm3', `${gPath}.V_front`);
+    if (g.Fb !== undefined && g.Fb !== null) posQty(g.Fb, 'Hz', `${gPath}.Fb`);
+    validatePortGeometry(g.port, `${gPath}.port`);
+    validateQlConfig(g, gPath, { allowLosslessLegacyInfinity: false });
+  } else if (arch.type === 'bp6_parallel') {
+    posQty(g.V_rear, 'm3', `${gPath}.V_rear`);
+    posQty(g.V_front, 'm3', `${gPath}.V_front`);
+    if (g.Fb_rear !== undefined && g.Fb_rear !== null) posQty(g.Fb_rear, 'Hz', `${gPath}.Fb_rear`);
+    if (g.Fb_front !== undefined && g.Fb_front !== null) posQty(g.Fb_front, 'Hz', `${gPath}.Fb_front`);
+    validatePortGeometry(g.port_rear, `${gPath}.port_rear`);
+    validatePortGeometry(g.port_front, `${gPath}.port_front`);
+    validateQlConfig(g, gPath, { allowLosslessLegacyInfinity: false });
+  } else if (arch.type === 'planar_horn') {
+    posQty(g.V_rear, 'm3', `${gPath}.V_rear`);
+    posQty(g.throat_area, 'm2', `${gPath}.throat_area`);
+    posQty(g.mouth_area, 'm2', `${gPath}.mouth_area`);
+    posQty(g.length, 'm', `${gPath}.length`);
+    if (g.planar_style !== undefined && !['square', 'triangle', 'round'].includes(g.planar_style)) {
+      throw fail('IO_INVALID', `planar_style inválido: "${g.planar_style}"`, `${gPath}.planar_style`);
+    }
+    if (g.rear_mode !== undefined && !['vented', 'sealed'].includes(g.rear_mode)) {
+      throw fail('IO_INVALID', `rear_mode inválido: "${g.rear_mode}"`, `${gPath}.rear_mode`);
+    }
+    const radModel = g.radiation_model !== undefined ? g.radiation_model : g.planar_radiation;
+    if (radModel !== undefined && !['beranek', 'exact'].includes(radModel)) {
+      throw fail('IO_INVALID', `radiation_model inválido: "${radModel}"`, `${gPath}.radiation_model`);
+    }
+    if (g.Fb_rear !== undefined && g.Fb_rear !== null) posQty(g.Fb_rear, 'Hz', `${gPath}.Fb_rear`);
+    validateQlConfig(g, gPath, { allowLosslessLegacyInfinity: false });
+    if (g.rear_mode === 'vented') {
+      validatePortGeometry(g.rear_vent, `${gPath}.rear_vent`);
+    } else if (g.rear_mode === 'sealed') {
+      if (g.rear_vent !== undefined && g.rear_vent !== null && (!isObj(g.rear_vent) || Object.keys(g.rear_vent).length > 0)) {
+        throw fail('IO_INVALID', 'planar_horn sealed não permite rear_vent não vazio', `${gPath}.rear_vent`);
+      }
+    } else if (g.rear_vent !== undefined && g.rear_vent !== null && isObj(g.rear_vent) && Object.keys(g.rear_vent).length > 0) {
+      validatePortGeometry(g.rear_vent, `${gPath}.rear_vent`);
+    }
   }
   return true;
 }
@@ -158,12 +292,25 @@ function validateTestCase(tc) {
       `frequency_grid.type inválido: "${tc.frequency_grid.type}"`);
   }
   if (tc.frequency_grid.type !== 'explicit') {
-    num(tc.frequency_grid.start, 'test_case.frequency_grid.start');
-    num(tc.frequency_grid.stop,  'test_case.frequency_grid.stop');
-    if (typeof tc.frequency_grid.points !== 'number' ||
+    const fStart = num(tc.frequency_grid.start, 'test_case.frequency_grid.start');
+    const fStop = num(tc.frequency_grid.stop,  'test_case.frequency_grid.stop');
+    if (fStart <= 0 || fStop <= fStart) {
+      throw fail('IO_INVALID', 'frequency_grid.start/stop inválidos (exige 0 < start < stop)', 'test_case.frequency_grid');
+    }
+    if (typeof tc.frequency_grid.points !== 'number' || !Number.isInteger(tc.frequency_grid.points) ||
         tc.frequency_grid.points < 100) {
       throw fail('IO_TC_GRID_POINTS',
         'frequency_grid.points deve ser >= 100');
+    }
+  } else {
+    if (!Array.isArray(tc.frequency_grid.points) || tc.frequency_grid.points.length === 0) {
+      throw fail('IO_INVALID', 'frequency_grid.points explícito deve ser array não vazio', 'test_case.frequency_grid.points');
+    }
+    for (let i = 0; i < tc.frequency_grid.points.length; i++) {
+      const fv = num(tc.frequency_grid.points[i], `test_case.frequency_grid.points[${i}]`);
+      if (fv <= 0) {
+        throw fail('IO_INVALID', `frequency_grid.points[${i}] deve ser finito > 0`, `test_case.frequency_grid.points[${i}]`);
+      }
     }
   }
   if (!Array.isArray(tc.reference_frequencies) ||
@@ -172,7 +319,10 @@ function validateTestCase(tc) {
       'test_case.reference_frequencies ausente ou vazio');
   }
   for (const rf of tc.reference_frequencies) {
-    num(rf, 'test_case.reference_frequencies[]');
+    const rfv = num(rf, 'test_case.reference_frequencies[]');
+    if (rfv <= 0) {
+      throw fail('IO_INVALID', 'reference_frequencies deve conter apenas valores > 0', 'test_case.reference_frequencies');
+    }
   }
   if (!Array.isArray(tc.outputs_requested) || tc.outputs_requested.length === 0) {
     throw fail('IO_TC_OUTPUTS',

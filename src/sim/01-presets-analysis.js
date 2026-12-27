@@ -516,6 +516,7 @@ function syncExpandedSelectForEnv() {
  */
 function setAnalysisEnvironment(env, opts = {}) {
   analysisEnv = ENV_PROFILES[env] ? env : 'automotive';
+  if (typeof bumpProjectStateRev === 'function' && !opts.skipRender) bumpProjectStateRev('env');
   const isArch = (analysisEnv === 'architectural');
   document.querySelectorAll('[data-env-btn]').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-env-btn') === analysisEnv);
@@ -762,6 +763,8 @@ function buildProjectPayload() {
     atmosphere: (typeof getProjectAtmosphere === 'function') ? getProjectAtmosphere() : null,
     analysisEnv: getAnalysisEnv(),
     chartOpts: { ...chartOpts },
+    driverMeta: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? Object.assign({}, activeDriverMeta) : null,
+    projectStateRev: (typeof getProjectStateSnapshot === 'function') ? getProjectStateSnapshot() : null,
     validation: lastBuildPack ? {
       valid: lastBuildPack.validation.valid,
       criticalCount: lastBuildPack.validation.criticalCount,
@@ -834,9 +837,9 @@ function applyProjectData(proj, opts = {}) {
         sd: Number(flds.tsSd),
         xmax: Number(flds.tsXmax),
         diameter_in: Number(flds.tsDia) || 15,
-        le: Number(flds.tsLe) || 1.5,
+        le: (flds.tsLe !== undefined && flds.tsLe !== '' && Number.isFinite(Number(flds.tsLe))) ? Number(flds.tsLe) : 1.5,
         znom: Number(flds.tsZnom) || 4,
-        vsub: Number(flds.tsVsub) || 3.5
+        vsub: (flds.tsVsub !== undefined && flds.tsVsub !== '' && Number.isFinite(Number(flds.tsVsub))) ? Number(flds.tsVsub) : 3.5
       }]);
       if (keys.length) {
         drvSel.value = keys[0];
@@ -1060,6 +1063,7 @@ function evalFilterComplex(f, fc, kind, alignCode = 'LR24') {
 
 function setHpfEnabled(enabled, shouldRecalc = true) {
   isHpfEnabled = !!enabled;
+  if (typeof bumpProjectStateRev === 'function') bumpProjectStateRev('protection');
   const btn = document.getElementById('hpfToggleBtn');
   const inp = document.getElementById('hpfCutoff');
   const sel = document.getElementById('hpfType');
@@ -1085,6 +1089,7 @@ function toggleHpfEnabled() {
 
 function setLpfEnabled(enabled, shouldRecalc = true) {
   isLpfEnabled = !!enabled;
+  if (typeof bumpProjectStateRev === 'function') bumpProjectStateRev('protection');
   const btn = document.getElementById('lpfToggleBtn');
   const inp = document.getElementById('lpfCutoff');
   const sel = document.getElementById('lpfType');
@@ -1110,6 +1115,7 @@ function toggleLpfEnabled() {
 
 function setLinkwitzEnabled(enabled, shouldRecalc = true) {
   isLtEnabled = !!enabled;
+  if (typeof bumpProjectStateRev === 'function') bumpProjectStateRev('protection');
   const btn = document.getElementById('ltToggleBtn');
   const inpFp = document.getElementById('ltFp');
   const inpQp = document.getElementById('ltQp');

@@ -1040,6 +1040,7 @@ function updateWoodlock() {
   const appVerSnap = (typeof BF_APP_VERSION === 'string' && BF_APP_VERSION) ? BF_APP_VERSION : 'dev';
   const buildIdSnap = (typeof BF_BUILD_ID === 'string' && BF_BUILD_ID) ? BF_BUILD_ID : 'dev';
   const contractStageSnap = (typeof BF_CONTRACT_STAGE === 'string' && BF_CONTRACT_STAGE) ? BF_CONTRACT_STAGE : 'dev';
+  if (typeof markProjectStageFresh === 'function') markProjectStageFresh('cad');
   lastBuildPack = {
     schema: 'bassforge-buildpack/v1',
     appVersion: appVerSnap,
@@ -1047,8 +1048,14 @@ function updateWoodlock() {
     contractStage: contractStageSnap,
     generator: `BassForge SUITE v${appVerSnap}`,
     generatedAt: new Date().toISOString(),
+    projectStateRev: (typeof getProjectStateSnapshot === 'function') ? getProjectStateSnapshot() : null,
     driver: {
       name: driverName,
+      driverKey: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.driverKey : null,
+      origin: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.origin : 'datasheet',
+      driverProvenanceClass: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.driverProvenanceClass : 'DRV-A',
+      driverSpecValidity: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.driverSpecValidity : 'VALID',
+      reference_id: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.reference_id : '',
       nDrivers,
       dia_in: tsDiaVal,
       Fs: parseFloat(document.getElementById('tsFs')?.value) || 0,

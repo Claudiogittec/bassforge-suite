@@ -5,37 +5,330 @@ const DB_STORAGE_KEY = 'BASSFORGE_DRIVER_DB_V1';
 const DB_ACTIVE_KEY = 'BASSFORGE_ACTIVE_DRIVER_V1';
 let DB_DRIVERS_MAP = {};
 let activeDbDriverName = '';
+let activeDriverMeta = null;
 
-function estimateVsubByDia(dia) {
-  const d = parseFloat(dia) || 12;
-  if (d >= 21) return 12.0;
-  if (d >= 18) return 9.0;
-  if (d >= 15) return 6.5;
-  if (d >= 12) return 3.5;
-  if (d >= 10) return 2.5;
-  return 1.5;
+// ============================================================================
+// IDENTIDADE CANÔNICA (BF-DRV-006/011), PROVENIÊNCIA (DRV-A..E) E VALIDADE v1.5
+// ============================================================================
+function bfSha256Hex(str) {
+  let bytes;
+  if (typeof TextEncoder === 'function') {
+    bytes = new TextEncoder().encode(String(str));
+  } else {
+    const s = unescape(encodeURIComponent(String(str)));
+    bytes = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+  }
+  const K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const bitLen = bytes.length * 8;
+  const totalLen = (((bytes.length + 9 + 63) >> 6) << 6);
+  const msg = new Uint8Array(totalLen);
+  msg.set(bytes);
+  msg[bytes.length] = 0x80;
+  const dv = new DataView(msg.buffer);
+  dv.setUint32(totalLen - 8, Math.floor(bitLen / 0x100000000), false);
+  dv.setUint32(totalLen - 4, bitLen >>> 0, false);
+  const w = new Uint32Array(64);
+  for (let off = 0; off < totalLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^ ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^ (w[i - 15] >>> 3);
+      const s1 = ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^ ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ ((~e) & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  return H.map(v => v.toString(16).padStart(8, '0')).join('');
+}
+
+function bfSlugSegment(raw) {
+  const s = String(raw == null ? '' : raw)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/&/g, '_and_')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return s || 'unknown';
+}
+
+function bfRoundHalfAwayTenths(znom) {
+  if (znom === undefined || znom === null || String(znom).trim() === '') return null;
+  const n = Number(znom);
+  if (!Number.isFinite(n) || n <= 0 || n > 1e14) return null;
+  const fixed = n.toFixed(6);
+  const parts = fixed.split('.');
+  const d1 = parseInt(parts[1][0], 10);
+  const d2 = parseInt(parts[1][1], 10);
+  return parseInt(parts[0], 10) * 10 + d1 + (d2 >= 5 ? 1 : 0);
+}
+
+function bfCanonicalRawIdentityTuple(drv) {
+  const brand = drv && (drv.brand ?? drv.manufacturer ?? '');
+  const model = drv && (drv.model ?? (brand ? '' : drv.name) ?? '');
+  const znom = drv ? (drv.znom ?? drv.Znom) : undefined;
+  const ref = drv ? (drv.reference_id ?? drv.referenceId ?? '') : '';
+  const m_norm = String(brand == null ? '' : brand).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  const mod_norm = String(model == null ? '' : model).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  const zTenths = bfRoundHalfAwayTenths(znom);
+  const z_canon = (zTenths !== null) ? ('z_tenths:' + String(zTenths)) : 'null';
+  const refTrim = String(ref == null ? '' : ref).normalize('NFC').trim();
+  const ref_norm = refTrim ? refTrim : 'null';
+  const rawString = `${m_norm}\x1F${mod_norm}\x1F${z_canon}\x1F${ref_norm}`;
+  return { m_norm, mod_norm, z_canon, zTenths, ref_norm, rawString };
+}
+
+function bfComputeDriverKey(drv) {
+  const t = bfCanonicalRawIdentityTuple(drv || {});
+  const brand = drv && (drv.brand ?? drv.manufacturer ?? '');
+  const model = drv && (drv.model ?? (brand ? '' : drv.name) ?? '');
+  const variantToken = (t.ref_norm !== 'null')
+    ? ('ref:' + bfSlugSegment(t.ref_norm))
+    : ((t.zTenths !== null) ? ('z:' + String(t.zTenths)) : 'z:unknown');
+  return `${bfSlugSegment(brand)}/${bfSlugSegment(model)}/${variantToken}`;
+}
+
+const BF_DRV_PROV_RANK = Object.freeze({ 'DRV-E': 0, 'DRV-D': 1, 'DRV-C': 2, 'DRV-B': 3, 'DRV-A': 4 });
+const BF_DRV_CORE_PARAMS = Object.freeze(['Fs', 'Vas', 'Qes', 'Qms', 'Re', 'Sd', 'Xmax', 'Pe']);
+const BF_VALID_ORIGINS = Object.freeze(['datasheet', 'measured', 'hybrid', 'synthetic_reference', 'placeholder_unverified']);
+
+function bfNormalizeDriverOrigin(origin) {
+  const s = String(origin == null ? '' : origin).trim().toLowerCase();
+  if (s === 'mixed') return 'hybrid';
+  if (BF_VALID_ORIGINS.includes(s)) return s;
+  return 'datasheet';
+}
+
+function bfEvaluateDriverProvenance(drv) {
+  const d = drv || {};
+  const origin = bfNormalizeDriverOrigin(d.origin);
+  const defaultClass = (origin === 'datasheet' || origin === 'synthetic_reference')
+    ? 'DRV-A'
+    : (origin === 'measured'
+      ? 'DRV-B'
+      : (origin === 'placeholder_unverified' ? 'DRV-E' : null));
+  const rawProv = (d.parameterProvenance && typeof d.parameterProvenance === 'object') ? d.parameterProvenance : {};
+  const parameterProvenance = {};
+  const distinctClasses = new Set();
+  let worstRank = 4;
+  let worstClass = 'DRV-A';
+  let hasMissingParameterProvenance = false;
+
+  for (let i = 0; i < BF_DRV_CORE_PARAMS.length; i++) {
+    const k = BF_DRV_CORE_PARAMS[i];
+    const kl = k.toLowerCase();
+    const explicit = rawProv[k] ?? rawProv[kl];
+    let cls = (typeof explicit === 'string' && Object.prototype.hasOwnProperty.call(BF_DRV_PROV_RANK, explicit)) ? explicit : null;
+    if (!cls) {
+      const val = d[kl] ?? d[k];
+      const present = val !== undefined && val !== null && String(val).trim() !== '' && Number.isFinite(Number(val));
+      if (defaultClass && present) {
+        cls = defaultClass;
+      } else {
+        hasMissingParameterProvenance = true;
+      }
+    }
+    parameterProvenance[k] = cls;
+    const effCls = cls || 'DRV-E';
+    distinctClasses.add(effCls);
+    const rk = BF_DRV_PROV_RANK[effCls];
+    if (rk < worstRank) {
+      worstRank = rk;
+      worstClass = effCls;
+    }
+  }
+  if (rawProv.Qts && Object.prototype.hasOwnProperty.call(BF_DRV_PROV_RANK, rawProv.Qts)) {
+    parameterProvenance.Qts = rawProv.Qts;
+  }
+  return {
+    origin,
+    parameterProvenance,
+    driverProvenanceClass: worstClass,
+    isMixedProvenance: distinctClasses.size >= 2,
+    hasMissingParameterProvenance
+  };
+}
+
+function bfEvaluateDriverSpecValidity(drv) {
+  const d = drv || {};
+  const isPresent = v => v !== undefined && v !== null && String(v).trim() !== '';
+  const pick = (a, b) => (d[a] !== undefined ? d[a] : d[b]);
+  const rawCore = {
+    Fs: pick('fs', 'Fs'),
+    Vas: pick('vas', 'Vas'),
+    Qes: pick('qes', 'Qes'),
+    Qms: pick('qms', 'Qms'),
+    Re: pick('re', 'Re'),
+    Sd: pick('sd', 'Sd')
+  };
+  const missingCore = Object.keys(rawCore).filter(k => !isPresent(rawCore[k]));
+  let driverSpecValidity = 'VALID';
+  const parsedCore = {};
+  if (missingCore.length > 0) {
+    driverSpecValidity = 'INCOMPLETE_TS';
+  } else {
+    for (const k of Object.keys(rawCore)) {
+      const n = Number(rawCore[k]);
+      if (!Number.isFinite(n) || n <= 0) {
+        driverSpecValidity = 'INVALID';
+      }
+      parsedCore[k] = n;
+    }
+  }
+  let qtsVal = null;
+  let qtsProvenance = null;
+  const rawQts = pick('qts', 'Qts');
+  if (driverSpecValidity === 'VALID') {
+    const qtsCalc = (parsedCore.Qes * parsedCore.Qms) / (parsedCore.Qes + parsedCore.Qms);
+    if (isPresent(rawQts)) {
+      const qn = Number(rawQts);
+      if (!Number.isFinite(qn) || qn <= 0 || qn >= Math.min(parsedCore.Qes, parsedCore.Qms) || Math.abs(qn - qtsCalc) / qtsCalc > 0.01) {
+        driverSpecValidity = 'INVALID';
+      } else {
+        qtsVal = qn;
+      }
+    } else {
+      qtsVal = qtsCalc;
+      qtsProvenance = 'DRV-C';
+    }
+  }
+  const rawLe = pick('le', 'Le');
+  let leVal = null;
+  if (isPresent(rawLe)) {
+    const ln = Number(rawLe);
+    if (!Number.isFinite(ln) || ln < 0) {
+      if (driverSpecValidity === 'VALID') driverSpecValidity = 'INVALID';
+    } else {
+      leVal = ln;
+    }
+  }
+  const rawPe = pick('pe', 'Pe');
+  const rawXmax = pick('xmax', 'Xmax');
+  const rawZnom = pick('znom', 'Znom');
+  const peVal = isPresent(rawPe) ? Number(rawPe) : null;
+  const xmaxVal = isPresent(rawXmax) ? Number(rawXmax) : null;
+  const znomVal = isPresent(rawZnom) ? Number(rawZnom) : null;
+  const peOk = peVal !== null && Number.isFinite(peVal) && peVal > 0;
+  const xmaxOk = xmaxVal !== null && Number.isFinite(xmaxVal) && xmaxVal > 0;
+  const znomOk = znomVal !== null && Number.isFinite(znomVal) && znomVal > 0;
+  const driverDataCompleteness = (peOk && xmaxOk && leVal !== null && znomOk) ? 'COMPLETE' : 'PARTIAL';
+  const operationalLimitsVerification = (peOk && xmaxOk) ? 'VERIFIABLE' : 'UNVERIFIED';
+  const impedanceRatingVerdict = (znomOk && Number.isFinite(parsedCore.Re) && parsedCore.Re >= znomVal)
+    ? 'RE_GE_ZNOM_WARNING'
+    : 'UNVERIFIED';
+  return {
+    driverSpecValidity,
+    driverDataCompleteness,
+    operationalLimitsVerification,
+    impedanceRatingVerdict,
+    qts: qtsVal,
+    qtsProvenance,
+    le: leVal,
+    pe: peVal,
+    xmax: xmaxVal,
+    znom: znomVal,
+    missingCore
+  };
 }
 
 function dbDriverId(drv) {
-  const base = `${drv.brand || ''}_${drv.model || ''}`.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  const ref = String(drv.reference_id || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  const z = Number(drv.znom ?? drv.Znom);
-  const variant = ref ? `__ref_${ref}` : (Number.isFinite(z) && z > 0 ? `__z${Math.round(z * 10)}` : '');
-  let key = 'db_' + (base || String(drv.id || Date.now())) + variant;
-  const rawName = `${drv.brand || ''} ${drv.model || ''}${variant}`.trim().toLowerCase();
-  if (DB_DRIVERS_MAP[key]) {
-    const prev = DB_DRIVERS_MAP[key];
-    const prevRef = String(prev.reference_id || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-    const prevZ = Number(prev.znom ?? prev.Znom);
-    const prevVar = prevRef ? `__ref_${prevRef}` : (Number.isFinite(prevZ) && prevZ > 0 ? `__z${Math.round(prevZ * 10)}` : '');
-    const prevName = `${prev.brand || ''} ${prev.model || ''}${prevVar}`.trim().toLowerCase();
-    if (prevName !== rawName) {
-      let n = 2;
-      while (DB_DRIVERS_MAP[`${key}_${n}`]) n++;
-      key = `${key}_${n}`;
+  const baseCanonical = bfComputeDriverKey(drv);
+  const rawTuple = bfCanonicalRawIdentityTuple(drv);
+  const rawStr = rawTuple.rawString;
+  const prefBase = 'db_' + baseCanonical;
+
+  // 1. Check if identical I_raw already exists anywhere in DB_DRIVERS_MAP (idempotent)
+  for (const [existingKey, existingDrv] of Object.entries(DB_DRIVERS_MAP)) {
+    if (existingDrv && bfCanonicalRawIdentityTuple(existingDrv).rawString === rawStr) {
+      if (rawTuple.ref_norm !== 'null') {
+        const coreFields = ['fs', 'vas', 'qes', 'qms', 're', 'sd'];
+        const conflict = coreFields.some(f => {
+          const a = Number(existingDrv[f]);
+          const b = Number(drv[f] ?? drv[f[0].toUpperCase() + f.slice(1)]);
+          if (!Number.isFinite(a) || !Number.isFinite(b) || a <= 0 || b <= 0) return false;
+          return Math.abs(a - b) / Math.max(Math.abs(a), Math.abs(b)) > 1e-4;
+        });
+        if (conflict) {
+          const err = new Error(`Conflito físico sob o mesmo reference_id "${rawTuple.ref_norm}"`);
+          err.code = 'DRIVER_KEY_COLLISION';
+          throw err;
+        }
+      }
+      return existingKey;
     }
   }
-  return key;
+
+  // 2. Check for normalization collision on baseCanonical (order-independent ~<hash8> / ~<hash64>)
+  const sameBaseEntries = Object.entries(DB_DRIVERS_MAP).filter(([k, d]) => {
+    if (!d) return false;
+    return bfComputeDriverKey(d) === baseCanonical;
+  });
+
+  if (sameBaseEntries.length === 0) {
+    return prefBase;
+  }
+
+  // Migrate existing colliding entries to ~<hash8> (or ~<hash64> if hash8 collides)
+  const allItems = sameBaseEntries.map(([k, d]) => ({
+    oldKey: k,
+    drv: d,
+    rawStr: bfCanonicalRawIdentityTuple(d).rawString,
+    hash64: bfSha256Hex(bfCanonicalRawIdentityTuple(d).rawString)
+  }));
+  const newHash64 = bfSha256Hex(rawStr);
+  const allWithNew = allItems.concat([{ oldKey: null, drv, rawStr, hash64: newHash64 }]);
+
+  // Detect any hash8 collision among distinct I_raw
+  const h8Counts = new Map();
+  for (const item of allWithNew) {
+    const h8 = item.hash64.slice(0, 8);
+    h8Counts.set(h8, (h8Counts.get(h8) || 0) + 1);
+  }
+  const useFullHash = Array.from(h8Counts.values()).some(c => c > 1);
+  if (useFullHash) {
+    const h64Set = new Set(allWithNew.map(x => x.hash64));
+    if (h64Set.size !== allWithNew.length) {
+      const err = new Error('Colisão criptográfica SHA-256 em driverKey');
+      err.code = 'DRIVER_KEY_HASH_COLLISION';
+      throw err;
+    }
+  }
+
+  // Re-key existing entries deterministically
+  for (const item of allItems) {
+    const suffix = useFullHash ? item.hash64 : item.hash64.slice(0, 8);
+    const targetCanonical = `${baseCanonical}~${suffix}`;
+    const targetKey = 'db_' + targetCanonical;
+    if (item.oldKey !== targetKey) {
+      delete DB_DRIVERS_MAP[item.oldKey];
+      item.drv.driverKey = targetCanonical;
+      DB_DRIVERS_MAP[targetKey] = item.drv;
+    }
+  }
+  const newSuffix = useFullHash ? newHash64 : newHash64.slice(0, 8);
+  return 'db_' + `${baseCanonical}~${newSuffix}`;
 }
 
 function validateImportedDriver(raw) {
@@ -67,6 +360,16 @@ function validateImportedDriver(raw) {
   return true;
 }
 
+function estimateVsubByDia(dia) {
+  const d = parseFloat(dia) || 12;
+  if (d >= 21) return 12.0;
+  if (d >= 18) return 9.0;
+  if (d >= 15) return 6.5;
+  if (d >= 12) return 3.5;
+  if (d >= 10) return 2.5;
+  return 1.5;
+}
+
 function normalizeBridgeDriver(raw) {
   const d = Object.assign({}, raw);
   if (d.fs === undefined && d.Fs !== undefined) d.fs = d.Fs;
@@ -83,22 +386,38 @@ function normalizeBridgeDriver(raw) {
   if (d.vsub === undefined && d.Vsub !== undefined) d.vsub = d.Vsub;
   if (d.mms_cat === undefined && d.mms !== undefined) d.mms_cat = d.mms;
   if (d.bl_cat === undefined && d.bl !== undefined) d.bl_cat = d.bl;
+  d.origin = bfNormalizeDriverOrigin(d.origin);
+  if (!d.driverKey) d.driverKey = bfComputeDriverKey(d);
+  const prov = bfEvaluateDriverProvenance(d);
+  const spec = bfEvaluateDriverSpecValidity(d);
+  if (spec.qtsProvenance === 'DRV-C' && !prov.parameterProvenance.Qts) {
+    prov.parameterProvenance.Qts = 'DRV-C';
+  }
+  d.parameterProvenance = prov.parameterProvenance;
+  d.driverProvenanceClass = prov.driverProvenanceClass;
+  d.isMixedProvenance = prov.isMixedProvenance;
+  d.hasMissingParameterProvenance = prov.hasMissingParameterProvenance;
+  d.driverSpecValidity = spec.driverSpecValidity;
+  d.driverDataCompleteness = spec.driverDataCompleteness;
+  d.operationalLimitsVerification = spec.operationalLimitsVerification;
+  d.impedanceRatingVerdict = spec.impedanceRatingVerdict;
   return d;
 }
 
 function upsertDbDrivers(arr) {
   if (!Array.isArray(arr)) return [];
-  const addedKeys = [];
+  const inserted = [];
   arr.forEach(raw => {
     // FIS-15: Validação física completa antes de inserir driver de JSON / localStorage / URL
     if (!validateImportedDriver(raw)) return;
     const norm = normalizeBridgeDriver(raw);
     const key = dbDriverId(norm);
+    norm.driverKey = key.startsWith('db_') ? key.slice(3) : key;
     DB_DRIVERS_MAP[key] = norm;
-    addedKeys.push(key);
+    inserted.push(norm);
   });
   refreshCustomDriversDropdown();
-  return addedKeys;
+  return inserted.map(n => 'db_' + n.driverKey);
 }
 
 function refreshCustomDriversDropdown() {
@@ -218,6 +537,7 @@ function applyDbDriver(rawDrv) {
 
   const setVal = (id, v) => { const e = document.getElementById(id); if (e) e.value = v; };
   setVal('tsLe', Le);
+  setVal('tsLeExp', (Number.isFinite(Number(drv.leExp ?? drv.metrologyRecord?.leExpN))) ? Number(drv.leExp ?? drv.metrologyRecord?.leExpN) : 1.0);
   setVal('tsZnom', Znom);
   setVal('tsDia', dia);
   setVal('tsCoils', (drv.hvc && drv.hgap) ? `${drv.hvc} / ${drv.hgap}` : '');
@@ -230,6 +550,25 @@ function applyDbDriver(rawDrv) {
 
   const nome = drv.name || `${drv.brand || ''} ${drv.model || ''}`.trim() || 'Driver DB';
   activeDbDriverName = nome;
+  activeDriverMeta = {
+    driverKey: drv.driverKey || bfComputeDriverKey(drv),
+    origin: drv.origin || 'datasheet',
+    driverProvenanceClass: drv.driverProvenanceClass || 'DRV-A',
+    parameterProvenance: drv.parameterProvenance ? Object.assign({}, drv.parameterProvenance) : {},
+    isMixedProvenance: Boolean(drv.isMixedProvenance),
+    hasMissingParameterProvenance: Boolean(drv.hasMissingParameterProvenance),
+    driverSpecValidity: drv.driverSpecValidity || 'VALID',
+    driverDataCompleteness: drv.driverDataCompleteness || 'COMPLETE',
+    operationalLimitsVerification: drv.operationalLimitsVerification || 'VERIFIABLE',
+    impedanceRatingVerdict: drv.impedanceRatingVerdict || 'UNVERIFIED',
+    reference_id: String(drv.reference_id || ''),
+    spec_version: String(drv.spec_version || ''),
+    spec_class: String(drv.spec_class || ''),
+    validated_domains: Array.isArray(drv.validated_domains) ? drv.validated_domains.slice() : [],
+    pending_domains: Array.isArray(drv.pending_domains) ? drv.pending_domains.slice() : [],
+    metrologyRecord: drv.metrologyRecord ? Object.assign({}, drv.metrologyRecord) : null
+  };
+  if (typeof bumpProjectStateRev === 'function') bumpProjectStateRev('driver');
   const badge = document.getElementById('dbDriverBadge');
   if (badge) {
     badge.style.display = 'block';
@@ -499,6 +838,37 @@ function loadPreset(opts = {}) {
     return;
   }
   activeDbDriverName = '';
+  const presetProv = bfEvaluateDriverProvenance({
+    origin: key === 'bfrd01' ? 'synthetic_reference' : 'datasheet',
+    fs: p.Fs, vas: p.Vas, qes: p.Qes, qms: p.Qms, re: p.Re, sd: p.Sd, xmax: p.Xmax, pe: p.Pe
+  });
+  const presetSpec = bfEvaluateDriverSpecValidity({
+    fs: p.Fs, vas: p.Vas, qes: p.Qes, qms: p.Qms, re: p.Re, sd: p.Sd, xmax: p.Xmax, pe: p.Pe, le: p.Le, znom: p.Znom
+  });
+  activeDriverMeta = {
+    driverKey: bfComputeDriverKey({
+      brand: p.brand || (key === 'bfrd01' ? 'BassForge' : 'Preset'),
+      model: p.model || p.name || key,
+      znom: p.Znom,
+      reference_id: key === 'bfrd01' ? 'BFRD-01' : ''
+    }),
+    origin: presetProv.origin,
+    driverProvenanceClass: presetProv.driverProvenanceClass,
+    parameterProvenance: presetProv.parameterProvenance,
+    isMixedProvenance: presetProv.isMixedProvenance,
+    hasMissingParameterProvenance: presetProv.hasMissingParameterProvenance,
+    driverSpecValidity: presetSpec.driverSpecValidity,
+    driverDataCompleteness: presetSpec.driverDataCompleteness,
+    operationalLimitsVerification: presetSpec.operationalLimitsVerification,
+    impedanceRatingVerdict: presetSpec.impedanceRatingVerdict,
+    reference_id: key === 'bfrd01' ? 'BFRD-01' : '',
+    spec_version: '',
+    spec_class: '',
+    validated_domains: [],
+    pending_domains: [],
+    metrologyRecord: null
+  };
+  if (typeof bumpProjectStateRev === 'function') bumpProjectStateRev('driver');
   const badge = document.getElementById('dbDriverBadge');
   if (badge) badge.style.display = 'none';
 
@@ -551,7 +921,8 @@ function loadPreset(opts = {}) {
   if (typeof setLinkwitzEnabled === 'function') setLinkwitzEnabled(false, false);
   const elNumSpkEl = document.getElementById('elNumSpk');
   if (elNumSpkEl) elNumSpkEl.value = document.getElementById('simNumDrivers')?.value || '1';
-  setVal('tsLe', p.Le || 1.5);
+  setVal('tsLe', (p.Le !== undefined && p.Le !== null) ? p.Le : 1.5);
+  setVal('tsLeExp', 1.0);
   setVal('tsZnom', p.Znom || 4);
   setVal('tsDia', p.dia || 15);
   setVal('tsCoils', '');

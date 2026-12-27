@@ -473,20 +473,31 @@ function recalculate(opts = {}) {
   }
 
   const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
-  const deltaT = Math.max(0, parseFloat(document.getElementById('thermalDeltaT')?.value) || 0);
+  const rawDeltaTStr = document.getElementById('thermalDeltaT')?.value;
+  const hasDeltaTInput = rawDeltaTStr !== undefined && rawDeltaTStr !== null && String(rawDeltaTStr).trim() !== '';
+  const deltaTRaw = hasDeltaTInput ? Number(rawDeltaTStr) : 0;
+  const deltaT = (Number.isFinite(deltaTRaw) && deltaTRaw >= 0) ? deltaTRaw : 0;
 
-  const Fs = parseFloat(document.getElementById('tsFs').value);
-  const Qes_nom = parseFloat(document.getElementById('tsQes').value);
-  const Qms = parseFloat(document.getElementById('tsQms').value);
-  const Re_nom = parseFloat(document.getElementById('tsRe').value);
-  const Le_mH = Math.max(0, parseFloat(document.getElementById('tsLe')?.value) || 0);
+  const strictNum = (raw) => {
+    if (raw === undefined || raw === null) return NaN;
+    const s = String(raw).trim();
+    return s === '' ? NaN : Number(s);
+  };
+  const Fs = strictNum(document.getElementById('tsFs').value);
+  const Qes_nom = strictNum(document.getElementById('tsQes').value);
+  const Qms = strictNum(document.getElementById('tsQms').value);
+  const Re_nom = strictNum(document.getElementById('tsRe').value);
+  const rawLeStr = document.getElementById('tsLe')?.value;
+  const hasLeInput = rawLeStr !== undefined && rawLeStr !== null && String(rawLeStr).trim() !== '';
+  const rawLe = hasLeInput ? Number(rawLeStr) : 0;
+  const Le_mH = (Number.isFinite(rawLe) && rawLe >= 0) ? rawLe : 0;
   const rawLeExp = parseFloat(document.getElementById('tsLeExp')?.value);
   const leExpVal = Number.isFinite(rawLeExp) ? Math.max(0.40, Math.min(1.0, rawLeExp)) : 1.0;
-  const Vas_single = parseFloat(document.getElementById('tsVas').value);
-  const Pe_single = parseFloat(document.getElementById('tsPe').value);
-  const Sd_single_m2 = parseFloat(document.getElementById('tsSd').value) / 10000.0;
-  const Xmax_mm = parseFloat(document.getElementById('tsXmax').value);
-  const Vsub_single = parseFloat(document.getElementById('tsVsub').value);
+  const Vas_single = strictNum(document.getElementById('tsVas').value);
+  const Pe_single = strictNum(document.getElementById('tsPe').value);
+  const Sd_single_m2 = strictNum(document.getElementById('tsSd').value) / 10000.0;
+  const Xmax_mm = strictNum(document.getElementById('tsXmax').value);
+  const Vsub_single = strictNum(document.getElementById('tsVsub').value);
   const diaNom = parseFloat(document.getElementById('tsDia')?.value) || 15;
 
   // Compressão térmica da bobina (Re(T) = Re * (1 + alpha_cu * deltaT))
@@ -501,18 +512,33 @@ function recalculate(opts = {}) {
   const Pe = Pe_single * nDrivers;
   const Vsub = Vsub_single * nDrivers;
 
-  const Vb = parseFloat(document.getElementById('vbInput').value);
-  const VrRaw = parseFloat(document.getElementById('vrInput')?.value);
-  const fbRawGate = parseFloat(document.getElementById('fbInput')?.value);
-  const fbVrRawGate = parseFloat(document.getElementById('fbVrInput')?.value);
-  const QL = parseFloat(document.getElementById('qlInput').value);
+  const rawVbStr = document.getElementById('vbInput')?.value;
+  const hasVbInput = rawVbStr !== undefined && rawVbStr !== null && String(rawVbStr).trim() !== '';
+  const VbRaw = hasVbInput ? Number(rawVbStr) : NaN;
+  const Vb = (isFreeAir && !hasVbInput) ? 0 : VbRaw;
+  const rawVrStr = document.getElementById('vrInput')?.value;
+  const VrRaw = (rawVrStr === undefined || rawVrStr === null || String(rawVrStr).trim() === '') ? NaN : Number(rawVrStr);
+  const rawFbStr = document.getElementById('fbInput')?.value;
+  const fbRawGate = (rawFbStr === undefined || rawFbStr === null || String(rawFbStr).trim() === '') ? NaN : Number(rawFbStr);
+  const rawFbVrStr = document.getElementById('fbVrInput')?.value;
+  const fbVrRawGate = (rawFbVrStr === undefined || rawFbVrStr === null || String(rawFbVrStr).trim() === '') ? NaN : Number(rawFbVrStr);
+  const rawQlStr = document.getElementById('qlInput')?.value;
+  const hasQlInput = rawQlStr !== undefined && rawQlStr !== null && String(rawQlStr).trim() !== '';
+  const qlParsed = hasQlInput ? Number(rawQlStr) : NaN;
+  const QL = (!hasQlInput && isSealedOrFree) ? 7.0 : qlParsed;
   const rawTempVal = document.getElementById('tempInput')?.value;
   const tempC = (rawTempVal === undefined || rawTempVal === null || String(rawTempVal).trim() === '') ? NaN : Number(rawTempVal);
-  const cabinM = parseFloat(document.getElementById('cabinLen').value);
-  const rawLe = parseFloat(document.getElementById('tsLe')?.value);
+  const cabinM = strictNum(document.getElementById('cabinLen').value);
   const isPosFin = v => Number.isFinite(v) && v > 0;
+  const vbInvalid = isFreeAir ? (hasVbInput && (!Number.isFinite(VbRaw) || VbRaw < 0)) : !isPosFin(VbRaw);
+  const qlInvalid = isSealedOrFree ? (hasQlInput && !isPosFin(qlParsed)) : !isPosFin(qlParsed);
+  const leInvalid = hasLeInput && (!Number.isFinite(rawLe) || rawLe < 0);
+  const deltaTInvalid = hasDeltaTInput && (!Number.isFinite(deltaTRaw) || deltaTRaw < 0);
+  const vrInvalid = isBP && !isPosFin(VrRaw);
+  const fbInvalid = isVented && !isAutoTune && !isPosFin(fbRawGate);
+  const fbVrInvalid = (boxType === 'bp6') && !isAutoTune && !isPosFin(fbVrRawGate);
   if (
-    (!isFreeAir ? !isPosFin(Vb) : (!Number.isFinite(Vb) || Vb < 0)) ||
+    vbInvalid ||
     !isPosFin(Fs) ||
     !isPosFin(Qes_nom) ||
     !isPosFin(Qms) ||
@@ -522,15 +548,16 @@ function recalculate(opts = {}) {
     !isPosFin(Sd_single_m2) ||
     !isPosFin(Xmax_mm) ||
     !Number.isFinite(Vsub_single) || Vsub_single < 0 ||
-    !isPosFin(QL) ||
+    qlInvalid ||
     !isPosFin(cabinM) ||
     !Number.isFinite(tempC) || tempC <= -273.15 ||
-    (Number.isFinite(rawLe) && rawLe < 0) ||
-    (isBP && Number.isFinite(VrRaw) && VrRaw <= 0) ||
-    (isVented && !isAutoTune && Number.isFinite(fbRawGate) && fbRawGate <= 0) ||
-    (boxType === 'bp6' && !isAutoTune && Number.isFinite(fbVrRawGate) && fbVrRawGate <= 0)
+    leInvalid ||
+    deltaTInvalid ||
+    vrInvalid ||
+    fbInvalid ||
+    fbVrInvalid
   ) {
-    lastInputValidationError = 'Parâmetros físicos inválidos (valores ≤ 0, NaN, Le < 0, Fb/Vr ≤ 0 ou T ≤ -273.15 °C).';
+    lastInputValidationError = 'Parâmetros físicos inválidos (valores ≤ 0, NaN/Infinity, Le < 0, ΔT < 0, Fb/Vr/FbVr inválidos ou T ≤ -273.15 °C).';
     return;
   }
   lastInputValidationError = null;
@@ -1205,6 +1232,14 @@ function recalculate(opts = {}) {
     }
   }
   updateElectrical();
+  if (typeof markProjectStageFresh === 'function') {
+    markProjectStageFresh('simRef');
+    markProjectStageFresh('alignment');
+    markProjectStageFresh('limits');
+    markProjectStageFresh('protection');
+    markProjectStageFresh('env');
+    markProjectStageFresh('electrical');
+  }
   updateSimAdvancedTelemetry({ Fs, Qes: Qes_nom, Qms, Qts: (Qms * Qes_nom) / (Qms + Qes_nom), Vas: Vas_single, Re: Re_nom, Pe: Pe_single, Sd_m2: Sd_single_m2, Xmax_mm, c, rho, spl_1w, spl_rated, Vd, EBP: Fs / Qes_nom, no_frac });
   updateDesktopStatusBar({ boxType, nDrivers, Vb, Vr, Fb, FbVr, fc, F3, FH, LvCm, LvVrCm: portGeomVr ? portGeomVr.LvCm : 0, airVel, airVelVr: portGeomVr ? airVelVr : 0, fPipe1, fQuarterWave, fHalfWave, planarTunnelMm, planarStyle, deltaT, powerCompDb, EBP, alpha, Vtot, Qts, Xmax_mm, Pe });
   syncKpiAndInsightTooltips();
@@ -2010,7 +2045,19 @@ function generateSimulationData(p) {
       zobelR: applyZobelFlag ? zobRVal : null,
       zobelCUf: applyZobelFlag ? zobCUfVal : null,
       bpMetrics: p.bpMetrics || null,
-      planarMetrics: p.planarMetrics || null
+      planarMetrics: p.planarMetrics || null,
+      driverKey: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.driverKey : null,
+      driverOrigin: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.origin : 'datasheet',
+      driverProvenanceClass: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.driverProvenanceClass : 'DRV-A',
+      parameterProvenance: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta && activeDriverMeta.parameterProvenance) ? Object.assign({}, activeDriverMeta.parameterProvenance) : null,
+      isMixedProvenance: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? Boolean(activeDriverMeta.isMixedProvenance) : false,
+      hasMissingParameterProvenance: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? Boolean(activeDriverMeta.hasMissingParameterProvenance) : false,
+      driverSpecValidity: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.driverSpecValidity : 'VALID',
+      driverDataCompleteness: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.driverDataCompleteness : 'COMPLETE',
+      operationalLimitsVerification: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.operationalLimitsVerification : 'VERIFIABLE',
+      impedanceRatingVerdict: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.impedanceRatingVerdict : 'UNVERIFIED',
+      reference_id: (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) ? activeDriverMeta.reference_id : '',
+      projectStateRev: (typeof getProjectStateSnapshot === 'function') ? getProjectStateSnapshot() : null
     }
   };
 }

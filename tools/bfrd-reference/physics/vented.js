@@ -76,9 +76,13 @@ function effectiveParams(p, derived, geometry, env) {
   const Cab_mech = Cab_ac * p.Sd * p.Sd; // m/N (vista pelo cone; p/ relatório)
   const port = portMap(geometry.port, env.rho0);
   const Fb = calcFb(geometry.port, Vb, env.rho0, env.c0);
-  const Ql = (geometry.Ql && typeof geometry.Ql.value === 'number')
-    ? geometry.Ql.value : 7.0; // CONTRACT §5.4 (default)
-  const Rleak_ac = Ql / (2 * Math.PI * Fb * Cab_ac); // Pa·s/m³ (paralelo)
+  const Ql = (geometry.ql_mode === 'lossless' && geometry.ql_value === null)
+    ? Infinity
+    : (geometry.ql_mode === 'finite' && Number.isFinite(geometry.ql_value) && geometry.ql_value > 0)
+      ? geometry.ql_value
+      : ((geometry.Ql && typeof geometry.Ql.value === 'number' && Number.isFinite(geometry.Ql.value) && geometry.Ql.value > 0)
+        ? geometry.Ql.value : 7.0); // CONTRACT §5.4 (default)
+  const Rleak_ac = Number.isFinite(Ql) ? (Ql / (2 * Math.PI * Fb * Cab_ac)) : Infinity; // Pa·s/m³ (paralelo)
   return {
     Cab_ac,
     Cab_mech,

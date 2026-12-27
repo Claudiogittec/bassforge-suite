@@ -820,8 +820,10 @@ function saveExtractedTsToDb() {
     const n = Number(d && d.id);
     return (Number.isFinite(n) && n > mx) ? n : mx;
   }, 0);
+  const atmoSnap = (typeof getProjectAtmosphere === 'function') ? getProjectAtmosphere() : { tempC: 20, c: 343.370064, rho: 1.205585 };
   const drvObj = {
     id: maxNumId + 1,
+    origin: 'measured',
     brand: parts[0] || 'Medido',
     model: parts.slice(1).join(' ') || name,
     diameter_in: Math.max(4, Math.round(2.0 * Math.sqrt(lastZmaExtracted.sdCm2 / Math.PI) / 2.54)),
@@ -836,8 +838,21 @@ function saveExtractedTsToDb() {
     xmax: lastZmaExtracted.xmaxMm,
     re: Number(fa.Re.toFixed(2)),
     le: Number(fa.Le_mH.toFixed(2)),
-    bl: Number(vr.Bl.toFixed(2)),
-    mms: Number(vr.Mms_g.toFixed(1))
+    leExp: Number((Number.isFinite(fa.leExpN) ? fa.leExpN : 1.0).toFixed(3)),
+    metrologyRecord: {
+      extractionMethod: lastZmaExtracted.method || 'test_box',
+      reference_id: String(lastZmaExtracted.reference_id || ''),
+      leExpN: Number.isFinite(fa.leExpN) ? Number(fa.leExpN.toFixed(3)) : 1.0,
+      wright: fa.wright || null,
+      asymmetryPct: Number.isFinite(fa.asymmetryPct) ? Number(fa.asymmetryPct.toFixed(3)) : null,
+      narrowSweepReWarning: Boolean(fa.narrowSweepReWarning),
+      atmosphereSnapshot: { T: atmoSnap.tempC, c: atmoSnap.c, rho: atmoSnap.rho },
+      sourceFileName: String(lastZmaExtracted.sourceFileName || ''),
+      derived: {
+        bl: Number(vr.Bl.toFixed(3)),
+        mms: Number(vr.Mms_g.toFixed(2))
+      }
+    }
   };
   if (typeof upsertDbDrivers === 'function') {
     const keys = upsertDbDrivers([drvObj]);

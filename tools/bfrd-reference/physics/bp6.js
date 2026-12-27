@@ -77,13 +77,17 @@ function effectiveParams(p, derived, geometry, env) {
   const portF = portMap(geometry.port_front, env.rho0);
   const Fb_r = calcFb(geometry.port_rear, Vr, env.rho0, env.c0);
   const Fb_f = calcFb(geometry.port_front, Vf, env.rho0, env.c0);
-  const Ql = (geometry.Ql && typeof geometry.Ql.value === 'number')
-    ? geometry.Ql.value : 7.0; // CONTRACT §5.6 (default)
+  const Ql = (geometry.ql_mode === 'lossless' && geometry.ql_value === null)
+    ? Infinity
+    : (geometry.ql_mode === 'finite' && Number.isFinite(geometry.ql_value) && geometry.ql_value > 0)
+      ? geometry.ql_value
+      : ((geometry.Ql && typeof geometry.Ql.value === 'number' && Number.isFinite(geometry.Ql.value) && geometry.Ql.value > 0)
+        ? geometry.Ql.value : 7.0); // CONTRACT §5.6 (default)
   // Rleak = Ql/(ωb·Cab) — PARALELO com a compliância acústica (ver o
   // comentário cruzado em physics/sealed.js: lá o leak é SÉRIE, não unifique).
   // Fb → 0 (duto estrangulado) ⇒ Rleak → ∞ ⇒ câmara essencialmente selada.
-  const Rleak_r_ac = (Fb_r > 0) ? Ql / (2 * Math.PI * Fb_r * Cab_r_ac) : Infinity;
-  const Rleak_f_ac = (Fb_f > 0) ? Ql / (2 * Math.PI * Fb_f * Cab_f_ac) : Infinity;
+  const Rleak_r_ac = (Number.isFinite(Ql) && Fb_r > 0) ? Ql / (2 * Math.PI * Fb_r * Cab_r_ac) : Infinity;
+  const Rleak_f_ac = (Number.isFinite(Ql) && Fb_f > 0) ? Ql / (2 * Math.PI * Fb_f * Cab_f_ac) : Infinity;
   return {
     Vr, Vf,
     Cab_r_ac, Cab_f_ac,

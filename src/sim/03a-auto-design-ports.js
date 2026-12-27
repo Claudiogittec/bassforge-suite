@@ -785,6 +785,7 @@ function selectTopology(topo) {
   const prevTopo = lastActiveTopology || (el ? el.value : '');
   lastActiveTopology = topo;
   if (el) el.value = topo;
+  if (typeof bumpProjectStateRev === 'function') bumpProjectStateRev('alignment');
   if (typeof sanitizeTopologyState === 'function') sanitizeTopologyState(topo);
   const vbEl = document.getElementById('vbInput');
   const vrEl = document.getElementById('vrInput');

@@ -70,11 +70,15 @@ function effectiveParams(p, derived, geometry, env) {
   const Cab_f_ac = Vf / (env.rho0 * env.c0 * env.c0); // m³/Pa
   const port = portMap(geometry.port, env.rho0);
   const Fb = calcFb(geometry.port, Vf, env.rho0, env.c0);
-  const Ql = (geometry.Ql && typeof geometry.Ql.value === 'number')
-    ? geometry.Ql.value : 7.0; // CONTRACT §5.5 (default)
+  const Ql = (geometry.ql_mode === 'lossless' && geometry.ql_value === null)
+    ? Infinity
+    : (geometry.ql_mode === 'finite' && Number.isFinite(geometry.ql_value) && geometry.ql_value > 0)
+      ? geometry.ql_value
+      : ((geometry.Ql && typeof geometry.Ql.value === 'number' && Number.isFinite(geometry.Ql.value) && geometry.Ql.value > 0)
+        ? geometry.Ql.value : 7.0); // CONTRACT §5.5 (default)
   const fcR = p.Fs * Math.sqrt(1 + derived.Vas / Vr); // ressonância traseira selada
-  const Rleak_r_ac = Ql / (2 * Math.PI * fcR * Cab_r_ac); // paralelo, em ωcR
-  const Rleak_f_ac = Ql / (2 * Math.PI * Fb * Cab_f_ac);  // paralelo, em ωb
+  const Rleak_r_ac = Number.isFinite(Ql) ? (Ql / (2 * Math.PI * fcR * Cab_r_ac)) : Infinity; // paralelo, em ωcR
+  const Rleak_f_ac = Number.isFinite(Ql) ? (Ql / (2 * Math.PI * Fb * Cab_f_ac)) : Infinity;  // paralelo, em ωb
   return {
     Vr, Vf,
     Cab_r_ac, Cab_f_ac,

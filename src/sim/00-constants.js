@@ -119,3 +119,98 @@ const BF_FACTORY_DEFAULTS = Object.freeze({
     thermalDeltaT: 0, applyAmpLimits: false, usePathDelay: false, applyZobel: false
   })
 });
+
+// ============================================================================
+// IDENTIDADE DE REVISÃO DO PROJETO E MATRIZ DE INVALIDAÇÃO (BF-WF-011, v1.5)
+// Referência: docs/BF-ENGINEERING-WORKFLOW-01.md §2.1
+// ============================================================================
+const BF_PROJECT_STATE_REV_KEYS = Object.freeze([
+  'driverRev', 'simRefRev', 'alignmentRev', 'limitsRev', 'protectionRev', 'envRev', 'cadRev'
+]);
+
+const BF_INVALIDATION_MATRIX = Object.freeze({
+  driver: Object.freeze({
+    revs: Object.freeze(['driverRev']),
+    stale: Object.freeze(['simRef', 'alignment', 'limits', 'protection', 'env', 'electrical', 'cad', 'export'])
+  }),
+  simRef: Object.freeze({
+    revs: Object.freeze(['simRefRev']),
+    stale: Object.freeze(['simRef', 'alignment', 'limits', 'protection', 'env', 'export'])
+  }),
+  alignment: Object.freeze({
+    revs: Object.freeze(['alignmentRev']),
+    stale: Object.freeze(['limits', 'electrical', 'protection', 'env', 'cad', 'export'])
+  }),
+  limits: Object.freeze({
+    revs: Object.freeze(['limitsRev']),
+    stale: Object.freeze(['limits', 'electrical', 'protection', 'env', 'export'])
+  }),
+  protection: Object.freeze({
+    revs: Object.freeze(['protectionRev']),
+    stale: Object.freeze(['protection', 'limits', 'env', 'export'])
+  }),
+  env: Object.freeze({
+    revs: Object.freeze(['envRev']),
+    stale: Object.freeze(['env', 'export'])
+  }),
+  cad_constructive: Object.freeze({
+    revs: Object.freeze(['cadRev']),
+    stale: Object.freeze(['cad', 'export'])
+  }),
+  cad_acoustic: Object.freeze({
+    revs: Object.freeze(['cadRev', 'alignmentRev']),
+    stale: Object.freeze(['alignment', 'limits', 'electrical', 'protection', 'env', 'cad', 'export'])
+  })
+});
+
+const projectStateRev = {
+  driverRev: 0,
+  simRefRev: 0,
+  alignmentRev: 0,
+  limitsRev: 0,
+  protectionRev: 0,
+  envRev: 0,
+  cadRev: 0
+};
+
+const _projectStaleArtifacts = new Set([
+  'simRef', 'alignment', 'limits', 'protection', 'env', 'electrical', 'cad', 'export'
+]);
+
+function bumpProjectStateRev(eventType) {
+  const rule = BF_INVALIDATION_MATRIX[eventType];
+  if (!rule) return getProjectStateSnapshot();
+  for (let i = 0; i < rule.revs.length; i++) {
+    const rk = rule.revs[i];
+    projectStateRev[rk] = (Number.isInteger(projectStateRev[rk]) ? projectStateRev[rk] : 0) + 1;
+  }
+  for (let i = 0; i < rule.stale.length; i++) {
+    _projectStaleArtifacts.add(rule.stale[i]);
+  }
+  return getProjectStateSnapshot();
+}
+
+function markProjectStageFresh(stage) {
+  if (typeof stage === 'string') _projectStaleArtifacts.delete(stage);
+}
+
+function isProjectStageStale(stage) {
+  return _projectStaleArtifacts.has(stage);
+}
+
+function getProjectStaleArtifacts() {
+  return Array.from(_projectStaleArtifacts);
+}
+
+function getProjectStateSnapshot() {
+  return {
+    driverRev: projectStateRev.driverRev,
+    simRefRev: projectStateRev.simRefRev,
+    alignmentRev: projectStateRev.alignmentRev,
+    limitsRev: projectStateRev.limitsRev,
+    protectionRev: projectStateRev.protectionRev,
+    envRev: projectStateRev.envRev,
+    cadRev: projectStateRev.cadRev,
+    staleArtifacts: Array.from(_projectStaleArtifacts)
+  };
+}

@@ -169,20 +169,27 @@ function effectiveParams(p, derived, geometry, env) {
   const St = Math.sqrt(throat * mouth);
   const Lt = geometry.length.value;
   const style = (geometry.planar_style === 'triangle' || geometry.planar_style === 'round') ? geometry.planar_style : 'square';
-  const radiation = (geometry.planar_radiation === 'exact') ? 'exact' : 'beranek';
+  const radRaw = geometry.radiation_model !== undefined ? geometry.radiation_model : geometry.planar_radiation;
+  const radiation = (radRaw === 'exact') ? 'exact' : 'beranek';
 
   const vent = resolveRearVent(geometry.rear_vent, env.rho0, env.c0, Vr);
   const rearMode = (geometry.rear_mode === 'sealed' || !vent) ? 'sealed' : 'vented';
 
-  const Ql = (geometry.Ql && typeof geometry.Ql.value === 'number')
-    ? geometry.Ql.value : 7.0; // CONTRACT §5.7 (default)
+  const Ql = (geometry.ql_mode === 'lossless' && geometry.ql_value === null)
+    ? Infinity
+    : (geometry.ql_mode === 'finite' && Number.isFinite(geometry.ql_value) && geometry.ql_value > 0)
+      ? geometry.ql_value
+      : ((geometry.Ql && typeof geometry.Ql.value === 'number' && Number.isFinite(geometry.Ql.value) && geometry.Ql.value > 0)
+        ? geometry.Ql.value : 7.0); // CONTRACT §5.7 (default)
 
   const Cab_ac = Vr / (env.rho0 * env.c0 * env.c0);
   const omegaCR = 2 * Math.PI * p.Fs * Math.sqrt(1 + derived.Vas / Vr);
   const Fb_rear = (rearMode === 'vented' && vent) ? vent.Fb : 0;
-  const Rleak_ac = (rearMode === 'vented' && Fb_rear > 0)
-    ? Ql / (2 * Math.PI * Fb_rear * Cab_ac)
-    : Ql / (omegaCR * Cab_ac);
+  const Rleak_ac = !Number.isFinite(Ql)
+    ? Infinity
+    : ((rearMode === 'vented' && Fb_rear > 0)
+      ? Ql / (2 * Math.PI * Fb_rear * Cab_ac)
+      : Ql / (omegaCR * Cab_ac));
 
   const a_mouth = Math.sqrt(mouth / Math.PI);
   const rh = (geometry.hydraulic_radius && typeof geometry.hydraulic_radius.value === 'number')

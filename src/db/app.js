@@ -10,14 +10,43 @@
     // entrada de temperatura nesta página, então a referência é fixa.
     const BF_ATMO_REF = Object.freeze({ c: 343.370064, rho: 1.205585, gamma: 1.400, p_atm_hpa: 1013.25 });
 
+    function bfDbSlugSegment(raw) {
+      const s = String(raw == null ? '' : raw)
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/&/g, '_and_')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      return s || 'unknown';
+    }
+
+    function bfDbRoundHalfAwayTenths(znom) {
+      if (znom === undefined || znom === null || String(znom).trim() === '') return null;
+      const n = Number(znom);
+      if (!Number.isFinite(n) || n <= 0 || n > 1e14) return null;
+      const fixed = n.toFixed(6);
+      const parts = fixed.split('.');
+      const d1 = parseInt(parts[1][0], 10);
+      const d2 = parseInt(parts[1][1], 10);
+      return parseInt(parts[0], 10) * 10 + d1 + (d2 >= 5 ? 1 : 0);
+    }
+
+    function bfDbNormalizeOrigin(origin) {
+      const s = String(origin == null ? '' : origin).trim().toLowerCase();
+      if (s === 'mixed') return 'hybrid';
+      if (['datasheet', 'measured', 'hybrid', 'synthetic_reference', 'placeholder_unverified'].includes(s)) return s;
+      return 'datasheet';
+    }
+
     const CLAudioDatabaseAgent = {
       driverKey(brand, model, znom, referenceId) {
-        const base = (String(brand || '').trim() + '_' + String(model || '').trim()).toLowerCase().replace(/\s+/g, '_');
-        const ref = String(referenceId || '').trim().toLowerCase().replace(/\s+/g, '_');
-        if (ref) return `${base}__ref_${ref}`;
-        const z = Number(znom);
-        if (Number.isFinite(z) && z > 0) return `${base}__z${Math.round(z * 10)}`;
-        return base;
+        const refTrim = String(referenceId == null ? '' : referenceId).normalize('NFC').trim();
+        const zTenths = bfDbRoundHalfAwayTenths(znom);
+        const variantToken = refTrim
+          ? ('ref:' + bfDbSlugSegment(refTrim))
+          : ((zTenths !== null) ? ('z:' + String(zTenths)) : 'z:unknown');
+        return `${bfDbSlugSegment(brand)}/${bfDbSlugSegment(model)}/${variantToken}`;
       },
       estimateVsub(diameterIn) {
         const d = parseFloat(diameterIn) || 12;
@@ -34,9 +63,7 @@
       },
       findByBrandModel(table, brand, model, znom, referenceId) {
         const key = this.driverKey(brand, model, znom, referenceId);
-        return table.find(d => this.driverKey(d.brand, d.model, d.znom, d.reference_id) === key)
-          || table.find(d => this.driverKey(d.brand, d.model) === this.driverKey(brand, model))
-          || null;
+        return table.find(d => this.driverKey(d.brand, d.model, d.znom, d.reference_id) === key) || null;
       },
       sanitize(driver) {
         const num = (v, def = 0) => {
@@ -48,7 +75,8 @@
         const rawVsub = num(driver.vsub, 0);
         return {
           id: parseInt(driver.id, 10) > 0 ? parseInt(driver.id, 10) : 0,
-          origin: driver.origin || 'datasheet',
+          driverKey: this.driverKey(driver.brand, driver.model, driver.znom, driver.reference_id),
+          origin: bfDbNormalizeOrigin(driver.origin),
           reference_id: String(driver.reference_id || ''),
           spec_version: String(driver.spec_version || ''),
           spec_class: String(driver.spec_class || ''),

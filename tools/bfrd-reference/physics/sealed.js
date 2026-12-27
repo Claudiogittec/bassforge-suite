@@ -23,9 +23,15 @@ function effectiveParams(p, derived, geometry, env) {
   const Cab = boxCompliance(Vb, env.rho0, env.c0, p.Sd);
   // Cms_total em série: 1/Cms_tot = 1/Cms + 1/Cab
   const Cms_tot = (derived.Cms * Cab) / (derived.Cms + Cab);
-  const Ql = (geometry.Ql && typeof geometry.Ql.value === 'number')
-    ? geometry.Ql.value : 7.0;
-  // Rloss = 1/(ω·Cab·Ql) na frequência de referência Fs (convenção série)
+  const isLossless = (geometry.ql_mode === 'lossless' && geometry.ql_value === null)
+    || (geometry.Ql && geometry.Ql.value === Infinity);
+  const Ql = isLossless
+    ? Infinity
+    : (geometry.ql_mode === 'finite' && Number.isFinite(geometry.ql_value) && geometry.ql_value > 0)
+      ? geometry.ql_value
+      : ((geometry.Ql && typeof geometry.Ql.value === 'number' && Number.isFinite(geometry.Ql.value) && geometry.Ql.value > 0)
+        ? geometry.Ql.value : 7.0);
+  // Rloss = 1/(ω·Cab·Ql) na frequência de referência Fs (convenção série; 0 se lossless)
   //
   // ⚠ NÃO UNIFORMIZAR com physics/vented.js e physics/bp4.js.
   // Aqui o vazamento entra em SÉRIE como Rms adicional (perda mecânica da
@@ -34,7 +40,7 @@ function effectiveParams(p, derived, geometry, env) {
   // vazamento é uma admitância PARALELA à compliância acústica:
   //   Rleak = Ql/(ωb·Cab_ac)
   const wFs = 2 * Math.PI * p.Fs;
-  const Rloss = 1 / (wFs * Cab * Ql);
+  const Rloss = isLossless ? 0 : (1 / (wFs * Cab * Ql));
   const Rms_eff = derived.Rms + Rloss;
 
   const Fs_sys = p.Fs * Math.sqrt(derived.Cms / Cms_tot);
