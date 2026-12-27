@@ -1,7 +1,7 @@
 # BF-PROT-GRAPHS — Protocolo Oficial de Gráficos, Séries e Proveniência Visual
 
 - **Documento:** `BF-PROT-GRAPHS`
-- **Estado:** `Draft 0.6 — Em revisão de conformidade final (Etapa 7)`
+- **Estado:** `Homologado — Etapa 7 (BF-PROT-GRAPHS) concluída em 2026-12-27 (Draft 0.6 aprovado por GPT + DeepSeek e congelado como v1.0 sobre commit 9258aa1)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
