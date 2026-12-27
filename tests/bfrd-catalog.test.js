@@ -16,12 +16,14 @@ function main() {
   assert.strictEqual(record.contract_version, '1.0');
   const expectedPrimary = Object.fromEntries(Object.entries(record.params).map(([key, quantity]) => [key, quantity.value]));
   assert.deepStrictEqual(consistency.REF_PRIMARY, expectedPrimary, 'solver primaries must come from canonical JSON');
+  const baseCatalog = JSON.parse(fs.readFileSync(path.join(__dirname, '../src/data/drivers-catalog.json'), 'utf8'));
+  const baseMaxId = Math.max(...baseCatalog.map(x => Number(x.id) || 0));
   const catalog = build.buildFactoryCatalog();
   const matches = catalog.filter(d => d.reference_id === record.id);
-  assert.strictEqual(catalog.length, 1064, 'factory catalog must include exactly one additional BFRD-01');
+  assert.strictEqual(catalog.length, baseCatalog.length + 1, 'factory catalog must include exactly one additional BFRD-01');
   assert.strictEqual(matches.length, 1, 'factory catalog must contain exactly one BFRD-01');
   const d = matches[0];
-  assert.strictEqual(d.id, 1064);
+  assert.strictEqual(d.id, baseMaxId + 1);
   for (let i = 1; i < catalog.length; i++) {
     const prev = catalog[i - 1], cur = catalog[i];
     const br = String(prev.brand || '').localeCompare(String(cur.brand || ''), 'pt-BR', { numeric: true, sensitivity: 'base' });
@@ -61,7 +63,7 @@ function main() {
   assert(dbHtml.includes('"reference_id": "BFRD-01"'));
   assert(dbHtml.includes('"origin": "synthetic_reference"'));
   assert(dbApp.includes("savedFactoryCount < FACTORY_CATALOG.length"), 'old localStorage catalog must migrate');
-  console.log('BFRD-01 canonical catalog: status=ok; catalog=1064; solver=canonical; preset=canonical; migration=verified');
+  console.log(`BFRD-01 canonical catalog: status=ok; catalog=${catalog.length}; solver=canonical; preset=canonical; migration=verified`);
   return true;
 }
 if (require.main === module) main();
