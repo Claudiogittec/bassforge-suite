@@ -147,7 +147,7 @@ mudança futura.
 [`docs/A3-ENVIRONMENT-AUDIT.md`](./A3-ENVIRONMENT-AUDIT.md). Impacto em `ρc²`: −0,132 % (GM) e
 −0,222 % (BFRD-01) frente ao motor do app.
 **Decisão (2026-12-27):** manter `GM-BFRD-01-v1` e `BFRD-01.json` **congelados** em toda a linha `v1.x`.
-**Decisão arquitetural `v2.0` (aprovada em 2026-12-27):** ambiente canônico único definido como **Padrão Científico Global** (ISO 2533 / IEC / NIST ar seco a `20 °C`, `101 325 Pa`, `RH = 0%`: `ρ0 = 1,2041 kg/m³`, `c0 = √(γ·R_d·T_K) = 343,236 m/s`, com extensão opcional `CIPM-2007` + Cramer 1993 para umidade/altitude). Execução reservada ao Lote A da branch `release/v2.0` com publicação de **`GM-BFRD-01-v2`** (novos `expected_hash`), atualização de `BFRD-01.json`, `deriveBfrdVasL()` e rastreabilidade, com teste de antes/depois dos KPIs afetados.
+**Decisão arquitetural `v2.0` (aprovada em 2026-12-27):** ambiente canônico único definido como **Padrão Científico Global** (ISO 2533 / IEC / NIST ar seco a `20 °C`, `101 325 Pa`, `RH = 0%`: `ρ0 = 1,2041 kg/m³`, `c0 = √(γ·R_d·T_K) = 343,237 m/s`, com extensão opcional `CIPM-2007` + Cramer 1993 para umidade/altitude). Execução reservada ao Lote A da branch `release/v2.0` com publicação de **`GM-BFRD-01-v2`** (novos `expected_hash`), atualização de `BFRD-01.json`, `deriveBfrdVasL()` e rastreabilidade, com teste de antes/depois dos KPIs afetados.
 **Critério de aceite:** nenhum número muda sem nova baseline nomeada e hashes atualizados em PR
 próprio; relatórios declaram o ambiente usado por curva.
 **Risco se não fizer:** diferenças de 0,01 dB / 0,2 % em `Vas` entre app, referência e fixtures,

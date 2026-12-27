@@ -105,12 +105,16 @@ test('L3-BP6-01 (BP6-04): applyProjectData rejeita bp6_series, bp6-series e bp6M
   assert.strictEqual(sb.applyProjectData({ fields: { boxType: 'bp6', bp6Mode: 'series', tsFs: 35 } }), false);
 });
 
-test('L3-BP6-02 (BP6-CRIT-02): zero referências mortas a P_PORT_SERIES em src/sim/', () => {
+test('L3-BP6-02 (BP6-CRIT-02): zero referências mortas a P_PORT_SERIES em src/sim/ e tools/ FreeCAD', () => {
   const simDir = path.join(ROOT, 'src', 'sim');
   const files = fs.readdirSync(simDir).filter(f => f.endsWith('.js'));
   for (const f of files) {
     const content = fs.readFileSync(path.join(simDir, f), 'utf8');
     assert(!content.includes('P_PORT_SERIES'), `Dead P_PORT_SERIES found in src/sim/${f}`);
+  }
+  for (const tf of ['freecad_live_build.py', 'freecad_live_build.FCMacro', 'pgs_to_freecad.py']) {
+    const content = fs.readFileSync(path.join(ROOT, 'tools', tf), 'utf8');
+    assert(!content.includes('P_PORT_SERIES'), `Dead P_PORT_SERIES found in tools/${tf}`);
   }
 });
 

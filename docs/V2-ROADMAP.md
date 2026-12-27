@@ -34,8 +34,8 @@
 
 1. **Congelar a linha `v1.x`:** manter `engineering/bfrd/reference-projects/` e `GM-BFRD-01-v1` intactos na tag `v1.5.x` (não sobrescrever hashes históricos).
 2. **Ambiente canônico aprovado (`WP-18` — Padrão Científico Global):** ar seco padrão internacional (ISO 2533 / IEC 60268-5 / AES2 / NIST) a `T0 = 20,0 °C` (`293,15 K`), `P0 = 101 325 Pa` (`1013,25 hPa`), `RH = 0%`, `R_d = 287,058 J/(kg·K)`, `γ = 1,400`:
-   - `ρ0(T, P) = P / (R_d · T_K)` → **`1,2041 kg/m³`** (`1,204089 kg/m³`) @ `20 °C`, `101 325 Pa`.
-   - `c0(T) = √(γ · R_d · T_K)` → **`343,236 m/s`** (convenção `BFRD-01.json`: `343,2 m/s`, desvio `< 0,01%`).
+   - `ρ0(T, P) = P / (R_d · T_K)` → **`1,2041 kg/m³`** (`1,204085 kg/m³`) @ `20 °C`, `101 325 Pa`.
+   - `c0(T) = √(γ · R_d · T_K)` → **`343,237 m/s`** (`343,236761 m/s`; convenção `BFRD-01.json`: `343,2 m/s`, desvio `≈ 0,011%`).
    - Extensão opcional para umidade relativa (`RH`) e altitude/pressão (`P`): **CIPM-2007** (`ρ`) + **Cramer 1993** (`c`), colapsando para o ar seco padrão em `RH = 0%`.
    - *Congelamento:* `GM-BFRD-01-v1` (`1,204 / 343,37`) e `BF_ATMO_REF` (`1,205585 / 343,370064`) permanecem congelados em `main` (`v1.5.x`); a migração efetiva ocorre no Lote A da branch `release/v2.0` com publicação de `GM-BFRD-01-v2`.
 3. **Executar em branch dedicada `release/v2.0`:**
@@ -50,4 +50,4 @@
 ## 4. Decisão Consolidada: Landing Page & Remoção de Resíduos `bp6_series`
 
 - **Landing Page oficial (`landing.html`):** confirmada como página única oficial do BassForge SUITE (`62.361 B`, 100% PASS na Suíte 33 do Guardian e 3/3 viewports no QA responsivo `1440`/`768`/`390`). O arquivo experimental local **`landing-v2.html`** foi **apagado** e sua entrada removida de `.gitignore`. A branch remota `origin/landing/solution-first-refresh` (`731163f`) permanece apenas como histórico remoto fora de `main`.
-- **Remoção final de resíduos `bp6_series`:** removidos os casos mortos `05_bp6s_*` e referências obsoletas a `bp6Mode` nos scripts auxiliares `tools/export_tree_01_08.js` e `tools/export_buildpacks_json.js`. Permanecem ativos **exclusivamente** os bloqueios defensivos fail-closed (`src/sim/01-presets-analysis.js`, `tools/bfrd-reference/io.js`, `tests/bfrd-golden-master.test.js`, `tests/forensic-lote3-v15.test.js` e `tests/guardian.test.js`) que rejeitam JSONs legados e impedem qualquer regressão.
+- **Remoção final de resíduos `bp6_series`:** removidos os casos mortos `05_bp6s_*` e referências obsoletas a `bp6Mode` nos scripts auxiliares `tools/export_tree_01_08.js` e `tools/export_buildpacks_json.js`, bem como os blocos mortos `P_PORT_SERIES` em `tools/freecad_live_build.py`, `tools/freecad_live_build.FCMacro` e `tools/pgs_to_freecad.py`. Permanecem ativos **exclusivamente** os bloqueios defensivos fail-closed (`src/sim/01-presets-analysis.js`, `tools/bfrd-reference/io.js`, `tests/bfrd-golden-master.test.js`, `tests/forensic-lote3-v15.test.js` e `tests/guardian.test.js`) que rejeitam JSONs legados e impedem qualquer regressão.

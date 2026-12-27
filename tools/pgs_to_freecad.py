@@ -525,26 +525,6 @@ def build_freecad_from_buildpack(json_path, out_dir, explode_ratio=0.0):
                 push_solid(wname, "port", wshape, p)
             continue
 
-        if pid == "P_PORT_SERIES":
-            r_out = dy / 2.0
-            wall = max(1.5, float(p.get("thickness", 1.5)))
-            bp_c = ac.get("bpChambers") or {}
-            if bp_c.get("dualDiv") and bp_c.get("A_rear_side"):
-                div_x = t + float(bp_c["A_rear_side"])
-            elif bp_c.get("A_rear"):
-                div_x = t + float(bp_c["A_rear"])
-            else:
-                div_x = F / 2.0 - t / 2.0
-            ser_holes = [c for c in cutouts if c.get("partId") in ("P_BP_DIVIDER", "P_BP_DIVIDER_1") and c.get("kind") == "port"]
-            for idx, ch in enumerate(ser_holes):
-                cz = (z_rear_top if is_trap else t) + float(ch["xInt"])
-                cy = t + float(ch["yInt"])
-                lv = float(ch.get("lvMm") or dx)
-                x_start = max(t, div_x - lv)
-                tube = make_hollow_cylinder_pgs(x_start, cy, cz, r_out, r_out - wall, max(5.0, div_x - x_start), FreeCAD.Vector(1.0, 0.0, 0.0))
-                push_solid(f"{pid}_{idx + 1}", "port", tube, p)
-            continue
-
         if kind == "port" and float(p.get("area", 0)) <= 0.0:
             r_out = dx / 2.0
             wall = max(1.5, float(p.get("thickness", 1.5)))

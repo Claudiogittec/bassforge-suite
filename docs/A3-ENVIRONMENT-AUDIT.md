@@ -59,7 +59,7 @@ Convenções de origem:
 2. **Decisão aprovada para `v2.0` (`WP-18`, 2026-12-27):** adotar o **Padrão Científico Global**
    (ISO 2533 / IEC 60268-5 / AES2 / NIST — ar seco padrão a `T0 = 20,0 °C = 293,15 K`,
    `P0 = 101 325 Pa`, `RH = 0%`, `R_d = 287,058 J/(kg·K)`, `γ = 1,400`, `ρ0 = 1,2041 kg/m³`,
-   `c0 = √(γ·R_d·T_K) = 343,236 m/s`, alinhado à convenção `BFRD-01.json` `1,2041 / 343,2`, com
+   `c0 = √(γ·R_d·T_K) = 343,237 m/s`, alinhado à convenção `BFRD-01.json` `1,2041 / 343,2`, com
    extensão opcional `CIPM-2007` + Cramer 1993 para umidade/altitude). A migração ocorre na branch
    `release/v2.0` com publicação da nova baseline **`GM-BFRD-01-v2`** e novos `expected_hash` em
    todos os fixtures, atualização de `BFRD-01.json` (nova versão de registro), `deriveBfrdVasL()`

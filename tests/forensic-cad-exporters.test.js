@@ -276,7 +276,7 @@ test('CAD-EXP-006: FreeCAD usa A*0.22 no recorte TB e oz+dz no travamento CROSS'
   assert(fc.includes('make_window_brace(ox, oy, z_rb, z_rt, oz + dz'), 'FreeCAD P_BRACE_CROSS deve usar oz + dz');
 });
 
-test('CAD-EXP-007: Trapezoidal alinha Z por zRt em bpTopRound, P_PORT_SERIES e side_firing', () => {
+test('CAD-EXP-007: Trapezoidal alinha Z por zRt em bpTopRound e side_firing', () => {
   const pack = makeBasePack({
     dimensions: { t: 18, A: 400, B: 300, C_top: 200, D_bot: 300, F_ext: 436, E_ext: 336, C_ext_top: 236, D_ext_bot: 336, totalAreaM2: 1, sheetsEst: 0.4, weightKg: 14 },
     acoustics: {
