@@ -939,8 +939,13 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
         ? Math.min(hi, Math.max(lo, aeroNeed))
         : Math.max(minAreaF, Math.min(maxAreaR * 1.15, Math.max(aeroNeed * 0.85, (minAreaF + maxAreaR) * 0.5)));
     }
-    const swNew = Math.max(10, Math.min(48, Math.round(Math.sqrt(targetArea * 3.5) * 2) / 2));
-    const shNew = Math.max(1.5, Math.min(18, Math.round((targetArea / swNew) * 2) / 2));
+    const bpCTopMm = (typeof lastBuildPack !== 'undefined' && lastBuildPack?.dimensions?.C_top > 0)
+      ? lastBuildPack.dimensions.C_top : 0;
+    const bpCTopCm = bpCTopMm > 0 ? Math.max(15, Math.min(58, Math.round((bpCTopMm / 10.0) * 2) / 2)) : 0;
+    const swNew = (bpCTopCm > 0 && (targetArea / bpCTopCm) >= 1.5)
+      ? bpCTopCm
+      : Math.max(10, Math.min(48, Math.round(Math.sqrt(targetArea * 3.5) * 2) / 2));
+    const shNew = Math.max(1.2, Math.min(18, Math.round((targetArea / swNew) * 2) / 2));
     const pgF = computePortGeometry({ portType: slotType, slotW: swNew, slotH: shNew, Fb, Vb, c: cVal });
     const pgR = (topo === 'bp6') ? computePortGeometry({ portType: slotType, slotW: swNew, slotH: shNew, Fb: FbVr, Vb: Vr, c: cVal }) : null;
     const velF = maxUpf / Math.max(1e-6, pgF.Sp);
@@ -1115,28 +1120,38 @@ function selectTopology(topo) {
 function syncSlotWidthToBoxSpan() {
   const boxType = document.getElementById('boxType')?.value || 'bass-reflex';
   const portType = document.getElementById('portType')?.value || 'round';
-  if (boxType !== 'bass-reflex' || portType !== 'slot_wall') return false;
+  const isBp = (boxType === 'bp4' || boxType === 'bp6');
+  if ((!isBp && boxType !== 'bass-reflex') || portType !== 'slot_wall') return false;
   const swEl = document.getElementById('slotW');
   const shEl = document.getElementById('slotH');
   const elA = document.getElementById('wlWidthA');
   const elB = document.getElementById('wlHeightB');
   if (!swEl || !shEl || !elA || !elB) return false;
-  const A = parseFloat(elA.value) || 400;
-  const B = parseFloat(elB.value) || 400;
-  const t = parseFloat(document.getElementById('wlThickness')?.value) || 18;
-  const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
-  const slotOrient = document.getElementById('wlSlotOrient')?.value || 'horizontal';
-  const portLayout = document.getElementById('wlPortLayout')?.value || 'standard';
-  const isShared = (nDrivers === 2 && portLayout === 'center_shared');
-  const spanMm = (slotOrient === 'vertical')
-    ? B
-    : ((nDrivers === 2 && !isShared) ? Math.max(100, (A - t) / 2.0) : A);
+  let spanMm = 0;
+  if (isBp) {
+    const cTopBp = (typeof lastBuildPack !== 'undefined' && lastBuildPack?.dimensions?.C_top > 0)
+      ? lastBuildPack.dimensions.C_top : 0;
+    if (cTopBp <= 0) return false;
+    spanMm = cTopBp;
+  } else {
+    const A = parseFloat(elA.value) || 400;
+    const B = parseFloat(elB.value) || 400;
+    const t = parseFloat(document.getElementById('wlThickness')?.value) || 18;
+    const nDrivers = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
+    const slotOrient = document.getElementById('wlSlotOrient')?.value || 'horizontal';
+    const portLayout = document.getElementById('wlPortLayout')?.value || 'standard';
+    const isShared = (nDrivers === 2 && portLayout === 'center_shared');
+    spanMm = (slotOrient === 'vertical')
+      ? B
+      : ((nDrivers === 2 && !isShared) ? Math.max(100, (A - t) / 2.0) : A);
+  }
   const targetSwCm = +(spanMm / 10.0).toFixed(1);
   const curSw = Math.max(5, parseFloat(swEl.value) || 35);
-  const curSh = Math.max(1.5, parseFloat(shEl.value) || 6);
+  const curSh = Math.max(1.2, parseFloat(shEl.value) || 6);
   if (Math.abs(curSw - targetSwCm) < 0.25) return false;
   const curArea = curSw * curSh;
-  const newSh = Math.max(1.8, Math.min(18.0, Math.round((curArea / targetSwCm) * 2) / 2));
+  const minSh = isBp ? 1.2 : 1.8;
+  const newSh = Math.max(minSh, Math.min(18.0, Math.round((curArea / targetSwCm) * 2) / 2));
   swEl.value = targetSwCm.toFixed(1);
   shEl.value = newSh.toFixed(1);
   return true;
@@ -1166,7 +1181,8 @@ function onPortTypeChange() {
   }
   recalculate();
   if (topo === 'bp4' || topo === 'bp6') {
-    autoSizeBandPassPorts(topo, true);
+    const allowUpgrade = !(pType === 'slot' || pType === 'slot_wall');
+    autoSizeBandPassPorts(topo, true, allowUpgrade);
   }
   autofixWoodlockGeometry(`duto ${pType}`);
 }

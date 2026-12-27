@@ -694,30 +694,23 @@ function buildPgsGeometryModel(pack) {
       const zStart = Math.max(t, D_ext + portOff - p.h);
       let ductAxis = '+Z';
       if (isBpTopSlotP) {
-        const isRearTop = (p.orient === 'DUTO_BP_TOP_VR');
+        const isRearTop = p.orient === 'DUTO_BP_TOP_VR';
         const wallH = Math.min(B - 40, p.h);
         const yTopSlot = Math.max(t, (E - t) + portOff - wallH);
-        if (isBpDualSlot && !isRearTop) {
-          const xL = F / 2 - bpSlotW / 2 - p.t;
-          const xR = F / 2 + bpSlotW / 2;
-          origin = [+xL.toFixed(1), +yTopSlot.toFixed(1), t];
-          size = [p.t, +wallH.toFixed(1), +(D_ext - 2 * t).toFixed(1)];
+        const zBackSlot = isTrapModel ? +(t + Math.max(0, D - C) * Math.max(0, Math.min(1, (yTopSlot - t) / Math.max(1, B)))).toFixed(1) : t;
+        const zLenSlot = +Math.max(20, (D_ext - t) - zBackSlot).toFixed(1);
+        const wX = isRearTop ? (t + bpSlotW) : (F - t - bpSlotW - p.t);
+        if (isBpDualSlot) {
+          const xL = isRearTop ? (t + bpSlotW) : (F / 2 - bpSlotW / 2 - p.t);
+          const xR = isRearTop ? (F - t - bpSlotW - p.t) : (F / 2 + bpSlotW / 2);
+          origin = [+xL.toFixed(1), +yTopSlot.toFixed(1), zBackSlot];
           extraMeta.sharedCenterSlot = { xLeft: +xL.toFixed(1), xRight: +xR.toFixed(1) };
-        } else if (isBpDualSlot && isRearTop) {
-          const xL = t + bpSlotW;
-          const xR = F - t - bpSlotW - p.t;
-          origin = [+xL.toFixed(1), +yTopSlot.toFixed(1), t];
-          size = [p.t, +wallH.toFixed(1), +(D_ext - 2 * t).toFixed(1)];
-          extraMeta.sharedCenterSlot = { xLeft: +xL.toFixed(1), xRight: +xR.toFixed(1) };
-        } else {
-          const wallX = isRearTop ? (t + bpSlotW) : (F - t - bpSlotW - p.t);
-          origin = [+wallX.toFixed(1), +yTopSlot.toFixed(1), t];
-          size = [p.t, +wallH.toFixed(1), +(D_ext - 2 * t).toFixed(1)];
-        }
+        } else origin = [+wX.toFixed(1), +yTopSlot.toFixed(1), zBackSlot];
+        size = [p.t, +wallH.toFixed(1), zLenSlot];
         explodeDir = isRearTop ? [-0.4, 0.5, 0] : [0.4, 0.5, 0];
         extraMeta.bpTopSlot = true;
-        extraMeta.axis = '-Y';
-        ductAxis = '-Y';
+        extraMeta.axis = ductAxis = '-Y';
+        if (isTrapModel) extraMeta.trapezoid = { cTop: C, dBot: D, angleDeg: dm.angle || 0 };
       } else if (isSharedVertP) {
         const slotHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
         const a3 = (slotHole && slotHole.w) ? slotHole.w : 70;
@@ -1262,10 +1255,12 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   const zRb3d = t;
   const zRt3d = t + Math.max(0, (env.D || (D - 2 * t)) - (env.C || (D - 2 * t)));
 
-  const pushTrapSideFaces = (x0, y0, zFront, dy, thick, baseRgb, strokeCol, alpha, partId) => {
+  const pushTrapSideFaces = (x0, y0, zFront, dy, thick, baseRgb, strokeCol, alpha, partId, clipY) => {
+    const zb = clipY ? zRb3d + (zRt3d - zRb3d) * Math.max(0, Math.min(1, (y0 - t) / Math.max(1, env.B))) : zRb3d;
+    const zt = clipY ? zRb3d + (zRt3d - zRb3d) * Math.max(0, Math.min(1, (y0 + dy - t) / Math.max(1, env.B))) : zRt3d;
     const pts = [
-      project(x0, y0, zRb3d), project(x0 + thick, y0, zRb3d), project(x0 + thick, y0, zFront), project(x0, y0, zFront),
-      project(x0, y0 + dy, zRt3d), project(x0 + thick, y0 + dy, zRt3d), project(x0 + thick, y0 + dy, zFront), project(x0, y0 + dy, zFront)
+      project(x0, y0, zb), project(x0 + thick, y0, zb), project(x0 + thick, y0, zFront), project(x0, y0, zFront),
+      project(x0, y0 + dy, zt), project(x0 + thick, y0 + dy, zt), project(x0 + thick, y0 + dy, zFront), project(x0, y0 + dy, zFront)
     ];
     const isDivP = !!(partId && partId.startsWith('P_BP_DIVIDER'));
     const trapLayer = opaqueAssembled ? (isShellPartId(partId) ? 2 : 1) : 0;
@@ -1552,6 +1547,10 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
           pushPrismFaces(quadXY, z0, z1, rgb, scCol, xray ? 0.78 : 0.96);
         });
       });
+    } else if (p.bpTopSlot && isTrap3d) {
+      const zf = ozP + p.size[2];
+      const xs = p.sharedCenterSlot ? [p.sharedCenterSlot.xLeft + ex, p.sharedCenterSlot.xRight + ex] : [oxP];
+      xs.forEach(x => pushTrapSideFaces(x, oyP, zf, p.size[1], p.size[0], rgb, scCol, alpha, p.id, true));
     } else if (p.sharedCenterSlot) {
       pushBoxFaces(p.sharedCenterSlot.xLeft + ex, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, scCol, alpha, p.id);
       pushBoxFaces(p.sharedCenterSlot.xRight + ex, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, scCol, alpha, p.id);

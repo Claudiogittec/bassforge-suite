@@ -418,15 +418,16 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
       } else if (pTypeBp === 'slot' || pTypeBp === 'slot_wall') {
         const shEl = document.getElementById('slotH');
         if (shEl) {
-          for (let step = 0; step < 6; step++) {
+          const tBpMin = (lastBuildPack?.dimensions?.t) || 18;
+          for (let step = 0; step < 16; step++) {
             if (!hasPortDepthErr()) break;
             const curSh = parseFloat(shEl.value) || 6;
-            if (curSh <= 2.5) break;
-            const nextSh = Math.max(2.5, Math.round((curSh - 1.0) * 2) / 2);
+            if (curSh <= 1.2) break;
+            const nextSh = Math.max(1.2, Math.round((curSh - 0.5) * 2) / 2);
             shEl.value = nextSh.toFixed(1);
             recalculate();
             updateWoodlock();
-            if ((lastBuildPack?.acoustics?.lvMm || 0) <= 0 || (boxTypeP === 'bp6' && (lastBuildPack?.acoustics?.lvRearMm || 0) <= 0)) {
+            if ((lastBuildPack?.acoustics?.lvMm || 0) <= tBpMin || (boxTypeP === 'bp6' && (lastBuildPack?.acoustics?.lvRearMm || 0) <= tBpMin)) {
               shEl.value = curSh.toFixed(1);
               recalculate();
               updateWoodlock();

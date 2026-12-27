@@ -133,9 +133,9 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
     }
   };
 
-  const pushTrapSide = (x0, y0, zFront, dy, thick, rgb, lrgb, cls, pid) => {
-    const zTopBack = zRt3d + (zFront - D);
-    const zBotBack = zRb3d + (zFront - D);
+  const pushTrapSide = (x0, y0, zFront, dy, thick, rgb, lrgb, cls, pid, zBotOverride, zTopOverride) => {
+    const zTopBack = Number.isFinite(zTopOverride) ? zTopOverride : (zRt3d + (zFront - D));
+    const zBotBack = Number.isFinite(zBotOverride) ? zBotOverride : (zRb3d + (zFront - D));
     const p = [
       [x0, y0, zBotBack], [x0 + thick, y0, zBotBack], [x0 + thick, y0, zFront], [x0, y0, zFront],
       [x0, y0 + dy, zTopBack], [x0 + thick, y0 + dy, zTopBack], [x0 + thick, y0 + dy, zFront], [x0, y0 + dy, zFront]
@@ -569,6 +569,18 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
           pushPrism([[pt1[0] + ex, pt1[1] + ey], [pt2[0] + ex, pt2[1] + ey], [clampX(pt2[0] - ux) + ex, clampY(pt2[1] - uy) + ey], [clampX(pt1[0] - ux) + ex, clampY(pt1[1] - uy) + ey]], z0, z1, rgb, lrgb, cls);
         });
       });
+    } else if (p.bpTopSlot && isTrap3d) {
+      const fracBot = Math.max(0, Math.min(1, (oyP - ey - t) / Math.max(1, env.B)));
+      const fracTop = Math.max(0, Math.min(1, (oyP + p.size[1] - ey - t) / Math.max(1, env.B)));
+      const zBot = zRb3d + (zRt3d - zRb3d) * fracBot + ez;
+      const zTop = zRb3d + (zRt3d - zRb3d) * fracTop + ez;
+      const zFront = ozP + p.size[2];
+      if (p.sharedCenterSlot) {
+        pushTrapSide(p.sharedCenterSlot.xLeft + ex, oyP, zFront, p.size[1], p.size[0], rgb, lrgb, cls, p.id, zBot, zTop);
+        pushTrapSide(p.sharedCenterSlot.xRight + ex, oyP, zFront, p.size[1], p.size[0], rgb, lrgb, cls, p.id, zBot, zTop);
+      } else {
+        pushTrapSide(oxP, oyP, zFront, p.size[1], p.size[0], rgb, lrgb, cls, p.id, zBot, zTop);
+      }
     } else if (p.sharedCenterSlot) {
       pushBox(p.sharedCenterSlot.xLeft + ex, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, lrgb, cls, p.id);
       pushBox(p.sharedCenterSlot.xRight + ex, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, lrgb, cls, p.id);

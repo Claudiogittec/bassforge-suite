@@ -489,6 +489,74 @@ test('CAD-JOINERY-07: Lotes 3 & 4 — BP4/BP6, Planar SQ/TRI, Free-Air and 6-axi
   }
 });
 
+test('CAD-JOINERY-08: BP4/BP6 slot_wall stays inside trapezoidal rear plane, has zero overlaps, and keeps manual selection', () => {
+  const d = sandbox.document;
+  const setBp = (overrides) => {
+    const base = {
+      boxType: '',
+      vbInput: '50', vrInput: '50', fbInput: '40', fbVrInput: '35',
+      qlInput: '7', tempInput: '20', cabinLen: '3.4',
+      hpfType: 'LR24', hpfCutoff: '25', thermalDeltaT: '0',
+      wlThickness: '18', wlMountMode: 'normal', wlTrapAngle: '15',
+      wlWidthA: '0', wlHeightB: '0', wlBraces: '0', wlMdfPrice: '260', wlExtraDisp: '0',
+      wlPortRouting: 'straight', wlPortOffset: '0', wlSlotOrient: 'vertical', wlPortLayout: 'standard',
+      tsFs: '38', tsQes: '0.35', tsQms: '7.5', tsVas: '60', tsSd: '520', tsXmax: '11', tsPe: '1000', tsRe: '3.4', tsLe: '1.25', tsDia: '12', tsVsub: '3', tsZnom: '4',
+      ...overrides,
+    };
+    for (const [k, v] of Object.entries(base)) d.getElementById(k).value = v;
+  };
+
+  for (const topo of ['bp4', 'bp6']) {
+    for (const shape of ['rectangular', 'trapezoidal']) {
+      for (const n of [1, 2]) {
+        setBp({ simNumDrivers: String(n), portType: 'slot_wall', wlShape: shape, vbInput: '45', vrInput: '65', fbInput: '62', fbVrInput: '34', slotW: '35', slotH: '3.5' });
+        vm.runInContext(`lastActiveTopology = ''; isAutoTune = false; selectTopology('${topo}');`, sandbox);
+        const bp = vm.runInContext('lastBuildPack', sandbox);
+        const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+        const tag = `${topo.toUpperCase()}/slot_wall/${shape}/${n}x`;
+        const p1 = pgs.parts.find(p => p.id === 'P_PORT_1');
+        assert(p1 && p1.bpTopSlot === true, `${tag}: P_PORT_1 must have bpTopSlot === true`);
+        if (topo === 'bp6') {
+          const pr = pgs.parts.find(p => p.id === 'P_PORT_REAR');
+          assert(pr && pr.bpTopSlot === true, `${tag}: P_PORT_REAR must have bpTopSlot === true`);
+        }
+        assertNoPanelOverlaps(pgs, tag);
+        if (shape === 'trapezoidal') {
+          const t = bp.dimensions.t;
+          const B = bp.dimensions.B;
+          const C = bp.dimensions.C_top;
+          const D = bp.dimensions.D_bot;
+          const ports = pgs.parts.filter(p => p.bpTopSlot);
+          for (const pp of ports) {
+            const zSlopeMin = t + Math.max(0, D - C) * Math.max(0, Math.min(1, (pp.origin[1] - t) / Math.max(1, B)));
+            assert(pp.origin[2] >= zSlopeMin - 0.6, `${tag}: ${pp.id} origin[2]=${pp.origin[2]} protrudes past slanted rear wall (${zSlopeMin.toFixed(1)})`);
+          }
+          const mesh = vm.runInContext('bfBuildWebglMeshData(lastBuildPack, buildPgsGeometryModel(lastBuildPack), 0)', sandbox);
+          assert(mesh && mesh.triPos && mesh.triPos.length > 0, `${tag}: WebGL mesh must be generated`);
+          const zRb = t;
+          const angRad = ((bp.dimensions.angle || 15) * Math.PI) / 180;
+          const tRearZ = t / Math.max(0.5, Math.cos(angRad));
+          const E = bp.dimensions.E || (B + 2 * t);
+          for (let i = 0; i < mesh.triPos.length; i += 3) {
+            const vy = mesh.triPos[i + 1];
+            const vz = mesh.triPos[i + 2];
+            if (vy >= t + 5 && vy <= E - t - 5) {
+              assert(vz >= zRb - tRearZ - 1.0, `${tag}: vertex y=${vy.toFixed(1)} z=${vz.toFixed(1)} protrudes behind rear wall (${(zRb - tRearZ).toFixed(1)})`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Manual switch from round -> slot_wall on feasible BP4 must keep slot_wall
+  setBp({ simNumDrivers: '1', portType: 'round', wlShape: 'rectangular', vbInput: '45', vrInput: '65', fbInput: '62', fbVrInput: '34' });
+  vm.runInContext("lastActiveTopology = ''; isAutoTune = false; selectTopology('bp4');", sandbox);
+  d.getElementById('portType').value = 'slot_wall';
+  vm.runInContext('onPortTypeChange();', sandbox);
+  assert.strictEqual(d.getElementById('portType').value, 'slot_wall', 'BP4 manual switch to slot_wall must keep slot_wall');
+});
+
 console.log('---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------');
