@@ -591,3 +591,173 @@ function bfAppendBpDividerDriverCyls(drvCyls, parts, cutouts, t, C_min) {
     });
   });
 }
+
+function bfResolveBracePgs(p, ctx) {
+  const { ac, pack, F, E, A, B, C, D, C_med, D_ext, t, isTrapModel, battenIdx, expBase, dm } = ctx;
+  const bi = p.braceInfo || null;
+  const bCode = bi ? bi.code : (String(p.orient || '').startsWith('TRAVA_') ? String(p.orient).replace('TRAVA_', '') : null);
+  const id = bCode ? `P_BRACE_${bCode}` : `P_BATTEN_${battenIdx}`;
+  const drvFrontList = (ac.mountMode === 'inverted') ? [] : (pack.baffleHoles || []).filter(hl => hl.kind === 'driver' && (!hl.panel || hl.panel === 'frontal') && hl.dia);
+  const portFrontList = (pack.baffleHoles || []).filter(hl => hl.kind === 'port' && (!hl.panel || hl.panel === 'frontal'));
+  const maxDrvDiaPgs = drvFrontList.reduce((mx, d) => Math.max(mx, d.dia || 0), 0);
+  const maxPortLvPgs = portFrontList.reduce((mx, d) => Math.max(mx, d.lvMm || 0), 0);
+  const pgV = (ac.planarGeom && ac.planarGeom.rearMode === 'vented') ? ac.planarGeom : null;
+  const pgVTop = !!(pgV && pgV.slotPos === 'top');
+  const pgSlotH = (pgV && pgV.ventTopology === 'bottomSlot') ? Math.max(15, B - (Number(pgV.C4) || Math.round(B * 0.8)) - t) : 0;
+  const pgZl = (pgV && pgV.ventTopology === 'corner4') ? Math.max(20, Number(pgV.Z_leg) || 60) : 0;
+  const clampHy = yc => {
+    if (pgSlotH > 0) return pgVTop ? Math.min(yc, E - t - pgSlotH - 56) : Math.max(yc, t + pgSlotH + 6);
+    if (pgZl > 0) return Math.max(t + pgZl + 4, Math.min(yc, E - t - pgZl - 54));
+    return yc;
+  };
+  const xTbRef = pgZl > 0 ? Math.max(t + pgZl + 4, Math.min(t + A * 0.22 - 25, F - t - pgZl - 54)) : (t + A * 0.22 - 25);
+  const zTbRef = isTrapModel ? +(t + (D - C) + Math.min(20, Math.max(0, C * 0.5 - t))).toFixed(1) : t;
+  const extraMeta = {};
+  let origin, size, explodeDir;
+
+  if (bCode === 'CROSS') {
+    let cxPgs = (ac.hasCenterDiv && pgZl <= 0) ? (t + (A - t) * 0.25 - t / 2) : (F * 0.5 - t / 2);
+    drvFrontList.forEach(dc => {
+      const dcx = t + dc.xInt, rClr = dc.dia * 0.50 + 18;
+      if (Math.abs((cxPgs + t / 2) - dcx) < rClr) {
+        if (dcx - rClr - t >= t + 30) cxPgs = dcx - rClr - t;
+        else if (dcx + rClr + t <= F - t - 30) cxPgs = dcx + rClr;
+        else cxPgs = t + 35;
+      }
+    });
+    portFrontList.forEach(pc => {
+      const pcx = t + pc.xInt;
+      const rClr = (pc.shape === 'round' ? (pc.dia * 0.5) : ((pc.w || 60) * 0.5)) + 14;
+      if (Math.abs((cxPgs + t / 2) - pcx) < rClr) {
+        if (pcx - rClr - t >= t + 25) cxPgs = pcx - rClr - t;
+        else if (pcx + rClr + t <= F - t - 25) cxPgs = pcx + rClr;
+      }
+    });
+    if (ac.hasCenterDiv && pgZl <= 0 && Math.abs(cxPgs - xTbRef) < 50 + 2 && cxPgs < xTbRef + 50) {
+      const candRight = xTbRef + 58;
+      const maxX = t + (A - t) / 2 - t - 4;
+      cxPgs = candRight <= maxX ? candRight : Math.max(t + 4, xTbRef - t - 8);
+    } else if (!ac.hasCenterDiv && Math.abs(cxPgs - xTbRef) < 50 + 2 && cxPgs < xTbRef + 50) {
+      const candRight = xTbRef + 58;
+      const maxX = F - t - t - 4;
+      cxPgs = candRight <= maxX ? candRight : Math.max(t + 4, xTbRef - t - 8);
+    }
+    if (ac.hasCenterDiv && pgZl <= 0) {
+      const divLeft = t + (A - t) / 2;
+      if (cxPgs + t > divLeft - 2) cxPgs = Math.max(t + 4, divLeft - t - 8);
+    }
+    const yCross = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
+    const hCross = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
+    if (pgZl > 0 && F > 2 * (t + pgZl + 4) + t) cxPgs = Math.max(t + pgZl + 4, Math.min(cxPgs, F - t - pgZl - t - 4));
+    if (ac.bpChambers && ac.bpChambers.isBp) {
+      const dX = t + (ac.bpChambers.dualDiv ? ac.bpChambers.A_rear_side : ac.bpChambers.A_rear);
+      cxPgs = dX > t + 65 ? t + 25 : Math.min(F - t - t - 25, dX + t + 35);
+    }
+    origin = [+cxPgs.toFixed(1), yCross, t];
+    const crossDepth = ac.planarGeom ? +(D).toFixed(1) : +(D_ext - 2 * t).toFixed(1);
+    size = [t, hCross, crossDepth];
+    explodeDir = [0, 0.5, 0];
+    if (isTrapModel) extraMeta.trapezoid = { cTop: C, dBot: D, angleDeg: dm.angle || 0 };
+    extraMeta.braceMeta = { code: 'CROSS', axis: 'YZ', isWindow: true, holesCount: bi ? bi.holesCount : (isTrapModel ? 5 : 6), holeDiaMm: bi ? bi.holeDiaMm : 80, holesAreaMm2: bi ? bi.holesAreaMm2 : 0 };
+  } else if (bCode === 'TB') {
+    const yTb = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
+    const hTb = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
+    origin = [+xTbRef.toFixed(1), yTb, zTbRef];
+    size = [50, hTb, t];
+    explodeDir = [0, 0.5, 0];
+    extraMeta.braceMeta = { code: 'TB', axis: 'Y', isWindow: false, holesAreaMm2: 0 };
+  } else if (bCode === 'LR') {
+    let zLr = t + C_med * 0.5 - t / 2;
+    let yLr = t + B * 0.5 - 25;
+    if (maxDrvDiaPgs > 0) {
+      const zBehind = (D_ext - t) - Math.min(Math.max(60, D_ext - 2 * t - 45), maxDrvDiaPgs * 0.56) - t;
+      zLr = Math.max(t + t + 12, Math.min(zLr, zBehind));
+    }
+    if (maxPortLvPgs > 0) {
+      const zBehindPort = (D_ext - maxPortLvPgs) - t - 12;
+      if (zBehindPort >= t + t + 12) {
+        zLr = Math.min(zLr, zBehindPort);
+      } else {
+        const hitsPortY = yCand => portFrontList.some(pc => {
+          const py = t + pc.yInt;
+          const pr = pc.shape === 'round' ? (pc.dia * 0.5 + 8) : ((pc.h || 60) * 0.5 + 8);
+          return (yCand < py + pr && yCand + 50 > py - pr);
+        });
+        if (hitsPortY(yLr)) {
+          const cands = [t + B * 0.80 - 25, t + B * 0.20 - 25, t + 15, E - t - 65];
+          const clearY = cands.find(yc => yc >= t + 8 && yc + 50 <= E - t - 8 && !hitsPortY(yc));
+          if (Number.isFinite(clearY)) yLr = clearY;
+        }
+      }
+    }
+    if (isTrapModel && Math.abs(zLr - zTbRef) < t + 2) {
+      const zFwd = zTbRef + t + 10;
+      zLr = (zFwd + t <= D_ext - 2 * t) ? zFwd : Math.max(t + 10, zTbRef - t - 10);
+    }
+    if (ac.hasCenterDiv && pgZl <= 0) {
+      const halfW = +((A - t) / 2).toFixed(1);
+      origin = [t, +clampHy(yLr).toFixed(1), +zLr.toFixed(1)];
+      size = [halfW, 50, t];
+      extraMeta.splitByCenterDiv = { xLeft: t, xRight: +(t + halfW + t).toFixed(1) };
+    } else {
+      origin = [t, +clampHy(yLr).toFixed(1), +zLr.toFixed(1)];
+      size = [A, 50, t];
+    }
+    explodeDir = [0, 0.4, 0.3];
+    extraMeta.braceMeta = { code: 'LR', axis: 'X', isWindow: false, holesAreaMm2: 0 };
+  } else if (bCode === 'FF') {
+    let xFf = t + A * 0.78 - 25;
+    drvFrontList.forEach(dc => {
+      if (Math.hypot((xFf + 25) - (t + dc.xInt), (t + 20 + t * 0.5) - (t + dc.yInt)) < dc.dia * 0.50 + 35) xFf = F - t - 58;
+    });
+    const hitsPortFf = xCand => portFrontList.some(pc => {
+      const px = t + pc.xInt, py = t + pc.yInt;
+      const rx = pc.shape === 'round' ? (pc.dia * 0.5 + 10) : ((pc.w || 60) * 0.5 + 10);
+      const ry = pc.shape === 'round' ? (pc.dia * 0.5 + 10) : ((pc.h || 60) * 0.5 + 10);
+      return (xCand < px + rx && xCand + 50 > px - rx) && (t + 20 < py + ry && t + 20 + t > py - ry);
+    });
+    if (hitsPortFf(xFf)) {
+      const xCands = [t + A * 0.78 - 25, F - t - 70, t + A * 0.5 - 25, t + 20];
+      const clearX = xCands.find(xc => xc >= t + 10 && xc + 50 <= F - t - 10 && !hitsPortFf(xc));
+      if (Number.isFinite(clearX)) xFf = clearX;
+    }
+    if (xFf < xTbRef + 54 && xFf + 50 > xTbRef - 4) {
+      xFf = (xTbRef + 58 + 50 <= F - t - 4) ? (xTbRef + 58) : Math.max(t + 4, xTbRef - 58);
+    }
+    if (pgZl > 0) xFf = Math.max(t + pgZl + 4, Math.min(xFf, F - t - pgZl - 54));
+    const yFf = (pgSlotH > 0 && !pgVTop) ? Math.max(t + 20, t + pgSlotH + 8) : (t + 20);
+    const zStartFf = isTrapModel ? +(t + (D - C) * Math.min(1, (yFf + t - t) / Math.max(1, B))).toFixed(1) : +(t + t).toFixed(1);
+    const zEndFf = D_ext - 2 * t;
+    origin = [+xFf.toFixed(1), +yFf.toFixed(1), zStartFf];
+    size = [50, t, Math.max(40, +(zEndFf - zStartFf).toFixed(1))];
+    explodeDir = [0, 0.3, 0.5];
+    extraMeta.braceMeta = { code: 'FF', axis: 'Z', isWindow: false, holesAreaMm2: 0 };
+  } else if (bCode === 'BAFFLE') {
+    const xBf = xTbRef;
+    const yBf = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
+    const hBf = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
+    origin = [+xBf.toFixed(1), yBf, +(D_ext - 2 * t).toFixed(1)];
+    size = [50, hBf, t];
+    explodeDir = [0, 0.3, 0.6];
+    extraMeta.braceMeta = { code: 'BAFFLE', axis: 'Y', isWindow: false, holesAreaMm2: 0 };
+  } else if (bCode === 'REAR') {
+    const yRear = clampHy(t + B * 0.22 - 25);
+    const zRearBrace = isTrapModel ? (t + ((yRear + 50 - t) / Math.max(1, B)) * (D - C) + t) : (t + t);
+    if (ac.hasCenterDiv) {
+      const halfW = +((A - t) / 2).toFixed(1);
+      origin = [t, +yRear.toFixed(1), +zRearBrace.toFixed(1)];
+      size = [halfW, 50, t];
+      extraMeta.splitByCenterDiv = { xLeft: t, xRight: +(t + halfW + t).toFixed(1) };
+    } else {
+      origin = [t, +yRear.toFixed(1), +zRearBrace.toFixed(1)];
+      size = [A, 50, t];
+    }
+    explodeDir = [0, 0.3, -0.5];
+    extraMeta.braceMeta = { code: 'REAR', axis: 'X', isWindow: false, holesAreaMm2: 0 };
+  } else {
+    origin = [+(F * 0.5 - 25).toFixed(1), t, t];
+    size = [50, p.h, t];
+    explodeDir = [0, 0.5, 0];
+  }
+  return { id, origin, size, explodeDir, explodeDist: +(expBase * 0.5).toFixed(1), assemblyOrder: 4, frontFace: '+Z', extraMeta };
+}

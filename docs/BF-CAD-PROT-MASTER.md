@@ -33,6 +33,8 @@
 | Baffle | `BAFFLE` | `50 × B × t` | `z = D_ext - 2·t` |
 | Traseira | `REAR` | `A × 50 × t` | `z = z_back(yRear + 50) + t` |
 
+> **Nota sobre encaixes meia-madeira:** cruzamentos ortogonais `CROSS × LR` e `CROSS × REAR` são juntas intencionais (rasgo meia-madeira). Sobreposições `P_CENTER_DIV × (CROSS/LR/REAR)` e `FF × (BAFFLE/TB)` são proibidas; em caixas de 2 câmaras (`hasCenterDiv`), `LR` e `REAR` usam `splitByCenterDiv`.
+
 ## 4. Os 6 Invariantes Obrigatórios de Aceite
 - **I-01 — Envoltória WebGL:** nenhum vértice (exceto sombra do chão `y < -0.5`) pode sair de `[0..F] × [0..E] × [z_back_outer(y)..D_ext]` (tolerância `1,2 mm`).
 - **I-02 — Zero Colisão Sólida:** interseção `ox, oy, oz > 0,6 mm` proibida entre quaisquer dois sólidos MDF expandidos (`P_SIDE_L/R`, `P_TOP_L/R`, `P_PORT_*_L/R`, `P_BP_DIVIDER*`, `P_FRONT_BAFFLE`, `P_BASE`, `P_BRACE_*`).

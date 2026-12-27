@@ -133,8 +133,8 @@ test('BF-FOR-F2-18: computePortGeometry uses opts.t for triangle port vDuto', ()
 });
 
 test('BF-FOR-F2-19: P_BRACE_REAR Z offset uses yRear + 50 in trapezoidal boxes', () => {
-  const src06 = fs.readFileSync(path.join(ROOT, 'src/sim/06-cad-pgs-3d.js'), 'utf8');
-  assert(src06.includes('yRear + 50 - t'), 'P_BRACE_REAR uses yRear + 50 slope');
+  const src06b = fs.readFileSync(path.join(ROOT, 'src/sim/06b-cad-planar-channel.js'), 'utf8');
+  assert(src06b.includes('yRear + 50 - t'), 'P_BRACE_REAR uses yRear + 50 slope');
 });
 
 test('BF-FOR-F2-20 & F2-21: Export headers include buildId/contractStage + nesting sheet indicator', () => {
