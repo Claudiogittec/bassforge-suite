@@ -46,6 +46,84 @@ let autoDesignVbRef = null;
 let autoDesignNominalPe = null;
 let lastAutoDesignPlan = null;
 
+function computeParetoFrontier(candidates, objectives) {
+  if (!Array.isArray(candidates) || candidates.length === 0) return [];
+  return candidates.filter((a, i) => {
+    for (let j = 0; j < candidates.length; j++) {
+      if (i === j) continue;
+      const b = candidates[j];
+      let bBetterOrEqAll = true;
+      let bStrictlyBetter = false;
+      for (const obj of objectives) {
+        const av = a[obj.key], bv = b[obj.key];
+        if (!Number.isFinite(av) || !Number.isFinite(bv)) { bBetterOrEqAll = false; break; }
+        if (obj.dir === 'min') {
+          if (bv > av) { bBetterOrEqAll = false; break; }
+          if (bv < av) bStrictlyBetter = true;
+        } else {
+          if (bv < av) { bBetterOrEqAll = false; break; }
+          if (bv > av) bStrictlyBetter = true;
+        }
+      }
+      if (bBetterOrEqAll && bStrictlyBetter) return false;
+    }
+    return true;
+  });
+}
+
+function bfQuantizeIndex(val, step) {
+  if (!Number.isFinite(val) || !Number.isFinite(step) || step <= 0) return null;
+  const s = val < 0 ? -1 : 1;
+  const idx = s * Math.floor(Math.abs(val) / step + 0.5 + 1e-12);
+  const norm = (idx === 0) ? 0 : idx;
+  return Number.isSafeInteger(norm) ? norm : null;
+}
+
+function selectAlignmentCandidate(candidates, topology, profile) {
+  if (!Array.isArray(candidates) || candidates.length === 0) return null;
+  // Passo C: quantização transitiva K(topologia, variante) + d_cell + chave canônica física completa
+  const steps = { Vb_L: 0.01, Fb_Hz: 0.01, Fc_Hz: 0.01, portArea_cm2: 0.1, portLen_cm: 0.1 };
+  const cellMap = new Map();
+  for (const c of candidates) {
+    const keys = (topology === 'sealed') ? ['Vb_L', 'Fc_Hz'] : ['Vb_L', 'Fb_Hz'];
+    const idxs = keys.map(k => bfQuantizeIndex(c[k], steps[k]));
+    if (idxs.some(v => v === null)) continue;
+    const varTag = (topology === 'bass-reflex' && Number.isFinite(c.portCount)) ? `#p${c.portCount}` : '';
+    const cellKey = `${topology}${varTag}|${idxs.join('|')}`;
+    let d2 = 0;
+    for (let i = 0; i < keys.length; i++) {
+      const err = (c[keys[i]] - idxs[i] * steps[keys[i]]) / steps[keys[i]];
+      d2 += err * err;
+    }
+    const dCell = Math.sqrt(d2);
+    const prev = cellMap.get(cellKey);
+    if (!prev || dCell < prev.dCell || (dCell === prev.dCell && (c.Vb_L < prev.c.Vb_L || (c.Vb_L === prev.c.Vb_L && (c.Fb_Hz || 0) < (prev.c.Fb_Hz || 0))))) {
+      cellMap.set(cellKey, { c, dCell });
+    }
+  }
+  const dedup = Array.from(cellMap.values()).map(v => v.c);
+  if (dedup.length === 0) return candidates[0];
+  const cmpEps = (a, b, eps, dir) => {
+    if (Math.abs(a - b) <= eps) return 0;
+    return dir === 'min' ? (a < b ? -1 : 1) : (a > b ? -1 : 1);
+  };
+  dedup.sort((a, b) => {
+    let r = 0;
+    if (profile === 'subgrave') {
+      r = cmpEps(a.f3, b.f3, 0.2, 'min') || cmpEps(a.rippleScore ?? a.ripple, b.rippleScore ?? b.ripple, 0.1, 'min');
+    } else if (profile === 'spl') {
+      r = cmpEps(a.peakDb, b.peakDb, 0.1, 'max') || cmpEps(a.Vb_L, b.Vb_L, 0.1, 'min');
+    } else {
+      r = cmpEps(a.rippleScore ?? a.ripple, b.rippleScore ?? b.ripple, 0.1, 'min') || cmpEps(a.f3, b.f3, 0.2, 'min');
+    }
+    if (r !== 0) return r;
+    if (a.Vb_L !== b.Vb_L) return a.Vb_L - b.Vb_L;
+    if ((a.Fb_Hz || 0) !== (b.Fb_Hz || 0)) return (a.Fb_Hz || 0) - (b.Fb_Hz || 0);
+    return (a.portCount || 0) - (b.portCount || 0);
+  });
+  return dedup[0];
+}
+
 function chooseBestTopologyForDriver({ Fs, Qes, Qms, Qts, EBP, dia }) {
   const q = Number.isFinite(Qts) ? Qts : ((Qms * Qes) / Math.max(1e-6, Qms + Qes));
   const ebp = Number.isFinite(EBP) ? EBP : (Fs / Math.max(0.05, Qes));
@@ -186,41 +264,68 @@ function synthesizeOptimalEnclosure(params) {
   const fMin = Math.max(18.0, fFloorMusical, fbSeed * fbMult * 0.74);
   const fMax = Math.min(Fs * 1.9, Math.max(fMin + 2.0, fbSeed * fbMult * 1.26));
 
-  let bestFb = Math.max(18.0, fbSeed * fbMult);
-  let bestScore = Infinity;
-  let bestPeak = 0;
+  // ALN-CRIT-01: Passo A (ripple <= 6.0 dB) -> Passo B (Pareto estrito) -> Passo C (quantização + perfil)
+  const maxAllowedRippleDb = Number.isFinite(params.maxAllowedRippleDb) ? params.maxAllowedRippleDb : 6.0;
+  const brCandidates = [];
   for (let i = 0; i <= 16; i++) {
     const fTry = fMin + (fMax - fMin) * (i / 16);
     const ev = analyzeTransferAlignment({ boxType: 'bass-reflex', Fs, Qts, alpha, Fb: fTry, QL });
     const pk = Math.max(0, ev.peakDb || 0);
     const f3 = ev.f3Exact > 0 ? ev.f3Exact : Fs;
-    let score;
-    if (profile === 'musical') {
-      const overPeak = Math.max(0, pk - 0.95);
-      score = overPeak * overPeak * 40.0 + Math.abs(pk - 0.30) * 1.2 + (f3 / Fs) * 1.8;
-    } else if (profile === 'subgrave') {
-      const overPeak = Math.max(0, pk - 0.65);
-      score = overPeak * overPeak * 40.0 + (f3 / Fs) * 3.5 + Math.abs(fTry - Math.max(20, Fs * 0.78)) * 0.02;
-    } else {
-      score = Math.abs(pk - 2.2) * 3.0 + Math.max(0, pk - 3.2) * 25.0 + (f3 / Fs) * 0.8;
-    }
-    if (score < bestScore) {
-      bestScore = score;
-      bestFb = fTry;
-      bestPeak = pk;
-    }
+    if (!Number.isFinite(pk) || !Number.isFinite(f3) || pk > maxAllowedRippleDb) continue;
+    // Em bass-reflex, medir desvio real do alvo plano (evita vale médio-grave quando Fb << Fs)
+    const targetPk = (profile === 'spl') ? 2.2 : 0.30;
+    const rippleScore = Math.abs(pk - targetPk);
+    brCandidates.push({
+      Vb_L: Math.round(Vb * 10) / 10,
+      Fb_Hz: Math.round(fTry * 100) / 100,
+      f3,
+      ripple: pk,
+      rippleScore,
+      peakDb: pk,
+      portCount: 1
+    });
+  }
+  let bestFb = Math.max(18.0, fbSeed * fbMult);
+  let bestPeak = 0;
+  const paretoBr = computeParetoFrontier(brCandidates, [
+    { key: 'f3', dir: 'min' },
+    { key: 'rippleScore', dir: 'min' },
+    { key: 'Vb_L', dir: 'min' }
+  ]);
+  const chosenBr = selectAlignmentCandidate(paretoBr.length > 0 ? paretoBr : brCandidates, 'bass-reflex', profile);
+  if (chosenBr) {
+    bestFb = chosenBr.Fb_Hz;
+    bestPeak = chosenBr.peakDb;
   }
 
-  alignTag = (boxType === 'planar')
-    ? `Planar Dutada + λ/4 (+${bestPeak.toFixed(1)}dB)`
-    : `${baseFamily} ${profile === 'subgrave' ? 'EBS' : (profile === 'spl' ? 'SPL' : 'Plano')} (+${bestPeak.toFixed(1)}dB)`;
+  // ALN-CRIT-03: planar (TMM) nunca é certificada como FEASIBLE nem entra em Pareto aprovado
+  if (boxType === 'planar') {
+    alignTag = `Planar Dutada + λ/4 (UNVERIFIED · +${bestPeak.toFixed(1)}dB)`;
+    return {
+      Vb: Math.round(Vb * 10) / 10,
+      Vr: 0,
+      Fb: Math.round(bestFb * 100) / 100,
+      FbVr: 0,
+      velTarget,
+      alignTag,
+      alignmentMode: 'planar_tmm_unverified',
+      feasibilityStatus: 'UNVERIFIED',
+      infeasibilityReason: 'EXTREMUM_UNVERIFIED',
+      paretoCount: 0
+    };
+  }
+
+  alignTag = `${baseFamily} ${profile === 'subgrave' ? 'EBS' : (profile === 'spl' ? 'SPL' : 'Plano')} (+${bestPeak.toFixed(1)}dB)`;
   return {
     Vb: Math.round(Vb * 10) / 10,
     Vr: 0,
     Fb: Math.round(bestFb * 100) / 100,
     FbVr: 0,
     velTarget,
-    alignTag
+    alignTag,
+    alignmentMode: 'pareto_strict',
+    paretoCount: paretoBr.length
   };
 }
 
@@ -806,8 +911,9 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
   const refBmm = resetCount ? estBmm : Math.max(estBmm, domBmm);
   const maxSafeLv = Math.min(42.0, Math.max(16.0, (refBmm - 65) / 10.0));
   const bpM = (currentCurves && currentCurves.meta && currentCurves.meta.bpMetrics) || null;
-  const maxUpf = (bpM && Number.isFinite(bpM.maxUpf) && bpM.maxUpf > 0) ? bpM.maxUpf : 0.15;
-  const maxUpr = (bpM && Number.isFinite(bpM.maxUpr) && bpM.maxUpr > 0) ? bpM.maxUpr : 0.15;
+  // ALN-CRIT-06: converter velocidade de pico (Pg_pk em 03b) para RMS antes de comparar com velWarn5/velCrit7
+  const maxUpf = (bpM && Number.isFinite(bpM.maxUpf) && bpM.maxUpf > 0) ? (bpM.maxUpf / Math.SQRT2) : (0.15 / Math.SQRT2);
+  const maxUpr = (bpM && Number.isFinite(bpM.maxUpr) && bpM.maxUpr > 0) ? (bpM.maxUpr / Math.SQRT2) : (0.15 / Math.SQRT2);
 
   const solveBpSlot = (slotType) => {
     const kEnd = portEndCorrection(slotType);
@@ -950,6 +1056,13 @@ function selectTopology(topo) {
   const prevTopo = lastActiveTopology || (el ? el.value : '');
   lastActiveTopology = topo;
   if (el) el.value = topo;
+  if (prevTopo !== topo) {
+    if (typeof autoDesignExactFb !== 'undefined') autoDesignExactFb = null;
+    if (typeof autoDesignVbRef !== 'undefined') autoDesignVbRef = null;
+    if (typeof setHpfEnabled === 'function') setHpfEnabled(false, false);
+    if (typeof setLpfEnabled === 'function') setLpfEnabled(false, false);
+    if (typeof bumpProjectStateRev === 'function') bumpProjectStateRev('protection');
+  }
   if (typeof bumpProjectStateRev === 'function') bumpProjectStateRev('alignment');
   if (typeof sanitizeTopologyState === 'function') sanitizeTopologyState(topo);
   const vbEl = document.getElementById('vbInput');
@@ -1048,7 +1161,7 @@ function onPortTypeChange() {
     if (tcEl && !tcEl.value) tcEl.value = '4';
   }
   if (topo === 'bass-reflex') {
-    autoSizeBassReflexPort(17.0, false);
+    autoSizeBassReflexPort(getProjectAtmosphere().c * 0.05, false);
     if (pType === 'slot_wall') syncSlotWidthToBoxSpan();
   }
   recalculate();
@@ -1090,7 +1203,9 @@ function computePortGeometry(opts) {
   let aspectRatio = 1.0;
   const kEnd = portEndCorrection(portType);
   const velWarn = +(cVal * 0.05).toFixed(1);
-  const velLimit = (portType === 'flared') ? Math.max(24.0, +(cVal * 0.07).toFixed(1)) : +(cVal * 0.07).toFixed(1);
+  const velLimit = (opts && Number.isFinite(opts.velLimitCfg) && opts.velLimitCfg > 0)
+    ? +opts.velLimitCfg.toFixed(1)
+    : ((portType === 'flared') ? Math.max(24.0, +(cVal * 0.07).toFixed(1)) : +(cVal * 0.07).toFixed(1));
   let hypCm = 0;
 
   if (isTri) {

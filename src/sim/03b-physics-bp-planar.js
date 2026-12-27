@@ -810,7 +810,7 @@ function onPlanarGeomChange() {
       const ptEl = document.getElementById('portType');
       const prevPt = ptEl ? ptEl.value : 'round';
       if (ptEl) ptEl.value = 'round';
-      autoSizeBassReflexPort(17.0, false);
+      autoSizeBassReflexPort(getProjectAtmosphere().c * 0.05, false);
       if (ptEl) ptEl.value = prevPt;
     }
     recalculate();
@@ -876,21 +876,23 @@ function applyBandPassSynthesis() {
     }
   } else {
     const preset = document.getElementById('bpAlignPreset')?.value || 'bp6_flat';
+    const qScaleBp6 = Math.max(0.60, Math.min(1.35, Math.pow(Qts / 0.36, 1.35)));
+    const vasScaledBp6 = Vas * qScaleBp6;
     // BP6 Paralela (ambas câmaras dutadas ao exterior: VR maior/grave, VF menor/médio-grave)
     if (preset === 'bp6_ext') {
-      Vr = Math.max(5.0, Vas * 1.15);
-      Vf = Math.max(3.0, Vas * 0.52);
+      Vr = Math.max(5.0, vasScaledBp6 * 1.15);
+      Vf = Math.max(3.0, vasScaledBp6 * 0.52);
       FbVr = Math.max(18.0, Fs * 0.76);
       Fb = FbVr * 1.95;
     } else if (preset === 'bp6_spl') {
-      Vr = Math.max(5.0, Vas * 0.65);
-      Vf = Math.max(3.0, Vas * 0.34);
+      Vr = Math.max(5.0, vasScaledBp6 * 0.65);
+      Vf = Math.max(3.0, vasScaledBp6 * 0.34);
       FbVr = Math.max(20.0, Fs * 1.02);
       Fb = FbVr * 1.75;
     } else {
       // bp6_flat (Quasi-Plana Paralela)
-      Vr = Math.max(5.0, Vas * 0.88);
-      Vf = Math.max(3.0, Vas * 0.44);
+      Vr = Math.max(5.0, vasScaledBp6 * 0.88);
+      Vf = Math.max(3.0, vasScaledBp6 * 0.44);
       FbVr = Math.max(18.0, Fs * 0.86);
       Fb = FbVr * 1.85;
     }

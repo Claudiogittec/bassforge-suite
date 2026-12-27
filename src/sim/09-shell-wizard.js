@@ -582,9 +582,9 @@ function applyWizardRecommendation() {
       wizHpfPlan = computeOptimalHpfHz(p.boxType, p.Fb, p.FbVr, currentCurves?.meta?.fc || p.Fb, xmaxVal, {
         fcR: currentCurves?.meta?.bpMetrics?.fcR || 0
       });
-      if (wizHpfPlan && wizHpfPlan.hpfStatus === 'FEASIBLE' && wizHpfPlan.needed && wizHpfPlan.hpfSelected !== null) {
+      if (wizHpfPlan && wizHpfPlan.needed && (wizHpfPlan.hpfSelected !== null || wizHpfPlan.hpfCandidate !== null)) {
         const hpfEl = document.getElementById('hpfCutoff');
-        if (hpfEl) hpfEl.value = String(wizHpfPlan.hpfSelected);
+        if (hpfEl) hpfEl.value = String(wizHpfPlan.hpfSelected !== null ? wizHpfPlan.hpfSelected : wizHpfPlan.hpfCandidate);
         setHpfEnabled(true, false);
       }
     }

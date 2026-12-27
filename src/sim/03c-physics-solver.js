@@ -1,4 +1,5 @@
 function analyzeTransferAlignment(p) {
+  const lerpLog = (a, b, t) => Math.exp(Math.log(a) + t * (Math.log(b) - Math.log(a)));
   const N = 320;
   const logMin = Math.log10(10);
   const logMax = Math.log10(2000);
@@ -54,7 +55,7 @@ function analyzeTransferAlignment(p) {
     for (let i = 1; i < N; i++) {
       if (dbs[i - 1] < -3.0 && dbs[i] >= -3.0) {
         const frac = (-3.0 - dbs[i - 1]) / Math.max(1e-9, dbs[i] - dbs[i - 1]);
-        f3Exact = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
+        f3Exact = lerpLog(freqs[i - 1], freqs[i], frac);
         break;
       }
     }
@@ -96,14 +97,14 @@ function analyzeTransferAlignment(p) {
     for (let i = 1; i < N; i++) {
       if (dbs[i - 1] < thresh && dbs[i] >= thresh) {
         const frac = (thresh - dbs[i - 1]) / Math.max(1e-9, dbs[i] - dbs[i - 1]);
-        fL = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
+        fL = lerpLog(freqs[i - 1], freqs[i], frac);
         break;
       }
     }
     for (let i = N - 1; i >= 1; i--) {
       if (dbs[i - 1] >= thresh && dbs[i] < thresh) {
         const frac = (dbs[i - 1] - thresh) / Math.max(1e-9, dbs[i - 1] - dbs[i]);
-        fH = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
+        fH = lerpLog(freqs[i - 1], freqs[i], frac);
         break;
       }
     }
@@ -208,7 +209,7 @@ function analyzeTransferAlignment(p) {
     for (let i = 1; i < N; i++) {
       if (dbs[i - 1] < -3.0 && dbs[i] >= -3.0) {
         const frac = (-3.0 - dbs[i - 1]) / Math.max(1e-9, dbs[i] - dbs[i - 1]);
-        f3Planar = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
+        f3Planar = lerpLog(freqs[i - 1], freqs[i], frac);
         break;
       }
     }
@@ -223,6 +224,34 @@ function analyzeTransferAlignment(p) {
       fQuarterWaveGeo: planarModel.fQuarterWave,
       maxUp
     };
+  }
+
+  // ALN-CRIT-04: ramo sealed com interpolação log-linear em ln(f)
+  if (p.boxType === 'sealed') {
+    const Fs_s = Math.max(1e-3, p.Fs || 0);
+    const Qts_s = Math.max(1e-3, p.Qts || 0);
+    const alpha_s = Math.max(0, p.alpha || 0);
+    const fc = Fs_s * Math.sqrt(1.0 + alpha_s);
+    const qtc = Qts_s * Math.sqrt(1.0 + alpha_s);
+    for (let i = 0; i < N; i++) {
+      const f = Math.pow(10, logMin + (i / (N - 1)) * (logMax - logMin));
+      freqs[i] = f;
+      const r = f / fc;
+      const r2 = r * r;
+      const den2 = Math.pow(1.0 - r2, 2) + Math.pow(r / qtc, 2);
+      const db = 10.0 * Math.log10(Math.max(1e-12, (r2 * r2) / Math.max(1e-18, den2)));
+      dbs[i] = db;
+      if (db > peakDb) { peakDb = db; fPeak = f; peakIdx = i; }
+    }
+    let f3Exact = 0;
+    for (let i = 1; i < N; i++) {
+      if (dbs[i - 1] < -3.0 && dbs[i] >= -3.0) {
+        const frac = (-3.0 - dbs[i - 1]) / Math.max(1e-9, dbs[i] - dbs[i - 1]);
+        f3Exact = lerpLog(freqs[i - 1], freqs[i], frac);
+        break;
+      }
+    }
+    return { f3Exact, peakDb, fPeak, fc, qtc };
   }
 
   return { f3Exact: 0, peakDb: 0, fPeak: p.Fs || 40 };
@@ -1065,8 +1094,9 @@ function recalculate(opts = {}) {
   // Síntese dos 13+ Gráficos (suporta Selada, Dutada, BP4, BP6, Planar TMM e Free-Air)
   const zNomMeta = Math.max(0.5, parseFloat(document.getElementById('tsZnom')?.value) || 4.0);
   const slotARMeta = (portGeom && portGeom.isSlot && Number.isFinite(portGeom.aspectRatio)) ? portGeom.aspectRatio : 0;
-  const portRadiusM = (portGeom && portGeom.Sp > 0) ? Math.sqrt(portGeom.Sp / Math.PI) : 0;
-  const portRadiusVrM = (portGeomVr && portGeomVr.Sp > 0) ? Math.sqrt(portGeomVr.Sp / Math.PI) : 0;
+  // BR-CRIT-03: raio individual de cada boca (a_each = dEndM/2) para Strouhal multi-duto
+  const portRadiusM = (portGeom && portGeom.dEndM > 0) ? (portGeom.dEndM * 0.5) : ((portGeom && portGeom.Sp > 0) ? Math.sqrt(portGeom.Sp / Math.PI) : 0);
+  const portRadiusVrM = (portGeomVr && portGeomVr.dEndM > 0) ? (portGeomVr.dEndM * 0.5) : ((portGeomVr && portGeomVr.Sp > 0) ? Math.sqrt(portGeomVr.Sp / Math.PI) : 0);
 
   const applyAmpLimits = !!document.getElementById('simApplyAmpLimits')?.checked;
   const spkLenOpt = Math.max(0.1, parseFloat(document.getElementById('elSpkLen')?.value) || 3.0);
@@ -1936,7 +1966,7 @@ function generateSimulationData(p) {
         if (G4[i - 1] < targetDb && G4[i] >= targetDb) {
           const span = G4[i] - G4[i - 1];
           const frac = span > 1e-9 ? (targetDb - G4[i - 1]) / span : 0;
-          F3_sys = freqs[i - 1] + frac * (freqs[i] - freqs[i - 1]);
+          F3_sys = Math.exp(Math.log(freqs[i - 1]) + frac * (Math.log(freqs[i]) - Math.log(freqs[i - 1])));
           break;
         }
       }
