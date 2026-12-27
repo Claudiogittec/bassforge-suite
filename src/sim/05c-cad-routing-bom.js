@@ -835,10 +835,15 @@ function updateWoodlock() {
     } else if (portGeom.isSlot) {
       if (isBpSlot) {
         const bpVfQty = isBpDualSlot ? 2 : 1;
+        const lvVfEff = Math.min(B, lvMm);
+        const cVfBase = isTrap ? +(C_top + (D_bot - C_top) * (lvVfEff / Math.max(1, B))).toFixed(1) : C_top;
+        const vfBev = isTrap ? bev : 0.0;
+        const vfArea = (bpVfQty * 0.5 * (C_top + cVfBase) * lvMm) / 1e6;
+        const vfTrapNote = isTrap ? ` · Trapézio C_topo=${C_top.toFixed(1)} / C_base=${cVfBase.toFixed(1)} mm · chanfro ${vfBev.toFixed(1)}°` : '';
         const pLine = {
           kind: 'port', orient: 'DUTO_BP_TOP', name: isBpDualSlot ? `Parede Duto Quadrado Central VF [2× C×RF]` : `Parede Duto Quadrado Topo VF [C×RF]`,
-          qty: bpVfQty, w: 0.5 * (C_top + D_bot), h: lvMm, t: slotWallThick, bev: 0.0, area: (bpVfQty * 0.5 * (C_top + D_bot) * lvMm) / 1e6,
-          note: `MDF ${slotWallThick}mm — desce do tampo F2 na câmara VF (prof. C × altura RF = ${lvMm} mm)`
+          qty: bpVfQty, w: cVfBase, h: lvMm, t: slotWallThick, bev: vfBev, area: vfArea,
+          note: `MDF ${slotWallThick}mm — desce do tampo F2 na câmara VF (prof. C × altura RF = ${lvMm} mm)${vfTrapNote}`
         };
         pieces.push(pLine);
         portBom.push(pLine);
@@ -962,11 +967,16 @@ function updateWoodlock() {
       const lvRCmStr = (lvRearMmCanon / 10.0).toFixed(1);
       if (isBpSlot) {
         const bpVrQty = isBpDualSlot ? 2 : 1;
+        const lvVrEff = Math.min(B, lvRearMmCanon);
+        const cVrBase = isTrap ? +(C_top + (D_bot - C_top) * (lvVrEff / Math.max(1, B))).toFixed(1) : C_top;
+        const vrBev = isTrap ? bev : 0.0;
+        const vrArea = (bpVrQty * 0.5 * (C_top + cVrBase) * lvRearMmCanon) / 1e6;
+        const vrTrapNote = isTrap ? ` · Trapézio C_topo=${C_top.toFixed(1)} / C_base=${cVrBase.toFixed(1)} mm · chanfro ${vrBev.toFixed(1)}°` : '';
         const pRear = {
           kind: 'port', orient: 'DUTO_BP_TOP_VR',
           name: isBpDualSlot ? `Parede Duto Quadrado Topo VR [2× C×R]` : `Parede Duto Quadrado Topo VR [C×R]`,
-          qty: bpVrQty, w: 0.5 * (C_top + D_bot), h: lvRearMmCanon, t: slotWallThick, bev: 0.0, area: (bpVrQty * 0.5 * (C_top + D_bot) * lvRearMmCanon) / 1e6,
-          note: `MDF ${slotWallThick}mm — desce do tampo F2 na câmara VR (${fbVr.toFixed(1)} Hz · altura R=${lvRearMmCanon} mm)`
+          qty: bpVrQty, w: cVrBase, h: lvRearMmCanon, t: slotWallThick, bev: vrBev, area: vrArea,
+          note: `MDF ${slotWallThick}mm — desce do tampo F2 na câmara VR (${fbVr.toFixed(1)} Hz · altura R=${lvRearMmCanon} mm)${vrTrapNote}`
         };
         pieces.push(pRear);
         portBom.push(pRear);
