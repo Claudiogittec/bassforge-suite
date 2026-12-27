@@ -584,7 +584,8 @@ function updateWoodlock() {
     ? B
     : (isSlotFrontReduced
         ? (slotOrient === 'horizontal' ? slotC4 : B)
-        : (isPlanar ? (isPlanarSealedMode ? B : (planarGeom.style === 'square' ? planarGeom.C4 : B)) : (isFreeAir ? E_ext : B)));
+        : (isPlanar ? (isPlanarSealedMode ? B : (planarGeom.style === 'square' ? planarGeom.C4 : B)) : (isFreeAir ? E_ext : (isBpSlot ? (B + t) : B))));
+  const topDepthCut = isBpSlot ? Math.max(50.0, C_ext_top - t) : C_ext_top;
   const frontQty = (isSharedSlotVert || isSplitSlotHorizFront || (isPlanar && hasCenterDiv)) ? 2 : 1;
   const bpSlotPortW = slotH * 10.0;
   const isBpDualSlot = !!(isBpSlot && bpChambers && bpChambers.dualDiv);
@@ -606,7 +607,7 @@ function updateWoodlock() {
     bpChambers.topPanel = {
       qty: bpTopPanelsRaw.length,
       w: +topW.toFixed(1),
-      h: +C_ext_top.toFixed(1),
+      h: +topDepthCut.toFixed(1),
       panels: bpTopPanelsRaw.map(pl => ({ x: +pl.x.toFixed(1), w: +pl.w.toFixed(1) })),
       reduced: topW < F_ext - 0.5,
       label: isBpDualSlot ? 'Tampo Superior Duplo [2x F2]' : 'Tampo Superior Reduzido [F2]'
@@ -639,7 +640,7 @@ function updateWoodlock() {
         }
       ]
     : [
-        { kind: 'mdf', orient: 'CIMA', name: isBpSlot ? (isBpDualSlot ? "Tampo Superior Duplo [2× F2]" : "Tampo Superior Reduzido [F2]") : "Tampo Superior [CIMA]", qty: topQty, w: topW, h: C_ext_top, t, bev: bev, area: (topQty * topW * C_ext_top) / 1e6, note: isBpSlot ? `Tampo reduzido F2=${topW.toFixed(0)} mm para abertura de duto quadrado no topo` : (isPlanar ? `Cobre câmara + boca planar (F × CG_ext=${C_ext_top.toFixed(0)} mm)` : "Sobrepõe laterais, frente e trás (F × C_ext)") },
+        { kind: 'mdf', orient: 'CIMA', name: isBpSlot ? (isBpDualSlot ? "Tampo Superior Duplo [2× F2]" : "Tampo Superior Reduzido [F2]") : "Tampo Superior [CIMA]", qty: topQty, w: topW, h: topDepthCut, t, bev: bev, area: (topQty * topW * topDepthCut) / 1e6, note: isBpSlot ? `Tampo reduzido F2=${topW.toFixed(0)} mm × ${topDepthCut.toFixed(0)} mm para abertura de duto quadrado no topo` : (isPlanar ? `Cobre câmara + boca planar (F × CG_ext=${C_ext_top.toFixed(0)} mm)` : "Sobrepõe laterais, frente e trás (F × C_ext)") },
         { kind: 'mdf', orient: 'BASE', name: "Base Inferior [BASE]", qty: 1, w: F_ext, h: D_ext_bot, t, bev: bev, area: (F_ext * D_ext_bot) / 1e6, note: isPlanar ? `Base completa câmara + boca planar (F × DG_ext=${D_ext_bot.toFixed(0)} mm)` : "Base estrutural completa (F × D_ext)" },
         { kind: 'mdf', orient: 'FRENTE', name: isSharedSlotVert ? "Baffles Frontais Duplos [2× A2×B]" : (isSlotFrontReduced ? "Painel Frontal Reduzido [Baffle A×C4]" : (isPlanar ? (isPlanarSealedMode ? "Baffle Planar Selado [A×B]" : (planarGeom.style === 'triangle' ? "Baffle Octogonal Planar [4×45°]" : "Baffle Planar Recuado [A×C4]")) : "Painel Frontal [FRENTE / Baffle]")), qty: frontQty, w: frontW, h: frontH, t, bev: (isPlanar && !isPlanarSealedMode && planarGeom.style === 'triangle') ? 45.0 : 0.0, area: (frontQty * frontW * frontH) / 1e6, note: frontNote },
         { kind: 'mdf', orient: 'TRÁS', name: "Painel Traseiro [TRÁS]", qty: 1, w: F_ext, h: rearH, t, bev: bev, area: (F_ext * rearH) / 1e6, note: isTrap ? "Inclinado com chanfro superior/inferior" : `Corte reto 90° (F × B = ${F_ext.toFixed(0)} × ${rearH.toFixed(0)} mm)` },

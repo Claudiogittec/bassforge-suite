@@ -588,8 +588,10 @@ function buildPgsGeometryModel(pack) {
         });
         const yCross = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
         const hCross = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
-        if (pgZl > 0 && F > 2 * (t + pgZl + 4) + t) {
-          cxPgs = Math.max(t + pgZl + 4, Math.min(cxPgs, F - t - pgZl - t - 4));
+        if (pgZl > 0 && F > 2 * (t + pgZl + 4) + t) cxPgs = Math.max(t + pgZl + 4, Math.min(cxPgs, F - t - pgZl - t - 4));
+        if (ac.bpChambers && ac.bpChambers.isBp) {
+          const dX = t + (ac.bpChambers.dualDiv ? ac.bpChambers.A_rear_side : ac.bpChambers.A_rear);
+          cxPgs = dX > t + 65 ? t + 25 : Math.min(F - t - t - 25, dX + t + 35);
         }
         origin = [+cxPgs.toFixed(1), yCross, t];
         const crossDepth = ac.planarGeom ? +(D).toFixed(1) : +(D_ext - 2 * t).toFixed(1);
@@ -601,7 +603,8 @@ function buildPgsGeometryModel(pack) {
         const xTb = pgZl > 0 ? Math.max(t + pgZl + 4, Math.min(t + A * 0.22 - 25, F - t - pgZl - 54)) : (t + A * 0.22 - 25);
         const yTb = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
         const hTb = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
-        origin = [+xTb.toFixed(1), yTb, t];
+        const zTb = isTrapModel ? +(t + (D - C) + Math.min(20, Math.max(0, C * 0.5 - t))).toFixed(1) : t;
+        origin = [+xTb.toFixed(1), yTb, zTb];
         size = [50, hTb, t];
         explodeDir = [0, 0.5, 0];
         extraMeta.braceMeta = { code: 'TB', axis: 'Y', isWindow: false, holesAreaMm2: 0 };
@@ -654,8 +657,9 @@ function buildPgsGeometryModel(pack) {
           xFf = Math.max(t + pgZl + 4, Math.min(xFf, F - t - pgZl - 54));
         }
         const yFf = (pgSlotH > 0 && !pgVTop) ? Math.max(t + 20, t + pgSlotH + 8) : (t + 20);
-        origin = [+xFf.toFixed(1), +yFf.toFixed(1), +(t + t).toFixed(1)];
-        size = [50, t, Math.max(40, +(D_ext - 3 * t).toFixed(1))];
+        const zStartFf = isTrapModel ? +(t + (D - C) * Math.min(1, (yFf + t - t) / Math.max(1, B))).toFixed(1) : +(t + t).toFixed(1);
+        origin = [+xFf.toFixed(1), +yFf.toFixed(1), zStartFf];
+        size = [50, t, Math.max(40, +((D_ext - t) - zStartFf).toFixed(1))];
         explodeDir = [0, 0.3, 0.5];
         extraMeta.braceMeta = { code: 'FF', axis: 'Z', isWindow: false, holesAreaMm2: 0 };
       } else if (bCode === 'BAFFLE') {
@@ -844,7 +848,7 @@ function buildPgsGeometryModel(pack) {
       const topX = topPanelsMeta && topPanelsMeta.length
         ? +(topPanelsMeta[0].x).toFixed(1)
         : (isBp6ParSlot ? +(t + bpSlotW).toFixed(1) : 0);
-      id = 'P_TOP'; origin = [topX, E - t, topZ]; size = [+p.w.toFixed(1), t, C_ext]; explodeDir = [0, 1, 0]; explodeDist = +(expBase * 0.9).toFixed(1); assemblyOrder = 6; frontFace = '-Y';
+      id = 'P_TOP'; origin = [topX, E - t, topZ]; size = [+p.w.toFixed(1), t, +p.h.toFixed(1)]; explodeDir = [0, 1, 0]; explodeDist = +(expBase * 0.9).toFixed(1); assemblyOrder = 6; frontFace = '-Y';
       if (isBpDualSlot) {
         extraMeta.topSplit = {
           xLeft: topPanelsMeta && topPanelsMeta[0] ? +(topPanelsMeta[0].x).toFixed(1) : (isBp6ParSlot ? +(t + bpSlotW).toFixed(1) : 0),
@@ -862,7 +866,7 @@ function buildPgsGeometryModel(pack) {
         : (isSlotVert1Front ? +(F - t - p.w).toFixed(1) : +((F - p.w) / 2).toFixed(1));
       const fY = (ac.boxType === 'free-air')
         ? 0
-        : ((ac.planarGeom && ac.planarGeom.slotPos === 'top') ? t : +(E - t - p.h).toFixed(1));
+        : (((ac.planarGeom && ac.planarGeom.slotPos === 'top') || ac.isBpSlot) ? t : +(E - t - p.h).toFixed(1));
       const fZ = (ac.boxType === 'free-air') ? 0 : (ac.planarGeom ? +(t + D).toFixed(1) : +(D_ext - t).toFixed(1));
       origin = [fX, Math.max(0, fY), fZ];
       size = [p.w, p.h, t];
