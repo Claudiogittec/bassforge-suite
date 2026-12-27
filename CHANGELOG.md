@@ -5,7 +5,11 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ---
 
-## [Não lançado] - Fase 2 (governança científica)
+## [Não lançado]
+
+---
+
+## [1.4.1] — 2026-12-27 (patch — correções de consistência física e governança)
 
 ### Alterado (varredura sincronizada da equipe — 2026-12-27)
 - **A1 (autofix CAD alinhado à atmosfera do projeto — WP-12)**: `src/sim/05a-cad-floors-autofix.js` deixa de usar `c = 339,8 m/s` e `kEnd` hardcoded (0,732/0,850/1,343/1,343). `bfSlotHelmholtzCoefs` usa `getProjectAtmosphere().c` (m/s) por padrão; `bfSlotAreaForLv`/`bfSlotLvCm` aceitam `c` opcional; todo `kEnd` delega a `portEndCorrection(portType)` (`03a`); `bfResolvePlanarAutoC4` passa `cVal` explícito. Em 20 °C, `Δc = −1,04%` → `Δárea ≈ −2,1%` a mesmo `Lv` (antes 339,8 m/s em vez de 343,37 m/s).

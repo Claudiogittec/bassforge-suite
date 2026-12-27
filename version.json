@@ -1,7 +1,7 @@
 {
   "name": "BassForge SUITE",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "channel": "stable",
-  "released": "2026-12-15",
-  "notes": "Release v1.4.0: versionamento rastreável (package.json, gate unificado, CI de release, build ID + contrato BFRD v1.4) e Módulos 1–4 do solver de referência harmonizados"
+  "released": "2026-12-27",
+  "notes": "Release v1.4.1: A1 (autofix CAD alinhado à atmosfera do projeto — WP-12), WP-07 (K_SPL centralizado em splConstantFromRhoC), rastreabilidade de dutos (WP-11/12), governança ressincronizada e gate 39/39 PASS"
 }
