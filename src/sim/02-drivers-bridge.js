@@ -540,7 +540,7 @@ function applyDbDriver(rawDrv) {
   setVal('tsLeExp', (Number.isFinite(Number(drv.leExp ?? drv.metrologyRecord?.leExpN))) ? Number(drv.leExp ?? drv.metrologyRecord?.leExpN) : 1.0);
   setVal('tsZnom', Znom);
   setVal('tsDia', dia);
-  setVal('tsCoils', (drv.hvc && drv.hgap) ? `${drv.hvc} / ${drv.hgap}` : '');
+  setVal('tsCoils', (drv.hvc && drv.hgap) ? `${String(drv.hvc).replace('.', ',')} / ${String(drv.hgap).replace('.', ',')}` : '');
   setVal('tsMmsCat', (drv.mms_cat > 0) ? drv.mms_cat : '');
   setVal('tsBlCat', (drv.bl_cat > 0) ? drv.bl_cat : '');
   syncSimLeToElec();
@@ -575,7 +575,7 @@ function applyDbDriver(rawDrv) {
     const extras = [];
     if (drv.mms_cat > 0) extras.push(`Mms Cat: ${drv.mms_cat}g`);
     if (drv.bl_cat > 0) extras.push(`Bl Cat: ${drv.bl_cat}T·m`);
-    if (drv.hvc && drv.hgap) extras.push(`Hvc/Hgap: ${drv.hvc}/${drv.hgap}mm`);
+    if (drv.hvc && drv.hgap) extras.push(`Hvc/Hgap: ${String(drv.hvc).replace('.', ',')}/${String(drv.hgap).replace('.', ',')}mm`);
     const placeholderWarn = drv.origin === 'placeholder_unverified'
       ? '<br><span style="color:var(--warning,#d4942a)">⚠ Parâmetros placeholder não verificados em datasheet</span>'
       : '';
@@ -687,7 +687,7 @@ function updateSimAdvancedTelemetry(s) {
   const coilsStr = document.getElementById('tsCoils')?.value || '';
   let xGeom = s.Xmax_mm;
   if (coilsStr.includes('/')) {
-    const [hvc, hgap] = coilsStr.split('/').map(v => parseFloat(v) || 0);
+    const [hvc, hgap] = coilsStr.split('/').map(v => parseFloat(String(v).trim().replace(',', '.')) || 0);
     if (hvc > 0 && hgap > 0) xGeom = Math.abs(hvc - hgap) / 2.0;
   }
 

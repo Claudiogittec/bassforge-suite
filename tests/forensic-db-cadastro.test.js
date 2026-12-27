@@ -255,6 +255,21 @@ test('Keyboard arrow navigation (ArrowDown, ArrowUp, End, Home, Enter, cross-pag
   assert.strictEqual(els.get('inp-model').value, loaded.model, 'Enter must load selected row into form');
 });
 
+test('CAD-COILS-COMMA: inp-coils parses and formats pt-BR comma decimals', () => {
+  const { sb, ctx } = runDbScript();
+  const coilsEl = sb.document.getElementById('inp-coils');
+  const xmaxEl = sb.document.getElementById('inp-xmax');
+  coilsEl.value = '26,5 / 12';
+  const vals = sb.getFormValues();
+  assert.strictEqual(vals.hvc, 26.5, `Expected hvc=26.5, got ${vals.hvc}`);
+  assert.strictEqual(vals.hgap, 12, `Expected hgap=12, got ${vals.hgap}`);
+  assert.strictEqual(Boolean(vals._coilsInvalid), false, '26,5 / 12 must be valid');
+  sb.estimarXmaxPorBobina();
+  assert.strictEqual(xmaxEl.value, '7.25', `Expected Xmax 7.25, got ${xmaxEl.value}`);
+  vm.runInContext("DRIVER_CATALOG.push({ id: 9999, brand: 'Test', model: 'CoilComma', diameter_in: 12, pe: 500, sd: 500, fs: 35, vas: 50, qes: 0.4, qms: 6, xmax: 5, re: 4, le: 1, hvc: 14.5, hgap: 8, origin: 'datasheet' }); selectedDBId = 9999; carregarLinhaSelecionada();", ctx);
+  assert.strictEqual(coilsEl.value, '14,5 / 8', `Expected '14,5 / 8', got '${coilsEl.value}'`);
+});
+
 console.log('');
 console.log(`RESULTADO: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

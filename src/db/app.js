@@ -379,6 +379,11 @@
       renderTable();
     });
 
+    function parseCoilVal(s) {
+      const t = String(s ?? '').trim().replace(',', '.');
+      return t === '' ? NaN : Number(t);
+    }
+
     function getFormValues() {
       const raw = id => document.getElementById(id)?.value;
       const g = id => parseFloat(raw(id)) || 0;
@@ -391,7 +396,7 @@
           coilsInvalid = true;
         } else {
           const parts = coilsStr.split('/');
-          const p0 = parseFloat(parts[0]), p1 = parseFloat(parts[1]);
+          const p0 = parseCoilVal(parts[0]), p1 = parseCoilVal(parts[1]);
           if (parts.length !== 2 || !Number.isFinite(p0) || !Number.isFinite(p1) || p0 < 0 || p1 < 0) {
             coilsInvalid = true;
           } else {
@@ -532,7 +537,7 @@
     function estimarXmaxPorBobina() {
       const txt = String(document.getElementById('inp-coils')?.value || '').trim();
       const parts = txt.split('/');
-      const hvc = parseFloat(parts[0]), hgap = parseFloat(parts[1]);
+      const hvc = parseCoilVal(parts[0]), hgap = parseCoilVal(parts[1]);
       if (parts.length !== 2 || !Number.isFinite(hvc) || !Number.isFinite(hgap) || hvc <= 0 || hgap <= 0) {
         showToast('Preencha HVC / HGAP (ex.: 29 / 12 mm) para calcular Xmax geométrico.');
         return;
@@ -895,7 +900,7 @@
       document.getElementById('inp-xmax').value = numOrEmpty(d.xmax);
       document.getElementById('inp-re').value = numOrEmpty(d.re);
       document.getElementById('inp-le').value = (d.le !== undefined && d.le !== null && d.le !== '') ? d.le : '';
-      document.getElementById('inp-coils').value = (d.hvc && d.hgap) ? `${d.hvc} / ${d.hgap}` : '';
+      document.getElementById('inp-coils').value = (d.hvc && d.hgap) ? `${String(d.hvc).replace('.', ',')} / ${String(d.hgap).replace('.', ',')}` : '';
       document.getElementById('inp-mms').value = (d.mms_cat || d.mms) ? (d.mms_cat || d.mms) : '';
       document.getElementById('inp-bl').value = (d.bl_cat || d.bl) ? (d.bl_cat || d.bl) : '';
       const vsubEl = document.getElementById('inp-vsub');
