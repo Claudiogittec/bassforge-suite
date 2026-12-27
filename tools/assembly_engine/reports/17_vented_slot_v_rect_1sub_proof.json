@@ -1,0 +1,598 @@
+{
+  "schema": "bassforge-assembly-proof/v1",
+  "generated_at": "2026-12-27T20:05:58.883474+00:00",
+  "freecad_version": "1.1.4",
+  "template_id": "17_vented_slot_v_rect_1sub",
+  "reference_dir": "02_CAIXA_DUTADA/Duto_Quadrado/Vertical/Retangulo/1SUB/NORMAL",
+  "status": "PROVEN",
+  "all_proofs_passed": true,
+  "dimensions_pgs_mm": {
+    "A": 540.0,
+    "B": 360.0,
+    "C": 280.0,
+    "t": 18.0,
+    "F": 576.0,
+    "E": 396.0,
+    "D_ext": 316.0
+  },
+  "mdf_weight_kg": 12.4,
+  "proofs": {
+    "P-01": {
+      "name": "Fidelidade ao molde e volume interno livre",
+      "pass": true,
+      "tolerance_mm": 0.05,
+      "cavity_expected_l": 54.432,
+      "cavity_mdf_overlap_mm3": 0.0,
+      "parts": [
+        {
+          "id": "P_BASE",
+          "expected_size_pgs": [
+            576.0,
+            18.0,
+            280.0
+          ],
+          "actual_bbox_pgs": [
+            576.0,
+            18.0,
+            280.0
+          ],
+          "max_diff_mm": 0.0,
+          "volume_cm3": 2903.04,
+          "valid_solid": true,
+          "pass": true
+        },
+        {
+          "id": "P_REAR",
+          "expected_size_pgs": [
+            576.0,
+            396.0,
+            18.0
+          ],
+          "actual_bbox_pgs": [
+            576.0,
+            396.0,
+            18.0
+          ],
+          "max_diff_mm": 0.0,
+          "volume_cm3": 4105.73,
+          "valid_solid": true,
+          "pass": true
+        },
+        {
+          "id": "P_SIDE_L",
+          "expected_size_pgs": [
+            18.0,
+            360.0,
+            280.0
+          ],
+          "actual_bbox_pgs": [
+            18.0,
+            360.0,
+            280.0
+          ],
+          "max_diff_mm": 0.0,
+          "volume_cm3": 1814.4,
+          "valid_solid": true,
+          "pass": true
+        },
+        {
+          "id": "P_SIDE_R",
+          "expected_size_pgs": [
+            18.0,
+            360.0,
+            280.0
+          ],
+          "actual_bbox_pgs": [
+            18.0,
+            360.0,
+            280.0
+          ],
+          "max_diff_mm": 0.0,
+          "volume_cm3": 1814.4,
+          "valid_solid": true,
+          "pass": true
+        },
+        {
+          "id": "P_TOP",
+          "expected_size_pgs": [
+            576.0,
+            18.0,
+            280.0
+          ],
+          "actual_bbox_pgs": [
+            576.0,
+            18.0,
+            280.0
+          ],
+          "max_diff_mm": 0.0,
+          "volume_cm3": 2903.04,
+          "valid_solid": true,
+          "pass": true
+        },
+        {
+          "id": "P_PORT_V",
+          "expected_size_pgs": [
+            18.0,
+            360.0,
+            142.0
+          ],
+          "actual_bbox_pgs": [
+            18.0,
+            360.0,
+            142.0
+          ],
+          "max_diff_mm": 0.0,
+          "volume_cm3": 920.16,
+          "valid_solid": true,
+          "pass": true
+        },
+        {
+          "id": "P_FRONT",
+          "expected_size_pgs": [
+            490.0,
+            360.0,
+            18.0
+          ],
+          "actual_bbox_pgs": [
+            490.0,
+            360.0,
+            18.0
+          ],
+          "max_diff_mm": 0.0,
+          "volume_cm3": 2066.85,
+          "valid_solid": true,
+          "pass": true
+        },
+        {
+          "id": "P_DRIVER_1",
+          "expected_size_pgs": [
+            312.0,
+            312.0,
+            157.0
+          ],
+          "actual_bbox_pgs": [
+            312.0,
+            312.0,
+            157.0
+          ],
+          "max_diff_mm": 0.0,
+          "volume_cm3": 9782.19,
+          "valid_solid": true,
+          "pass": true
+        }
+      ]
+    },
+    "P-02": {
+      "name": "Zero colisão booleana em todos os passos",
+      "pass": true,
+      "tolerance_mm3": 0.1,
+      "steps": [
+        {
+          "step": 1,
+          "parts_count": 1,
+          "collisions": 0
+        },
+        {
+          "step": 2,
+          "parts_count": 2,
+          "collisions": 0
+        },
+        {
+          "step": 3,
+          "parts_count": 4,
+          "collisions": 0
+        },
+        {
+          "step": 4,
+          "parts_count": 6,
+          "collisions": 0
+        },
+        {
+          "step": 5,
+          "parts_count": 7,
+          "collisions": 0
+        },
+        {
+          "step": 6,
+          "parts_count": 8,
+          "collisions": 0
+        }
+      ],
+      "collisions": []
+    },
+    "P-03": {
+      "name": "Contato real de colagem entre dependências",
+      "pass": true,
+      "tolerance_mm": 0.05,
+      "contacts": [
+        {
+          "step": 2,
+          "part": "P_REAR",
+          "depends_on": "P_BASE",
+          "contact_area_mm2": 10368.0,
+          "pass": true
+        },
+        {
+          "step": 3,
+          "part": "P_SIDE_L",
+          "depends_on": "P_BASE",
+          "contact_area_mm2": 5040.0,
+          "pass": true
+        },
+        {
+          "step": 3,
+          "part": "P_SIDE_L",
+          "depends_on": "P_REAR",
+          "contact_area_mm2": 6480.0,
+          "pass": true
+        },
+        {
+          "step": 3,
+          "part": "P_SIDE_R",
+          "depends_on": "P_BASE",
+          "contact_area_mm2": 5040.0,
+          "pass": true
+        },
+        {
+          "step": 3,
+          "part": "P_SIDE_R",
+          "depends_on": "P_REAR",
+          "contact_area_mm2": 6480.0,
+          "pass": true
+        },
+        {
+          "step": 4,
+          "part": "P_TOP",
+          "depends_on": "P_REAR",
+          "contact_area_mm2": 10368.0,
+          "pass": true
+        },
+        {
+          "step": 4,
+          "part": "P_TOP",
+          "depends_on": "P_SIDE_L",
+          "contact_area_mm2": 5040.0,
+          "pass": true
+        },
+        {
+          "step": 4,
+          "part": "P_TOP",
+          "depends_on": "P_SIDE_R",
+          "contact_area_mm2": 5040.0,
+          "pass": true
+        },
+        {
+          "step": 4,
+          "part": "P_PORT_V",
+          "depends_on": "P_BASE",
+          "contact_area_mm2": 2556.0,
+          "pass": true
+        },
+        {
+          "step": 4,
+          "part": "P_PORT_V",
+          "depends_on": "P_TOP",
+          "contact_area_mm2": 2556.0,
+          "pass": true
+        },
+        {
+          "step": 5,
+          "part": "P_FRONT",
+          "depends_on": "P_BASE",
+          "contact_area_mm2": 8820.0,
+          "pass": true
+        },
+        {
+          "step": 5,
+          "part": "P_FRONT",
+          "depends_on": "P_TOP",
+          "contact_area_mm2": 8820.0,
+          "pass": true
+        },
+        {
+          "step": 5,
+          "part": "P_FRONT",
+          "depends_on": "P_SIDE_R",
+          "contact_area_mm2": 6480.0,
+          "pass": true
+        },
+        {
+          "step": 5,
+          "part": "P_FRONT",
+          "depends_on": "P_PORT_V",
+          "contact_area_mm2": 6480.0,
+          "pass": true
+        },
+        {
+          "step": 6,
+          "part": "P_DRIVER_1",
+          "depends_on": "P_FRONT",
+          "contact_area_mm2": 14878.58,
+          "pass": true
+        }
+      ]
+    },
+    "P-04": {
+      "name": "Caminho de inserção livre ao longo de explode_vec",
+      "pass": true,
+      "alphas_tested": [
+        1.0,
+        0.75,
+        0.5,
+        0.25,
+        0.05
+      ],
+      "paths": [
+        {
+          "step": 1,
+          "part": "P_BASE",
+          "explode_vec": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "explode_dist": 180.0,
+          "alphas_tested": [
+            1.0,
+            0.75,
+            0.5,
+            0.25,
+            0.05
+          ],
+          "blocked": [],
+          "pass": true
+        },
+        {
+          "step": 2,
+          "part": "P_REAR",
+          "explode_vec": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "explode_dist": 200.0,
+          "alphas_tested": [
+            1.0,
+            0.75,
+            0.5,
+            0.25,
+            0.05
+          ],
+          "blocked": [],
+          "pass": true
+        },
+        {
+          "step": 3,
+          "part": "P_SIDE_L",
+          "explode_vec": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "explode_dist": 200.0,
+          "alphas_tested": [
+            1.0,
+            0.75,
+            0.5,
+            0.25,
+            0.05
+          ],
+          "blocked": [],
+          "pass": true
+        },
+        {
+          "step": 3,
+          "part": "P_SIDE_R",
+          "explode_vec": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "explode_dist": 200.0,
+          "alphas_tested": [
+            1.0,
+            0.75,
+            0.5,
+            0.25,
+            0.05
+          ],
+          "blocked": [],
+          "pass": true
+        },
+        {
+          "step": 4,
+          "part": "P_TOP",
+          "explode_vec": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "explode_dist": 180.0,
+          "alphas_tested": [
+            1.0,
+            0.75,
+            0.5,
+            0.25,
+            0.05
+          ],
+          "blocked": [],
+          "pass": true
+        },
+        {
+          "step": 4,
+          "part": "P_PORT_V",
+          "explode_vec": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "explode_dist": 180.0,
+          "alphas_tested": [
+            1.0,
+            0.75,
+            0.5,
+            0.25,
+            0.05
+          ],
+          "blocked": [],
+          "pass": true
+        },
+        {
+          "step": 5,
+          "part": "P_FRONT",
+          "explode_vec": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "explode_dist": 220.0,
+          "alphas_tested": [
+            1.0,
+            0.75,
+            0.5,
+            0.25,
+            0.05
+          ],
+          "blocked": [],
+          "pass": true
+        },
+        {
+          "step": 6,
+          "part": "P_DRIVER_1",
+          "explode_vec": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "explode_dist": 260.0,
+          "alphas_tested": [
+            1.0,
+            0.75,
+            0.5,
+            0.25,
+            0.05
+          ],
+          "blocked": [],
+          "pass": true
+        }
+      ]
+    },
+    "P-05": {
+      "name": "Envelope externo exato da caixa MDF",
+      "pass": true,
+      "tolerance_mm": 0.05,
+      "expected_pgs_mm": [
+        576.0,
+        396.0,
+        298.0
+      ],
+      "actual_pgs_mm": [
+        576.0,
+        396.0,
+        298.0
+      ],
+      "max_edge_error_mm": 0.0
+    }
+  },
+  "assembly_guide": [
+    {
+      "step": 1,
+      "parts": [
+        "P_BASE"
+      ],
+      "labels": [
+        "Base Inferior (F × C)"
+      ],
+      "depends_on": [],
+      "reference_image": "1.png / 2.png",
+      "instruction": "Posicione a BASE (F × C) como piso."
+    },
+    {
+      "step": 2,
+      "parts": [
+        "P_REAR"
+      ],
+      "labels": [
+        "Tampa Traseira (F × E)"
+      ],
+      "depends_on": [
+        "P_BASE"
+      ],
+      "reference_image": "2.png",
+      "instruction": "Fixe a TRASEIRA (F × E) na borda traseira da BASE."
+    },
+    {
+      "step": 3,
+      "parts": [
+        "P_SIDE_L",
+        "P_SIDE_R"
+      ],
+      "labels": [
+        "Lateral Esquerda (C × B)",
+        "Lateral Direita (C × B)"
+      ],
+      "depends_on": [
+        "P_BASE",
+        "P_REAR"
+      ],
+      "reference_image": "2.png",
+      "instruction": "Fixe as laterais (C × B) sobre a BASE e contra a TRASEIRA."
+    },
+    {
+      "step": 4,
+      "parts": [
+        "P_TOP",
+        "P_PORT_V"
+      ],
+      "labels": [
+        "Tampo Superior (F × C)",
+        "Parede Duto Vert (BD=B × R=142)"
+      ],
+      "depends_on": [
+        "P_BASE",
+        "P_REAR",
+        "P_SIDE_L",
+        "P_SIDE_R",
+        "P_TOP"
+      ],
+      "reference_image": "2.png / 3.png",
+      "instruction": "Feche o topo com o TAMPO (F × C)."
+    },
+    {
+      "step": 5,
+      "parts": [
+        "P_FRONT"
+      ],
+      "labels": [
+        "Baffle Embutido (A2=490 × B)"
+      ],
+      "depends_on": [
+        "P_BASE",
+        "P_PORT_V",
+        "P_SIDE_R",
+        "P_TOP"
+      ],
+      "reference_image": "2.png / 4.png",
+      "instruction": "Encaixe o baffle embutido fechando a frente da parede do duto."
+    },
+    {
+      "step": 6,
+      "parts": [
+        "P_DRIVER_1"
+      ],
+      "labels": [
+        "Subwoofer #1"
+      ],
+      "depends_on": [
+        "P_FRONT"
+      ],
+      "reference_image": "5.png",
+      "instruction": "Assente o subwoofer pela face frontal do baffle."
+    }
+  ],
+  "artifacts": {
+    "fcstd_assembled": "C:\\Users\\Dinalli\\Desktop\\BassForge\\BassForge_CAD_Biblioteca\\09_Assembly_Engine_v1\\02_CAIXA_DUTADA\\17_vented_slot_v_rect_1sub\\17_vented_slot_v_rect_1sub_assembled.FCStd",
+    "fcstd_exploded": "C:\\Users\\Dinalli\\Desktop\\BassForge\\BassForge_CAD_Biblioteca\\09_Assembly_Engine_v1\\02_CAIXA_DUTADA\\17_vented_slot_v_rect_1sub\\17_vented_slot_v_rect_1sub_exploded.FCStd",
+    "step_assembled": "C:\\Users\\Dinalli\\Desktop\\BassForge\\BassForge_CAD_Biblioteca\\09_Assembly_Engine_v1\\02_CAIXA_DUTADA\\17_vented_slot_v_rect_1sub\\17_vented_slot_v_rect_1sub_assembled.step"
+  }
+}

@@ -53,6 +53,62 @@ def make_prism_yz_pgs(x0, dx, yz_points):
     return face.extrude(FreeCAD.Vector(float(dx), 0.0, 0.0))
 
 
+def make_prism_xy_pgs(z0, dz, xy_points, cutouts=None):
+    """
+    Extrude a closed polygon defined in PGS (x, y) coordinates along +Z by dz,
+    starting at Z_pgs = z0 (Y_fc = z0), optionally cutting circular holes.
+    """
+    if dz <= 0.05 or len(xy_points) < 3:
+        raise ValueError(f"Invalid prism_xy_pgs args: dz={dz}, points={len(xy_points)}")
+    pts = [pgs_to_fc_vec(px, py, z0) for (px, py) in xy_points]
+    pts.append(pts[0])
+    shape = Part.Face(Part.makePolygon(pts)).extrude(FreeCAD.Vector(0.0, float(dz), 0.0))
+    for cut in (cutouts or []):
+        r = float(cut["d"]) / 2.0
+        if r <= 0.5:
+            raise ValueError(f"Invalid cutout diameter: {cut['d']}")
+        cyl = Part.makeCylinder(
+            r,
+            float(dz) + 2.0,
+            pgs_to_fc_vec(cut["cx"], cut["cy"], z0 - 1.0),
+            FreeCAD.Vector(0.0, 1.0, 0.0),
+        )
+        shape = shape.cut(cyl)
+    return shape
+
+
+def make_hollow_tube_pgs(cx, cy, z_front_face, outer_d, wall_t, length, flange_d=None, flange_t=4.0, bore_clearance=0.5):
+    """
+    Hollow cylindrical port tube extending inward (-Z_pgs) from z_front_face,
+    with optional front flange collar seated flush on z_front_face (+Z_pgs).
+    """
+    r_out = max(2.0, float(outer_d) / 2.0 - float(bore_clearance))
+    r_in = max(1.0, r_out - float(wall_t))
+    tube_len = float(length)
+    outer = Part.makeCylinder(
+        r_out,
+        tube_len,
+        pgs_to_fc_vec(cx, cy, float(z_front_face) - tube_len),
+        FreeCAD.Vector(0.0, 1.0, 0.0),
+    )
+    inner = Part.makeCylinder(
+        r_in,
+        tube_len + float(flange_t) + 2.0,
+        pgs_to_fc_vec(cx, cy, float(z_front_face) - tube_len - 1.0),
+        FreeCAD.Vector(0.0, 1.0, 0.0),
+    )
+    if flange_d and float(flange_d) > float(outer_d):
+        r_fl = float(flange_d) / 2.0
+        flange = Part.makeCylinder(
+            r_fl,
+            float(flange_t),
+            pgs_to_fc_vec(cx, cy, float(z_front_face)),
+            FreeCAD.Vector(0.0, 1.0, 0.0),
+        )
+        return outer.fuse(flange).cut(inner).removeSplitter()
+    return outer.cut(inner).removeSplitter()
+
+
 def make_baffle_with_cutouts_pgs(origin_pgs, size_pgs, cutouts):
     panel = make_box_pgs(origin_pgs, size_pgs)
     oz = origin_pgs[2]
@@ -217,6 +273,21 @@ def _build_shape(item):
         return make_box_pgs(item["origin_pgs"], item["size_pgs"])
     if stype == "prism_yz":
         return make_prism_yz_pgs(item["x0"], item["dx"], item["yz_points"])
+    if stype == "prism_xy":
+        return make_prism_xy_pgs(item["z0"], item["dz"], item["xy_points"], item.get("cutouts"))
+    if stype == "hollow_tube":
+        tg = item["tube_geom"]
+        return make_hollow_tube_pgs(
+            tg["cx"],
+            tg["cy"],
+            tg["z_front_face"],
+            tg["outer_d"],
+            tg["wall_t"],
+            tg["length"],
+            tg.get("flange_d"),
+            tg.get("flange_t", 4.0),
+            tg.get("bore_clearance", 0.5),
+        )
     if stype == "baffle_circle_cut":
         return make_baffle_with_cutout_pgs(
             item["origin_pgs"],
@@ -293,11 +364,14 @@ def run_assembly_spec(spec, out_cad_dir, report_json_path, explode_ratio=0.45):
     else:
         cavity = make_box_pgs([t, t, t], [A, B, C])
         cavity_expected_l = round((A * B * C) / 1e6, 4)
-        ignore_cav = {"P_CENTER_DIV"} if any(it["id"] == "P_CENTER_DIV" for it, _ in parts) else set()
+        ignore_cav = set((cav_spec or {}).get("ignore_parts", []))
+        if any(it["id"] == "P_CENTER_DIV" for it, _ in parts):
+            ignore_cav.add("P_CENTER_DIV")
     cavity_actual_l = round(float(cavity.Volume) / 1e6, 4)
+    ignore_kinds = set((cav_spec or {}).get("ignore_kinds", ["port", "driver"]))
     cavity_mdf_overlap = 0.0
     for item, shape in parts:
-        if item["kind"] == "mdf" and item["id"] not in ignore_cav:
+        if item["kind"] == "mdf" and item["kind"] not in ignore_kinds and item["id"] not in ignore_cav:
             ov = _pair_collision_mm3(cavity, shape)
             if ov > 0:
                 cavity_mdf_overlap += ov

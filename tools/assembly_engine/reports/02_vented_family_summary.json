@@ -1,0 +1,329 @@
+{
+  "schema": "bassforge-assembly-family-summary/v1",
+  "family": "02_CAIXA_DUTADA",
+  "total_variants": 20,
+  "proven_variants": 20,
+  "all_passed": true,
+  "variants": [
+    {
+      "template_id": "09_vented_round_rect_1sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Redondo/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 11.79,
+      "steps_count": 6,
+      "report": "09_vented_round_rect_1sub_proof.json"
+    },
+    {
+      "template_id": "10_vented_round_rect_2sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Redondo/Retangulo/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 19.56,
+      "steps_count": 6,
+      "report": "10_vented_round_rect_2sub_proof.json"
+    },
+    {
+      "template_id": "11_vented_round_trap_1sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Redondo/Trapezio/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 11.91,
+      "steps_count": 6,
+      "report": "11_vented_round_trap_1sub_proof.json"
+    },
+    {
+      "template_id": "12_vented_round_trap_2sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Redondo/Trapezio/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 19.76,
+      "steps_count": 6,
+      "report": "12_vented_round_trap_2sub_proof.json"
+    },
+    {
+      "template_id": "13_vented_slot_h_rect_1sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Quadrado/Horizontal/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 12.75,
+      "steps_count": 6,
+      "report": "13_vented_slot_h_rect_1sub_proof.json"
+    },
+    {
+      "template_id": "14_vented_slot_h_rect_2sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Quadrado/Horizontal/Retangulo/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 20.15,
+      "steps_count": 6,
+      "report": "14_vented_slot_h_rect_2sub_proof.json"
+    },
+    {
+      "template_id": "15_vented_slot_h_trap_1sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Quadrado/Horizontal/Trapezio/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 12.6,
+      "steps_count": 6,
+      "report": "15_vented_slot_h_trap_1sub_proof.json"
+    },
+    {
+      "template_id": "16_vented_slot_h_trap_2sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Quadrado/Horizontal/Trapezio/2SUB/Normal",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 19.91,
+      "steps_count": 6,
+      "report": "16_vented_slot_h_trap_2sub_proof.json"
+    },
+    {
+      "template_id": "17_vented_slot_v_rect_1sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Quadrado/Vertical/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 12.4,
+      "steps_count": 6,
+      "report": "17_vented_slot_v_rect_1sub_proof.json"
+    },
+    {
+      "template_id": "18_vented_slot_v_rect_2sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Quadrado/Vertical/Retangulo/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 20.04,
+      "steps_count": 6,
+      "report": "18_vented_slot_v_rect_2sub_proof.json"
+    },
+    {
+      "template_id": "19_vented_slot_v_trap_1sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Quadrado/Vertical/Trapezio/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 12.26,
+      "steps_count": 6,
+      "report": "19_vented_slot_v_trap_1sub_proof.json"
+    },
+    {
+      "template_id": "20_vented_slot_v_trap_2sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Quadrado/Vertical/Trapezio/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 19.83,
+      "steps_count": 6,
+      "report": "20_vented_slot_v_trap_2sub_proof.json"
+    },
+    {
+      "template_id": "21_vented_tri_rect_1sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Triangulo/Retangulo/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 11.77,
+      "steps_count": 6,
+      "report": "21_vented_tri_rect_1sub_proof.json"
+    },
+    {
+      "template_id": "22_vented_tri_rect_2sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Triangulo/Retangulo/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 21.7,
+      "steps_count": 6,
+      "report": "22_vented_tri_rect_2sub_proof.json"
+    },
+    {
+      "template_id": "23_vented_tri_trap_1sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Triangulo/Trapezio/1SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 11.61,
+      "steps_count": 6,
+      "report": "23_vented_tri_trap_1sub_proof.json"
+    },
+    {
+      "template_id": "24_vented_tri_trap_2sub",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Triangulo/Trapezio/2SUB/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 21.44,
+      "steps_count": 6,
+      "report": "24_vented_tri_trap_2sub_proof.json"
+    },
+    {
+      "template_id": "25_vented_shared_round_rect",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Unico/Duto_unico_Redondo/Retangulo/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 17.31,
+      "steps_count": 6,
+      "report": "25_vented_shared_round_rect_proof.json"
+    },
+    {
+      "template_id": "26_vented_shared_round_trap",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Unico/Duto_unico_Redondo/Trapezio/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 17.5,
+      "steps_count": 6,
+      "report": "26_vented_shared_round_trap_proof.json"
+    },
+    {
+      "template_id": "27_vented_shared_slot_v_rect",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Unico/Duto_Unico_Vertical/Retangulo/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 17.81,
+      "steps_count": 6,
+      "report": "27_vented_shared_slot_v_rect_proof.json"
+    },
+    {
+      "template_id": "28_vented_shared_slot_v_trap",
+      "reference_dir": "02_CAIXA_DUTADA/Duto_Unico/Duto_Unico_Vertical/Trapezio/NORMAL",
+      "status": "PROVEN",
+      "all_proofs_passed": true,
+      "proofs": {
+        "P-01": true,
+        "P-02": true,
+        "P-03": true,
+        "P-04": true,
+        "P-05": true
+      },
+      "mdf_weight_kg": 17.66,
+      "steps_count": 6,
+      "report": "28_vented_shared_slot_v_trap_proof.json"
+    }
+  ]
+}
