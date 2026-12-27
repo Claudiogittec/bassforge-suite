@@ -1902,15 +1902,15 @@ function generateSimulationData(p) {
       G15_splRoom[i] = G6[i] + rgExt;
       continue;
     }
-    // 1. Waterhouse boundary loading (ganho médio por plano rígido: 0 / +3 / +6 / +9 dB)
+    // Waterhouse boundary loading (0 / +3 / +6 / +9 dB)
     const gBound = nBounds > 0
       ? 10.0 * Math.log10(1.0 + (Math.pow(2, nBounds) - 1.0) / (1.0 + Math.pow(f / fBoundTrans, 2)))
       : 0.0;
-    // 2. Pressurização suave abaixo do 1º modo axial (máx. ~+3 a +4.5 dB em 10-20 Hz, com vazamento estrutural em 12 Hz)
+    // Pressurizacao abaixo do 1o modo axial
     const gPz = f < fRoomMin * 2.0
       ? Math.max(0.0, 10.0 * Math.log10(1.0 + 0.65 / (Math.pow(f / fRoomMin, 2) + Math.pow(fLeakRoom / fRoomMin, 2))) - pzRefAtFmin)
       : 0.0;
-    // 3. Modos estacionários (L×W×H) centrados em 0 dB (zero-mean) abaixo da frequência de Schroeder
+    // Modos estacionarios (L x W x H) abaixo de Schroeder
     let mPeak = 0.0;
     const modalRoll = Math.exp(-Math.pow(f / Math.max(45.0, fSchroeder * 1.15), 2));
     if (modalRoll > 0.01 && roomModes.length > 0) {
@@ -1921,7 +1921,6 @@ function generateSimulationData(p) {
         mPeak += md.wMode * Math.min(4.5, resp);
       }
     }
-    // Normaliza pela densidade modal média esperada para oscilar entre -3 dB (antimodos) e +4.5 dB (modos axiais)
     const expectedMean = Math.max(1.2, 0.38 * roomModes.length * Math.min(1.0, f / Math.max(20.0, fRoomMin)));
     const gModal = modalRoll * Math.max(-4.5, Math.min(5.0, 6.0 * Math.log10((0.45 + mPeak) / (0.45 + expectedMean))));
     const rg = gBound + gPz + gModal;
@@ -1929,14 +1928,18 @@ function generateSimulationData(p) {
     G15_splRoom[i] = G6[i] + rg;
   }
 
-  let maxDspDeltaDb = 0;
   let maxHiDeltaDb = 0;
   for (let i = 0; i < G4.length; i++) {
-    const d = Math.abs(G4[i] - G4_raw[i]);
-    if (d > maxDspDeltaDb) maxDspDeltaDb = d;
-    if (freqs[i] >= 120 && freqs[i] <= 250 && d > maxHiDeltaDb) maxHiDeltaDb = d;
+    if (freqs[i] >= 120 && freqs[i] <= 250) {
+      const d = Math.abs(G4[i] - G4_raw[i]);
+      if (d > maxHiDeltaDb) maxHiDeltaDb = d;
+    }
   }
-  const hasDspFilter = maxDspDeltaDb > 0.05;
+  const dspFilters = [];
+  if (p.hpfHz > 0) dspFilters.push({ kind: 'hpf', fc: p.hpfHz, type: hpfType });
+  if (lpfOn) dspFilters.push({ kind: 'lpf', fc: p.lpfHz, type: lpfType });
+  if (ltActive) dspFilters.push({ kind: 'lt', fp: p.ltFp, qp: p.ltQp });
+  const hasDspFilter = dspFilters.length > 0;
   let F3_sys = p.F3;
   if (hasDspFilter && G4.length === freqs.length) {
     const isBpSys = (p.boxType === 'bp4' || p.boxType === 'bp6');
@@ -2015,6 +2018,7 @@ function generateSimulationData(p) {
       F3: p.F3,
       F3_sys: F3_sys,
       hasDspFilter: hasDspFilter,
+      dspApplied: { filters: dspFilters },
       FH: p.FH,
       hpfHz: p.hpfHz,
       hpfType: hpfType,

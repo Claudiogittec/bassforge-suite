@@ -94,9 +94,136 @@ let expandedLogY = false;
 
 function toggleExpandedLogY() {
   expandedLogY = !expandedLogY;
+  if (typeof chartOpts !== 'undefined' && chartOpts) chartOpts.expandedLogY = expandedLogY;
+  if (typeof saveUserPrefs === 'function') saveUserPrefs();
   const btn = document.getElementById('btnExpandedLogY');
   if (btn) btn.classList.toggle('active', expandedLogY);
   renderExpanded();
+}
+
+function formatPinnedTag(f, pinned, fMin, fMax) {
+  if (!pinned) return '';
+  const outOfBand = Number.isFinite(f) && (f < fMin || f > fMax);
+  return outOfBand ? '[FIXO · fora da banda] ' : '[FIXO] ';
+}
+
+const BF_PROVENANCE_CLASSES = Object.freeze([
+  'calculated', 'modeled', 'measured_verified', 'measured_unverified', 'estimated', 'synthetic'
+]);
+
+function buildCurveDescriptor(seriesId, opts = {}) {
+  const reg = (typeof CHART_REGISTRY !== 'undefined' && CHART_REGISTRY[seriesId]) ? CHART_REGISTRY[seriesId] : null;
+  if (!reg) {
+    return { valid: false, code: 'INVALID_SERIES', seriesId: String(seriesId || '') };
+  }
+  const m = opts.meta || (typeof currentCurves !== 'undefined' && currentCurves && currentCurves.meta) || {};
+  const boxType = m.boxType || opts.boxType || 'bass-reflex';
+  const hasNoDuct = (boxType === 'sealed' || boxType === 'free-air');
+  const isNotApplicable = hasNoDuct && (seriesId === 'G2' || seriesId === 'G9');
+  const sourceId = String(opts.sourceId || m.driverKey || 'manual');
+  const dataRevision = Number.isFinite(Number(opts.dataRevision))
+    ? Number(opts.dataRevision)
+    : ((m.projectStateRev && Number.isFinite(m.projectStateRev.simRefRev)) ? m.projectStateRev.simRefRev : 0);
+  const isRefA = Boolean(opts.isRefA);
+  const requestedProv = opts.provenanceClass || (reg.availability === 'modeled' ? 'modeled' : 'calculated');
+  let provenanceClass = BF_PROVENANCE_CLASSES.includes(requestedProv) ? requestedProv : 'calculated';
+  if (provenanceClass === 'measured_verified' && !opts.evidenceRef) {
+    provenanceClass = 'measured_unverified';
+  }
+  const dspFilters = (m.dspApplied && Array.isArray(m.dspApplied.filters)) ? m.dspApplied.filters : [];
+  const curveId = `${seriesId}:${sourceId}:r${dataRevision}:${isRefA ? 'A' : 'B'}`;
+  return {
+    valid: true,
+    curveId,
+    seriesId,
+    key: reg.key,
+    label: reg.label || reg.title,
+    isRefA,
+    unit: reg.unit,
+    referenceKind: reg.referenceKind || reg.kind,
+    availability: isNotApplicable ? 'NOT_APPLICABLE' : (reg.availability || 'calculated'),
+    status: isNotApplicable ? 'NOT_APPLICABLE' : (opts.stale ? 'STALE' : 'OK'),
+    provenanceClass,
+    radiationModel: opts.radiationModel || m.radiationModel || (boxType === 'free-air' ? '2pi_infinite_baffle' : '2pi_ground_plane'),
+    dspApplied: { filters: dspFilters.map(fl => ({ ...fl })) },
+    ambientTempC: Number.isFinite(Number(m.tempC)) ? Number(m.tempC) : 20.0,
+    coilDeltaT_C: Number.isFinite(Number(m.deltaT)) ? Number(m.deltaT) : 0,
+    analysisEnv: opts.analysisEnv || m.analysisEnv || ((typeof getAnalysisEnv === 'function') ? getAnalysisEnv() : 'automotive'),
+    dependsOn: Array.isArray(opts.dependsOn) ? opts.dependsOn.slice() : ['driverRev', 'simRefRev', 'alignmentRev'],
+    stale: Boolean(opts.stale),
+    sourceId,
+    dataRevision
+  };
+}
+
+function evaluateRefACompatibility(metaA, metaB) {
+  const a = metaA || {};
+  const b = metaB || {};
+  const reasons = [];
+  if (a.unit && b.unit && a.unit !== b.unit) reasons.push('UNIT_MISMATCH');
+  if (a.referenceKind && b.referenceKind && a.referenceKind !== b.referenceKind) reasons.push('REFERENCE_KIND_MISMATCH');
+  if (a.radiationModel && b.radiationModel && a.radiationModel !== b.radiationModel) reasons.push('RADIATION_MODEL_MISMATCH');
+  if (a.analysisEnv && b.analysisEnv && a.analysisEnv !== b.analysisEnv) reasons.push('ANALYSIS_ENV_MISMATCH');
+  if (a.boxType && b.boxType && a.boxType !== b.boxType) reasons.push('BOX_TYPE_CHANGED');
+  const tempA = Number.isFinite(Number(a.ambientTempC)) ? Number(a.ambientTempC) : (Number.isFinite(Number(a.tempC)) ? Number(a.tempC) : null);
+  const tempB = Number.isFinite(Number(b.ambientTempC)) ? Number(b.ambientTempC) : (Number.isFinite(Number(b.tempC)) ? Number(b.tempC) : null);
+  if (tempA !== null && tempB !== null && Math.abs(tempA - tempB) > 0.5) reasons.push('AMBIENT_TEMP_DIFF');
+  const dtA = Number.isFinite(Number(a.coilDeltaT_C)) ? Number(a.coilDeltaT_C) : (Number.isFinite(Number(a.deltaT)) ? Number(a.deltaT) : null);
+  const dtB = Number.isFinite(Number(b.coilDeltaT_C)) ? Number(b.coilDeltaT_C) : (Number.isFinite(Number(b.deltaT)) ? Number(b.deltaT) : null);
+  if (dtA !== null && dtB !== null && Math.abs(dtA - dtB) > 0.5) reasons.push('COIL_DELTA_T_DIFF');
+  const dspA = JSON.stringify((a.dspApplied && Array.isArray(a.dspApplied.filters)) ? a.dspApplied.filters : []);
+  const dspB = JSON.stringify((b.dspApplied && Array.isArray(b.dspApplied.filters)) ? b.dspApplied.filters : []);
+  if (dspA !== dspB) reasons.push('DSP_FILTER_DIFF');
+  const blocking = reasons.some(r => r === 'UNIT_MISMATCH' || r === 'REFERENCE_KIND_MISMATCH' || r === 'RADIATION_MODEL_MISMATCH');
+  return {
+    compatible: !blocking,
+    status: blocking ? 'INCOMPATIBLE' : (reasons.length ? 'WARN' : 'COMPATIBLE'),
+    reasons
+  };
+}
+
+function compareSeriesOnCommonGrid(freqsA, valsA, freqsB, valsB, kind = 'linear') {
+  if (!Array.isArray(freqsA) || !Array.isArray(valsA) || !Array.isArray(freqsB) || !Array.isArray(valsB) || !freqsA.length || !freqsB.length) {
+    return { frequencies: [], valuesA: [], valuesB: [], delta: [] };
+  }
+  const fMin = Math.max(freqsA[0], freqsB[0]);
+  const fMax = Math.min(freqsA[freqsA.length - 1], freqsB[freqsB.length - 1]);
+  if (!(fMax >= fMin)) {
+    return { frequencies: [], valuesA: [], valuesB: [], delta: [] };
+  }
+  const seen = new Set();
+  const grid = [];
+  const addFreqs = arr => {
+    for (let i = 0; i < arr.length; i++) {
+      const f = Number(arr[i]);
+      if (!Number.isFinite(f) || f < fMin || f > fMax) continue;
+      const key = f.toPrecision(8);
+      if (!seen.has(key)) { seen.add(key); grid.push(f); }
+    }
+  };
+  addFreqs(freqsA);
+  addFreqs(freqsB);
+  grid.sort((x, y) => x - y);
+  const interp = (fa, va, f) => (kind === 'phase'
+    ? interpolateWrappedAngleDeg(fa, va, f)
+    : interpolateSeriesAtFreq(fa, va, f));
+  const valuesA = new Array(grid.length);
+  const valuesB = new Array(grid.length);
+  const delta = new Array(grid.length);
+  for (let i = 0; i < grid.length; i++) {
+    const f = grid[i];
+    const a = interp(freqsA, valsA, f);
+    const b = interp(freqsB, valsB, f);
+    valuesA[i] = a;
+    valuesB[i] = b;
+    let d = b - a;
+    if (kind === 'phase') {
+      while (d > 180) d -= 360;
+      while (d < -180) d += 360;
+    }
+    delta[i] = d;
+  }
+  return { frequencies: grid, valuesA, valuesB, delta };
 }
 
 function computeYAxisScale(freqs, seriesList, cfg, meta, fMin, fMax, isExpanded, useLogY = false) {
@@ -312,7 +439,7 @@ function findZeroCrossingFreq(freqs, values, fMin, fMax) {
 
 function drawLogChart(canvas, freqs, values, cfg, options = {}) {
   const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = (options.exportW > 0 && options.exportH > 0) ? 1 : (window.devicePixelRatio || 1);
   const w = options.exportW || canvas.clientWidth;
   const h = options.exportH || canvas.clientHeight;
   if (w < 20 || h < 20) return;
@@ -748,7 +875,7 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
 
     // Tooltip flutuante no gráfico expandido
     if (isExpanded) {
-      const lines = [`${isPinned ? '[FIXO] ' : ''}${fCur.toFixed(1)} Hz`];
+      const lines = [`${formatPinnedTag(fCur, isPinned, fMin, fMax)}${fCur.toFixed(1)} Hz`];
       seriesList.forEach(s => {
         const sv = interpSeries(s, fCur);
         const prefix = seriesList.length > 1 ? s.shortLabel + ': ' : '';
@@ -850,7 +977,7 @@ function getBp6DualPortVelSeries(cfg) {
   if (cfg.id === 'G4' && currentCurves.meta.hasDspFilter && Array.isArray(currentCurves.G4_RawAcoustic) && Array.isArray(currentCurves.G4_NormAmp)) {
     return [
       { shortLabel: 'Sistema (DSP)', label: 'Sistema (Caixa + DSP)', unit: cfg.unit, color: cfg.color, values: currentCurves.G4_NormAmp, primary: true },
-      { shortLabel: 'Caixa Pura', label: 'Caixa Pura (sem DSP, 1W)', unit: cfg.unit, color: '#94a3b8', dash: [5, 3], values: currentCurves.G4_RawAcoustic, primary: false }
+      { shortLabel: 'Caixa Pura', label: 'Caixa Pura (sem DSP, normalizada)', unit: cfg.unit, color: '#94a3b8', dash: [5, 3], values: currentCurves.G4_RawAcoustic, primary: false }
     ];
   }
   if (cfg.id === 'G6' && Array.isArray(currentCurves.G6_SPLMaxReal) && Array.isArray(currentCurves.G6_SPLThermic)) {
@@ -883,23 +1010,25 @@ function getExpandedOverlayConfig(baseCfg) {
     const c6 = CHARTS_INFO.find(c => c.id === 'G6');
     const c10 = CHARTS_INFO.find(c => c.id === 'G10');
     const c2 = CHARTS_INFO.find(c => c.id === 'G2');
+    const g6Vals = Array.isArray(currentCurves.G6_SPLMaxReal) ? currentCurves.G6_SPLMaxReal : currentCurves[c6.key];
     return {
       cfg: c6,
       series: [
-        { shortLabel: 'Térmico', label: '#6 SPL Térmico', unit: 'dB', color: '#ef4444', values: currentCurves[c6.key], primary: true },
-        { shortLabel: 'Cone', label: '#10 Cone SPL', unit: 'dB', color: '#38bdf8', values: currentCurves[c10.key], primary: false },
-        { shortLabel: 'Duto', label: '#2 Vent SPL', unit: 'dB', color: '#f97316', values: currentCurves[c2.key], primary: false }
+        { shortLabel: 'SPL Real', label: '#6 SPL Máx Real (Xmax+Pe)', unit: 'dB-SPL', color: '#ef4444', values: g6Vals, primary: true },
+        { shortLabel: 'Cone', label: '#10 Cone SPL', unit: 'dB-SPL', color: '#38bdf8', values: currentCurves[c10.key], primary: false },
+        { shortLabel: 'Duto', label: '#2 Vent SPL', unit: 'dB-SPL', color: '#f97316', values: currentCurves[c2.key], primary: false }
       ]
     };
   }
   if (mode === 'spl_car') {
     const c5 = CHARTS_INFO.find(c => c.id === 'G5');
     const c6 = CHARTS_INFO.find(c => c.id === 'G6');
+    const g6Vals = Array.isArray(currentCurves.G6_SPLMaxReal) ? currentCurves.G6_SPLMaxReal : currentCurves[c6.key];
     return {
       cfg: c5,
       series: [
-        { shortLabel: 'In-Car', label: '#5 SPL in Car', unit: 'dB', color: '#e11d48', values: currentCurves[c5.key], primary: true },
-        { shortLabel: 'Térmico', label: '#6 SPL Térmico', unit: 'dB', color: '#38bdf8', values: currentCurves[c6.key], primary: false }
+        { shortLabel: 'In-Car', label: '#5 SPL in Car', unit: 'dB-SPL', color: '#e11d48', values: currentCurves[c5.key], primary: true },
+        { shortLabel: 'SPL Real', label: '#6 SPL Máx Real (Xmax+Pe)', unit: 'dB-SPL', color: '#38bdf8', values: g6Vals, primary: false }
       ]
     };
   }
@@ -936,6 +1065,9 @@ function getExpandedOverlayConfig(baseCfg) {
   const bp6VelSeries = getBp6DualPortVelSeries(baseCfg);
   const defPh = getDefaultPhaseOverlay(baseCfg);
   const refKeyExp = (baseCfg.id === 'G6' && referenceSnapshot && referenceSnapshot.curves.G6_SPLMaxReal) ? 'G6_SPLMaxReal' : baseCfg.key;
+  const refAStatus = (referenceSnapshot && referenceSnapshot.curves[refKeyExp])
+    ? evaluateRefACompatibility(referenceSnapshot.meta, currentCurves && currentCurves.meta)
+    : null;
   if (referenceSnapshot && referenceSnapshot.curves[refKeyExp]) {
     if (bp6VelSeries) {
       return {
@@ -944,6 +1076,7 @@ function getExpandedOverlayConfig(baseCfg) {
           ...bp6VelSeries,
           { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[refKeyExp], primary: false, isRefA: true }
         ],
+        refAStatus,
         ...defPh
       };
     }
@@ -953,6 +1086,7 @@ function getExpandedOverlayConfig(baseCfg) {
         { shortLabel: 'Atual (B)', label: 'Atual (B): ' + baseCfg.title, unit: baseCfg.unit, color: baseCfg.color, values: currentCurves[baseCfg.key], primary: true },
         { shortLabel: 'Ref (A)', label: referenceSnapshot.label, unit: baseCfg.unit, color: '#fbbf24', dash: [6, 4], values: referenceSnapshot.curves[refKeyExp], primary: false, isRefA: true }
       ],
+      refAStatus,
       ...defPh
     };
   }
@@ -1038,8 +1172,7 @@ function drawAllCharts() {
     const setReadout = (f, _x, pinned) => {
       const interpGrid = arr => (c.kind === 'phase' ? interpolateWrappedAngleDeg(currentCurves.frequencies, arr, f) : interpolateSeriesAtFreq(currentCurves.frequencies, arr, f));
       const val = interpGrid(currentCurves[c.key]);
-      const outOfBand = pinned && (f < chartOpts.fMin || f > chartOpts.fMax);
-      const pinTag = pinned ? (outOfBand ? '[FIXO · fora da banda] ' : '[FIXO] ') : '';
+      const pinTag = formatPinnedTag(f, pinned, chartOpts.fMin, chartOpts.fMax);
       const refS = Array.isArray(abSeries) ? abSeries.find(s => s.isRefA) : null;
       const refTag = refS ? (() => {
         const curV = (abSeries[0] ? interpGrid(abSeries[0].values) : val);
@@ -1128,7 +1261,7 @@ function renderExpanded() {
     btnAmpPhase.setAttribute('title', phaseOn ? 'Ocultar curva de fase acústica (±180°)' : 'Mostrar curva de fase acústica (±180°)');
   }
   const setExpReadout = (f, _x, pinned) => {
-    const pinTag = pinned ? '[FIXO] ' : '';
+    const pinTag = formatPinnedTag(f, pinned, chartOpts.fMin, chartOpts.fMax);
     const phArr = cfg.id === 'G3' ? currentCurves.G3_PhaseDeg : (cfg.id === 'G11' ? currentCurves.G11_PhaseDeg : null);
     let impExtra = '';
     if (isImpChart && Array.isArray(phArr)) {
@@ -1205,6 +1338,14 @@ function exportExpandedPNG() {
                     ? `Dutada Vb=${(m.Vb || 0).toFixed(1)}L | Fb=${(m.Fb || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`
                     : `Selada Vb=${(m.Vb || 0).toFixed(1)}L | Fc=${(m.fc || 0).toFixed(1)}Hz | F3=${(m.F3 || 0).toFixed(1)}Hz`))));
 
+  const metaBits = [];
+  if (Number.isFinite(Number(m.Pe)) && Number(m.Pe) > 0) metaBits.push(`Pe=${Number(m.Pe).toFixed(0)}W`);
+  if (Number.isFinite(Number(m.deltaT))) metaBits.push(`ΔT=${Number(m.deltaT).toFixed(0)}°C`);
+  if (Number.isFinite(Number(m.tempC))) metaBits.push(`Tamb=${Number(m.tempC).toFixed(0)}°C`);
+  if (Number.isFinite(Number(m.hpfHz)) && m.hpfHz > 0) metaBits.push(`HPF ${Number(m.hpfHz).toFixed(1)}Hz ${m.hpfType || ''}`.trim());
+  if (Number.isFinite(Number(m.lpfHz)) && m.lpfHz > 0) metaBits.push(`LPF ${Number(m.lpfHz).toFixed(1)}Hz ${m.lpfType || ''}`.trim());
+  if (typeof getAnalysisEnv === 'function') metaBits.push(`Env=${getAnalysisEnv()}`);
+  if (m.radiationModel) metaBits.push(`Rad=${m.radiationModel}`);
   const offscreen = document.createElement('canvas');
   const isImpPng = (cfg.id === 'G3' || cfg.id === 'G11');
   drawLogChart(offscreen, currentCurves.frequencies, currentCurves[cfg.key], cfg, {
@@ -1218,7 +1359,7 @@ function exportExpandedPNG() {
     exportH: 720,
     exportHeaderH: 52,
     exportTitle: cfg.title,
-    exportSubtitle: `${driverName}  |  ${tuneStr}`
+    exportSubtitle: `${driverName}  |  ${tuneStr}${metaBits.length ? '  |  ' + metaBits.join(' · ') : ''}`
   });
 
   const a = document.createElement('a');

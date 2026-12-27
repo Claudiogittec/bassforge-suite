@@ -127,22 +127,22 @@ const CHARTS_INFO = [
 // ============================================================================
 const CHART_REGISTRY = (() => {
   const chartMeta = {
-    G1:  { label: 'Max Power',            availability: 'calculated', constraint: 'power' },
-    G2:  { label: 'Vent SPL',             availability: 'calculated' },
-    G3:  { label: 'Free Air Impedance',   availability: 'calculated' },
-    G4:  { label: 'Normalized Amplitude', availability: 'calculated' },
-    G5:  { label: 'SPL in Car',           availability: 'modeled', constraint: 'cabin',
+    G1:  { label: 'Max Power',            availability: 'calculated', constraint: 'power', referenceKind: 'absolute_power' },
+    G2:  { label: 'Vent SPL',             availability: 'calculated', unit: 'dB-SPL', referenceKind: 'spl_peak_or_rms' },
+    G3:  { label: 'Free Air Impedance',   availability: 'calculated', referenceKind: 'magnitude_ohm' },
+    G4:  { label: 'Normalized Amplitude', availability: 'calculated', referenceKind: 'relative_normalized' },
+    G5:  { label: 'SPL in Car',           availability: 'modeled', constraint: 'cabin', unit: 'dB-SPL', referenceKind: 'spl_cabin_modeled',
            modelNote: 'T_cabin 1D heurístico (F100 = c / L_carro, shelf de pressurização) — não é geometria 3D; use perfil medido importado quando disponível' },
-    G6:  { label: 'SPL Thermic',          availability: 'calculated', constraint: 'thermal',
+    G6:  { label: 'SPL Thermic',          availability: 'calculated', constraint: 'thermal', unit: 'dB-SPL', referenceKind: 'spl_thermal_and_mech',
            modelNote: 'ΔT da bobina informado manualmente — não é previsão térmica' },
-    G7:  { label: 'Cabin Gain Acoplado',  availability: 'modeled', constraint: 'cabin',
+    G7:  { label: 'Cabin Gain Acoplado',  availability: 'modeled', constraint: 'cabin', referenceKind: 'relative_coupled_cabin',
            modelNote: 'G4 + T_cabin heurístico — resposta acoplada à cabine (não é o ganho de cabine isolado)' },
-    G8:  { label: 'Cone Excursion',       availability: 'calculated', constraint: 'excursion' },
-    G9:  { label: 'Port Air Velocity',    availability: 'calculated', constraint: 'portVelocity' },
-    G10: { label: 'Cone SPL',             availability: 'calculated' },
-    G11: { label: 'In Box Impedance',     availability: 'calculated' },
-    G12: { label: 'Acoustic Phase',       availability: 'calculated' },
-    G13: { label: 'Group Delay',          availability: 'calculated', constraint: 'groupDelay' }
+    G8:  { label: 'Cone Excursion',       availability: 'calculated', constraint: 'excursion', referenceKind: 'peak_mm' },
+    G9:  { label: 'Port Air Velocity',    availability: 'calculated', constraint: 'portVelocity', referenceKind: 'peak_ms' },
+    G10: { label: 'Cone SPL',             availability: 'calculated', unit: 'dB-SPL', referenceKind: 'spl_peak_or_rms' },
+    G11: { label: 'In Box Impedance',     availability: 'calculated', referenceKind: 'magnitude_ohm' },
+    G12: { label: 'Acoustic Phase',       availability: 'calculated', referenceKind: 'phase_deg_wrapped' },
+    G13: { label: 'Group Delay',          availability: 'calculated', constraint: 'groupDelay', referenceKind: 'group_delay_ms' }
   };
   const reg = {};
   CHARTS_INFO.forEach(c => {
@@ -617,6 +617,10 @@ function loadUserPrefs() {
       if (typeof p.chartOpts.showMarkers === 'boolean') chartOpts.showMarkers = p.chartOpts.showMarkers;
       if (typeof p.chartOpts.showLimits === 'boolean') chartOpts.showLimits = p.chartOpts.showLimits;
       if (typeof p.chartOpts.showAmpPhase === 'boolean') chartOpts.showAmpPhase = p.chartOpts.showAmpPhase;
+      if (typeof p.chartOpts.expandedLogY === 'boolean') {
+        chartOpts.expandedLogY = p.chartOpts.expandedLogY;
+        if (typeof expandedLogY !== 'undefined') expandedLogY = p.chartOpts.expandedLogY;
+      }
     }
     const thickEl = document.getElementById('wlThickness');
     if (thickEl && [15, 18, 20, 22, 25].includes(Number(p.wlThickness))) thickEl.value = String(p.wlThickness);
@@ -638,6 +642,7 @@ function resetUserPrefsToFactory() {
     if (typeof localStorage !== 'undefined') localStorage.removeItem(BF_PREFS_STORAGE_KEY);
   } catch (e) { console.debug('[BassForge] resetUserPrefsToFactory:', e); }
   Object.assign(chartOpts, BF_FACTORY_DEFAULTS.chartOpts);
+  if (typeof expandedLogY !== 'undefined') expandedLogY = Boolean(BF_FACTORY_DEFAULTS.chartOpts.expandedLogY);
   setAnalysisEnvironment(BF_FACTORY_DEFAULTS.analysisEnv, { skipRender: true, skipSave: true });
   const thickEl = document.getElementById('wlThickness');
   if (thickEl) thickEl.value = String(BF_FACTORY_DEFAULTS.cad.thickness);
@@ -678,7 +683,16 @@ function captureSnapshotA() {
     shortLabel: 'Ref A',
     frequencies: Array.from(currentCurves.frequencies || []),
     curves: cloned,
-    meta: { ...m }
+    meta: {
+      ...m,
+      sourceId: m.driverKey || (typeof activeDriverMeta !== 'undefined' && activeDriverMeta ? activeDriverMeta.driverKey : 'manual'),
+      dataRevision: (m.projectStateRev && Number.isFinite(m.projectStateRev.simRefRev)) ? m.projectStateRev.simRefRev : 0,
+      radiationModel: m.radiationModel || (m.boxType === 'free-air' ? '2pi_infinite_baffle' : '2pi_ground_plane'),
+      ambientTempC: Number.isFinite(Number(m.tempC)) ? Number(m.tempC) : 20.0,
+      coilDeltaT_C: Number.isFinite(Number(m.deltaT)) ? Number(m.deltaT) : 0,
+      analysisEnv: getAnalysisEnv(),
+      dspApplied: m.dspApplied || { filters: [] }
+    }
   };
   const btnClr = document.getElementById('btnClearA');
   const badge = document.getElementById('snapshotABadge');
@@ -708,6 +722,37 @@ function clearSnapshotA() {
   if (sbAB) sbAB.style.display = 'none';
   drawAllCharts();
   renderExpanded();
+}
+
+function buildExportSidecarManifest(format, meta) {
+  const m = meta || (typeof currentCurves !== 'undefined' && currentCurves && currentCurves.meta) || {};
+  const fmt = String(format || '').toLowerCase().replace(/^\./, '');
+  const isFrd = fmt === 'frd';
+  const isZma = fmt === 'zma';
+  if (!isFrd && !isZma) {
+    return { valid: false, code: 'INVALID_EXPORT_FORMAT', format: fmt };
+  }
+  const dsp = (m.dspApplied && Array.isArray(m.dspApplied.filters)) ? m.dspApplied.filters : [];
+  return {
+    valid: true,
+    schemaVersion: '1.0',
+    format: fmt,
+    seriesUnit: isZma ? 'Ω' : 'dB-SPL',
+    phaseUnit: 'deg',
+    referenceKind: isZma ? 'magnitude_ohm' : (m.referencePowerMode || 'thevenin_re_1w'),
+    sourceId: m.driverKey || 'manual',
+    driverKey: m.driverKey || null,
+    driverProvenanceClass: m.driverProvenanceClass || 'DRV-A',
+    boxType: m.boxType || null,
+    radiationModel: m.radiationModel || (m.boxType === 'free-air' ? '2pi_infinite_baffle' : '2pi_ground_plane'),
+    radiationSpace: m.radiationSpace || '2pi_ground_plane',
+    ambientTempC: Number.isFinite(Number(m.tempC)) ? Number(m.tempC) : 20.0,
+    coilDeltaT_C: Number.isFinite(Number(m.deltaT)) ? Number(m.deltaT) : 0,
+    analysisEnv: (typeof getAnalysisEnv === 'function') ? getAnalysisEnv() : 'automotive',
+    dspApplied: { filters: dsp.map(f => ({ ...f })) },
+    projectStateRev: m.projectStateRev ? { ...m.projectStateRev } : null,
+    exportedAt: new Date().toISOString()
+  };
 }
 
 function onSimNumDriversChange() {
