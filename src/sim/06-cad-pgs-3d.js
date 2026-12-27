@@ -1362,10 +1362,15 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
         pushBoxFaces(oxP, oyP, ozP, p.size[0], dyL, p.size[2], rgb, scCol, alpha, p.id);
       }
     } else if (p.id === 'P_REAR' && isTrap3d) {
-      const tRearZ = t / Math.max(0.5, Math.cos(((env.angle || 0) * Math.PI) / 180));
+      const angR = ((env.angle || 0) * Math.PI) / 180;
+      const tRearZ = t / Math.max(0.5, Math.cos(angR));
+      const fullR = p.size[1] >= env.E - 0.5;
+      const tanR = Math.max(0, env.D - env.C) / Math.max(1, env.B);
+      const y0R = fullR ? 0 : t, y1R = fullR ? env.E : (t + env.B);
+      const zB0 = zRb3d + ez, zT0 = zRt3d + (fullR ? t * tanR : 0) + ez;
       const pts = [
-        project(0, t, zRb3d - tRearZ + ez), project(F, t, zRb3d - tRearZ + ez), project(F, t, zRb3d + ez), project(0, t, zRb3d + ez),
-        project(0, t + env.B, zRt3d - tRearZ + ez), project(F, t + env.B, zRt3d - tRearZ + ez), project(F, t + env.B, zRt3d + ez), project(0, t + env.B, zRt3d + ez)
+        project(0, y0R, zB0 - tRearZ), project(F, y0R, zB0 - tRearZ), project(F, y0R, zB0), project(0, y0R, zB0),
+        project(0, y1R, zT0 - tRearZ), project(F, y1R, zT0 - tRearZ), project(F, y1R, zT0), project(0, y1R, zT0)
       ];
       [[0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2], [4, 5, 6, 7], [0, 1, 2, 3]].forEach(idxs => {
         const avgZ = (pts[idxs[0]].z + pts[idxs[1]].z + pts[idxs[2]].z + pts[idxs[3]].z) * 0.25;
