@@ -360,6 +360,135 @@ test('CAD-JOINERY-05: All 12 Sealed variants (rect/trap x 1/2/4 x normal/inverte
   }
 });
 
+function assertNoPanelOverlaps(pgs, tag) {
+  const isRoundPort = (p) => /^P_PORT/.test(p.id) && (
+    p.kind === 'cylinder' || p.shape === 'cylinder' || p.orient === 'DUTO_CILINDRICO' ||
+    (Math.abs(p.size[0] - p.size[1]) < 0.5 && p.size[0] > 30) ||
+    (Math.abs(p.size[0] - p.size[2]) < 0.5 && p.size[0] > 30)
+  );
+  const isHostBaffle = (p) => /^P_FRONT_BAFFLE/.test(p.id) || p.id === 'P_TOP';
+  const boxes = pgs.parts.filter(p => Array.isArray(p.origin) && Array.isArray(p.size));
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j];
+      // Cylindrical ports intentionally pass through their circular cutout in P_FRONT_BAFFLE / P_TOP
+      if ((isRoundPort(a) && isHostBaffle(b)) || (isRoundPort(b) && isHostBaffle(a))) continue;
+      const ox = Math.min(a.origin[0] + a.size[0], b.origin[0] + b.size[0]) - Math.max(a.origin[0], b.origin[0]);
+      const oy = Math.min(a.origin[1] + a.size[1], b.origin[1] + b.size[1]) - Math.max(a.origin[1], b.origin[1]);
+      const oz = Math.min(a.origin[2] + a.size[2], b.origin[2] + b.size[2]) - Math.max(a.origin[2], b.origin[2]);
+      assert(!(ox > 0.6 && oy > 0.6 && oz > 0.6), `${tag}: overlap ${a.id}x${b.id} (${ox.toFixed(1)}x${oy.toFixed(1)}x${oz.toFixed(1)} mm)`);
+    }
+  }
+}
+
+test('CAD-JOINERY-06: Lote 2 — All 20 Bass-Reflex variants (02_CAIXA_DUTADA) are valid with zero overlaps', () => {
+  const d = sandbox.document;
+  const portConfigs = [
+    ['QuadH', { portType: 'slot_wall', wlSlotOrient: 'horizontal', wlPortLayout: 'standard' }],
+    ['QuadV', { portType: 'slot_wall', wlSlotOrient: 'vertical', wlPortLayout: 'standard' }],
+    ['Round', { portType: 'round', wlSlotOrient: 'horizontal', wlPortLayout: 'standard' }],
+    ['Triangle', { portType: 'triangle', wlSlotOrient: 'horizontal', wlPortLayout: 'standard' }],
+    ['SharedV', { portType: 'slot_wall', wlSlotOrient: 'vertical', wlPortLayout: 'center_shared' }],
+  ];
+  let checked = 0;
+  for (const [pName, pCfg] of portConfigs) {
+    for (const shape of ['rectangular', 'trapezoidal']) {
+      for (const n of [1, 2]) {
+        const base = {
+          boxType: '',
+          simNumDrivers: String(n), qlInput: '7', tempInput: '20', cabinLen: '3.4',
+          hpfType: 'LR24', hpfCutoff: '25', thermalDeltaT: '0',
+          wlThickness: '18', wlShape: shape, wlMountMode: 'normal', wlTrapAngle: '15',
+          wlWidthA: '0', wlHeightB: '0', wlBraces: '0', wlMdfPrice: '260', wlExtraDisp: '0',
+          wlPortRouting: 'straight', wlPortOffset: '0',
+          tsFs: '34', tsQes: '0.52', tsQms: '9.5', tsVas: '60', tsSd: '520', tsXmax: '10.5', tsPe: '500', tsRe: '3.7', tsLe: '1.25', tsDia: '12', tsVsub: '3', tsZnom: '4',
+          ...pCfg,
+        };
+        for (const [k, v] of Object.entries(base)) d.getElementById(k).value = v;
+        vm.runInContext("lastActiveTopology = ''; isAutoTune = true; selectTopology('bass-reflex');", sandbox);
+        const bp = vm.runInContext('lastBuildPack', sandbox);
+        const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+        const tag = `BR/${pName}/${shape}/${n}x`;
+        assert.strictEqual(bp.validation.valid, true, `${tag}: BuildPack invalid: ${JSON.stringify(bp.validation.issues.filter(i => i.level === 'error'))}`);
+        assertNoPanelOverlaps(pgs, tag);
+        checked++;
+      }
+    }
+  }
+  assert.strictEqual(checked, 20);
+});
+
+test('CAD-JOINERY-07: Lotes 3 & 4 — BP4/BP6, Planar SQ/TRI, Free-Air and 6-axis Bracing have zero overlaps and valid geometry', () => {
+  const d = sandbox.document;
+  const setDriver = (overrides) => {
+    const base = {
+      boxType: '',
+      vbInput: '50', vrInput: '50', fbInput: '40', fbVrInput: '35',
+      qlInput: '7', tempInput: '20', cabinLen: '3.4',
+      hpfType: 'LR24', hpfCutoff: '25', thermalDeltaT: '0',
+      wlThickness: '18', wlMountMode: 'normal', wlTrapAngle: '15',
+      wlWidthA: '0', wlHeightB: '0', wlBraces: '0', wlMdfPrice: '260', wlExtraDisp: '0',
+      wlPortRouting: 'straight', wlPortOffset: '0',
+      tsFs: '38', tsQes: '0.35', tsQms: '7.5', tsVas: '60', tsSd: '520', tsXmax: '11', tsPe: '1000', tsRe: '3.4', tsLe: '1.25', tsDia: '12', tsVsub: '3', tsZnom: '4',
+      ...overrides,
+    };
+    for (const [k, v] of Object.entries(base)) d.getElementById(k).value = v;
+  };
+
+  // Lote 3: BP4 & BP6 (slot_wall / round x rect / trap x 1 / 2 subs)
+  for (const topo of ['bp4', 'bp6']) {
+    for (const portType of ['slot_wall', 'round']) {
+      for (const shape of ['rectangular', 'trapezoidal']) {
+        for (const n of [1, 2]) {
+          setDriver({ simNumDrivers: String(n), portType, wlShape: shape, wlSlotOrient: 'horizontal', wlPortLayout: 'standard' });
+          vm.runInContext(`lastActiveTopology = ''; isAutoTune = true; selectTopology('${topo}');`, sandbox);
+          const bp = vm.runInContext('lastBuildPack', sandbox);
+          const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+          const flg = vm.runInContext('lastWoodlockFloors.flangeOD', sandbox);
+          const tag = `${topo.toUpperCase()}/${portType}/${shape}/${n}x`;
+          const divErr = (bp.validation.issues || []).filter(i => i.code === 'BP_DIVIDER_DEPTH_FIT');
+          assert.strictEqual(divErr.length, 0, `${tag}: BP_DIVIDER_DEPTH_FIT (${divErr.map(e => e.msg).join('; ')})`);
+          assert(bp.dimensions.C_top >= flg, `${tag}: C_top (${bp.dimensions.C_top}) < flangeOD (${flg})`);
+          assertNoPanelOverlaps(pgs, tag);
+        }
+      }
+    }
+  }
+
+  // Lote 4: Planar Horn (square/triangle x rect/trap x 1/2 subs), Free-Air (1/2 subs), Bracing 6-axis (rect/trap)
+  for (const pStyle of ['square', 'triangle']) {
+    for (const shape of ['rectangular', 'trapezoidal']) {
+      for (const n of [1, 2]) {
+        setDriver({ simNumDrivers: String(n), wlShape: shape, wlPlanarStyle: pStyle });
+        vm.runInContext("lastActiveTopology = ''; isAutoTune = true; selectTopology('planar');", sandbox);
+        const bp = vm.runInContext('lastBuildPack', sandbox);
+        const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+        const tag = `PLANAR/${pStyle}/${shape}/${n}x`;
+        assert.strictEqual(bp.validation.valid, true, `${tag}: BuildPack invalid`);
+        assertNoPanelOverlaps(pgs, tag);
+      }
+    }
+  }
+  for (const n of [1, 2]) {
+    setDriver({ simNumDrivers: String(n), wlShape: 'rectangular' });
+    vm.runInContext("lastActiveTopology = ''; isAutoTune = true; selectTopology('free-air');", sandbox);
+    const bp = vm.runInContext('lastBuildPack', sandbox);
+    const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+    const tag = `FREE_AIR/${n}x`;
+    assert.strictEqual(bp.validation.valid, true, `${tag}: BuildPack invalid`);
+    assertNoPanelOverlaps(pgs, tag);
+  }
+  for (const shape of ['rectangular', 'trapezoidal']) {
+    setDriver({ simNumDrivers: '1', wlShape: shape, wlBraces: '63', portType: 'round' });
+    vm.runInContext("lastActiveTopology = ''; isAutoTune = true; selectTopology('sealed');", sandbox);
+    const bp = vm.runInContext('lastBuildPack', sandbox);
+    const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+    const tag = `BRACING_6AXIS/${shape}`;
+    assert.strictEqual(bp.validation.valid, true, `${tag}: BuildPack invalid`);
+    assertNoPanelOverlaps(pgs, tag);
+  }
+});
+
 console.log('---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------');

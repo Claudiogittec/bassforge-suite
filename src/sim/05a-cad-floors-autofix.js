@@ -213,8 +213,10 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
 
   let floors = lastWoodlockFloors;
   const changes = [];
-  let A = parseFloat(elA.value) || floors.minA;
-  let B = parseFloat(elB.value) || floors.minB;
+  const rawA = parseFloat(elA.value);
+  const rawB = parseFloat(elB.value);
+  let A = (Number.isFinite(rawA) && rawA > 0) ? rawA : (lastBuildPack.dimensions?.A || floors.minA);
+  let B = (Number.isFinite(rawB) && rawB > 0) ? rawB : (lastBuildPack.dimensions?.B || floors.minB);
   const origA = A, origB = B;
 
   // 0. Corrige tsDia se inconsistente com Sd / nome (sem alterar parâmetros acústicos)
@@ -330,12 +332,12 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
   // 1. Sobe B (ou inicia no mínimo exato quando resetToMin=true)
   const roundUp5 = v => Math.ceil(v / 5) * 5;
   if (opts.resetToMin) {
-    if (B !== floors.minB) {
+    if (B !== floors.minB || !(rawB > 0)) {
       B = floors.minB;
       elB.value = B;
       changes.push(`B ${origB.toFixed(0)}→${B} mm (mín.)`);
     }
-    if (A !== floors.minA) {
+    if (A !== floors.minA || !(rawA > 0)) {
       A = floors.minA;
       elA.value = A;
       changes.push(`A ${origA.toFixed(0)}→${A} mm (mín.)`);
@@ -614,17 +616,26 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
       const nDivBp = (nDrvBp === 2) ? 2 : 1;
       const tBp = (lastBuildPack.dimensions && lastBuildPack.dimensions.t) || 18;
       if (vBrutoBp > 0) {
-        const targetABp = Math.max(floors.minA, Math.floor((vBrutoBp * 1e6) / Math.max(1, B * (cNeedBp + 4)) + nDivBp * tBp));
+        const isTrapBp = (document.getElementById('wlShape')?.value === 'trapezoidal');
+        const trapAngleBp = parseFloat(document.getElementById('wlTrapAngle')?.value) || 15;
+        const trapHalfDelta = isTrapBp ? (0.5 * B * Math.tan((trapAngleBp * Math.PI) / 180)) : 0;
+        const cMedTarget = cNeedBp + 4 + trapHalfDelta;
+        const targetABp = Math.max(floors.minA, Math.floor((vBrutoBp * 1e6) / Math.max(1, B * cMedTarget) + nDivBp * tBp));
         if (targetABp < A - 2) {
           const prevA = A;
           A = targetABp;
           elA.value = A;
           changes.push(`A ${prevA.toFixed(0)}→${A} mm (profundidade C≥${cNeedBp} mm p/ divisória BP)`);
           updateWoodlock();
+        } else if (!(parseFloat(elA.value) > 0)) {
+          elA.value = A;
+          updateWoodlock();
         }
         const cAfterA = (lastBuildPack && lastBuildPack.dimensions) ? (lastBuildPack.dimensions.C_top || 0) : cNeedBp;
         if (cAfterA < cNeedBp && B > floors.minB) {
-          const targetBBp = Math.max(floors.minB, Math.floor((vBrutoBp * 1e6) / Math.max(1, Math.max(1, A - nDivBp * tBp) * (cNeedBp + 4))));
+          const trapHalfDeltaB = isTrapBp ? (0.5 * floors.minB * Math.tan((trapAngleBp * Math.PI) / 180)) : 0;
+          const cMedTargetB = cNeedBp + 4 + trapHalfDeltaB;
+          const targetBBp = Math.max(floors.minB, Math.floor((vBrutoBp * 1e6) / Math.max(1, Math.max(1, A - nDivBp * tBp) * cMedTargetB)));
           if (targetBBp < B - 2) {
             const prevB = B;
             B = targetBBp;

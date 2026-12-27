@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="5e3849268890">
+<meta name="bf-build-id" content="31cc91df3589">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -2443,7 +2443,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "5e3849268890";
+const BF_BUILD_ID = "31cc91df3589";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -11612,8 +11612,10 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
 
   let floors = lastWoodlockFloors;
   const changes = [];
-  let A = parseFloat(elA.value) || floors.minA;
-  let B = parseFloat(elB.value) || floors.minB;
+  const rawA = parseFloat(elA.value);
+  const rawB = parseFloat(elB.value);
+  let A = (Number.isFinite(rawA) && rawA > 0) ? rawA : (lastBuildPack.dimensions?.A || floors.minA);
+  let B = (Number.isFinite(rawB) && rawB > 0) ? rawB : (lastBuildPack.dimensions?.B || floors.minB);
   const origA = A, origB = B;
 
   // 0. Corrige tsDia se inconsistente com Sd / nome (sem alterar parâmetros acústicos)
@@ -11729,12 +11731,12 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
   // 1. Sobe B (ou inicia no mínimo exato quando resetToMin=true)
   const roundUp5 = v => Math.ceil(v / 5) * 5;
   if (opts.resetToMin) {
-    if (B !== floors.minB) {
+    if (B !== floors.minB || !(rawB > 0)) {
       B = floors.minB;
       elB.value = B;
       changes.push(`B ${origB.toFixed(0)}→${B} mm (mín.)`);
     }
-    if (A !== floors.minA) {
+    if (A !== floors.minA || !(rawA > 0)) {
       A = floors.minA;
       elA.value = A;
       changes.push(`A ${origA.toFixed(0)}→${A} mm (mín.)`);
@@ -12013,17 +12015,26 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
       const nDivBp = (nDrvBp === 2) ? 2 : 1;
       const tBp = (lastBuildPack.dimensions && lastBuildPack.dimensions.t) || 18;
       if (vBrutoBp > 0) {
-        const targetABp = Math.max(floors.minA, Math.floor((vBrutoBp * 1e6) / Math.max(1, B * (cNeedBp + 4)) + nDivBp * tBp));
+        const isTrapBp = (document.getElementById('wlShape')?.value === 'trapezoidal');
+        const trapAngleBp = parseFloat(document.getElementById('wlTrapAngle')?.value) || 15;
+        const trapHalfDelta = isTrapBp ? (0.5 * B * Math.tan((trapAngleBp * Math.PI) / 180)) : 0;
+        const cMedTarget = cNeedBp + 4 + trapHalfDelta;
+        const targetABp = Math.max(floors.minA, Math.floor((vBrutoBp * 1e6) / Math.max(1, B * cMedTarget) + nDivBp * tBp));
         if (targetABp < A - 2) {
           const prevA = A;
           A = targetABp;
           elA.value = A;
           changes.push(`A ${prevA.toFixed(0)}→${A} mm (profundidade C≥${cNeedBp} mm p/ divisória BP)`);
           updateWoodlock();
+        } else if (!(parseFloat(elA.value) > 0)) {
+          elA.value = A;
+          updateWoodlock();
         }
         const cAfterA = (lastBuildPack && lastBuildPack.dimensions) ? (lastBuildPack.dimensions.C_top || 0) : cNeedBp;
         if (cAfterA < cNeedBp && B > floors.minB) {
-          const targetBBp = Math.max(floors.minB, Math.floor((vBrutoBp * 1e6) / Math.max(1, Math.max(1, A - nDivBp * tBp) * (cNeedBp + 4))));
+          const trapHalfDeltaB = isTrapBp ? (0.5 * floors.minB * Math.tan((trapAngleBp * Math.PI) / 180)) : 0;
+          const cMedTargetB = cNeedBp + 4 + trapHalfDeltaB;
+          const targetBBp = Math.max(floors.minB, Math.floor((vBrutoBp * 1e6) / Math.max(1, Math.max(1, A - nDivBp * tBp) * cMedTargetB)));
           if (targetBBp < B - 2) {
             const prevB = B;
             B = targetBBp;

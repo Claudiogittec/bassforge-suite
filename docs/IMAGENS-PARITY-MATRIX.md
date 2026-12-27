@@ -14,18 +14,18 @@
 | Pasta `IMAGENS/` | Subvariantes | Lote | Estado | Observações / Achados |
 | :--- | :--- | :---: | :---: | :--- |
 | `01_CAIXA_SELADA` | `Retangulo`/`Trapezio` × `1`/`2`/`4 SUBS` × `NORMAL`/`INVERTIDA` | **Lote 1** | **✅ Validado** | Corrigido falso positivo `isFlushFrontSide` em trapézio (`p.h > Math.max(C, D) + 0.5`) em `06-cad-pgs-3d.js` — eliminou overlap `18 mm` de `P_SIDES`/`P_CENTER_DIV` × `P_FRONT_BAFFLE` nas 6 variantes trapezoidais (`CAD-JOINERY-05`, **12/12 PASS**). |
-| `02_CAIXA_DUTADA` | `Duto_Quadrado` (H/V), `Duto_Redondo`, `Duto_Triangulo`, `Duto_Unico` (`Retangulo`/`Trapezio` × `1`/`2 SUB`) | **Lote 2** | **Pendente** | Já corrigidos `BR` 2× `slot_wall` H (`CAD-JOINERY-01`) e `BR` triângulo (`CAD-JOINERY-02`) em `d324612`. Próximo: auditar todas as subvariantes de `02_CAIXA_DUTADA` (incluindo `Duto_Unico_Vertical`, `Duto_Unico_Redondo` e `Trapezio`). |
-| `03_BANDPASS_4_ORDEM` | `DutoQuadrado`, `DutoRedondo` (`Retangulo`/`Trapezio` × `1`/`2 SUB`) | **Lote 3** | **Pendente** | Já corrigido `C_top >= flangeOD + 20 mm` em `05a` (`CAD-JOINERY-03`). Próximo: validar `F2` / `BM` / `RF` / divisórias contra imagens. |
-| `04_BANDPASS_6_ORDEM_PARALELO` | `DutoQuadrado`, `DutoRedondo` (`Retangulo`/`Trapezio` × `1`/`2 SUB`) | **Lote 3** | **Pendente** | Já corrigido alinhamento `P_PORT_REAR` × furo em `P_TOP` (`CAD-JOINERY-04`). Próximo: validar `P_PORT_1`/`P_PORT_REAR` e duto quadrado (`1_R1`/`1_R1F`). |
-| `06_BAFFLE_PLANAR_HORN_QUADRADO` | `Retangulo`/`Trapezio` × `1`/`2 SUB` | **Lote 4** | **Pendente** | Validar `C4`, `A4×R`, `CG`/`DG` e `slotPos` (`bottom`/`top`) contra imagens. |
-| `07_BAFFLE_PLANAR_HORN_TRIANGULO` | `Retangulo`/`Trapezio` × `1`/`2 SUB` | **Lote 4** | **Pendente** | Validar chanfros 45° (`Z_leg`, `S`, `V×Z`, `4×`/`8×`) contra imagens. |
-| `08_BAFFLE_INFINITO_FREE_AIR` | `1SUB`, `2SUB` | **Lote 4** | **Pendente** | Painel único `F × E` — validar furação e proporções. |
-| `09_TRAVAMENTOS_ESTRUTURAIS_BRACING` | `Retangulo`, `Trapezio` (matriz 6 bits) | **Lote 4** | **Pendente** | Validar os 6 eixos de travamento sem colisão com falante/duto. |
+| `02_CAIXA_DUTADA` | `Duto_Quadrado` (H/V), `Duto_Redondo`, `Duto_Triangulo`, `Duto_Unico` (`Retangulo`/`Trapezio` × `1`/`2 SUB`) | **Lote 2** | **✅ Validado** | Todas as 20 variantes auditadas e cobertas em `CAD-JOINERY-06` (`valid=true`, `0` overlaps). Inclui correções prévias `CAD-JOINERY-01` (`BR` 2× `slot_wall` H) e `CAD-JOINERY-02` (`BR` triângulo) de `d324612`. |
+| `03_BANDPASS_4_ORDEM` | `DutoQuadrado`, `DutoRedondo` (`Retangulo`/`Trapezio` × `1`/`2 SUB`) | **Lote 3** | **✅ Validado** | Corrigido `autofixWoodlockGeometry` (`05a`) para inicializar `A`/`B` a partir de `lastBuildPack.dimensions` quando input é `'0'` e compensar delta trapezoidal em `cMedTarget` (passo `3.9`). Coberto em `CAD-JOINERY-07` (`0` `BP_DIVIDER_DEPTH_FIT`, `0` overlaps). |
+| `04_BANDPASS_6_ORDEM_PARALELO` | `DutoQuadrado`, `DutoRedondo` (`Retangulo`/`Trapezio` × `1`/`2 SUB`) | **Lote 3** | **✅ Validado** | Mesma correção `05a` de `BP_DIVIDER_DEPTH_FIT` + alinhamento prévio `P_PORT_REAR` (`CAD-JOINERY-04`). Coberto em `CAD-JOINERY-07` (`0` `BP_DIVIDER_DEPTH_FIT`, `0` overlaps). |
+| `06_BAFFLE_PLANAR_HORN_QUADRADO` | `Retangulo`/`Trapezio` × `1`/`2 SUB` | **Lote 4** | **✅ Validado** | Todas as 4 variantes `square` auditadas em `CAD-JOINERY-07` (`valid=true`, `0` overlaps). |
+| `07_BAFFLE_PLANAR_HORN_TRIANGULO` | `Retangulo`/`Trapezio` × `1`/`2 SUB` | **Lote 4** | **✅ Validado** | Todas as 4 variantes `triangle` auditadas em `CAD-JOINERY-07` (`valid=true`, `0` overlaps). |
+| `08_BAFFLE_INFINITO_FREE_AIR` | `1SUB`, `2SUB` | **Lote 4** | **✅ Validado** | Painel único `F × E` auditado em `CAD-JOINERY-07` (`valid=true`, `0` overlaps). |
+| `09_TRAVAMENTOS_ESTRUTURAIS_BRACING` | `Retangulo`, `Trapezio` (matriz 6 bits) | **Lote 4** | **✅ Validado** | Matriz de 6 eixos (`wlBraces=63`) auditada em `CAD-JOINERY-07` (`valid=true`, `0` overlaps). |
 
 ---
 
 ## Sequência de Execução
 1. **Lote 1 (concluído):** Matriz + `01_CAIXA_SELADA` (**12/12 PASS**, correção trapezoidal em `06-cad-pgs-3d.js`).
-2. **Lote 2:** `02_CAIXA_DUTADA` completa (Quadrado H/V, Redondo, Triângulo, Único V/Redondo).
-3. **Lote 3:** `03_BANDPASS_4_ORDEM` + `04_BANDPASS_6_ORDEM_PARALELO`.
-4. **Lote 4:** `06_PLANAR_QUADRADO` + `07_PLANAR_TRIANGULO` + `08_FREE_AIR` + `09_TRAVAMENTOS`.
+2. **Lote 2 (concluído):** `02_CAIXA_DUTADA` completa (**20/20 PASS**, `CAD-JOINERY-06`).
+3. **Lote 3 (concluído):** `03_BANDPASS_4_ORDEM` + `04_BANDPASS_6_ORDEM_PARALELO` (correção `05a`, `CAD-JOINERY-07`).
+4. **Lote 4 (concluído):** `06_PLANAR_QUADRADO` + `07_PLANAR_TRIANGULO` + `08_FREE_AIR` + `09_TRAVAMENTOS` (**12/12 PASS**, `CAD-JOINERY-07`).
