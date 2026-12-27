@@ -8,7 +8,7 @@
     // Referência atmosférica padrão da DB (20 °C, ar seco, 101,325 kPa).
     // Espelha BF_ATMO_REF de src/sim/00-constants.js (EQ-ATM-03/04); não há
     // entrada de temperatura nesta página, então a referência é fixa.
-    const BF_ATMO_REF = Object.freeze({ c: 343.370064, rho: 1.205585, gamma: 1.400, p_atm_hpa: 1013.25 });
+    const BF_ATMO_REF = Object.freeze({ c: 343.236761, rho: 1.204085, gamma: 1.400, p_atm_hpa: 1013.25 });
 
     function bfDbSlugSegment(raw) {
       const s = String(raw == null ? '' : raw)

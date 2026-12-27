@@ -119,10 +119,10 @@ test('BF-FOR-009: ZMA CSV parser handles comma-delimited rows with spaces', () =
 
 test('BF-FOR-004: Atmospheric convention documented + airDensityDryIdeal helper', () => {
   const ref = vm.runInContext('BF_ATMO_REF', simSb);
-  assert.strictEqual(ref.convention, 'calibrated_legacy_20C');
-  assert.strictEqual(ref.rho, 1.205585);
+  assert.strictEqual(ref.convention, 'iso2533_dry_ideal_20C');
+  assert.strictEqual(ref.rho, 1.204085);
   const rhoDry = simSb.airDensityDryIdeal(20, 1013.25);
-  assert(Math.abs(rhoDry - 1.20409) < 1e-4, `Expected dry ideal air ~1.20409, got ${rhoDry}`);
+  assert(Math.abs(rhoDry - 1.204085) < 1e-5, `Expected dry ideal air ~1.204085, got ${rhoDry}`);
 });
 
 test('BF-FOR-011: Forensic suites integrated into scripts/gate.js FULL_STEPS', () => {

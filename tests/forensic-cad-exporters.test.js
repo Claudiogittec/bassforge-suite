@@ -166,8 +166,8 @@ const { sb } = runSimScript();
 test('ATMO-01: getProjectAtmosphere(0) preserva 0 °C sem cair no fallback 20 °C', () => {
   const a0 = sb.getProjectAtmosphere(0);
   assert.strictEqual(a0.tempC, 0);
-  assert(Math.abs(a0.c - 331.45) < 0.05, `c(0°C) inesperado: ${a0.c}`);
-  assert(Math.abs(a0.rho - 1.294) < 0.01, `rho(0°C) inesperado: ${a0.rho}`);
+  assert(Math.abs(a0.c - 331.321) < 0.05, `c(0°C) inesperado: ${a0.c}`);
+  assert(Math.abs(a0.rho - 1.292) < 0.01, `rho(0°C) inesperado: ${a0.rho}`);
 
   sb.document.getElementById('tempInput').value = '0';
   const aDom = sb.getProjectAtmosphere();
@@ -182,7 +182,7 @@ test('ATMO-02: buildProjectPayload e buildPackHtmlString registram T, c e rho', 
   const payload = sb.buildProjectPayload();
   assert(payload.atmosphere && payload.atmosphere.tempC === 0, 'payload.atmosphere deve registrar tempC=0');
   const html = sb.buildPackHtmlString(makeBasePack(), [], '', '', '');
-  assert(html.includes('T = 0.0 °C') && html.includes('331.45 m/s') && html.includes('1.294 kg/m³'), 'Dossiê A4 deve exibir T, c e rho');
+  assert(html.includes('T = 0.0 °C') && html.includes('331.32 m/s') && html.includes('1.292 kg/m³'), 'Dossiê A4 deve exibir T, c e rho');
   sb.document.getElementById('tempInput').value = '20';
 });
 

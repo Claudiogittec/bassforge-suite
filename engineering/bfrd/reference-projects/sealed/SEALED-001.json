@@ -10,26 +10,58 @@
     "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
   },
   "environment": {
-    "P0": { "value": 101325, "unit": "Pa" },
-    "rho0": { "value": 1.204, "unit": "kg/m3" },
-    "c0": { "value": 343.37, "unit": "m/s" },
-    "T": { "value": 20, "unit": "degC" }
+    "P0": {
+      "value": 101325,
+      "unit": "Pa"
+    },
+    "rho0": {
+      "value": 1.204085,
+      "unit": "kg/m3"
+    },
+    "c0": {
+      "value": 343.236761,
+      "unit": "m/s"
+    },
+    "T": {
+      "value": 20,
+      "unit": "degC"
+    }
   },
   "test_case": {
     "id": "TC-SEALED-001",
     "excitation": {
       "type": "voltage",
-      "value": { "value": 2.83, "unit": "V" },
-      "source_impedance": { "value": 0.0, "unit": "ohm" }
+      "value": {
+        "value": 2.83,
+        "unit": "V"
+      },
+      "source_impedance": {
+        "value": 0,
+        "unit": "ohm"
+      }
     },
-    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
-    "reference_frequencies_hz": [20, 30, 40, 80, 200]
+    "frequency_grid": {
+      "f_min_hz": 5,
+      "f_max_hz": 500,
+      "points": 300,
+      "scale": "log"
+    },
+    "reference_frequencies_hz": [
+      20,
+      30,
+      40,
+      80,
+      200
+    ]
   },
   "architecture": {
     "type": "sealed",
     "schema_version": "1.0",
     "geometry": {
-      "Vb": { "value": 0.0117807, "unit": "m3" }
+      "Vb": {
+        "value": 0.0117807,
+        "unit": "m3"
+      }
     }
   },
   "derivation": {
@@ -42,21 +74,33 @@
     "notes": "Vb congelado do alinhamento v1.0 (back-solve de Qtc = 1/sqrt(2) sob o ambiente v1.0). Recalculado sob REF_ENV (rho0 1.204, c0 343.37) o Qtc resulta 0.707229 (+0.017% do alvo) — o desvio e herdado da geometria congelada, nao um relaxamento de tolerancia."
   },
   "expected": {
-    "vas_m3": 0.02900584743991654,
+    "vas_m3": 0.028985387503067898,
     "qts": 0.38009049773755654,
-    "alpha": 2.4621497398216183,
-    "fc_hz": 55.820558630664536,
-    "qtc": 0.7072287971305914,
-    "f3_hz": 55.83018917453278
+    "alpha": 2.4604130062787353,
+    "fc_hz": 55.80655611709848,
+    "qtc": 0.7070513897188947,
+    "f3_hz": 55.81092842901629
   },
   "tolerance": {
-    "vas_m3": { "rel_pct": 0.01 },
-    "qts": { "rel_pct": 0.01 },
-    "alpha": { "rel_pct": 0.01 },
-    "fc_hz": { "rel_pct": 0.05 },
-    "qtc": { "rel_pct": 0.1 },
-    "f3_hz": { "rel_pct": 0.1 }
+    "vas_m3": {
+      "rel_pct": 0.01
+    },
+    "qts": {
+      "rel_pct": 0.01
+    },
+    "alpha": {
+      "rel_pct": 0.01
+    },
+    "fc_hz": {
+      "rel_pct": 0.05
+    },
+    "qtc": {
+      "rel_pct": 0.1
+    },
+    "f3_hz": {
+      "rel_pct": 0.1
+    }
   },
-  "expected_hash": "7dfcb57688e526191800f0471f998d36c25ef310003c045e839d992b9b2096cc",
+  "expected_hash": "cf7012d93892fc26f3892b8d83c7e7fe9544a543e2ff7d9d6250b9c98228bcf5",
   "notes": "Alinhamento Butterworth selado do contrato GM-BFRD-01-v1. Para Qtc = 1/sqrt(2) exato, f3 = Fc; o f3 armazenado e o resultado exato da raiz de |H| = 1/sqrt(2)."
 }

@@ -35,7 +35,7 @@ function main() {
   assert.strictEqual(d.sd, record.params.Sd.value * 10000);
   assert.strictEqual(d.xmax, record.params.Xmax.value * 1000);
   assert.strictEqual(d.le, record.params.Le.value * 1000);
-  assert(Math.abs(d.vas - 28.9795) < 0.001, 'catalog Vas must derive from canonical SI primaries');
+  assert(Math.abs(d.vas - 28.9854) < 0.001, 'catalog Vas must derive from canonical SI primaries');
   const preset = build.buildBfrdPreset(record);
   assert.strictEqual(preset.Fs, record.params.Fs.value);
   assert.strictEqual(preset.Qms, record.params.Qms.value);

@@ -4239,8 +4239,8 @@ runSuite('43. Auditoria Numérica ao Vivo & Resiliência WebGL (context loss/res
   assert(rows.every(r => r.ok === true), `43.1: todas as linhas devem convergir dentro da tolerância (falhas: ${rows.filter(r => !r.ok).map(r => r.name).join(', ')})`);
   const byName = n => rows.find(r => r.name === n) || {};
   assert.strictEqual(byName('Ponto de Corte F3 (-3 dB)').val, '42.90 Hz', '43.1: F3 deve ser o valor real do núcleo (42.90 Hz)');
-  assert.strictEqual(byName('Comprimento Cortado Duto (Lv)').val, '30.94 cm', '43.1: Lv deve ser o comprimento real atual (30.94 cm)');
-  assert.strictEqual(byName('Volume Total do Gabinete (Vtotal)').val, '150.82 L', '43.1: Vtotal deve ser o volume real atual (150.82 L)');
+  assert.strictEqual(byName('Comprimento Cortado Duto (Lv)').val, '30.91 cm', '43.1: Lv deve ser o comprimento real atual (30.91 cm)');
+  assert.strictEqual(byName('Volume Total do Gabinete (Vtotal)').val, '150.80 L', '43.1: Vtotal deve ser o volume real atual (150.80 L)');
   assert.strictEqual(byName('Ressonância Selada Alumapro (Fc)').val, '46.51 Hz', '43.1: Fc selada deve usar Vas/Vb atuais (46.51 Hz)');
   assert.strictEqual(byName('Frequência Ganho Máx Selada (FGMax)').val, '63.62 Hz', '43.1: FGMax deve ser 63.62 Hz');
   assert.strictEqual(byName('Frequência Excursão Máx (FXMax)').val, '34.01 Hz', '43.1: FXMax deve ser 34.01 Hz');

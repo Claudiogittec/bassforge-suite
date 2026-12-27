@@ -35,8 +35,8 @@ const REGISTRY_PATH = path.join(BFRD_DIR, 'BFRD-01.json');
 // ── Contrato ────────────────────────────────────────────────────────────────
 const REF_ENV = {
   P0: { value: 101325, unit: 'Pa' },
-  rho0: { value: 1.204, unit: 'kg/m3' },
-  c0: { value: 343.37, unit: 'm/s' },
+  rho0: { value: 1.204085, unit: 'kg/m3' },
+  c0: { value: 343.236761, unit: 'm/s' },
   T: { value: 20, unit: 'degC' },
 };
 
@@ -128,10 +128,10 @@ function sealedAlignment(vas, volume, p, qts) {
   return { alpha, fc, qtc };
 }
 
-/** f3 exato de 2ª ordem: |H| = 1/sqrt(2) => u⁴ + (1/Q² - 2)·u² - 1 = 0 */
+/** f3 exato de passa-alta 2ª ordem: |H| = 1/sqrt(2) => u⁴ - (1/Q² - 2)·u² - 1 = 0 */
 function f3SecondOrder(fc, q) {
   const b = 1 / (q * q) - 2;
-  const u2 = (-b + Math.sqrt(b * b + 4)) / 2;
+  const u2 = (b + Math.sqrt(b * b + 4)) / 2;
   return fc * Math.sqrt(u2);
 }
 

@@ -143,7 +143,7 @@ function tcBp4(id) {
 // A fórmula é reimplementada aqui de propósito (independência do módulo).
 function fbFromPort(port, V_m3) {
   // Ambiente de referência do contrato (consistency.REF_ENV): 20 °C.
-  const rho = 1.2041, c = 343.2;
+  const rho = 1.204085, c = 343.236761;
   const SpEach = Math.PI * Math.pow(port.diameter.value / 2, 2);
   const Sp = SpEach * port.count;
   const LpEff = port.length.value + port.k_factor * Math.sqrt(SpEach);
@@ -402,7 +402,7 @@ function main() {
   };
   const outV = solver.solve({ driver: DRIVER, architecture: archVented(), test_case: tc5('TC-VENT5') });
   const rp = outV.results.reference_points;
-  const fbCalc = ventedMod.calcFb(archVented().geometry.port, 0.07, 1.2041, 343.2);
+  const fbCalc = ventedMod.calcFb(archVented().geometry.port, 0.07, 1.204085, 343.236761);
   tag5('Fb analítico (Map·Cab)', Math.abs(fbCalc - 32.6059) < 0.01, `Fb=${fbCalc.toFixed(4)} Hz`);
   const finiteOk = ['spl_rel_db', 'excursion_m', 'air_velocity_m_s', 'group_delay_ms']
     .every(k => outV.results[k].every(Number.isFinite))
@@ -460,7 +460,7 @@ function main() {
   }
   tag5('limite Vb→∞ ⇒ free_air |Ze|', zeMaxBig <= 0.02, `Δmáx=${(zeMaxBig*100).toFixed(2)}% (tol 2%)`);
   tag5('limite Vb→∞ ⇒ free_air SPL', splMaxBig <= 0.5, `Δmáx=${splMaxBig.toFixed(2)} dB (tol 0,50)`);
-  const fbBig = ventedMod.calcFb(archVented().geometry.port, 100, 1.2041, 343.2);
+  const fbBig = ventedMod.calcFb(archVented().geometry.port, 100, 1.204085, 343.236761);
   tag5('Fb(Vb→∞) → 0', fbBig < 2, `Fb(100m³)=${fbBig.toFixed(3)} Hz`);
 
   // Comparação numérica vs index.html nos reference_points (msg34 item 4).
@@ -488,7 +488,7 @@ function main() {
   // ── Fase 5.1: bp4 completo (analíticos + limites + vs index.html) ──
   const outB = solver.solve({ driver: DRIVER, architecture: archBp4(), test_case: tcBp4('TC-BP45') });
   const rpb = outB.results.reference_points;
-  const fbB = bp4Mod.calcFb(archBp4().geometry.port, 0.02, 1.2041, 343.2);
+  const fbB = bp4Mod.calcFb(archBp4().geometry.port, 0.02, 1.204085, 343.236761);
   tag5('bp4 Fb analítico (Map·Cab_f)', Math.abs(fbB - 60.9427) < 0.02, `Fb=${fbB.toFixed(4)} Hz`);
   const finiteB = ['spl_rel_db', 'excursion_m', 'air_velocity_m_s', 'group_delay_ms']
     .every(k => outB.results[k].every(Number.isFinite))
@@ -815,8 +815,8 @@ function main() {
 
   // ── Fase 5.5: planar_horn completo (TMM/ABCD 1D, square vs triangle, limites, vs index.html) ──
   const plSp = 0.008;
-  const plCab = 0.04 / (1.2041 * 343.2 * 343.2);
-  const plLv = (1 / (Math.pow(2 * Math.PI * 45, 2) * plCab)) * plSp / 1.2041 - 0.732 * Math.sqrt(plSp);
+  const plCab = 0.04 / (1.204085 * 343.236761 * 343.236761);
+  const plLv = (1 / (Math.pow(2 * Math.PI * 45, 2) * plCab)) * plSp / 1.204085 - 0.732 * Math.sqrt(plSp);
   const plArch = (style, rearMode, lenM = 0.25) => ({
     type: 'planar_horn', schema_version: '1.0',
     geometry: {
@@ -865,7 +865,7 @@ function main() {
     && o.results.power_acoustic_w.every((pa, i) => pa <= o.results.power_elec_w[i] + 1e-9));
   tag5('planar passividade (Re≥5.8Ω, Pac≤Pelec)', plPassive, '');
 
-  const fQwExp = 343.2 / (4 * (0.25 + (8 / (3 * Math.PI)) * Math.sqrt(0.12 / Math.PI)));
+  const fQwExp = 343.236761 / (4 * (0.25 + (8 / (3 * Math.PI)) * Math.sqrt(0.12 / Math.PI)));
   const qwRes = outPlSq.results.resonances_hz.find(r => r.type === 'quarter_wave');
   tag5('planar f_qw analítico', !!qwRes && Math.abs(qwRes.freq - fQwExp) < 0.05,
     `f_qw=${qwRes ? qwRes.freq.toFixed(2) : '—'} vs ${fQwExp.toFixed(2)} Hz`);
@@ -965,7 +965,7 @@ function main() {
   const oEnvDefault = solver.solve({ driver: DRIVER, architecture: archVented(),
     test_case: tc('TC-ENV') });
   const oEnvSame = solver.solve({ driver: DRIVER, architecture: archVented(),
-    test_case: tc('TC-ENV'), environment: envBlock(1.2041, 343.2) });
+    test_case: tc('TC-ENV'), environment: envBlock(1.204085, 343.236761) });
   const oEnvApp = solver.solve({ driver: DRIVER, architecture: archVented(),
     test_case: tc('TC-ENV'), environment: envBlock(1.205585, 343.37) });
   let envFinite = !!(oEnvSame.results && oEnvApp.results);

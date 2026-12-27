@@ -16,43 +16,41 @@
  * Contrato: funções puras, sem DOM. `tempC` inválido cai no padrão de 20 °C.
  */
 
-/** Referência atmosférica de 20 °C (convenção calibrada legada @ 101,325 kPa). */
+/** Referência atmosférica padrão científica global @ 20 °C (ISO 2533 / IEC 60268-5 / AES2 / NIST, ar seco ideal). */
 const BF_ATMO_REF = Object.freeze({
   tempC: 20.0,
-  c: 343.370064,
-  rho: 1.205585,
+  c: 343.236761,
+  rho: 1.204085,
   gamma: 1.400,
   p_atm_hpa: 1013.25,
   rd_dry: 287.058,
-  convention: 'calibrated_legacy_20C'
+  convention: 'iso2533_dry_ideal_20C'
 });
 
 /**
- * Velocidade do som no ar seco em função da temperatura (EQ-ATM-04).
+ * Velocidade do som no ar seco ideal em função da temperatura (EQ-ATM-04, ISO 2533 / IEC 60268-5).
+ * c(T) = √(γ · R_d · T_K)
  * @param {number} tempC temperatura em °C
- * @returns {number} velocidade em m/s (331,450 @ 0 °C | 343,370 @ 20 °C)
+ * @returns {number} velocidade em m/s (331,321 @ 0 °C | 343,237 @ 20 °C)
  */
 function speedOfSound(tempC) {
   const t = Number.isFinite(Number(tempC)) ? Number(tempC) : BF_ATMO_REF.tempC;
   const tK = Math.max(1.0, 273.15 + t);
-  return 20.0547605 * Math.sqrt(tK);
+  return Math.sqrt(BF_ATMO_REF.gamma * BF_ATMO_REF.rd_dry * tK);
 }
 
 /**
- * Massa específica do ar seco por gás ideal a pressão constante (EQ-ATM-03).
- * Reproduz o modelo já usado no solver: ρ = 1,205585·(293,15/T_K).
+ * Massa específica do ar seco ideal a pressão atmosférica padrão (EQ-ATM-03, WP-18).
+ * ρ(T, P) = P / (R_d · T_K)
  * @param {number} tempC temperatura em °C
- * @returns {number} densidade em kg/m³ (1,205585 @ 20 °C)
+ * @returns {number} densidade em kg/m³ (1,204085 @ 20 °C, 1013,25 hPa)
  */
 function airDensity(tempC) {
-  const t = Number.isFinite(Number(tempC)) ? Number(tempC) : BF_ATMO_REF.tempC;
-  const tK = Math.max(1.0, 273.15 + t);
-  return 1.205585 * (293.15 / tK);
+  return airDensityDryIdeal(tempC, BF_ATMO_REF.p_atm_hpa);
 }
 
 /**
- * Massa específica de ar seco ideal (R_d = 287,058 J/(kg·K), +0,124% vs legado 1,205585 @ 20 °C)
- * para uso em cálculos ambientais explícitos (padrão científico global ISO 2533 / gás ideal).
+ * Massa específica de ar seco ideal (R_d = 287,058 J/(kg·K), ISO 2533 / gás ideal).
  */
 function airDensityDryIdeal(tempC, pAtmHpa = BF_ATMO_REF.p_atm_hpa) {
   const t = Number.isFinite(Number(tempC)) ? Number(tempC) : BF_ATMO_REF.tempC;

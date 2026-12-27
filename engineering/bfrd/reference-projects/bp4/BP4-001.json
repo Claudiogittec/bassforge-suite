@@ -10,34 +10,82 @@
     "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
   },
   "environment": {
-    "P0": { "value": 101325, "unit": "Pa" },
-    "rho0": { "value": 1.204, "unit": "kg/m3" },
-    "c0": { "value": 343.37, "unit": "m/s" },
-    "T": { "value": 20, "unit": "degC" }
+    "P0": {
+      "value": 101325,
+      "unit": "Pa"
+    },
+    "rho0": {
+      "value": 1.204085,
+      "unit": "kg/m3"
+    },
+    "c0": {
+      "value": 343.236761,
+      "unit": "m/s"
+    },
+    "T": {
+      "value": 20,
+      "unit": "degC"
+    }
   },
   "test_case": {
     "id": "TC-BP4-001",
     "excitation": {
       "type": "voltage",
-      "value": { "value": 2.83, "unit": "V" },
-      "source_impedance": { "value": 0.0, "unit": "ohm" }
+      "value": {
+        "value": 2.83,
+        "unit": "V"
+      },
+      "source_impedance": {
+        "value": 0,
+        "unit": "ohm"
+      }
     },
-    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
-    "reference_frequencies_hz": [20, 40, 60, 80, 120, 200]
+    "frequency_grid": {
+      "f_min_hz": 5,
+      "f_max_hz": 500,
+      "points": 300,
+      "scale": "log"
+    },
+    "reference_frequencies_hz": [
+      20,
+      40,
+      60,
+      80,
+      120,
+      200
+    ]
   },
   "architecture": {
     "type": "bp4",
     "schema_version": "1.0",
     "geometry": {
-      "V_rear": { "value": 0.04, "unit": "m3" },
-      "V_front": { "value": 0.02, "unit": "m3" },
-      "Fb": { "value": 60, "unit": "Hz" },
-      "Ql": { "value": 7, "unit": "1" },
+      "V_rear": {
+        "value": 0.04,
+        "unit": "m3"
+      },
+      "V_front": {
+        "value": 0.02,
+        "unit": "m3"
+      },
+      "Fb": {
+        "value": 60,
+        "unit": "Hz"
+      },
+      "Ql": {
+        "value": 7,
+        "unit": "1"
+      },
       "port": {
         "shape": "cylindrical",
         "count": 1,
-        "diameter": { "value": 0.08, "unit": "m" },
-        "length": { "value": 0.15660075564310527, "unit": "m" },
+        "diameter": {
+          "value": 0.08,
+          "unit": "m"
+        },
+        "length": {
+          "value": 0.15660075564310527,
+          "unit": "m"
+        },
         "k_factor": 0.732,
         "routing": "straight",
         "wall_proximity": "free"
@@ -54,19 +102,29 @@
     "notes": "As duas metades tem forma fechada: a camara traseira selada fornece Fc_rear e a frontal fornece a sintonia de Helmholtz. O comprimento do duto e resolvido pela inversa de Helmholtz para Fb = 60 Hz exatos."
   },
   "expected": {
-    "vas_m3": 0.02900584743991654,
-    "alpha_rear": 0.7251461859979135,
-    "alpha_front": 1.450292371995827,
-    "fc_rear_hz": 39.4034461360694,
+    "vas_m3": 0.028985387503067898,
+    "alpha_rear": 0.7246346875766975,
+    "alpha_front": 1.449269375153395,
+    "fc_rear_hz": 39.39760422689466,
     "fb_front_hz": 60
   },
   "tolerance": {
-    "vas_m3": { "rel_pct": 0.01 },
-    "alpha_rear": { "rel_pct": 0.01 },
-    "alpha_front": { "rel_pct": 0.01 },
-    "fc_rear_hz": { "rel_pct": 0.05 },
-    "fb_front_hz": { "rel_pct": 0.05 }
+    "vas_m3": {
+      "rel_pct": 0.01
+    },
+    "alpha_rear": {
+      "rel_pct": 0.01
+    },
+    "alpha_front": {
+      "rel_pct": 0.01
+    },
+    "fc_rear_hz": {
+      "rel_pct": 0.05
+    },
+    "fb_front_hz": {
+      "rel_pct": 0.05
+    }
   },
-  "expected_hash": "46b07b75133f9e35247b51a2b55c05bb84c0f5bfbe394b319899e94ce39057a6",
+  "expected_hash": "dcc24deff25929a5774eb227c88ada4a3302f37c557344229b26a2d9667e07ca",
   "notes": "Caso passa-banda de 4a ordem do contrato GM-BFRD-01-v1, com camaras assimetricas (40 L / 20 L) de proposito."
 }

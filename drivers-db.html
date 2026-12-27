@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BassForge">
   <meta name="bf-app-version" content="1.5.0">
-  <meta name="bf-build-id" content="2071f554c0e9">
+  <meta name="bf-build-id" content="e2dedfb4bf03">
   <meta name="bf-contract-stage" content="v1.4">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>BassForge — Banco de Drivers e Auditoria T/S</title>
@@ -3385,7 +3385,7 @@
     "pe": 300,
     "sd": 330,
     "fs": 30,
-    "vas": 28.979540118429767,
+    "vas": 28.985387503067905,
     "qes": 0.42,
     "qms": 4,
     "xmax": 10,
@@ -23521,7 +23521,7 @@
     // Referência atmosférica padrão da DB (20 °C, ar seco, 101,325 kPa).
     // Espelha BF_ATMO_REF de src/sim/00-constants.js (EQ-ATM-03/04); não há
     // entrada de temperatura nesta página, então a referência é fixa.
-    const BF_ATMO_REF = Object.freeze({ c: 343.370064, rho: 1.205585, gamma: 1.400, p_atm_hpa: 1013.25 });
+    const BF_ATMO_REF = Object.freeze({ c: 343.236761, rho: 1.204085, gamma: 1.400, p_atm_hpa: 1013.25 });
 
     function bfDbSlugSegment(raw) {
       const s = String(raw == null ? '' : raw)

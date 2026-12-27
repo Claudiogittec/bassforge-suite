@@ -10,26 +10,58 @@
     "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
   },
   "environment": {
-    "P0": { "value": 101325, "unit": "Pa" },
-    "rho0": { "value": 1.204, "unit": "kg/m3" },
-    "c0": { "value": 343.37, "unit": "m/s" },
-    "T": { "value": 20, "unit": "degC" }
+    "P0": {
+      "value": 101325,
+      "unit": "Pa"
+    },
+    "rho0": {
+      "value": 1.204085,
+      "unit": "kg/m3"
+    },
+    "c0": {
+      "value": 343.236761,
+      "unit": "m/s"
+    },
+    "T": {
+      "value": 20,
+      "unit": "degC"
+    }
   },
   "test_case": {
     "id": "TC-SEALED-002",
     "excitation": {
       "type": "voltage",
-      "value": { "value": 2.83, "unit": "V" },
-      "source_impedance": { "value": 0.0, "unit": "ohm" }
+      "value": {
+        "value": 2.83,
+        "unit": "V"
+      },
+      "source_impedance": {
+        "value": 0,
+        "unit": "ohm"
+      }
     },
-    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
-    "reference_frequencies_hz": [20, 30, 40, 80, 200]
+    "frequency_grid": {
+      "f_min_hz": 5,
+      "f_max_hz": 500,
+      "points": 300,
+      "scale": "log"
+    },
+    "reference_frequencies_hz": [
+      20,
+      30,
+      40,
+      80,
+      200
+    ]
   },
   "architecture": {
     "type": "sealed",
     "schema_version": "1.0",
     "geometry": {
-      "Vb": { "value": 0.0222148, "unit": "m3" }
+      "Vb": {
+        "value": 0.0222148,
+        "unit": "m3"
+      }
     }
   },
   "derivation": {
@@ -42,21 +74,33 @@
     "notes": "Vb congelado do alinhamento v1.0. Sob REF_ENV o Qtc resulta 0.577150 (+0.034% do alvo). O f3 e estritamente maior que o Fc porque Qtc < 1/sqrt(2) — este caso existe justamente para provar que o f3 nao e copiado do Fc."
   },
   "expected": {
-    "vas_m3": 0.02900584743991654,
+    "vas_m3": 0.028985387503067898,
     "qts": 0.38009049773755654,
-    "alpha": 1.3056992383418504,
-    "fc_hz": 45.55358728473165,
-    "qtc": 0.577149522159496,
-    "f3_hz": 35.79530798856853
+    "alpha": 1.304778233568067,
+    "fc_hz": 45.54448825282002,
+    "qtc": 0.5770342403072218,
+    "f3_hz": 57.97606604995712
   },
   "tolerance": {
-    "vas_m3": { "rel_pct": 0.01 },
-    "qts": { "rel_pct": 0.01 },
-    "alpha": { "rel_pct": 0.01 },
-    "fc_hz": { "rel_pct": 0.05 },
-    "qtc": { "rel_pct": 0.1 },
-    "f3_hz": { "rel_pct": 0.1 }
+    "vas_m3": {
+      "rel_pct": 0.01
+    },
+    "qts": {
+      "rel_pct": 0.01
+    },
+    "alpha": {
+      "rel_pct": 0.01
+    },
+    "fc_hz": {
+      "rel_pct": 0.05
+    },
+    "qtc": {
+      "rel_pct": 0.1
+    },
+    "f3_hz": {
+      "rel_pct": 0.1
+    }
   },
-  "expected_hash": "30a742a4dc3993864f899a702b5a82b86baf29676b0f08aa19df421258c2984d",
+  "expected_hash": "7180d3c8f9737e5c66ba524d856d5c625f437f3e581aa3e9cfbf0007124cec11",
   "notes": "Alinhamento Bessel selado do contrato GM-BFRD-01-v1. f3 (35.80 Hz) distinto de Fc (45.55 Hz): caso discriminante contra a hipotese errada f3 = Fc."
 }

@@ -10,37 +10,91 @@
     "spec_hash": "1766b0d52f2ef653cdb9665475a7ea2b628b4fad94454becbc8ac410dd10d3fc"
   },
   "environment": {
-    "P0": { "value": 101325, "unit": "Pa" },
-    "rho0": { "value": 1.204, "unit": "kg/m3" },
-    "c0": { "value": 343.37, "unit": "m/s" },
-    "T": { "value": 20, "unit": "degC" }
+    "P0": {
+      "value": 101325,
+      "unit": "Pa"
+    },
+    "rho0": {
+      "value": 1.204085,
+      "unit": "kg/m3"
+    },
+    "c0": {
+      "value": 343.236761,
+      "unit": "m/s"
+    },
+    "T": {
+      "value": 20,
+      "unit": "degC"
+    }
   },
   "test_case": {
     "id": "TC-PLANAR-SQ-001",
     "excitation": {
       "type": "voltage",
-      "value": { "value": 2.83, "unit": "V" },
-      "source_impedance": { "value": 0.0, "unit": "ohm" }
+      "value": {
+        "value": 2.83,
+        "unit": "V"
+      },
+      "source_impedance": {
+        "value": 0,
+        "unit": "ohm"
+      }
     },
-    "frequency_grid": { "f_min_hz": 5, "f_max_hz": 500, "points": 300, "scale": "log" },
-    "reference_frequencies_hz": [20, 45, 60, 100, 200, 300]
+    "frequency_grid": {
+      "f_min_hz": 5,
+      "f_max_hz": 500,
+      "points": 300,
+      "scale": "log"
+    },
+    "reference_frequencies_hz": [
+      20,
+      45,
+      60,
+      100,
+      200,
+      300
+    ]
   },
   "architecture": {
     "type": "planar_horn",
     "schema_version": "1.0",
     "geometry": {
-      "V_rear": { "value": 0.04, "unit": "m3" },
-      "throat_area": { "value": 0.08, "unit": "m2" },
-      "mouth_area": { "value": 0.20, "unit": "m2" },
-      "length": { "value": 0.30, "unit": "m" },
+      "V_rear": {
+        "value": 0.04,
+        "unit": "m3"
+      },
+      "throat_area": {
+        "value": 0.08,
+        "unit": "m2"
+      },
+      "mouth_area": {
+        "value": 0.2,
+        "unit": "m2"
+      },
+      "length": {
+        "value": 0.3,
+        "unit": "m"
+      },
       "flare_type": "conical",
       "planar_style": "square",
       "rear_mode": "vented",
-      "Fb_rear": { "value": 45, "unit": "Hz" },
-      "Ql": { "value": 7, "unit": "1" },
+      "Fb_rear": {
+        "value": 45,
+        "unit": "Hz"
+      },
+      "Ql": {
+        "value": 7,
+        "unit": "1"
+      },
       "rear_vent": {
-        "area": { "value": 0.008, "unit": "m2" },
-        "length": { "value": 0.229492550558054, "unit": "m" },
+        "area": {
+          "value": 0.008,
+          "unit": "m2"
+        },
+        "length": {
+          "value": 0.229492550558054,
+          "unit": "m"
+        },
         "k_factor": 0.732
       }
     }
@@ -55,21 +109,33 @@
     "notes": "A versao anterior tinha throat_area == mouth_area == 0.12 m2, ou seja, flare nulo: o guia era um duto reto e o termo de expansao nunca era exercitado. Este caso usa 2.5:1 (0.08 -> 0.20 m2) em 300 mm. Documentado como limitacao: f_qw acima e a forma fechada de area constante sobre a garganta; a expansao desloca a ressonancia no TMM/ABCD 1D, por isso a tolerancia de f_qw e declarada em 2%."
   },
   "expected": {
-    "vas_m3": 0.02900584743991654,
-    "alpha_rear": 0.7251461859979135,
-    "fc_rear_hz": 39.4034461360694,
+    "vas_m3": 0.028985387503067898,
+    "alpha_rear": 0.7246346875766975,
+    "fc_rear_hz": 39.39760422689466,
     "fb_rear_hz": 45,
     "f_qw_hz": 197.13374866939304,
     "expansion_ratio": 2.5
   },
   "tolerance": {
-    "vas_m3": { "rel_pct": 0.01 },
-    "alpha_rear": { "rel_pct": 0.01 },
-    "fc_rear_hz": { "rel_pct": 0.05 },
-    "fb_rear_hz": { "rel_pct": 0.05 },
-    "f_qw_hz": { "rel_pct": 2.0 },
-    "expansion_ratio": { "rel_pct": 0.01 }
+    "vas_m3": {
+      "rel_pct": 0.01
+    },
+    "alpha_rear": {
+      "rel_pct": 0.01
+    },
+    "fc_rear_hz": {
+      "rel_pct": 0.05
+    },
+    "fb_rear_hz": {
+      "rel_pct": 0.05
+    },
+    "f_qw_hz": {
+      "rel_pct": 2
+    },
+    "expansion_ratio": {
+      "rel_pct": 0.01
+    }
   },
-  "expected_hash": "385224c87f1c79c8c9b57564e474d7bed46831be34eb3f8330dda863c097da24",
+  "expected_hash": "b0e8accb236dc4ed57b16cf5151a54fcf2ee6a23e0101aaf48e4ca8414ec3877",
   "notes": "Planar Horn quadrado do contrato GM-BFRD-01-v1, camara traseira dutada (45 Hz). Flare 2.5:1 elimina o caso degenerado de flare nulo."
 }

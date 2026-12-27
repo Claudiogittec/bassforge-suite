@@ -31,7 +31,7 @@ const REF_DERIVED = Object.freeze({
   Qts:  0.38009,
   Cms:  0.187632e-3,   // m/N  (0,187632 mm/N)
   Rms:  7.0686,        // N.s/m
-  Vas:  28.980e-3,     // m3   (28,980 L — ERRATA v1.0.1)
+  Vas:  28.985e-3,     // m3   (28,985 L — WP-18 ISO 2533 / GM-BFRD-01-v2)
   Vd:   330e-6,        // m3   (330 cm3, exato)
   Imax: 7.19,          // A    (informativo)
   Fmax: 142,           // N    (informativo)

@@ -43,21 +43,21 @@ function listSimModules() {
 function main() {
   const { BF_ATMO_REF, speedOfSound, airDensity, splConstantFromRhoC } = loadConstants();
 
-  // 1. Velocidade do som (EQ-ATM-04, R-27)
-  approx(speedOfSound(0), 331.450045, 1e-6, 'c(0 °C)');
-  approx(speedOfSound(20), 343.370064, 1e-6, 'c(20 °C)');
-  approx(speedOfSound(50), 360.511863, 1e-6, 'c(50 °C)');
+  // 1. Velocidade do som (EQ-ATM-04, WP-18 ISO 2533 / IEC 60268-5)
+  approx(speedOfSound(0), 331.321369, 1e-6, 'c(0 °C)');
+  approx(speedOfSound(20), 343.236761, 1e-6, 'c(20 °C)');
+  approx(speedOfSound(50), 360.371905, 1e-6, 'c(50 °C)');
   approx(speedOfSound(BF_ATMO_REF.tempC), BF_ATMO_REF.c, 1e-6, 'c(BF_ATMO_REF.tempC)');
 
-  // 2. Densidade do ar (EQ-ATM-03)
-  approx(airDensity(20), 1.205585, 1e-9, 'rho(20 °C)');
-  approx(airDensity(0), 1.293857744, 1e-8, 'rho(0 °C)');
-  approx(airDensity(50), 1.093663137, 1e-8, 'rho(50 °C)');
-  approx(airDensity(BF_ATMO_REF.tempC), BF_ATMO_REF.rho, 1e-9, 'rho(BF_ATMO_REF.tempC)');
+  // 2. Densidade do ar seco ideal (EQ-ATM-03, WP-18)
+  approx(airDensity(20), 1.204084759, 1e-9, 'rho(20 °C)');
+  approx(airDensity(0), 1.292247655, 1e-8, 'rho(0 °C)');
+  approx(airDensity(50), 1.092302173, 1e-8, 'rho(50 °C)');
+  approx(airDensity(BF_ATMO_REF.tempC), BF_ATMO_REF.rho, 1e-6, 'rho(BF_ATMO_REF.tempC)');
 
-  // 3. Constante de sensibilidade: 10·log10(K_SPL) = 112,167 dB (EQ-MOT-03)
+  // 3. Constante de sensibilidade: 10·log10(K_SPL) = 112,160 dB (EQ-MOT-03, WP-18)
   const kRef = splConstantFromRhoC(airDensity(20), speedOfSound(20));
-  approx(10 * Math.log10(kRef), 112.167203, 1e-5, '10·log10(K_SPL @ 20 °C)');
+  approx(10 * Math.log10(kRef), 112.160110, 1e-5, '10·log10(K_SPL @ 20 °C)');
 
   // 4. Domínio: entradas inválidas não produzem NaN/Infinity
   assert(Number.isFinite(speedOfSound('abc')), 'speedOfSound deve cair no padrão de 20 °C');
@@ -84,9 +84,9 @@ function main() {
   const build = require('../scripts/build.js');
   assert.strictEqual(build.SIM_MODULES[0], '00-constants.js', '00-constants.js deve ser o primeiro módulo do bundle');
   const constantsText = fs.readFileSync(constantsPath, 'utf8');
-  assert(constantsText.includes('20.0547605 * Math.sqrt'), 'forma canônica de c(T) deve viver em 00-constants.js');
+  assert(constantsText.includes('Math.sqrt(BF_ATMO_REF.gamma * BF_ATMO_REF.rd_dry * tK)'), 'forma canônica de c(T) deve viver em 00-constants.js');
 
-  console.log('Constantes atmosféricas: c(20)=343.370 m/s; rho(20)=1.205585 kg/m3; 10log10(K_SPL)=112.167 dB; variantes legadas=0');
+  console.log('Constantes atmosféricas (WP-18 ISO 2533): c(20)=343.237 m/s; rho(20)=1.204085 kg/m3; 10log10(K_SPL)=112.160 dB; variantes legadas=0');
   return true;
 }
 
