@@ -577,6 +577,24 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
           pushPrism([[pt1[0] + ex, pt1[1] + ey], [pt2[0] + ex, pt2[1] + ey], [clampX(pt2[0] - ux) + ex, clampY(pt2[1] - uy) + ey], [clampX(pt1[0] - ux) + ex, clampY(pt1[1] - uy) + ey]], z0, z1, rgb, lrgb, cls);
         });
       });
+    } else if (p.slotL2Trap && isTrap3d) {
+      const m = p.slotL2Trap;
+      const xs = p.sharedCenterSlot ? [[p.sharedCenterSlot.xLeft + ex, p.size[0]], [p.sharedCenterSlot.xRight + ex, p.size[0]]]
+        : (p.splitByCenterDiv ? [[p.splitByCenterDiv.xLeft + ex, p.size[0]], [p.splitByCenterDiv.xRight + ex, p.size[0]]] : [[oxP, p.size[0]]]);
+      xs.forEach(([x0, dx]) => {
+        const y0 = m.y0 + ey, y1 = m.y1 + ey, zb = m.zBackBot + ez, zt = m.zBackTop + ez, tZ = m.tZ;
+        const pts = [[x0, y0, zb], [x0 + dx, y0, zb], [x0 + dx, y0, zb + tZ], [x0, y0, zb + tZ], [x0, y1, zt], [x0 + dx, y1, zt], [x0 + dx, y1, zt + tZ], [x0, y1, zt + tZ]];
+        const angR = ((m.angDeg || env.angle || 15) * Math.PI) / 180;
+        pushQuad(pts[0], pts[4], pts[5], pts[1], [0, Math.sin(angR), -Math.cos(angR)], rgb, false, 1.0, cls);
+        pushQuad(pts[3], pts[2], pts[6], pts[7], [0, -Math.sin(angR), Math.cos(angR)], rgb, false, 1.0, cls);
+        pushQuad(pts[0], pts[1], pts[2], pts[3], [0, -1, 0], rgb, true, 1.0, cls);
+        pushQuad(pts[4], pts[7], pts[6], pts[5], [0, 1, 0], rgb, true, 1.0, cls);
+        pushQuad(pts[0], pts[3], pts[7], pts[4], [-1, 0, 0], rgb, true, 1.0, cls);
+        pushQuad(pts[1], pts[5], pts[6], pts[2], [1, 0, 0], rgb, true, 1.0, cls);
+        [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([a, b]) => pushLine(pts[a], pts[b], lrgb));
+      });
+    } else if (p.slotL1Trap && isTrap3d) {
+      pushTrapSide(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, lrgb, cls, p.id, p.slotL1Trap.zBackBot + ez, p.slotL1Trap.zBackTop + ez);
     } else if (p.bpTopSlot && isTrap3d) {
       const fracBot = Math.max(0, Math.min(1, (oyP - ey - t) / Math.max(1, env.B)));
       const fracTop = Math.max(0, Math.min(1, (oyP + p.size[1] - ey - t) / Math.max(1, env.B)));

@@ -611,7 +611,7 @@ function buildPgsGeometryModel(pack) {
         explodeDir = [0, 0, 0.6];
         extraMeta.sharedCenterSlot = { xLeft: +xLeftWall.toFixed(1), xRight: +xRightWall.toFixed(1) };
       } else if (p.orient === 'DUTO_L2') {
-        const l2Res = bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff);
+        const l2Res = bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff, { isTrap: isTrapModel, C, D, angle: dm.angle || 0 });
         origin = l2Res.origin; size = l2Res.size; explodeDir = l2Res.explodeDir;
         Object.assign(extraMeta, l2Res.extraMeta);
       } else if (isSlotP) {
@@ -634,7 +634,7 @@ function buildPgsGeometryModel(pack) {
           extraMeta.sideFiring = true;
           ductAxis = '-X';
         } else {
-          const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(D_ext + portOff, p.h, t, ac, pack);
+          const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(D_ext + portOff, p.h, t, ac, pack, { isTrap: isTrapModel, B, C, D });
           if (isH) {
             const sh = slotHole && slotHole.h ? slotHole.h : 55;
             if (p.qty === 2 && ac.hasCenterDiv) {
@@ -655,6 +655,12 @@ function buildPgsGeometryModel(pack) {
               : t;
             origin = [+(t + sw).toFixed(1), +sy.toFixed(1), +zStartSlot.toFixed(1)];
             size = [p.t, p.w, +slotDrawLen.toFixed(1)];
+            if (isTrapModel && ac.portRouting === 'l_bend' && ac.portRoutePlan && Number(ac.portRoutePlan.l2Mm) >= 10) {
+              const scV = Number(ac.portRoutePlan.clearBackMm) || sw;
+              const dSl = Math.max(0, D - C), cA = Math.max(0.5, B / Math.hypot(B, dSl)), hZv = scV / cA;
+              const zbV = yy => t + dSl * Math.max(0, Math.min(1, (yy - t) / Math.max(1, B))) + hZv;
+              extraMeta.slotL1Trap = { zBackBot: +zbV(sy).toFixed(1), zBackTop: +zbV(sy + p.w).toFixed(1) };
+            }
           }
           explodeDir = isH ? [0, -0.35, 0.5] : [-0.5, 0, 0.5];
         }

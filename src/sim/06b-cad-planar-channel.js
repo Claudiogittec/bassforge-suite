@@ -507,12 +507,19 @@ function bfResolveRoundDuct3d(ac, p, t, D_ext, portOff) {
   return { zStart: +Math.max(t, zEnd - p.h).toFixed(1), lenZ: p.h };
 }
 
-function bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff) {
+function bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff, trapInfo) {
   const isH = (ac.slotOrient !== 'vertical');
   const rp = ac.portRoutePlan || {};
   const l1Eff = Math.max(t, Number(rp.l1Mm) || p.h);
   const slotHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
-  const slotClear = isH ? (slotHole && slotHole.h ? slotHole.h : 55) : (slotHole && slotHole.w ? slotHole.w : 60);
+  const slotClear = Number(rp.clearBackMm) || (isH ? (slotHole && slotHole.h ? slotHole.h : 55) : (slotHole && slotHole.w ? slotHole.w : 60));
+  const isTrap = !!(trapInfo && trapInfo.isTrap && (trapInfo.D - trapInfo.C) > 0.5);
+  const dSlope = isTrap ? Math.max(0, trapInfo.D - trapInfo.C) : 0;
+  const hypT = isTrap ? Math.hypot(B, dSlope) : B;
+  const cosA = isTrap ? Math.max(0.5, B / hypT) : 1;
+  const hZ = slotClear / cosA;
+  const tZ = p.t / cosA;
+  const zBackAt = y => t + dSlope * Math.max(0, Math.min(1, (y - t) / Math.max(1, B)));
   const zL2 = +Math.max(t + slotClear, Math.min(D_ext - t - p.t, D_ext + portOff - l1Eff)).toFixed(1);
   const extraMeta = {};
   let origin, size;
@@ -520,14 +527,21 @@ function bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff) {
     const sh = slotHole && slotHole.h ? slotHole.h : 55;
     const maxL2Y = Math.max(10, B - sh - p.t);
     const l2Y = Math.min(p.h, maxL2Y);
-    if (p.qty === 2 && ac.hasCenterDiv) {
-      origin = [t, +(t + sh + p.t).toFixed(1), zL2];
-      size = [p.w, +l2Y.toFixed(1), p.t];
-      extraMeta.splitByCenterDiv = { xLeft: t, xRight: +(t + p.w + t).toFixed(1) };
+    const sx = (p.qty === 2 && ac.hasCenterDiv)
+      ? t
+      : (slotHole && Number.isFinite(slotHole.xInt)
+          ? Math.max(t, Math.min(F - t - p.w, t + slotHole.xInt - p.w / 2))
+          : t);
+    if (p.qty === 2 && ac.hasCenterDiv) extraMeta.splitByCenterDiv = { xLeft: t, xRight: +(t + p.w + t).toFixed(1) };
+    if (isTrap) {
+      const y0 = +(t + sh + p.t).toFixed(1);
+      const y1 = +Math.min(E - t - 4, y0 + l2Y * cosA).toFixed(1);
+      const zBot = +(zBackAt(y0) + hZ).toFixed(1);
+      const zTop = +(zBackAt(y1) + hZ).toFixed(1);
+      origin = [+sx.toFixed(1), y0, zBot];
+      size = [p.w, +Math.max(10, y1 - y0).toFixed(1), +Math.max(tZ, (zTop + tZ) - zBot).toFixed(1)];
+      extraMeta.slotL2Trap = { y0, y1, zBackBot: zBot, zBackTop: zTop, tZ: +tZ.toFixed(2), angDeg: trapInfo.angle || 0, clearMm: +slotClear.toFixed(1) };
     } else {
-      const sx = slotHole && Number.isFinite(slotHole.xInt)
-        ? Math.max(t, Math.min(F - t - p.w, t + slotHole.xInt - p.w / 2))
-        : t;
       origin = [+sx.toFixed(1), +(t + sh + p.t).toFixed(1), zL2];
       size = [p.w, +l2Y.toFixed(1), p.t];
     }
@@ -539,27 +553,43 @@ function bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff) {
     const chamberA = (ac.isDualVertSlot && p.qty === 2) ? Math.max(80, (A - t) / 2) : A;
     const maxL2X = Math.max(10, chamberA - sw - p.t);
     const l2X = Math.min(p.h, maxL2X);
+    let oxL2 = +(t + sw + p.t).toFixed(1);
     if (ac.isDualVertSlot && p.qty === 2) {
-      const xLeft = +(t + sw + p.t).toFixed(1);
       const xRight = +(F - t - sw - p.t - l2X).toFixed(1);
-      origin = [xLeft, +sy.toFixed(1), zL2];
-      size = [+l2X.toFixed(1), p.w, p.t];
-      extraMeta.sharedCenterSlot = { xLeft, xRight };
+      extraMeta.sharedCenterSlot = { xLeft: oxL2, xRight };
+    }
+    if (isTrap) {
+      const y0 = +sy.toFixed(1), y1 = +(sy + p.w).toFixed(1);
+      const zBot = +(zBackAt(y0) + hZ).toFixed(1);
+      const zTop = +(zBackAt(y1) + hZ).toFixed(1);
+      origin = [oxL2, y0, zBot];
+      size = [+l2X.toFixed(1), p.w, +Math.max(tZ, (zTop + tZ) - zBot).toFixed(1)];
+      extraMeta.slotL2Trap = { y0, y1, zBackBot: zBot, zBackTop: zTop, tZ: +tZ.toFixed(2), angDeg: trapInfo.angle || 0, clearMm: +slotClear.toFixed(1) };
     } else {
-      origin = [+(t + sw + p.t).toFixed(1), +sy.toFixed(1), zL2];
+      origin = [oxL2, +sy.toFixed(1), zL2];
       size = [+l2X.toFixed(1), p.w, p.t];
     }
   }
   return { origin, size, explodeDir: [0, 0, -0.45], extraMeta };
 }
 
-function bfClampSlotL1Span(endPos, len, t, ac, pack) {
+function bfClampSlotL1Span(endPos, len, t, ac, pack, trapInfo) {
   let minZ = t;
   if (ac && ac.portRouting === 'l_bend' && ac.portRoutePlan && Number(ac.portRoutePlan.l2Mm) >= 10) {
     const isH = (ac.slotOrient !== 'vertical');
     const slotHole = (pack && pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
     const slotClear = Number(ac.portRoutePlan.clearBackMm) || (isH ? (slotHole && slotHole.h ? slotHole.h : 55) : (slotHole && slotHole.w ? slotHole.w : 60));
-    minZ = t + slotClear;
+    const isTrap = !!(trapInfo && trapInfo.isTrap && (trapInfo.D - trapInfo.C) > 0.5);
+    if (isTrap) {
+      const dSlope = Math.max(0, trapInfo.D - trapInfo.C);
+      const B = Math.max(1, trapInfo.B || 300);
+      const cosA = Math.max(0.5, B / Math.hypot(B, dSlope));
+      const hZ = slotClear / cosA;
+      const yRef = isH ? (t + slotClear + t) : t;
+      minZ = t + dSlope * Math.max(0, Math.min(1, (yRef - t) / B)) + hZ;
+    } else {
+      minZ = t + slotClear;
+    }
   }
   const s = Math.max(minZ, endPos - len);
   return [s, Math.max(10, endPos - s)];

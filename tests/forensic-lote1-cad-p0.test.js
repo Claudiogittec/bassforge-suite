@@ -557,6 +557,43 @@ test('CAD-JOINERY-08: BP4/BP6 slot_wall stays inside trapezoidal rear plane, has
   assert.strictEqual(d.getElementById('portType').value, 'slot_wall', 'BP4 manual switch to slot_wall must keep slot_wall');
 });
 
+test('CAD-JOINERY-09: Trapezoidal slot L-bend keeps constant perpendicular port area (Sp law) parallel to rear wall', () => {
+  const d = sandbox.document;
+  for (const orient of ['horizontal', 'vertical']) {
+    const cfg = {
+      simNumDrivers: '1', wlShape: 'trapezoidal', wlTrapAngle: '15', wlThickness: '18',
+      portType: 'slot_wall', wlSlotOrient: orient, wlPortRouting: 'l_bend', wlPortOffset: '0',
+      slotW: '28.4', slotH: orient === 'horizontal' ? '2.0' : '1.8',
+      vbInput: '27.1', fbInput: '32.7', wlWidthA: orient === 'horizontal' ? '284' : '342', wlHeightB: orient === 'horizontal' ? '324' : '284',
+      qlInput: '7', tempInput: '20', cabinLen: '3.4', hpfType: 'LR24', hpfCutoff: '25', thermalDeltaT: '0',
+      tsFs: '34', tsQes: '0.52', tsQms: '9.5', tsVas: '60', tsSd: '520', tsXmax: '10.5', tsPe: '500', tsRe: '3.7', tsLe: '1.25', tsDia: '10', tsVsub: '2.5', tsZnom: '4',
+    };
+    for (const [k, v] of Object.entries(cfg)) d.getElementById(k).value = v;
+    vm.runInContext("lastActiveTopology = ''; isAutoTune = false; selectTopology('bass-reflex');", sandbox);
+    const bp = vm.runInContext('lastBuildPack', sandbox);
+    const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+    const env = pgs.envelope;
+    const t = pgs.material.thickness;
+    const p2 = pgs.parts.find(p => p.orient === 'DUTO_L2');
+    assert(p2 && p2.slotL2Trap, `${orient}: P_PORT_2 must carry slotL2Trap metadata`);
+    const m = p2.slotL2Trap;
+    const dSlope = env.D - env.C;
+    const cosA = env.B / Math.hypot(env.B, dSlope);
+    const zRearBot = t + dSlope * Math.max(0, Math.min(1, (m.y0 - t) / env.B));
+    const zRearTop = t + dSlope * Math.max(0, Math.min(1, (m.y1 - t) / env.B));
+    const perpBot = (m.zBackBot - zRearBot) * cosA;
+    const perpTop = (m.zBackTop - zRearTop) * cosA;
+    assert(Math.abs(perpBot - m.clearMm) <= 0.5, `${orient}: perpBot=${perpBot.toFixed(2)} != ${m.clearMm}`);
+    assert(Math.abs(perpTop - m.clearMm) <= 0.5, `${orient}: perpTop=${perpTop.toFixed(2)} != ${m.clearMm}`);
+    const bomL2 = (bp.pieces || []).find(pc => pc.orient === 'DUTO_L2');
+    assert(bomL2 && bomL2.bev >= 14.5, `${orient}: BOM DUTO_L2 must report trapezoidal bevel`);
+    if (orient === 'vertical') {
+      const p1 = pgs.parts.find(p => p.id === 'P_PORT_1');
+      assert(p1 && p1.slotL1Trap, 'vertical: P_PORT_1 must carry slotL1Trap metadata');
+    }
+  }
+});
+
 console.log('---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------');

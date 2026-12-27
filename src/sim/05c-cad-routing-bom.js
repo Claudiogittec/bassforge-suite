@@ -868,7 +868,7 @@ function updateWoodlock() {
         if (portRoutingEff2V === 'l_bend' && rp2V.l2Mm >= 10) {
           const l1Cut = Math.round(rp2V.l1Mm), l2Cut = Math.round(rp2V.l2Mm);
           const pL1 = { kind: 'port', orient: 'DUTO_DUAL_V', name: `Parede Duto Régua Vertical em L — Trecho 1 [2× B×L1]`, qty: 2, w: B, h: l1Cut, t: slotWallThick, bev: 0.0, area: (2.0 * B * l1Cut) / 1e6, note: `2× MDF ${slotWallThick}mm simétricas — Trecho 1: L1 = ${l1Cut} mm (canal constante = ${Math.round(rp2V.clearBackMm)} mm)` };
-          const pL2 = { kind: 'port', orient: 'DUTO_L2', name: `Parede Duto Régua Vertical em L — Trecho 2 [2× B×L2]`, qty: 2, w: B, h: l2Cut, t: slotWallThick, bev: 0.0, area: (2.0 * B * l2Cut) / 1e6, note: `2× MDF ${slotWallThick}mm simétricas — dobra 90° fundo: L2 = ${l2Cut} mm (Lv = ${lvMm} mm)` };
+          const pL2 = { kind: 'port', orient: 'DUTO_L2', name: `Parede Duto Régua Vertical em L — Trecho 2 [2× B×L2]`, qty: 2, w: B, h: l2Cut, t: slotWallThick, bev: isTrap ? bev : 0.0, area: (2.0 * B * l2Cut) / 1e6, note: `2× MDF ${slotWallThick}mm simétricas — dobra 90° fundo: L2 = ${l2Cut} mm (Lv = ${lvMm} mm)${isTrap ? ` · Paralelo à traseira (${bev.toFixed(1)}°) · área constante Sp` : ''}` };
           pieces.push(pL1, pL2);
           portBom.push(pL1, pL2);
         } else {
@@ -892,7 +892,7 @@ function updateWoodlock() {
         if (portRoutingEff2H === 'l_bend' && rp2H.l2Mm >= 10) {
           const l1Cut = Math.round(rp2H.l1Mm), l2Cut = Math.round(rp2H.l2Mm);
           const pL1 = { kind: 'port', orient: 'DUTO', name: `Divisória Duto Régua em L — Trecho 1 [2× A4×L1]`, qty: 2, w: a4Mm, h: l1Cut, t: slotWallThick, bev: 0.0, area: (2.0 * a4Mm * l1Cut) / 1e6, note: `2× MDF ${slotWallThick}mm — Trecho 1: L1 = ${l1Cut} mm (canal constante = ${Math.round(rp2H.clearBackMm)} mm)` };
-          const pL2 = { kind: 'port', orient: 'DUTO_L2', name: `Divisória Duto Régua em L — Trecho 2 [2× A4×L2]`, qty: 2, w: a4Mm, h: l2Cut, t: slotWallThick, bev: 0.0, area: (2.0 * a4Mm * l2Cut) / 1e6, note: `2× MDF ${slotWallThick}mm — dobra 90° fundo: L2 = ${l2Cut} mm (Lv = ${lvMm} mm)` };
+          const pL2 = { kind: 'port', orient: 'DUTO_L2', name: `Divisória Duto Régua em L — Trecho 2 [2× A4×L2]`, qty: 2, w: a4Mm, h: l2Cut, t: slotWallThick, bev: isTrap ? bev : 0.0, area: (2.0 * a4Mm * l2Cut) / 1e6, note: `2× MDF ${slotWallThick}mm — dobra 90° fundo: L2 = ${l2Cut} mm (Lv = ${lvMm} mm)${isTrap ? ` · Paralelo à traseira (${bev.toFixed(1)}°) · área constante Sp` : ''}` };
           pieces.push(pL1, pL2); portBom.push(pL1, pL2);
         } else {
           const pLine = { kind: 'port', orient: 'DUTO', name: `Divisória Duto Régua [2× A4×R] (Horiz.)`, qty: 2, w: a4Mm, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * a4Mm * lvMm) / 1e6, note: `2× MDF ${slotWallThick}mm (uma por câmara) — largura A4=${a4Mm.toFixed(0)} mm × Lv=${lvMm} mm (${lvCmStr} cm)` };
@@ -924,8 +924,8 @@ function updateWoodlock() {
           };
           const pLine2 = {
             kind: 'port', orient: 'DUTO_L2', name: `Divisória Duto Régua em L — Trecho 2 (90° Fundo) [A4×L2]`,
-            qty: 1, w: a4Mm, h: l2Cut, t: slotWallThick, bev: 0.0, area: (a4Mm * l2Cut) / 1e6,
-            note: `MDF ${slotWallThick}mm — dobra 90° paralelo ao fundo: L2 = ${l2Cut} mm (Total linha de centro Lv = ${lvMm} mm)`
+            qty: 1, w: a4Mm, h: l2Cut, t: slotWallThick, bev: isTrap ? bev : 0.0, area: (a4Mm * l2Cut) / 1e6,
+            note: `MDF ${slotWallThick}mm — dobra 90° paralelo ao fundo: L2 = ${l2Cut} mm (Total linha de centro Lv = ${lvMm} mm)${isTrap ? ` · Paralelo à traseira (${bev.toFixed(1)}°) · área constante Sp` : ''}`
           };
           pieces.push(pLine1, pLine2);
           portBom.push(pLine1, pLine2);
