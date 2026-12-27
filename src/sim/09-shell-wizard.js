@@ -574,18 +574,33 @@ function applyWizardRecommendation() {
     recalculate();
   }
 
-  const xmaxVal = Math.max(1.0, parseFloat(document.getElementById('tsXmax')?.value) || 10);
+  const xmaxVal = parseFloat(document.getElementById('tsXmax')?.value);
   if (typeof setHpfEnabled === 'function') {
     setHpfEnabled(false, false);
-    if (typeof computeOptimalHpfHz === 'function' && p.boxType !== 'sealed') {
-      const hpfPlan = computeOptimalHpfHz(p.boxType, p.Fb, p.FbVr, currentCurves?.meta?.fc || p.Fb, xmaxVal);
-      if (hpfPlan && hpfPlan.needed) {
+    let wizHpfPlan = null;
+    if (typeof computeOptimalHpfHz === 'function') {
+      wizHpfPlan = computeOptimalHpfHz(p.boxType, p.Fb, p.FbVr, currentCurves?.meta?.fc || p.Fb, xmaxVal, {
+        fcR: currentCurves?.meta?.bpMetrics?.fcR || 0
+      });
+      if (wizHpfPlan && wizHpfPlan.hpfStatus === 'FEASIBLE' && wizHpfPlan.needed && wizHpfPlan.hpfSelected !== null) {
         const hpfEl = document.getElementById('hpfCutoff');
-        if (hpfEl) hpfEl.value = String(hpfPlan.hpfHz);
+        if (hpfEl) hpfEl.value = String(wizHpfPlan.hpfSelected);
         setHpfEnabled(true, false);
       }
     }
     recalculate();
+    if (currentCurves && currentCurves.meta && wizHpfPlan) {
+      currentCurves.meta.hpfStatus = wizHpfPlan.hpfStatus;
+      currentCurves.meta.hpfTuple = wizHpfPlan.hpfTuple;
+      const maxXpkW = Array.isArray(currentCurves.G8_ConeExcursion) ? Math.max(...currentCurves.G8_ConeExcursion) : 0;
+      const xOkW = Number.isFinite(xmaxVal) && xmaxVal > 0 && maxXpkW <= xmaxVal;
+      const feasW = (p.boxType === 'planar') ? 'UNVERIFIED'
+        : ((wizHpfPlan.hpfStatus === 'UNVERIFIED' || !(Number.isFinite(xmaxVal) && xmaxVal > 0)) ? 'UNVERIFIED'
+          : ((wizHpfPlan.hpfStatus === 'FEASIBLE' && xOkW) ? 'FEASIBLE' : 'INFEASIBLE'));
+      currentCurves.meta.feasibilityStatus = feasW;
+      currentCurves.meta.buildApproval = (feasW === 'FEASIBLE') ? 'APPROVED_FOR_BUILD' : 'REJECTED_FOR_BUILD';
+      currentCurves.meta.integralProtectionOk = (feasW === 'FEASIBLE');
+    }
   }
 
   if (typeof autofixWoodlockGeometry === 'function') {
@@ -635,6 +650,18 @@ function ctxAction(action) {
     if (ov && prevOv !== null) ov.value = prevOv;
   }
 }
+
+document.addEventListener('change', e => {
+  const id = e && e.target && e.target.id;
+  if (!id || typeof bumpProjectStateRev !== 'function') return;
+  if (/^(ts|simNumDrivers)/.test(id)) bumpProjectStateRev('driver');
+  else if (id === 'tempInput') bumpProjectStateRev('simRef');
+  else if (/^(vbInput|vrInput|fbInput|fbVrInput|qlInput|portType|numDucts|ductDia|slotW|slotH|triCount|triA|triB|wlPlanar)/.test(id)) bumpProjectStateRev('alignment');
+  else if (/^(el|simApplyAmpLimits)/.test(id)) bumpProjectStateRev('limits');
+  else if (/^(hpfCutoff|hpfType|lpfCutoff|lpfType|ltFp|ltQp|thermalDeltaT)/.test(id)) bumpProjectStateRev('protection');
+  else if (/^(cabinLen|room)/.test(id)) bumpProjectStateRev('env');
+  else if (/^(wlWidthA|wlHeightB|wlThickness|wlShape|wlMountMode|wlBrace|wlBattens|wlWheel)/.test(id)) bumpProjectStateRev('cad_constructive');
+});
 
 document.addEventListener('click', e => {
   if (!e.target.closest || (!e.target.closest('.menu-item') && !e.target.closest('#chartContextMenu'))) {

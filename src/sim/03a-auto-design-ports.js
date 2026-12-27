@@ -366,40 +366,90 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
   }
 }
 
-function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
+function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm, extraOpts = {}) {
   const isVentedHpf = (boxType === 'bass-reflex' || boxType === 'planar' || boxType === 'bp4' || boxType === 'bp6');
+  const fcRVal = (extraOpts && Number.isFinite(extraOpts.fcR) && extraOpts.fcR > 0)
+    ? extraOpts.fcR
+    : ((currentCurves && currentCurves.meta && currentCurves.meta.bpMetrics && Number.isFinite(currentCurves.meta.bpMetrics.fcR) && currentCurves.meta.bpMetrics.fcR > 0)
+      ? currentCurves.meta.bpMetrics.fcR : 0);
+  // BF-PROT-ALIGNMENT §3.6 (ALN-CRIT-05): bp4 ancora em fcR (câmara traseira selada), nunca em Fb
   const fRef = (boxType === 'bp6') ? Math.max(18, FbVr || 35)
+    : (boxType === 'bp4') ? Math.max(18, fcRVal || fc || Fb || 40)
     : ((boxType === 'sealed' || boxType === 'free-air') ? Math.max(18, fc || 40) : Math.max(18, Fb || 40));
   const fallback = (boxType === 'sealed' || boxType === 'free-air')
     ? Math.max(15, Math.round(fRef * 0.45))
     : Math.max(18, Math.round(fRef * 0.74));
-  if (!currentCurves || !Array.isArray(currentCurves.G8_ConeExcursion) || !(Xmax_mm > 0)) {
-    return { hpfHz: fallback, needed: false, xSubPeak: 0, xNotch: 0, xPassPeak: 0 };
+  const activeHpfType = (extraOpts && extraOpts.hpfType) || (currentCurves && currentCurves.meta && currentCurves.meta.hpfType) || document.getElementById('hpfType')?.value || 'LR24';
+  const peNom = Number.isFinite(extraOpts?.nominalRefPowerW)
+    ? extraOpts.nominalRefPowerW
+    : ((currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.Pe)) ? currentCurves.meta.Pe : null);
+  const reVal = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.Re)) ? currentCurves.meta.Re : null;
+  const rgVal = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.ampRgOhm)) ? currentCurves.meta.ampRgOhm : 0;
+  const vRmsRef = (peNom !== null && reVal !== null && reVal > 0) ? Math.sqrt(peNom * reVal) : null;
+  const f3SysRef = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.F3_sys))
+    ? currentCurves.meta.F3_sys
+    : ((currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.F3)) ? currentCurves.meta.F3 : null);
+
+  const makeTuple = (status, candidateHz, selectedHz, xPred, xFreq, reason) => {
+    const validX = Number.isFinite(Xmax_mm) && Xmax_mm > 0 && Number.isFinite(xPred);
+    const marginPct = validX ? +(((Xmax_mm - xPred) / Xmax_mm) * 100.0).toFixed(2) : null;
+    return {
+      excitationMode: (extraOpts && extraOpts.excitationMode) || 'steady_state_sinusoidal',
+      sourceVoltageRmsV: vRmsRef,
+      nominalRefPowerW: peNom,
+      sourceImpedanceOhm: rgVal,
+      activePowerAtPeakW: null,
+      filterType: activeHpfType,
+      hpfCandidate: candidateHz,
+      hpfStatus: status,
+      hpfSelected: (status === 'FEASIBLE') ? selectedHz : null,
+      F3_sistema: f3SysRef,
+      xMaxPredictedMm: Number.isFinite(xPred) ? xPred : null,
+      xMaxFreqHz: Number.isFinite(xFreq) ? xFreq : null,
+      xMaxMarginPct: marginPct,
+      infeasibilityReason: reason
+    };
+  };
+
+  if (!currentCurves || !Array.isArray(currentCurves.G8_ConeExcursion) || !Array.isArray(currentCurves.frequencies) || currentCurves.frequencies.length === 0 || !(Number.isFinite(Xmax_mm) && Xmax_mm > 0)) {
+    const hpfTuple = makeTuple('UNVERIFIED', null, null, null, null, 'MISSING_CURVES_OR_XMAX');
+    return {
+      hpfHz: fallback,
+      needed: false,
+      hpfStatus: 'UNVERIFIED',
+      hpfCandidate: null,
+      hpfSelected: null,
+      xSubPeak: null,
+      xNotch: 0,
+      xPassPeak: 0,
+      infeasibilityReason: 'MISSING_CURVES_OR_XMAX',
+      hpfTuple
+    };
   }
   const freqs = currentCurves.frequencies;
   const g8 = currentCurves.G8_ConeExcursion;
   const curHpf = (currentCurves.meta && currentCurves.meta.hpfHz > 0) ? currentCurves.meta.hpfHz : 0;
-  const activeHpfType = (currentCurves.meta && currentCurves.meta.hpfType) || document.getElementById('hpfType')?.value || 'LR24';
   const hasEvalFlt = (typeof evalFilterComplex === 'function');
-  // Reconstroi excursão bruta sem HPF para avaliar necessidade real de filtro subsônico e simetria dos dois picos
+  // Reconstroi excursão bruta sem HPF (transferência direta, sem clamp de piso artificial)
   const rawG8 = freqs.map((f, i) => {
     if (curHpf > 0) {
       const hLin = hasEvalFlt
         ? evalFilterComplex(f, curHpf, 'hpf', activeHpfType).mag
         : (Math.pow(f / curHpf, 4) / (Math.pow(f / curHpf, 4) + 1.0));
-      return hLin > 1e-4 ? g8[i] / hLin : g8[i];
+      return (Number.isFinite(hLin) && hLin > 0) ? (g8[i] / hLin) : g8[i];
     }
     return g8[i];
   });
 
   const fSubHi = isVentedHpf ? (fRef * 0.96) : 200;
   let maxRawSub = 0;
+  let maxRawSubFreq = freqs[0];
   let xPassPeak = 0;
   let xNotch = Infinity;
   for (let i = 0; i < freqs.length; i++) {
     const f = freqs[i];
     const x = rawG8[i];
-    if (f >= 12 && f <= fSubHi && x > maxRawSub) maxRawSub = x;
+    if (f >= 12 && f <= fSubHi && x > maxRawSub) { maxRawSub = x; maxRawSubFreq = f; }
     if (isVentedHpf && f >= fRef * 1.04 && f <= 260 && x > xPassPeak) xPassPeak = x;
     if (isVentedHpf && Math.abs(f - fRef) <= Math.max(1.5, fRef * 0.04) && x < xNotch) xNotch = x;
   }
@@ -411,13 +461,29 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
     : Xmax_mm * 0.92;
 
   if (maxRawSub <= subCeiling) {
-    return { hpfHz: fallback, needed: false, xSubPeak: maxRawSub, xNotch, xPassPeak };
+    const hpfTuple = makeTuple('FEASIBLE', fallback, fallback, maxRawSub, maxRawSubFreq, null);
+    return {
+      hpfHz: fallback,
+      needed: false,
+      hpfStatus: 'FEASIBLE',
+      hpfCandidate: fallback,
+      hpfSelected: fallback,
+      xSubPeak: maxRawSub,
+      xNotch,
+      xPassPeak,
+      infeasibilityReason: null,
+      hpfTuple
+    };
   }
   const fHiSearch = (boxType === 'free-air')
     ? Math.min(120, Math.max(fallback + 20, Math.round(fRef * 2.5)))
     : Math.min(85, Math.max(fallback + 6, Math.round(fRef * 0.88)));
+  let bestTestedHz = fHiSearch;
+  let bestTestedPeak = Infinity;
+  let bestTestedFreq = freqs[0];
   for (let fTry = 16; fTry <= fHiSearch; fTry += 1) {
     let peak = 0;
+    let peakFreq = freqs[0];
     for (let i = 0; i < freqs.length; i++) {
       const f = freqs[i];
       if (f < 10 || f > fSubHi) continue;
@@ -425,13 +491,44 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
         ? evalFilterComplex(f, fTry, 'hpf', activeHpfType).mag
         : (Math.pow(f / fTry, 4) / (Math.pow(f / fTry, 4) + 1.0));
       const x = rawG8[i] * hTry;
-      if (x > peak) peak = x;
+      if (x > peak) { peak = x; peakFreq = f; }
+    }
+    if (peak < bestTestedPeak) {
+      bestTestedPeak = peak;
+      bestTestedHz = fTry;
+      bestTestedFreq = peakFreq;
     }
     if (peak <= subCeiling) {
-      return { hpfHz: fTry, needed: true, xSubPeak: peak, xNotch, xPassPeak };
+      const hpfTuple = makeTuple('FEASIBLE', fTry, fTry, peak, peakFreq, null);
+      return {
+        hpfHz: fTry,
+        needed: true,
+        hpfStatus: 'FEASIBLE',
+        hpfCandidate: fTry,
+        hpfSelected: fTry,
+        xSubPeak: peak,
+        xNotch,
+        xPassPeak,
+        infeasibilityReason: null,
+        hpfTuple
+      };
     }
   }
-  return { hpfHz: fHiSearch, needed: true, xSubPeak: subCeiling, xNotch, xPassPeak };
+  // Nenhuma frequência no domínio atende subCeiling: retorna INFEASIBLE com hpfSelected = null
+  const finalPeak = Number.isFinite(bestTestedPeak) ? bestTestedPeak : maxRawSub;
+  const hpfTuple = makeTuple('INFEASIBLE', bestTestedHz, null, finalPeak, bestTestedFreq, 'NO_FEASIBLE_HPF_IN_DOMAIN');
+  return {
+    hpfHz: bestTestedHz,
+    needed: true,
+    hpfStatus: 'INFEASIBLE',
+    hpfCandidate: bestTestedHz,
+    hpfSelected: null,
+    xSubPeak: finalPeak,
+    xNotch,
+    xPassPeak,
+    infeasibilityReason: 'NO_FEASIBLE_HPF_IN_DOMAIN',
+    hpfTuple
+  };
 }
 
 function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
@@ -502,7 +599,8 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
     };
     const origPassPk = getPassPeak();
     if (origPassPk > Xmax_mm * 0.95) {
-      let bestVb = plan.Vb, bestFb = plan.Fb, bestScore = Infinity;
+      let bestVb = plan.Vb, bestFb = plan.Fb, bestScore = Infinity, foundFeasible = false;
+      let bestDiagVb = plan.Vb, bestDiagFb = plan.Fb, bestDiagPk = origPassPk;
       const minVbFloor = nDrivers * (dia >= 21 ? 140 : (dia >= 18 ? 115 : (dia >= 15 ? 65 : (dia >= 12 ? 28 : (dia >= 10 ? 16 : (dia >= 8 ? 8 : 4))))));
       const vScales = [1.0, 0.92, 0.84];
       const fScales = [1.0, 1.06, 1.12, 1.18, 1.24];
@@ -516,21 +614,28 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
           autoDesignVbRef = tryVb;
           recalculate();
           const pkTry = getPassPeak();
-          const over = Math.max(0, pkTry - Xmax_mm * 0.98);
+          if (pkTry < bestDiagPk) {
+            bestDiagPk = pkTry;
+            bestDiagVb = tryVb;
+            bestDiagFb = tryFb;
+          }
+          // ALN-CRIT-02: barreira não compensável Xpk <= Xmax (proibida penalidade compensável)
+          if (pkTry > Xmax_mm) continue;
           const respPk = Math.max(0, analyzeTransferAlignment({ boxType: 'bass-reflex', Fs, Qts, alpha: Vas / tryVb, Fb: tryFb, QL }).peakDb || 0);
           const ripplePen = Math.max(0, respPk - 2.5) * 15.0;
           const f3Pen = Math.max(0, (currentCurves.meta?.F3 || tryFb) - plan.Fb * 1.40) * 0.05;
           const devPen = Math.abs(1.0 - sv) * 1.0 + Math.abs(sf - 1.0) * 1.2;
-          const score = over * 45.0 + ripplePen + f3Pen + devPen;
-          if (pkTry < origPassPk * 0.97 && score < bestScore) {
+          const score = ripplePen + f3Pen + devPen;
+          if (!foundFeasible || score < bestScore) {
+            foundFeasible = true;
             bestScore = score;
             bestVb = tryVb;
             bestFb = tryFb;
           }
         }
       }
-      plan.Vb = bestVb;
-      plan.Fb = bestFb;
+      plan.Vb = foundFeasible ? bestVb : bestDiagVb;
+      plan.Fb = foundFeasible ? bestFb : bestDiagFb;
       if (vbEl) { vbEl.value = plan.Vb.toFixed(1); syncSliderRange('vbRange', plan.Vb, 5); }
       if (fbEl) { fbEl.value = plan.Fb.toFixed(2); syncSliderRange('fbRange', plan.Fb, 15); }
       autoDesignExactFb = plan.Fb;
@@ -555,30 +660,90 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   }
 
   // Calcula HPF subsônico ótimo com simetria de dois picos (pico esquerdo equilibrado com pico direito <= 92% Xmax)
-  const hpfPlan = computeOptimalHpfHz(boxType, plan.Fb, plan.FbVr, currentCurves?.meta?.fc || Fs, Xmax_mm);
+  // BF-PROT-ALIGNMENT §3.6 (ALN-CRIT-05): ancora bp4 em fcR, inclui sealed e publica tupla de 14 campos
+  const hpfPlan = computeOptimalHpfHz(boxType, plan.Fb, plan.FbVr, currentCurves?.meta?.fc || Fs, Xmax_mm, {
+    fcR: currentCurves?.meta?.bpMetrics?.fcR || 0,
+    nominalRefPowerW: peNominal
+  });
   const hpfEl = document.getElementById('hpfCutoff');
-  if (hpfEl) hpfEl.value = String(hpfPlan.hpfHz);
+  if (hpfEl && hpfPlan.hpfSelected !== null) hpfEl.value = String(hpfPlan.hpfSelected);
+  else if (hpfEl && hpfPlan.hpfCandidate !== null) hpfEl.value = String(hpfPlan.hpfCandidate);
   if (opts.enableHpfIfNeeded && typeof setHpfEnabled === 'function') {
-    setHpfEnabled(Boolean(hpfPlan.needed && boxType !== 'sealed'), false);
+    setHpfEnabled(Boolean(hpfPlan.needed && hpfPlan.hpfStatus === 'FEASIBLE'), false);
   }
   recalculate();
 
   // Etapa 4: telemetria somente leitura do teto mecânico (95% Xmax) — NUNCA mutar #tsPe nominal do driver
   let peLimitMech = null;
-  if (opts.enableHpfIfNeeded && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
-    let maxXpk = 0;
+  let finalMaxXpk = 0;
+  let finalMaxXpkFreq = 0;
+  if (currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
     for (let i = 0; i < currentCurves.frequencies.length; i++) {
       const f = currentCurves.frequencies[i];
-      if (f >= 10 && f <= 300 && currentCurves.G8_ConeExcursion[i] > maxXpk) {
-        maxXpk = currentCurves.G8_ConeExcursion[i];
+      if (f >= 5 && f <= 300 && currentCurves.G8_ConeExcursion[i] > finalMaxXpk) {
+        finalMaxXpk = currentCurves.G8_ConeExcursion[i];
+        finalMaxXpkFreq = f;
       }
     }
-    if (maxXpk > Xmax_mm * 0.97) {
-      const peSafe = Math.max(2, Math.floor(peNominal * Math.pow((Xmax_mm * 0.95) / maxXpk, 2)));
+    if (opts.enableHpfIfNeeded && finalMaxXpk > Xmax_mm * 0.97) {
+      const peSafe = Math.max(2, Math.floor(peNominal * Math.pow((Xmax_mm * 0.95) / finalMaxXpk, 2)));
       if (peSafe < peNominal) peLimitMech = peSafe;
     }
   }
   plan.peLimitMech = peLimitMech;
+  plan.hpfStatus = hpfPlan.hpfStatus;
+  if (hpfPlan.hpfTuple) {
+    hpfPlan.hpfTuple.F3_sistema = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.F3_sys))
+      ? currentCurves.meta.F3_sys
+      : ((currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.F3)) ? currentCurves.meta.F3 : hpfPlan.hpfTuple.F3_sistema);
+    hpfPlan.hpfTuple.xMaxPredictedMm = finalMaxXpk > 0 ? finalMaxXpk : hpfPlan.hpfTuple.xMaxPredictedMm;
+    hpfPlan.hpfTuple.xMaxFreqHz = finalMaxXpk > 0 ? finalMaxXpkFreq : hpfPlan.hpfTuple.xMaxFreqHz;
+    hpfPlan.hpfTuple.xMaxMarginPct = (Xmax_mm > 0 && finalMaxXpk > 0) ? +(((Xmax_mm - finalMaxXpk) / Xmax_mm) * 100.0).toFixed(2) : hpfPlan.hpfTuple.xMaxMarginPct;
+  }
+  plan.hpfTuple = hpfPlan.hpfTuple;
+
+  // Dimensões ortogonais (BF-WF-001 / ALN-CRIT-02): nunca promover INFEASIBLE/UNVERIFIED a FEASIBLE
+  const violatedBarriers = [];
+  let feasibilityStatus = 'FEASIBLE';
+  let infeasibilityReason = null;
+  if (boxType === 'planar') {
+    feasibilityStatus = 'UNVERIFIED';
+    infeasibilityReason = 'EXTREMUM_UNVERIFIED';
+    violatedBarriers.push('EXTREMUM_UNVERIFIED');
+  } else if (hpfPlan.hpfStatus === 'UNVERIFIED') {
+    feasibilityStatus = 'UNVERIFIED';
+    infeasibilityReason = hpfPlan.infeasibilityReason || 'MISSING_CURVES_OR_XMAX';
+    violatedBarriers.push('HPF_UNVERIFIED');
+  } else {
+    if (finalMaxXpk > Xmax_mm) violatedBarriers.push('EXCURSION_OVER_XMAX');
+    if (hpfPlan.hpfStatus === 'INFEASIBLE') violatedBarriers.push('HPF_INFEASIBLE');
+    const velLim = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.velLimit)) ? currentCurves.meta.velLimit : Infinity;
+    const airVelCur = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.airVel)) ? currentCurves.meta.airVel : 0;
+    if ((boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6') && airVelCur > velLim) {
+      violatedBarriers.push('PORT_AIR_VELOCITY_CRITICAL');
+    }
+    if (typeof lastElectricalAudit !== 'undefined' && lastElectricalAudit && lastElectricalAudit.valid === false) {
+      violatedBarriers.push('ELECTRICAL_CRITICAL');
+    }
+    if (violatedBarriers.length > 0) {
+      feasibilityStatus = 'INFEASIBLE';
+      infeasibilityReason = violatedBarriers[0];
+    }
+  }
+  const integralProtectionOk = (feasibilityStatus === 'FEASIBLE' && hpfPlan.hpfStatus === 'FEASIBLE' && violatedBarriers.length === 0);
+  plan.feasibilityStatus = feasibilityStatus;
+  plan.buildApproval = (feasibilityStatus === 'FEASIBLE') ? 'APPROVED_FOR_BUILD' : 'REJECTED_FOR_BUILD';
+  plan.exportAuthorization = (feasibilityStatus === 'FEASIBLE') ? 'EXPORTED_APPROVED' : 'BLOCKED';
+  plan.violatedBarriers = violatedBarriers;
+  plan.infeasibilityReason = infeasibilityReason;
+  plan.integralProtectionOk = integralProtectionOk;
+  if (currentCurves && currentCurves.meta) {
+    currentCurves.meta.hpfStatus = hpfPlan.hpfStatus;
+    currentCurves.meta.hpfTuple = hpfPlan.hpfTuple;
+    currentCurves.meta.integralProtectionOk = integralProtectionOk;
+    currentCurves.meta.feasibilityStatus = feasibilityStatus;
+    currentCurves.meta.buildApproval = plan.buildApproval;
+  }
 
   autofixWoodlockGeometry(`auto-design ${boxType}/${profile}`, { resetToMin: true });
   if (boxType === 'bass-reflex' && document.getElementById('portType')?.value === 'slot_wall' && syncSlotWidthToBoxSpan()) {

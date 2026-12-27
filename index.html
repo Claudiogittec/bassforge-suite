@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.1">
-<meta name="bf-build-id" content="c9317d7cf8cb">
+<meta name="bf-build-id" content="b783df80e881">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -2442,7 +2442,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.1";
-const BF_BUILD_ID = "c9317d7cf8cb";
+const BF_BUILD_ID = "b783df80e881";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -5698,40 +5698,90 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
   }
 }
 
-function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
+function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm, extraOpts = {}) {
   const isVentedHpf = (boxType === 'bass-reflex' || boxType === 'planar' || boxType === 'bp4' || boxType === 'bp6');
+  const fcRVal = (extraOpts && Number.isFinite(extraOpts.fcR) && extraOpts.fcR > 0)
+    ? extraOpts.fcR
+    : ((currentCurves && currentCurves.meta && currentCurves.meta.bpMetrics && Number.isFinite(currentCurves.meta.bpMetrics.fcR) && currentCurves.meta.bpMetrics.fcR > 0)
+      ? currentCurves.meta.bpMetrics.fcR : 0);
+  // BF-PROT-ALIGNMENT §3.6 (ALN-CRIT-05): bp4 ancora em fcR (câmara traseira selada), nunca em Fb
   const fRef = (boxType === 'bp6') ? Math.max(18, FbVr || 35)
+    : (boxType === 'bp4') ? Math.max(18, fcRVal || fc || Fb || 40)
     : ((boxType === 'sealed' || boxType === 'free-air') ? Math.max(18, fc || 40) : Math.max(18, Fb || 40));
   const fallback = (boxType === 'sealed' || boxType === 'free-air')
     ? Math.max(15, Math.round(fRef * 0.45))
     : Math.max(18, Math.round(fRef * 0.74));
-  if (!currentCurves || !Array.isArray(currentCurves.G8_ConeExcursion) || !(Xmax_mm > 0)) {
-    return { hpfHz: fallback, needed: false, xSubPeak: 0, xNotch: 0, xPassPeak: 0 };
+  const activeHpfType = (extraOpts && extraOpts.hpfType) || (currentCurves && currentCurves.meta && currentCurves.meta.hpfType) || document.getElementById('hpfType')?.value || 'LR24';
+  const peNom = Number.isFinite(extraOpts?.nominalRefPowerW)
+    ? extraOpts.nominalRefPowerW
+    : ((currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.Pe)) ? currentCurves.meta.Pe : null);
+  const reVal = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.Re)) ? currentCurves.meta.Re : null;
+  const rgVal = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.ampRgOhm)) ? currentCurves.meta.ampRgOhm : 0;
+  const vRmsRef = (peNom !== null && reVal !== null && reVal > 0) ? Math.sqrt(peNom * reVal) : null;
+  const f3SysRef = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.F3_sys))
+    ? currentCurves.meta.F3_sys
+    : ((currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.F3)) ? currentCurves.meta.F3 : null);
+
+  const makeTuple = (status, candidateHz, selectedHz, xPred, xFreq, reason) => {
+    const validX = Number.isFinite(Xmax_mm) && Xmax_mm > 0 && Number.isFinite(xPred);
+    const marginPct = validX ? +(((Xmax_mm - xPred) / Xmax_mm) * 100.0).toFixed(2) : null;
+    return {
+      excitationMode: (extraOpts && extraOpts.excitationMode) || 'steady_state_sinusoidal',
+      sourceVoltageRmsV: vRmsRef,
+      nominalRefPowerW: peNom,
+      sourceImpedanceOhm: rgVal,
+      activePowerAtPeakW: null,
+      filterType: activeHpfType,
+      hpfCandidate: candidateHz,
+      hpfStatus: status,
+      hpfSelected: (status === 'FEASIBLE') ? selectedHz : null,
+      F3_sistema: f3SysRef,
+      xMaxPredictedMm: Number.isFinite(xPred) ? xPred : null,
+      xMaxFreqHz: Number.isFinite(xFreq) ? xFreq : null,
+      xMaxMarginPct: marginPct,
+      infeasibilityReason: reason
+    };
+  };
+
+  if (!currentCurves || !Array.isArray(currentCurves.G8_ConeExcursion) || !Array.isArray(currentCurves.frequencies) || currentCurves.frequencies.length === 0 || !(Number.isFinite(Xmax_mm) && Xmax_mm > 0)) {
+    const hpfTuple = makeTuple('UNVERIFIED', null, null, null, null, 'MISSING_CURVES_OR_XMAX');
+    return {
+      hpfHz: fallback,
+      needed: false,
+      hpfStatus: 'UNVERIFIED',
+      hpfCandidate: null,
+      hpfSelected: null,
+      xSubPeak: null,
+      xNotch: 0,
+      xPassPeak: 0,
+      infeasibilityReason: 'MISSING_CURVES_OR_XMAX',
+      hpfTuple
+    };
   }
   const freqs = currentCurves.frequencies;
   const g8 = currentCurves.G8_ConeExcursion;
   const curHpf = (currentCurves.meta && currentCurves.meta.hpfHz > 0) ? currentCurves.meta.hpfHz : 0;
-  const activeHpfType = (currentCurves.meta && currentCurves.meta.hpfType) || document.getElementById('hpfType')?.value || 'LR24';
   const hasEvalFlt = (typeof evalFilterComplex === 'function');
-  // Reconstroi excursão bruta sem HPF para avaliar necessidade real de filtro subsônico e simetria dos dois picos
+  // Reconstroi excursão bruta sem HPF (transferência direta, sem clamp de piso artificial)
   const rawG8 = freqs.map((f, i) => {
     if (curHpf > 0) {
       const hLin = hasEvalFlt
         ? evalFilterComplex(f, curHpf, 'hpf', activeHpfType).mag
         : (Math.pow(f / curHpf, 4) / (Math.pow(f / curHpf, 4) + 1.0));
-      return hLin > 1e-4 ? g8[i] / hLin : g8[i];
+      return (Number.isFinite(hLin) && hLin > 0) ? (g8[i] / hLin) : g8[i];
     }
     return g8[i];
   });
 
   const fSubHi = isVentedHpf ? (fRef * 0.96) : 200;
   let maxRawSub = 0;
+  let maxRawSubFreq = freqs[0];
   let xPassPeak = 0;
   let xNotch = Infinity;
   for (let i = 0; i < freqs.length; i++) {
     const f = freqs[i];
     const x = rawG8[i];
-    if (f >= 12 && f <= fSubHi && x > maxRawSub) maxRawSub = x;
+    if (f >= 12 && f <= fSubHi && x > maxRawSub) { maxRawSub = x; maxRawSubFreq = f; }
     if (isVentedHpf && f >= fRef * 1.04 && f <= 260 && x > xPassPeak) xPassPeak = x;
     if (isVentedHpf && Math.abs(f - fRef) <= Math.max(1.5, fRef * 0.04) && x < xNotch) xNotch = x;
   }
@@ -5743,13 +5793,29 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
     : Xmax_mm * 0.92;
 
   if (maxRawSub <= subCeiling) {
-    return { hpfHz: fallback, needed: false, xSubPeak: maxRawSub, xNotch, xPassPeak };
+    const hpfTuple = makeTuple('FEASIBLE', fallback, fallback, maxRawSub, maxRawSubFreq, null);
+    return {
+      hpfHz: fallback,
+      needed: false,
+      hpfStatus: 'FEASIBLE',
+      hpfCandidate: fallback,
+      hpfSelected: fallback,
+      xSubPeak: maxRawSub,
+      xNotch,
+      xPassPeak,
+      infeasibilityReason: null,
+      hpfTuple
+    };
   }
   const fHiSearch = (boxType === 'free-air')
     ? Math.min(120, Math.max(fallback + 20, Math.round(fRef * 2.5)))
     : Math.min(85, Math.max(fallback + 6, Math.round(fRef * 0.88)));
+  let bestTestedHz = fHiSearch;
+  let bestTestedPeak = Infinity;
+  let bestTestedFreq = freqs[0];
   for (let fTry = 16; fTry <= fHiSearch; fTry += 1) {
     let peak = 0;
+    let peakFreq = freqs[0];
     for (let i = 0; i < freqs.length; i++) {
       const f = freqs[i];
       if (f < 10 || f > fSubHi) continue;
@@ -5757,13 +5823,44 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm) {
         ? evalFilterComplex(f, fTry, 'hpf', activeHpfType).mag
         : (Math.pow(f / fTry, 4) / (Math.pow(f / fTry, 4) + 1.0));
       const x = rawG8[i] * hTry;
-      if (x > peak) peak = x;
+      if (x > peak) { peak = x; peakFreq = f; }
+    }
+    if (peak < bestTestedPeak) {
+      bestTestedPeak = peak;
+      bestTestedHz = fTry;
+      bestTestedFreq = peakFreq;
     }
     if (peak <= subCeiling) {
-      return { hpfHz: fTry, needed: true, xSubPeak: peak, xNotch, xPassPeak };
+      const hpfTuple = makeTuple('FEASIBLE', fTry, fTry, peak, peakFreq, null);
+      return {
+        hpfHz: fTry,
+        needed: true,
+        hpfStatus: 'FEASIBLE',
+        hpfCandidate: fTry,
+        hpfSelected: fTry,
+        xSubPeak: peak,
+        xNotch,
+        xPassPeak,
+        infeasibilityReason: null,
+        hpfTuple
+      };
     }
   }
-  return { hpfHz: fHiSearch, needed: true, xSubPeak: subCeiling, xNotch, xPassPeak };
+  // Nenhuma frequência no domínio atende subCeiling: retorna INFEASIBLE com hpfSelected = null
+  const finalPeak = Number.isFinite(bestTestedPeak) ? bestTestedPeak : maxRawSub;
+  const hpfTuple = makeTuple('INFEASIBLE', bestTestedHz, null, finalPeak, bestTestedFreq, 'NO_FEASIBLE_HPF_IN_DOMAIN');
+  return {
+    hpfHz: bestTestedHz,
+    needed: true,
+    hpfStatus: 'INFEASIBLE',
+    hpfCandidate: bestTestedHz,
+    hpfSelected: null,
+    xSubPeak: finalPeak,
+    xNotch,
+    xPassPeak,
+    infeasibilityReason: 'NO_FEASIBLE_HPF_IN_DOMAIN',
+    hpfTuple
+  };
 }
 
 function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
@@ -5834,7 +5931,8 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
     };
     const origPassPk = getPassPeak();
     if (origPassPk > Xmax_mm * 0.95) {
-      let bestVb = plan.Vb, bestFb = plan.Fb, bestScore = Infinity;
+      let bestVb = plan.Vb, bestFb = plan.Fb, bestScore = Infinity, foundFeasible = false;
+      let bestDiagVb = plan.Vb, bestDiagFb = plan.Fb, bestDiagPk = origPassPk;
       const minVbFloor = nDrivers * (dia >= 21 ? 140 : (dia >= 18 ? 115 : (dia >= 15 ? 65 : (dia >= 12 ? 28 : (dia >= 10 ? 16 : (dia >= 8 ? 8 : 4))))));
       const vScales = [1.0, 0.92, 0.84];
       const fScales = [1.0, 1.06, 1.12, 1.18, 1.24];
@@ -5848,21 +5946,28 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
           autoDesignVbRef = tryVb;
           recalculate();
           const pkTry = getPassPeak();
-          const over = Math.max(0, pkTry - Xmax_mm * 0.98);
+          if (pkTry < bestDiagPk) {
+            bestDiagPk = pkTry;
+            bestDiagVb = tryVb;
+            bestDiagFb = tryFb;
+          }
+          // ALN-CRIT-02: barreira não compensável Xpk <= Xmax (proibida penalidade compensável)
+          if (pkTry > Xmax_mm) continue;
           const respPk = Math.max(0, analyzeTransferAlignment({ boxType: 'bass-reflex', Fs, Qts, alpha: Vas / tryVb, Fb: tryFb, QL }).peakDb || 0);
           const ripplePen = Math.max(0, respPk - 2.5) * 15.0;
           const f3Pen = Math.max(0, (currentCurves.meta?.F3 || tryFb) - plan.Fb * 1.40) * 0.05;
           const devPen = Math.abs(1.0 - sv) * 1.0 + Math.abs(sf - 1.0) * 1.2;
-          const score = over * 45.0 + ripplePen + f3Pen + devPen;
-          if (pkTry < origPassPk * 0.97 && score < bestScore) {
+          const score = ripplePen + f3Pen + devPen;
+          if (!foundFeasible || score < bestScore) {
+            foundFeasible = true;
             bestScore = score;
             bestVb = tryVb;
             bestFb = tryFb;
           }
         }
       }
-      plan.Vb = bestVb;
-      plan.Fb = bestFb;
+      plan.Vb = foundFeasible ? bestVb : bestDiagVb;
+      plan.Fb = foundFeasible ? bestFb : bestDiagFb;
       if (vbEl) { vbEl.value = plan.Vb.toFixed(1); syncSliderRange('vbRange', plan.Vb, 5); }
       if (fbEl) { fbEl.value = plan.Fb.toFixed(2); syncSliderRange('fbRange', plan.Fb, 15); }
       autoDesignExactFb = plan.Fb;
@@ -5887,30 +5992,90 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   }
 
   // Calcula HPF subsônico ótimo com simetria de dois picos (pico esquerdo equilibrado com pico direito <= 92% Xmax)
-  const hpfPlan = computeOptimalHpfHz(boxType, plan.Fb, plan.FbVr, currentCurves?.meta?.fc || Fs, Xmax_mm);
+  // BF-PROT-ALIGNMENT §3.6 (ALN-CRIT-05): ancora bp4 em fcR, inclui sealed e publica tupla de 14 campos
+  const hpfPlan = computeOptimalHpfHz(boxType, plan.Fb, plan.FbVr, currentCurves?.meta?.fc || Fs, Xmax_mm, {
+    fcR: currentCurves?.meta?.bpMetrics?.fcR || 0,
+    nominalRefPowerW: peNominal
+  });
   const hpfEl = document.getElementById('hpfCutoff');
-  if (hpfEl) hpfEl.value = String(hpfPlan.hpfHz);
+  if (hpfEl && hpfPlan.hpfSelected !== null) hpfEl.value = String(hpfPlan.hpfSelected);
+  else if (hpfEl && hpfPlan.hpfCandidate !== null) hpfEl.value = String(hpfPlan.hpfCandidate);
   if (opts.enableHpfIfNeeded && typeof setHpfEnabled === 'function') {
-    setHpfEnabled(Boolean(hpfPlan.needed && boxType !== 'sealed'), false);
+    setHpfEnabled(Boolean(hpfPlan.needed && hpfPlan.hpfStatus === 'FEASIBLE'), false);
   }
   recalculate();
 
   // Etapa 4: telemetria somente leitura do teto mecânico (95% Xmax) — NUNCA mutar #tsPe nominal do driver
   let peLimitMech = null;
-  if (opts.enableHpfIfNeeded && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
-    let maxXpk = 0;
+  let finalMaxXpk = 0;
+  let finalMaxXpkFreq = 0;
+  if (currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
     for (let i = 0; i < currentCurves.frequencies.length; i++) {
       const f = currentCurves.frequencies[i];
-      if (f >= 10 && f <= 300 && currentCurves.G8_ConeExcursion[i] > maxXpk) {
-        maxXpk = currentCurves.G8_ConeExcursion[i];
+      if (f >= 5 && f <= 300 && currentCurves.G8_ConeExcursion[i] > finalMaxXpk) {
+        finalMaxXpk = currentCurves.G8_ConeExcursion[i];
+        finalMaxXpkFreq = f;
       }
     }
-    if (maxXpk > Xmax_mm * 0.97) {
-      const peSafe = Math.max(2, Math.floor(peNominal * Math.pow((Xmax_mm * 0.95) / maxXpk, 2)));
+    if (opts.enableHpfIfNeeded && finalMaxXpk > Xmax_mm * 0.97) {
+      const peSafe = Math.max(2, Math.floor(peNominal * Math.pow((Xmax_mm * 0.95) / finalMaxXpk, 2)));
       if (peSafe < peNominal) peLimitMech = peSafe;
     }
   }
   plan.peLimitMech = peLimitMech;
+  plan.hpfStatus = hpfPlan.hpfStatus;
+  if (hpfPlan.hpfTuple) {
+    hpfPlan.hpfTuple.F3_sistema = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.F3_sys))
+      ? currentCurves.meta.F3_sys
+      : ((currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.F3)) ? currentCurves.meta.F3 : hpfPlan.hpfTuple.F3_sistema);
+    hpfPlan.hpfTuple.xMaxPredictedMm = finalMaxXpk > 0 ? finalMaxXpk : hpfPlan.hpfTuple.xMaxPredictedMm;
+    hpfPlan.hpfTuple.xMaxFreqHz = finalMaxXpk > 0 ? finalMaxXpkFreq : hpfPlan.hpfTuple.xMaxFreqHz;
+    hpfPlan.hpfTuple.xMaxMarginPct = (Xmax_mm > 0 && finalMaxXpk > 0) ? +(((Xmax_mm - finalMaxXpk) / Xmax_mm) * 100.0).toFixed(2) : hpfPlan.hpfTuple.xMaxMarginPct;
+  }
+  plan.hpfTuple = hpfPlan.hpfTuple;
+
+  // Dimensões ortogonais (BF-WF-001 / ALN-CRIT-02): nunca promover INFEASIBLE/UNVERIFIED a FEASIBLE
+  const violatedBarriers = [];
+  let feasibilityStatus = 'FEASIBLE';
+  let infeasibilityReason = null;
+  if (boxType === 'planar') {
+    feasibilityStatus = 'UNVERIFIED';
+    infeasibilityReason = 'EXTREMUM_UNVERIFIED';
+    violatedBarriers.push('EXTREMUM_UNVERIFIED');
+  } else if (hpfPlan.hpfStatus === 'UNVERIFIED') {
+    feasibilityStatus = 'UNVERIFIED';
+    infeasibilityReason = hpfPlan.infeasibilityReason || 'MISSING_CURVES_OR_XMAX';
+    violatedBarriers.push('HPF_UNVERIFIED');
+  } else {
+    if (finalMaxXpk > Xmax_mm) violatedBarriers.push('EXCURSION_OVER_XMAX');
+    if (hpfPlan.hpfStatus === 'INFEASIBLE') violatedBarriers.push('HPF_INFEASIBLE');
+    const velLim = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.velLimit)) ? currentCurves.meta.velLimit : Infinity;
+    const airVelCur = (currentCurves && currentCurves.meta && Number.isFinite(currentCurves.meta.airVel)) ? currentCurves.meta.airVel : 0;
+    if ((boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6') && airVelCur > velLim) {
+      violatedBarriers.push('PORT_AIR_VELOCITY_CRITICAL');
+    }
+    if (typeof lastElectricalAudit !== 'undefined' && lastElectricalAudit && lastElectricalAudit.valid === false) {
+      violatedBarriers.push('ELECTRICAL_CRITICAL');
+    }
+    if (violatedBarriers.length > 0) {
+      feasibilityStatus = 'INFEASIBLE';
+      infeasibilityReason = violatedBarriers[0];
+    }
+  }
+  const integralProtectionOk = (feasibilityStatus === 'FEASIBLE' && hpfPlan.hpfStatus === 'FEASIBLE' && violatedBarriers.length === 0);
+  plan.feasibilityStatus = feasibilityStatus;
+  plan.buildApproval = (feasibilityStatus === 'FEASIBLE') ? 'APPROVED_FOR_BUILD' : 'REJECTED_FOR_BUILD';
+  plan.exportAuthorization = (feasibilityStatus === 'FEASIBLE') ? 'EXPORTED_APPROVED' : 'BLOCKED';
+  plan.violatedBarriers = violatedBarriers;
+  plan.infeasibilityReason = infeasibilityReason;
+  plan.integralProtectionOk = integralProtectionOk;
+  if (currentCurves && currentCurves.meta) {
+    currentCurves.meta.hpfStatus = hpfPlan.hpfStatus;
+    currentCurves.meta.hpfTuple = hpfPlan.hpfTuple;
+    currentCurves.meta.integralProtectionOk = integralProtectionOk;
+    currentCurves.meta.feasibilityStatus = feasibilityStatus;
+    currentCurves.meta.buildApproval = plan.buildApproval;
+  }
 
   autofixWoodlockGeometry(`auto-design ${boxType}/${profile}`, { resetToMin: true });
   if (boxType === 'bass-reflex' && document.getElementById('portType')?.value === 'slot_wall' && syncSlotWidthToBoxSpan()) {
@@ -13688,6 +13853,19 @@ function updateWoodlock() {
       msg: `Duto / canal acústico reprovado no PGS (G09): ${g09Check.detail}.`
     });
   }
+  // BF-ENGINEERING-WORKFLOW-01 §3 Estágio 7: propaga TODOS os demais checks críticos de G01–G12
+  pgsChecks.forEach(ch => {
+    if (!ch || ch.pass || ch.code === 'G04' || ch.code === 'G08' || ch.code === 'G09') return;
+    if (ch.severity === 'warn') return;
+    const pCode = `PGS_${ch.code}_CRITICAL`;
+    if (!validation.issues.some(i => i.code === pCode)) {
+      validation.issues.push({
+        level: 'critical',
+        code: pCode,
+        msg: `Falha crítica PGS (${ch.code}): ${ch.detail || ch.label || 'violação geométrica'}.`
+      });
+    }
+  });
   validation.criticalCount = validation.issues.filter(i => i.level === 'critical').length;
   validation.warnCount = validation.issues.filter(i => i.level === 'warn').length;
   validation.valid = (validation.criticalCount === 0);
@@ -18482,26 +18660,152 @@ function printBuildPackA4(opts) {
   return exportBuildPackHtml(opts);
 }
 
-// CAD-06: Gate centralizado de exportação CAD (bloqueia erro crítico P0 e exige confirmação explícita em sopro/chuffing v_ar > velLimit)
+// CAD-06 & Estágio 7 (BF-ENGINEERING-WORKFLOW-01 §1.3 / §3): Gate centralizado de exportação com 3 dimensões ortogonais
+const BF_DIAGNOSTIC_EXCEPTION_STAMP = 'EXCEÇÃO DIAGNÓSTICA — NÃO APROVADO PARA FABRICAÇÃO/OPERAÇÃO';
+
 function checkCadExportGate(pack, opts) {
+  const violatedBarriers = [];
+  const stale = (typeof isProjectStageStale === 'function') ? Boolean(isProjectStageStale('cad')) : false;
+  const diagReq = Boolean(opts && (opts.diagnosticException === true || opts.confirmAeroOverride === true));
+
+  const finalize = (base) => {
+    const feas = base.feasibilityStatus;
+    const buildApp = (feas === 'FEASIBLE' && violatedBarriers.length === 0 && !base.hardBlock)
+      ? 'APPROVED_FOR_BUILD'
+      : 'REJECTED_FOR_BUILD';
+    const expAuth = base.exportAuthorization;
+    const stamp = (expAuth === 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD') ? BF_DIAGNOSTIC_EXCEPTION_STAMP : null;
+    if (pack) {
+      pack.feasibilityStatus = feas;
+      pack.buildApproval = buildApp;
+      pack.exportAuthorization = expAuth;
+      pack.diagnosticStamp = stamp;
+      pack.violatedBarriers = violatedBarriers.slice();
+    }
+    return Object.assign({}, base, {
+      feasibilityStatus: feas,
+      buildApproval: buildApp,
+      exportAuthorization: expAuth,
+      diagnosticStamp: stamp,
+      violatedBarriers: violatedBarriers.slice(),
+      stale
+    });
+  };
+
   if (!pack || !pack.validation || !pack.validation.valid) {
+    violatedBarriers.push('GEOMETRY_CRITICAL');
     const msgs = (pack && pack.validation && pack.validation.issues)
       ? pack.validation.issues.filter(i => i.level === 'critical').map(i => '• ' + i.msg).join('\n')
       : 'Geometria inválida.';
-    return { ok: false, reason: 'GEOMETRY_CRITICAL', msg: 'Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.' };
+    return finalize({
+      ok: false, hardBlock: true, reason: 'GEOMETRY_CRITICAL',
+      feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED',
+      msg: 'Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.'
+    });
   }
-  const aeroIssue = (pack.validation.issues || []).find(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL');
-  if (aeroIssue && !(opts && opts.confirmAeroOverride === true)) {
-    if (typeof confirm === 'function' && !(opts && opts.noPrompt)) {
-      const accepted = confirm('ALERTA DE VELOCIDADE NO DUTO (SOPRO/CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja confirmar a exportação CAD mesmo com velocidade acima do limiar de sopro/chuffing?');
-      if (!accepted) {
-        return { ok: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED', msg: aeroIssue.msg };
-      }
-      return { ok: true, aeroConfirmed: true };
+
+  // Bloqueios matemáticos/entrada (passividade, DSP_HPF_GE_LPF, entrada inválida)
+  if (typeof lastInputValidationError !== 'undefined' && lastInputValidationError) {
+    violatedBarriers.push(lastInputValidationError.code || 'FIS-02');
+    return finalize({
+      ok: false, hardBlock: true, reason: lastInputValidationError.code || 'FIS-02',
+      feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED',
+      msg: 'Exportação bloqueada por parâmetro de entrada inválido: ' + (lastInputValidationError.msg || 'valor inválido.')
+    });
+  }
+  const meta = (typeof currentCurves !== 'undefined' && currentCurves && currentCurves.meta) ? currentCurves.meta : null;
+  if (meta && meta.passivityOk === false) {
+    violatedBarriers.push('FIS_PASSIVITY_VIOLATION');
+    return finalize({
+      ok: false, hardBlock: true, reason: 'FIS_PASSIVITY_VIOLATION',
+      feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED',
+      msg: 'Exportação bloqueada: violação de passividade (Re(Z) < 0).'
+    });
+  }
+  if (meta && Array.isArray(meta.dspIssues)) {
+    const dspCrit = meta.dspIssues.find(i => i && (i.level === 'critical' || i.severity === 'critical'));
+    if (dspCrit) {
+      violatedBarriers.push(dspCrit.code || 'DSP_HPF_GE_LPF');
+      return finalize({
+        ok: false, hardBlock: true, reason: dspCrit.code || 'DSP_HPF_GE_LPF',
+        feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED',
+        msg: 'Exportação bloqueada por erro crítico de DSP: ' + (dspCrit.msg || dspCrit.code)
+      });
     }
-    return { ok: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED', msg: aeroIssue.msg };
   }
-  return { ok: true, aeroConfirmed: false };
+  if (opts && opts.enforceFreshness === true && stale) {
+    violatedBarriers.push('STALE_REVISION');
+    return finalize({
+      ok: false, hardBlock: true, reason: 'STALE_REVISION',
+      feasibilityStatus: 'UNVERIFIED', exportAuthorization: 'BLOCKED',
+      msg: 'Exportação bloqueada: estado desatualizado (STALE). Recalcule antes de exportar.'
+    });
+  }
+
+  // Barreiras operacionais / físicas (podem emitir DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD somente com flag explícita, nunca APPROVED_FOR_BUILD)
+  const aeroIssue = (pack.validation.issues || []).find(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL');
+  if (aeroIssue) violatedBarriers.push('PORT_AIR_VELOCITY_CRITICAL');
+
+  if (opts && opts.enforceExcursion === true && meta && Number.isFinite(meta.Xmax) && meta.Xmax > 0 && Array.isArray(currentCurves.G8_ConeExcursion)) {
+    let maxX = 0;
+    for (let i = 0; i < currentCurves.G8_ConeExcursion.length; i++) {
+      if (currentCurves.G8_ConeExcursion[i] > maxX) maxX = currentCurves.G8_ConeExcursion[i];
+    }
+    if (maxX > meta.Xmax) violatedBarriers.push('EXCURSION_OVER_XMAX');
+  }
+  if (meta && meta.hpfStatus === 'INFEASIBLE') violatedBarriers.push('HPF_INFEASIBLE');
+
+  if (!(opts && opts.ignoreElectrical === true) && typeof lastElectricalAudit !== 'undefined' && lastElectricalAudit && lastElectricalAudit.valid === false) {
+    const elCrits = (lastElectricalAudit.issues || []).filter(i => i.severity === 'critical');
+    elCrits.forEach(ic => violatedBarriers.push(ic.code || 'ELECTRICAL_CRITICAL'));
+    if (elCrits.length === 0) violatedBarriers.push('ELECTRICAL_CRITICAL');
+  }
+
+  if (violatedBarriers.length > 0) {
+    if (aeroIssue && violatedBarriers.length === 1 && !(opts && opts.diagnosticException === true)) {
+      if (opts && opts.confirmAeroOverride === true) {
+        return finalize({
+          ok: true, aeroConfirmed: true, hardBlock: false,
+          feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD'
+        });
+      }
+      if (typeof confirm === 'function' && !(opts && opts.noPrompt)) {
+        const accepted = confirm('ALERTA DE VELOCIDADE NO DUTO (SOPRO/CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja exportar como EXCEÇÃO DIAGNÓSTICA (não aprovado para fabricação)?');
+        if (!accepted) {
+          return finalize({
+            ok: false, hardBlock: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED',
+            feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED', msg: aeroIssue.msg
+          });
+        }
+        return finalize({
+          ok: true, aeroConfirmed: true, hardBlock: false,
+          feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD'
+        });
+      }
+      return finalize({
+        ok: false, hardBlock: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED',
+        feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED', msg: aeroIssue.msg
+      });
+    }
+    if (diagReq && opts && opts.diagnosticException === true) {
+      return finalize({
+        ok: true, aeroConfirmed: Boolean(aeroIssue), hardBlock: false,
+        feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD'
+      });
+    }
+    return finalize({
+      ok: false, hardBlock: false,
+      reason: violatedBarriers[0] === 'PORT_AIR_VELOCITY_CRITICAL' ? 'CAD_06_AIR_VELOCITY_BLOCKED' : violatedBarriers[0],
+      feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED',
+      msg: 'Exportação bloqueada por barreira(s) não atendida(s): ' + violatedBarriers.join(', ')
+    });
+  }
+
+  return finalize({
+    ok: true, aeroConfirmed: false, hardBlock: false,
+    feasibilityStatus: (meta && meta.boxType === 'planar') ? 'UNVERIFIED' : 'FEASIBLE',
+    exportAuthorization: (meta && meta.boxType === 'planar') ? 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD' : 'EXPORTED_APPROVED'
+  });
 }
 
 function exportBuildPackHtml(opts) {
@@ -22255,18 +22559,33 @@ function applyWizardRecommendation() {
     recalculate();
   }
 
-  const xmaxVal = Math.max(1.0, parseFloat(document.getElementById('tsXmax')?.value) || 10);
+  const xmaxVal = parseFloat(document.getElementById('tsXmax')?.value);
   if (typeof setHpfEnabled === 'function') {
     setHpfEnabled(false, false);
-    if (typeof computeOptimalHpfHz === 'function' && p.boxType !== 'sealed') {
-      const hpfPlan = computeOptimalHpfHz(p.boxType, p.Fb, p.FbVr, currentCurves?.meta?.fc || p.Fb, xmaxVal);
-      if (hpfPlan && hpfPlan.needed) {
+    let wizHpfPlan = null;
+    if (typeof computeOptimalHpfHz === 'function') {
+      wizHpfPlan = computeOptimalHpfHz(p.boxType, p.Fb, p.FbVr, currentCurves?.meta?.fc || p.Fb, xmaxVal, {
+        fcR: currentCurves?.meta?.bpMetrics?.fcR || 0
+      });
+      if (wizHpfPlan && wizHpfPlan.hpfStatus === 'FEASIBLE' && wizHpfPlan.needed && wizHpfPlan.hpfSelected !== null) {
         const hpfEl = document.getElementById('hpfCutoff');
-        if (hpfEl) hpfEl.value = String(hpfPlan.hpfHz);
+        if (hpfEl) hpfEl.value = String(wizHpfPlan.hpfSelected);
         setHpfEnabled(true, false);
       }
     }
     recalculate();
+    if (currentCurves && currentCurves.meta && wizHpfPlan) {
+      currentCurves.meta.hpfStatus = wizHpfPlan.hpfStatus;
+      currentCurves.meta.hpfTuple = wizHpfPlan.hpfTuple;
+      const maxXpkW = Array.isArray(currentCurves.G8_ConeExcursion) ? Math.max(...currentCurves.G8_ConeExcursion) : 0;
+      const xOkW = Number.isFinite(xmaxVal) && xmaxVal > 0 && maxXpkW <= xmaxVal;
+      const feasW = (p.boxType === 'planar') ? 'UNVERIFIED'
+        : ((wizHpfPlan.hpfStatus === 'UNVERIFIED' || !(Number.isFinite(xmaxVal) && xmaxVal > 0)) ? 'UNVERIFIED'
+          : ((wizHpfPlan.hpfStatus === 'FEASIBLE' && xOkW) ? 'FEASIBLE' : 'INFEASIBLE'));
+      currentCurves.meta.feasibilityStatus = feasW;
+      currentCurves.meta.buildApproval = (feasW === 'FEASIBLE') ? 'APPROVED_FOR_BUILD' : 'REJECTED_FOR_BUILD';
+      currentCurves.meta.integralProtectionOk = (feasW === 'FEASIBLE');
+    }
   }
 
   if (typeof autofixWoodlockGeometry === 'function') {
@@ -22316,6 +22635,18 @@ function ctxAction(action) {
     if (ov && prevOv !== null) ov.value = prevOv;
   }
 }
+
+document.addEventListener('change', e => {
+  const id = e && e.target && e.target.id;
+  if (!id || typeof bumpProjectStateRev !== 'function') return;
+  if (/^(ts|simNumDrivers)/.test(id)) bumpProjectStateRev('driver');
+  else if (id === 'tempInput') bumpProjectStateRev('simRef');
+  else if (/^(vbInput|vrInput|fbInput|fbVrInput|qlInput|portType|numDucts|ductDia|slotW|slotH|triCount|triA|triB|wlPlanar)/.test(id)) bumpProjectStateRev('alignment');
+  else if (/^(el|simApplyAmpLimits)/.test(id)) bumpProjectStateRev('limits');
+  else if (/^(hpfCutoff|hpfType|lpfCutoff|lpfType|ltFp|ltQp|thermalDeltaT)/.test(id)) bumpProjectStateRev('protection');
+  else if (/^(cabinLen|room)/.test(id)) bumpProjectStateRev('env');
+  else if (/^(wlWidthA|wlHeightB|wlThickness|wlShape|wlMountMode|wlBrace|wlBattens|wlWheel)/.test(id)) bumpProjectStateRev('cad_constructive');
+});
 
 document.addEventListener('click', e => {
   if (!e.target.closest || (!e.target.closest('.menu-item') && !e.target.closest('#chartContextMenu'))) {

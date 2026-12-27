@@ -494,26 +494,152 @@ function printBuildPackA4(opts) {
   return exportBuildPackHtml(opts);
 }
 
-// CAD-06: Gate centralizado de exportação CAD (bloqueia erro crítico P0 e exige confirmação explícita em sopro/chuffing v_ar > velLimit)
+// CAD-06 & Estágio 7 (BF-ENGINEERING-WORKFLOW-01 §1.3 / §3): Gate centralizado de exportação com 3 dimensões ortogonais
+const BF_DIAGNOSTIC_EXCEPTION_STAMP = 'EXCEÇÃO DIAGNÓSTICA — NÃO APROVADO PARA FABRICAÇÃO/OPERAÇÃO';
+
 function checkCadExportGate(pack, opts) {
+  const violatedBarriers = [];
+  const stale = (typeof isProjectStageStale === 'function') ? Boolean(isProjectStageStale('cad')) : false;
+  const diagReq = Boolean(opts && (opts.diagnosticException === true || opts.confirmAeroOverride === true));
+
+  const finalize = (base) => {
+    const feas = base.feasibilityStatus;
+    const buildApp = (feas === 'FEASIBLE' && violatedBarriers.length === 0 && !base.hardBlock)
+      ? 'APPROVED_FOR_BUILD'
+      : 'REJECTED_FOR_BUILD';
+    const expAuth = base.exportAuthorization;
+    const stamp = (expAuth === 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD') ? BF_DIAGNOSTIC_EXCEPTION_STAMP : null;
+    if (pack) {
+      pack.feasibilityStatus = feas;
+      pack.buildApproval = buildApp;
+      pack.exportAuthorization = expAuth;
+      pack.diagnosticStamp = stamp;
+      pack.violatedBarriers = violatedBarriers.slice();
+    }
+    return Object.assign({}, base, {
+      feasibilityStatus: feas,
+      buildApproval: buildApp,
+      exportAuthorization: expAuth,
+      diagnosticStamp: stamp,
+      violatedBarriers: violatedBarriers.slice(),
+      stale
+    });
+  };
+
   if (!pack || !pack.validation || !pack.validation.valid) {
+    violatedBarriers.push('GEOMETRY_CRITICAL');
     const msgs = (pack && pack.validation && pack.validation.issues)
       ? pack.validation.issues.filter(i => i.level === 'critical').map(i => '• ' + i.msg).join('\n')
       : 'Geometria inválida.';
-    return { ok: false, reason: 'GEOMETRY_CRITICAL', msg: 'Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.' };
+    return finalize({
+      ok: false, hardBlock: true, reason: 'GEOMETRY_CRITICAL',
+      feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED',
+      msg: 'Exportação bloqueada por erro crítico de geometria:\n\n' + msgs + '\n\nCorrija as cotas na aba Marcenaria CAD antes de exportar.'
+    });
   }
-  const aeroIssue = (pack.validation.issues || []).find(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL');
-  if (aeroIssue && !(opts && opts.confirmAeroOverride === true)) {
-    if (typeof confirm === 'function' && !(opts && opts.noPrompt)) {
-      const accepted = confirm('ALERTA DE VELOCIDADE NO DUTO (SOPRO/CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja confirmar a exportação CAD mesmo com velocidade acima do limiar de sopro/chuffing?');
-      if (!accepted) {
-        return { ok: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED', msg: aeroIssue.msg };
-      }
-      return { ok: true, aeroConfirmed: true };
+
+  // Bloqueios matemáticos/entrada (passividade, DSP_HPF_GE_LPF, entrada inválida)
+  if (typeof lastInputValidationError !== 'undefined' && lastInputValidationError) {
+    violatedBarriers.push(lastInputValidationError.code || 'FIS-02');
+    return finalize({
+      ok: false, hardBlock: true, reason: lastInputValidationError.code || 'FIS-02',
+      feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED',
+      msg: 'Exportação bloqueada por parâmetro de entrada inválido: ' + (lastInputValidationError.msg || 'valor inválido.')
+    });
+  }
+  const meta = (typeof currentCurves !== 'undefined' && currentCurves && currentCurves.meta) ? currentCurves.meta : null;
+  if (meta && meta.passivityOk === false) {
+    violatedBarriers.push('FIS_PASSIVITY_VIOLATION');
+    return finalize({
+      ok: false, hardBlock: true, reason: 'FIS_PASSIVITY_VIOLATION',
+      feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED',
+      msg: 'Exportação bloqueada: violação de passividade (Re(Z) < 0).'
+    });
+  }
+  if (meta && Array.isArray(meta.dspIssues)) {
+    const dspCrit = meta.dspIssues.find(i => i && (i.level === 'critical' || i.severity === 'critical'));
+    if (dspCrit) {
+      violatedBarriers.push(dspCrit.code || 'DSP_HPF_GE_LPF');
+      return finalize({
+        ok: false, hardBlock: true, reason: dspCrit.code || 'DSP_HPF_GE_LPF',
+        feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED',
+        msg: 'Exportação bloqueada por erro crítico de DSP: ' + (dspCrit.msg || dspCrit.code)
+      });
     }
-    return { ok: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED', msg: aeroIssue.msg };
   }
-  return { ok: true, aeroConfirmed: false };
+  if (opts && opts.enforceFreshness === true && stale) {
+    violatedBarriers.push('STALE_REVISION');
+    return finalize({
+      ok: false, hardBlock: true, reason: 'STALE_REVISION',
+      feasibilityStatus: 'UNVERIFIED', exportAuthorization: 'BLOCKED',
+      msg: 'Exportação bloqueada: estado desatualizado (STALE). Recalcule antes de exportar.'
+    });
+  }
+
+  // Barreiras operacionais / físicas (podem emitir DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD somente com flag explícita, nunca APPROVED_FOR_BUILD)
+  const aeroIssue = (pack.validation.issues || []).find(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL');
+  if (aeroIssue) violatedBarriers.push('PORT_AIR_VELOCITY_CRITICAL');
+
+  if (opts && opts.enforceExcursion === true && meta && Number.isFinite(meta.Xmax) && meta.Xmax > 0 && Array.isArray(currentCurves.G8_ConeExcursion)) {
+    let maxX = 0;
+    for (let i = 0; i < currentCurves.G8_ConeExcursion.length; i++) {
+      if (currentCurves.G8_ConeExcursion[i] > maxX) maxX = currentCurves.G8_ConeExcursion[i];
+    }
+    if (maxX > meta.Xmax) violatedBarriers.push('EXCURSION_OVER_XMAX');
+  }
+  if (meta && meta.hpfStatus === 'INFEASIBLE') violatedBarriers.push('HPF_INFEASIBLE');
+
+  if (!(opts && opts.ignoreElectrical === true) && typeof lastElectricalAudit !== 'undefined' && lastElectricalAudit && lastElectricalAudit.valid === false) {
+    const elCrits = (lastElectricalAudit.issues || []).filter(i => i.severity === 'critical');
+    elCrits.forEach(ic => violatedBarriers.push(ic.code || 'ELECTRICAL_CRITICAL'));
+    if (elCrits.length === 0) violatedBarriers.push('ELECTRICAL_CRITICAL');
+  }
+
+  if (violatedBarriers.length > 0) {
+    if (aeroIssue && violatedBarriers.length === 1 && !(opts && opts.diagnosticException === true)) {
+      if (opts && opts.confirmAeroOverride === true) {
+        return finalize({
+          ok: true, aeroConfirmed: true, hardBlock: false,
+          feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD'
+        });
+      }
+      if (typeof confirm === 'function' && !(opts && opts.noPrompt)) {
+        const accepted = confirm('ALERTA DE VELOCIDADE NO DUTO (SOPRO/CHUFFING):\n\n' + aeroIssue.msg + '\n\nDeseja exportar como EXCEÇÃO DIAGNÓSTICA (não aprovado para fabricação)?');
+        if (!accepted) {
+          return finalize({
+            ok: false, hardBlock: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED',
+            feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED', msg: aeroIssue.msg
+          });
+        }
+        return finalize({
+          ok: true, aeroConfirmed: true, hardBlock: false,
+          feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD'
+        });
+      }
+      return finalize({
+        ok: false, hardBlock: false, reason: 'CAD_06_AIR_VELOCITY_BLOCKED',
+        feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED', msg: aeroIssue.msg
+      });
+    }
+    if (diagReq && opts && opts.diagnosticException === true) {
+      return finalize({
+        ok: true, aeroConfirmed: Boolean(aeroIssue), hardBlock: false,
+        feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD'
+      });
+    }
+    return finalize({
+      ok: false, hardBlock: false,
+      reason: violatedBarriers[0] === 'PORT_AIR_VELOCITY_CRITICAL' ? 'CAD_06_AIR_VELOCITY_BLOCKED' : violatedBarriers[0],
+      feasibilityStatus: 'INFEASIBLE', exportAuthorization: 'BLOCKED',
+      msg: 'Exportação bloqueada por barreira(s) não atendida(s): ' + violatedBarriers.join(', ')
+    });
+  }
+
+  return finalize({
+    ok: true, aeroConfirmed: false, hardBlock: false,
+    feasibilityStatus: (meta && meta.boxType === 'planar') ? 'UNVERIFIED' : 'FEASIBLE',
+    exportAuthorization: (meta && meta.boxType === 'planar') ? 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD' : 'EXPORTED_APPROVED'
+  });
 }
 
 function exportBuildPackHtml(opts) {

@@ -164,11 +164,11 @@ test('FLOW-001: printBuildPackA4 exige checkCadExportGate em sopro critico (>7% 
   assert.strictEqual(pack.validation.valid, true, `Geometria deve estar válida para isolar gate aero: ${JSON.stringify(pack.validation.issues)}`);
   assert(pack.validation.issues.some(i => i.code === 'PORT_AIR_VELOCITY_CRITICAL'), 'Deveria gerar PORT_AIR_VELOCITY_CRITICAL');
 
-  const blocked = sb.printBuildPackA4({ noPrompt: true });
+  const blocked = sb.printBuildPackA4({ noPrompt: true, ignoreElectrical: true });
   assert.strictEqual(blocked, false, 'printBuildPackA4 deve bloquear quando há PORT_AIR_VELOCITY_CRITICAL sem confirmação');
   assert.strictEqual(printedCount, 0, 'window.print não deve ser chamado quando bloqueado');
 
-  const allowed = sb.printBuildPackA4({ confirmAeroOverride: true });
+  const allowed = sb.printBuildPackA4({ confirmAeroOverride: true, ignoreElectrical: true });
   assert.strictEqual(allowed, true, 'printBuildPackA4 deve prosseguir com confirmAeroOverride: true');
   timers.forEach(t => t.fn());
   assert.strictEqual(printedCount, 1, 'window.print deve ser chamado após confirmação');
@@ -365,16 +365,16 @@ test('FLOW-008: exportBuildPackJson/Dxf atualizam lastBuildPack e printBuildPack
 
   // Altera wlMdfPrice ou largura A diretamente no DOM sem chamar updateWoodlock antes
   d.getElementById('wlWidthA').value = '640';
-  const okJson = sb.exportBuildPackJson({ confirmAeroOverride: true });
+  const okJson = sb.exportBuildPackJson({ confirmAeroOverride: true, ignoreElectrical: true });
   assert.strictEqual(okJson, true);
   assert.strictEqual(vm.runInContext('lastBuildPack', ctx).dimensions.A, 640, 'exportBuildPackJson deve atualizar lastBuildPack antes de serializar');
 
   d.getElementById('wlWidthA').value = '680';
-  const okDxf = sb.exportBuildPackDxf({ confirmAeroOverride: true });
+  const okDxf = sb.exportBuildPackDxf({ confirmAeroOverride: true, ignoreElectrical: true });
   assert.strictEqual(okDxf, true);
   assert.strictEqual(vm.runInContext('lastBuildPack', ctx).dimensions.A, 680, 'exportBuildPackDxf deve atualizar lastBuildPack antes de exportar');
 
-  const okPrint = sb.printBuildPackA4({ confirmAeroOverride: true });
+  const okPrint = sb.printBuildPackA4({ confirmAeroOverride: true, ignoreElectrical: true });
   assert.strictEqual(okPrint, true);
   assert.strictEqual(printedCount, 0, 'Não deve imprimir antes da imagem pendente disparar load');
   assert(typeof fakeImgLoadCb === 'function', 'Deve registrar listener load na imagem pendente');

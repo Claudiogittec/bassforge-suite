@@ -2008,7 +2008,7 @@ runSuite('29. Lote P0-B CAD 3D (CAD-03 Collisions, CAD-04 Side-Firing, CAD-06 Ae
     A: 700, B: 520, C_top: 420, D_bot: 420, t: 18, nDrivers: 1, tsDia: 15, Sd_cm2: 855,
     boxType: 'bass-reflex', portType: 'round', numDucts: 1, ductDia: 4, ductThick: 1.5, LvCm: 15.0,
     airVel: 25.0
-  }) }, { confirmAeroOverride: true })`, ctx);
+  }) }, { confirmAeroOverride: true, ignoreElectrical: true })`, ctx);
   assert.strictEqual(gateConfirmed.ok, true, 'CAD-06: checkCadExportGate com confirmAeroOverride=true deve liberar exportação');
 
   const cad06FlaredOk = vm.runInContext(`validateBuildGeometry({

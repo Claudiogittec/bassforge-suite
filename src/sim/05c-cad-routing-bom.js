@@ -1173,6 +1173,19 @@ function updateWoodlock() {
       msg: `Duto / canal acústico reprovado no PGS (G09): ${g09Check.detail}.`
     });
   }
+  // BF-ENGINEERING-WORKFLOW-01 §3 Estágio 7: propaga TODOS os demais checks críticos de G01–G12
+  pgsChecks.forEach(ch => {
+    if (!ch || ch.pass || ch.code === 'G04' || ch.code === 'G08' || ch.code === 'G09') return;
+    if (ch.severity === 'warn') return;
+    const pCode = `PGS_${ch.code}_CRITICAL`;
+    if (!validation.issues.some(i => i.code === pCode)) {
+      validation.issues.push({
+        level: 'critical',
+        code: pCode,
+        msg: `Falha crítica PGS (${ch.code}): ${ch.detail || ch.label || 'violação geométrica'}.`
+      });
+    }
+  });
   validation.criticalCount = validation.issues.filter(i => i.level === 'critical').length;
   validation.warnCount = validation.issues.filter(i => i.level === 'warn').length;
   validation.valid = (validation.criticalCount === 0);
