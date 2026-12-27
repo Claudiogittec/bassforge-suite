@@ -9,12 +9,12 @@
 //     Deslocamento físico RMS da membrana: |v|/ω, com v = BL·I/Zm.
 //     Usado por: vented (5.0), bp4 (5.1), bp6_* (5.2+).
 //
-//   velocity_amplitude_under_I
+//   velocity_amplitude_under_I  (LEGADO)
 //     Amplitude de VELOCIDADE (não deslocamento) sob a aproximação
-//     I ≈ V/Re: BL·V/(Re·|Zm|). Usado por: free_air, sealed (Fases 4).
-//     NÃO é diretamente comparável com rms_displacement — a conversão real
-//     (unificar as três) fica para a fase de harmonização de convenções
-//     antes da auditoria final, por decisão da revisão externa.
+//     I ≈ V/Re: BL·V/(Re·|Zm|). Foi emitida por free_air/sealed nas Fases 4;
+//     o Módulo 2 unificou ambas em `rms_displacement`. Não é emitida por
+//     nenhuma topologia atual — mantida em ALL/isKnown apenas por
+//     compatibilidade de contrato.
 //
 // Regra: cada topologia declara `results.excursion_kind` e repete o campo em
 // cada entrada de `results.reference_points`. Topologias ainda em esboço

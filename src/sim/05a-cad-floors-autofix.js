@@ -6,21 +6,24 @@ let lastWoodlockFloors = { minA: 150, minB: 150, diaIn: 12, flangeOD: 315, cutou
 
 // Lote 3: inversa de Helmholtz do duto régua (mesma base numérica do reparo PORT_LV_NEGATIVE).
 // Usada para resolver a área do duto em UMA passada (sem reduzir/reverter slotH em loop).
+// A1 (WP-07/WP-12): c padrão vem da atmosfera do projeto (getProjectAtmosphere().c, m/s),
+// nunca de literal fixo de velocidade do som; kEnd sempre de portEndCorrection().
 function bfSlotHelmholtzCoefs(vbL, fbHz, kEnd, cCmPerS) {
-  const c = (Number.isFinite(cCmPerS) && cCmPerS > 0) ? cCmPerS : 339.8;
+  const cAtmo = getProjectAtmosphere().c;
+  const c = (Number.isFinite(cCmPerS) && cCmPerS > 0) ? cCmPerS : cAtmo;
   const w = 2.0 * Math.PI * Math.max(1.0, fbHz);
   return {
     aCoef: (c * c) / (w * w * Math.max(0.001, vbL / 1000.0)),
     bCoef: kEnd * 2.0 / Math.sqrt(Math.PI)
   };
 }
-function bfSlotAreaForLv(vbL, fbHz, kEnd, lvM) {
-  const cf = bfSlotHelmholtzCoefs(vbL, fbHz, kEnd);
+function bfSlotAreaForLv(vbL, fbHz, kEnd, lvM, cCmPerS) {
+  const cf = bfSlotHelmholtzCoefs(vbL, fbHz, kEnd, cCmPerS);
   const u = (cf.bCoef + Math.sqrt(cf.bCoef * cf.bCoef + 4.0 * cf.aCoef * Math.max(0, lvM))) / (2.0 * cf.aCoef);
   return u * u * 10000.0; // cm²
 }
-function bfSlotLvCm(vbL, fbHz, kEnd, spCm2) {
-  const cf = bfSlotHelmholtzCoefs(vbL, fbHz, kEnd);
+function bfSlotLvCm(vbL, fbHz, kEnd, spCm2, cCmPerS) {
+  const cf = bfSlotHelmholtzCoefs(vbL, fbHz, kEnd, cCmPerS);
   const spM2 = Math.max(1e-6, spCm2 / 10000.0);
   return (cf.aCoef * spM2 - cf.bCoef * Math.sqrt(spM2)) * 100.0;
 }
@@ -46,7 +49,7 @@ function bfResolvePlanarAutoC4(opts) {
   const pg0LvMm = pg0.LvCm * 10;
   const catastrophic = (pg0.vDuto > Vb) || (pg0LvMm > 2 * cEstMm) || (pg0LvMm > lvLimitMm * 4);
   if (!catastrophic) return null; // fenda construível: C4 automático canônico preservado
-  const spTargetCm2 = bfSlotAreaForLv(Vb, Fb, 1.343, lvLimitMm / 1000.0);
+  const spTargetCm2 = bfSlotAreaForLv(Vb, Fb, portEndCorrection('slot_wall'), lvLimitMm / 1000.0, cVal);
   const tsDia = parseFloat(opts.tsDia) || 12;
   const flangeOD = (typeof estimateDriverCutoutAndFlange === 'function')
     ? estimateDriverCutoutAndFlange(tsDia).flangeOD
@@ -232,14 +235,8 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
     const isTri0 = (pType === 'triangle');
     const boxType0 = document.getElementById('boxType')?.value || 'bass-reflex';
     const isBp0 = (boxType0 === 'bp4' || boxType0 === 'bp6');
-    const kEnd0 = (pType === 'slot_wall' || isTri0) ? 1.343 : (pType === 'flared' ? 0.850 : 0.732);
-    const minAreaCm2For = (vbL, fbHz, targetLvM = 0.06) => {
-      const w = 2.0 * Math.PI * Math.max(1.0, fbHz);
-      const aCoef = (339.8 * 339.8) / (w * w * Math.max(0.001, vbL / 1000.0));
-      const bCoef = kEnd0 * 2.0 / Math.sqrt(Math.PI);
-      const u = (bCoef + Math.sqrt(bCoef * bCoef + 4.0 * aCoef * targetLvM)) / (2.0 * aCoef);
-      return u * u * 10000.0;
-    };
+    const kEnd0 = portEndCorrection(pType);
+    const minAreaCm2For = (vbL, fbHz, targetLvM = 0.06) => bfSlotAreaForLv(vbL, fbHz, kEnd0, targetLvM);
     const vb0 = Math.max(1, parseFloat(document.getElementById('vbInput')?.value) || 50);
     const fb0 = Math.max(10, parseFloat(document.getElementById('fbInput')?.value) || 40);
     const vr0 = Math.max(1, parseFloat(document.getElementById('vrInput')?.value) || 50);
@@ -268,7 +265,7 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         sh = Math.max(sh, Math.min(maxSh, shTry));
         if (sw > maxSw) sw = maxSw;
         // Lote 3: garante Lv > 0 de verdade (não apenas área laminar) e nunca deixa Sp abaixo do limiar
-        const kEndLv0 = (pType === 'slot_wall') ? 1.343 : 0.732;
+        const kEndLv0 = portEndCorrection(pType);
         const spMinLv0 = bfSlotAreaForLv(vb0, fb0, kEndLv0, 0.065);
         if (sw * sh < spMinLv0) sh = Math.min(maxSh, Math.ceil((spMinLv0 / Math.max(1.0, sw)) * 2) / 2);
         if (bfSlotLvCm(vb0, fb0, kEndLv0, sw * sh) <= 0) {
@@ -491,7 +488,7 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
       const shEl = document.getElementById('slotH');
       const swElR = document.getElementById('slotW');
       if (shEl && swElR) {
-        const kEndR = (pTypeNow === 'slot_wall') ? 1.343 : 0.732;
+        const kEndR = portEndCorrection(pTypeNow);
         const vbR = Math.max(1, parseFloat(document.getElementById('vbInput')?.value) || 50);
         const fbR = Math.max(10, parseFloat(document.getElementById('fbInput')?.value) || 40);
         const cAvailR = Math.max(60, Math.min(lastBuildPack?.dimensions?.C_top || 300, lastBuildPack?.dimensions?.D_bot || 300));

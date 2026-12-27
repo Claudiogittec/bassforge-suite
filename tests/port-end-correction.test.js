@@ -128,9 +128,38 @@ function main() {
   const plan = fs.readFileSync(path.join(ROOT, 'docs', 'PHASE-2-PLAN.md'), 'utf8');
   assert(/WP-12[\s\S]{0,1200}concluído/.test(plan), 'PHASE-2-PLAN.md deve marcar WP-12 como concluído');
 
+  // ── 8. A1 (autofix CAD 05a): inversa de Helmholtz usa c(projeto) e kEnd único ──
+  const constantsSrcA1 = fs.readFileSync(path.join(SIM_DIR, '00-constants.js'), 'utf8');
+  const portsSrcA1 = fs.readFileSync(path.join(SIM_DIR, '03a-auto-design-ports.js'), 'utf8');
+  const autofixSrc = fs.readFileSync(path.join(SIM_DIR, '05a-cad-floors-autofix.js'), 'utf8');
+  const { bfSlotAreaForLv, bfSlotLvCm, speedOfSound } = new Function(
+    `${constantsSrcA1}\n${portsSrcA1}\n${autofixSrc}\nreturn { bfSlotAreaForLv, bfSlotLvCm, speedOfSound };`
+  )();
+  const lvTargetM = 0.065;
+  const c20 = speedOfSound(20);
+  const area20 = bfSlotAreaForLv(VB, FB, 0.732, lvTargetM);
+  const w20 = 2 * Math.PI * FB;
+  const aCoef20 = (c20 * c20) / (w20 * w20 * (VB / 1000.0));
+  const bCoef20 = 0.732 * 2.0 / Math.sqrt(Math.PI);
+  const u20 = (bCoef20 + Math.sqrt(bCoef20 * bCoef20 + 4.0 * aCoef20 * lvTargetM)) / (2.0 * aCoef20);
+  approx(area20, u20 * u20 * 1e4, 1e-9, '05a: área da régua usa c(20 °C) da atmosfera do projeto');
+  approx(bfSlotLvCm(VB, FB, 0.732, area20), lvTargetM * 100.0, 1e-9, '05a: ida-e-volta Lv (cm)');
+  const area0 = bfSlotAreaForLv(VB, FB, 0.732, lvTargetM, speedOfSound(0));
+  const c0 = speedOfSound(0);
+  const aCoef0 = (c0 * c0) / (w20 * w20 * (VB / 1000.0));
+  const u0 = (bCoef20 + Math.sqrt(bCoef20 * bCoef20 + 4.0 * aCoef0 * lvTargetM)) / (2.0 * aCoef0);
+  approx(area0, u0 * u0 * 1e4, 1e-9, '05a: área da régua usa c(0 °C) quando informado');
+  assert(area0 > area20, '05a: ar frio (0 °C) exige área maior');
+  const pgSlot = computePortGeometry({ portType: 'slot', slotW: 20, slotH: 4, slotWallThick: 18, Fb: FB, Vb: VB, c: c20 });
+  approx(bfSlotLvCm(VB, FB, 0.732, 80, c20), pgSlot.LvCm, 1e-9, '05a × 03a: Lv da régua idêntico');
+  assert(!autofixSrc.includes('339.8'), '05a não deve conter literal 339.8 (c vem de getProjectAtmosphere)');
+  assert(autofixSrc.includes('getProjectAtmosphere().c'), '05a deve derivar c de getProjectAtmosphere().c');
+  assert((autofixSrc.match(/portEndCorrection\(/g) || []).length >= 4, '05a deve usar portEndCorrection() para todo kEnd');
+
   console.log(
     'Correção de extremidade (WP-12): kEnd 0,732/0,850/1,343 travados; ' +
-      'd = D individual / Deq de área / Deq de 1 triângulo; acoplamento tratado como desacoplado (R-14)'
+      'd = D individual / Deq de área / Deq de 1 triângulo; Acoplamento tratado como desacoplado (R-14); ' +
+      'autofix CAD (05a) alinhado à atmosfera do projeto (A1)'
   );
   return true;
 }

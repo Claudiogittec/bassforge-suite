@@ -66,7 +66,7 @@ Conforme `engineering/bfrd/BFRD-01-CONTRACT.md` v1.0.
 | Valor de `excursion_kind` | Topologias | Significado |
 |---|---|---|
 | `rms_displacement` | `vented`, `bp4`, `bp6_parallel` | deslocamento físico RMS, \|v\|/ω |
-| `velocity_amplitude_under_I` | `free_air`, `sealed` | amplitude de VELOCIDADE sob I ≈ V/Re |
+| `velocity_amplitude_under_I` | — (legado; ex-`free_air`/`sealed` nas Fases 4) | amplitude de VELOCIDADE sob I ≈ V/Re — aposentada pelo Módulo 2 |
 
 Os dois campos **não são diretamente comparáveis** (histórico da Fase 5.0.1).
 O **Módulo 2** unificou `free_air`/`sealed` em deslocamento RMS físico

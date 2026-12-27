@@ -375,7 +375,7 @@ function computeVasFromMethod(freeAir, method, params = {}) {
     if (!Number.isFinite(spl1w) || spl1w < 60 || spl1w > 120) {
       return { valid: false, error: 'Método SPL 1W/1m exige sensibilidade entre 60 e 120 dB.' };
     }
-    const kSpl = (rho * c) / (2.0 * Math.PI * 4e-10);
+    const kSpl = splConstantFromRhoC(rho, c);
     const eta0In = Math.pow(10.0, spl1w / 10.0) / kSpl;
     const vasM3 = (eta0In * Math.pow(c, 3) * Qes) / (4.0 * Math.PI * Math.PI * Math.pow(Fs, 3));
     Vas_L = vasM3 * 1000.0;
@@ -397,7 +397,7 @@ function computeVasFromMethod(freeAir, method, params = {}) {
 
   const Bl = Math.sqrt((ws * Mms * Re) / Qes);
   const eta0 = (4.0 * Math.PI * Math.PI / Math.pow(c, 3)) * ((Math.pow(Fs, 3) * (Vas_L / 1000.0)) / Qes);
-  const kSpl = (rho * c) / (2.0 * Math.PI * 4e-10);
+  const kSpl = splConstantFromRhoC(rho, c);
   const spl1w = 10.0 * Math.log10(Math.max(1e-12, eta0) * kSpl);
   const spl283v = spl1w + 10.0 * Math.log10(8.0 / Math.max(0.5, zNom));
   if (![Vas_L, Cms, Mms, Bl, eta0, spl1w, spl283v].every(Number.isFinite)) {

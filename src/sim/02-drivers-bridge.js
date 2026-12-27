@@ -338,7 +338,7 @@ function updateSimAdvancedTelemetry(s) {
   const Bl = (s.Qes > 0 && Mms > 0 && s.Re > 0) ? Math.sqrt((w0 * Mms * s.Re) / s.Qes) : 0;
   const Rms = (s.Qms > 0 && Mms > 0) ? (w0 * Mms) / s.Qms : 0;
   const bl2_re = s.Re > 0 ? (Bl * Bl) / s.Re : 0;
-  const k_spl = (s.rho * s.c) / (2 * Math.PI * 4e-10);
+  const k_spl = splConstantFromRhoC(s.rho, s.c);
   const eta0 = (s.no_frac > 0) ? s.no_frac : 0;
   const spl1w_exact = eta0 > 0 ? 10 * Math.log10(k_spl * eta0) : null;
   const spl2v = (spl1w_exact !== null && s.Re > 0) ? spl1w_exact + 10 * Math.log10(8.0 / s.Re) : spl1w_exact;
