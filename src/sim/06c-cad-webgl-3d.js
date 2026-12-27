@@ -496,7 +496,12 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
     const emitTop = (x0, dx) => {
       const hs = resolveSlabHoles('P_TOP', x0, x0 + dx, ex, ey, ez);
       if (!pushPerforatedSlab(x0, x0 + dx, ozP, ozP + p.size[2], oyP, oyP + p.size[1], hs, (u, v, w) => [u, w, v], [0, 1, 0], [0, -1, 0], rgb, lrgb, cls, p.id, x0)) {
-        pushBox(x0, oyP, ozP, dx, p.size[1], p.size[2], rgb, lrgb, cls, p.id);
+        if (isTrap3d && p.size[2] <= env.C + 0.5) {
+          const tanR = Math.max(0, env.D - env.C) / Math.max(1, env.B);
+          pushTrapSide(x0, oyP, ozP + p.size[2], p.size[1], dx, rgb, lrgb, cls, p.id, zRt3d + ez, zRt3d + t * tanR + ez);
+        } else {
+          pushBox(x0, oyP, ozP, dx, p.size[1], p.size[2], rgb, lrgb, cls, p.id);
+        }
       }
     };
 
@@ -512,15 +517,14 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
       const xR = F - t + p.explodeDist * er;
       if (isTrap3d) {
         const slopeTan = Math.max(0, env.D - env.C) / Math.max(1, env.B);
-        const zShift = (ozP + p.size[2]) - D;
-        const zTopExtL = zRt3d + zShift + Math.max(0, dyL - env.B) * slopeTan;
-        const zTopExtR = zRt3d + zShift + Math.max(0, dyR - env.B) * slopeTan;
-        pushTrapSide(oxP, oyP, ozP + p.size[2], dyL, p.size[0], rgb, lrgb, cls, p.id, zRb3d + zShift, zTopExtL);
+        const zTopExtL = zRt3d + ez + Math.max(0, dyL - env.B) * slopeTan;
+        const zTopExtR = zRt3d + ez + Math.max(0, dyR - env.B) * slopeTan;
+        pushTrapSide(oxP, oyP, ozP + p.size[2], dyL, p.size[0], rgb, lrgb, cls, p.id, zRb3d + ez, zTopExtL);
         const sideHsTrap = resolveSlabHoles('P_SIDES', xR, xR + p.size[0], ex, ey, ez);
         if (sideHsTrap.length > 0 && pushPerforatedSlab(zRt3d, ozP + p.size[2], oyP, oyP + dyR, xR, xR + p.size[0], sideHsTrap, (u, v, w) => [w, v, u], [1, 0, 0], [-1, 0, 0], rgb, lrgb, cls, p.id, xR)) {
           // perforated trapezoidal side wall rendered with cutout
         } else {
-          pushTrapSide(xR, oyP, ozP + p.size[2], dyR, p.size[0], rgb, lrgb, cls, p.id, zRb3d + zShift, zTopExtR);
+          pushTrapSide(xR, oyP, ozP + p.size[2], dyR, p.size[0], rgb, lrgb, cls, p.id, zRb3d + ez, zTopExtR);
         }
       } else {
         pushBox(oxP, oyP, ozP, p.size[0], dyL, p.size[2], rgb, lrgb, cls, p.id);
@@ -529,13 +533,16 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
           pushBox(xR, oyP, ozP, p.size[0], dyR, p.size[2], rgb, lrgb, cls, p.id);
         }
       }
+    } else if (p.id === 'P_BASE' && isTrap3d && p.size[2] <= env.D + 0.5) {
+      const tanR = Math.max(0, env.D - env.C) / Math.max(1, env.B);
+      pushTrapSide(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, lrgb, cls, p.id, zRb3d - t * tanR + ez, zRb3d + ez);
     } else if (p.id === 'P_REAR' && isTrap3d) {
       const angR = ((env.angle || 0) * Math.PI) / 180;
       const tRearZ = t / Math.max(0.5, Math.cos(angR));
       const fullR = p.size[1] >= env.E - 0.5;
       const tanR = Math.max(0, env.D - env.C) / Math.max(1, env.B);
       const y0R = fullR ? 0 : t, y1R = fullR ? env.E : (t + env.B);
-      const zB0 = zRb3d + ez, zT0 = zRt3d + (fullR ? t * tanR : 0) + ez;
+      const zB0 = zRb3d - (fullR ? t * tanR : 0) + ez, zT0 = zRt3d + (fullR ? t * tanR : 0) + ez;
       const rp = [
         [0, y0R, zB0 - tRearZ], [F, y0R, zB0 - tRearZ], [F, y0R, zB0], [0, y0R, zB0],
         [0, y1R, zT0 - tRearZ], [F, y1R, zT0 - tRearZ], [F, y1R, zT0], [0, y1R, zT0]

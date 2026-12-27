@@ -136,8 +136,10 @@ for (const [pName, pCfg] of portCfgs) {
             assert(vx >= -0.8 && vx <= env.F + 0.8, `${tag} I-01: x=${vx.toFixed(1)} outside [0..${env.F}]`);
             assert(vy >= -0.8 && vy <= env.E + 0.8, `${tag} I-01: y=${vy.toFixed(1)} outside [0..${env.E}]`);
             assert(vz <= env.D_ext + 0.8, `${tag} I-01: z=${vz.toFixed(1)} > D_ext=${env.D_ext}`);
-            const frac = Math.max(0, Math.min(1, (vy - t) / Math.max(1, env.B)));
-            const zBackOuter = (vy < t - 0.5) ? 0 : ((isTrap ? (t + (env.D - env.C) * frac) : t) - tRearZ);
+            const rearPart = pgs.parts.find(p => p.id === 'P_REAR');
+            const fullR = rearPart && rearPart.size[1] >= env.E - 0.5;
+            const frac = fullR ? ((vy - t) / Math.max(1, env.B)) : Math.max(0, Math.min(1, (vy - t) / Math.max(1, env.B)));
+            const zBackOuter = (!fullR && vy < t - 0.5) ? 0 : ((isTrap ? (t + (env.D - env.C) * frac) : t) - tRearZ);
             assert(vz >= zBackOuter - 1.2, `${tag} I-01: z=${vz.toFixed(1)} < zBackOuter=${zBackOuter.toFixed(1)} at y=${vy.toFixed(1)}`);
           }
 

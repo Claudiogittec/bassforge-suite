@@ -1349,8 +1349,20 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
         pushBoxFaces(oxP, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, scCol, alpha, p.id);
       }
     } else if (p.id === 'P_TOP' && p.topSplit) {
-      pushBoxFaces(p.topSplit.xLeft + ex, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, scCol, alpha, p.id);
-      pushBoxFaces(p.topSplit.xRight + ex, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, scCol, alpha, p.id);
+      const tanT = Math.max(0, env.D - env.C) / Math.max(1, env.B);
+      if (isTrap3d && p.size[2] <= env.C + 0.5) {
+        pushTrapSideFaces(p.topSplit.xLeft + ex, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, scCol, alpha, p.id, false, zRt3d + ez, zRt3d + t * tanT + ez);
+        pushTrapSideFaces(p.topSplit.xRight + ex, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, scCol, alpha, p.id, false, zRt3d + ez, zRt3d + t * tanT + ez);
+      } else {
+        pushBoxFaces(p.topSplit.xLeft + ex, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, scCol, alpha, p.id);
+        pushBoxFaces(p.topSplit.xRight + ex, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, scCol, alpha, p.id);
+      }
+    } else if (p.id === 'P_TOP' && isTrap3d && p.size[2] <= env.C + 0.5) {
+      const tanT = Math.max(0, env.D - env.C) / Math.max(1, env.B);
+      pushTrapSideFaces(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, scCol, alpha, p.id, false, zRt3d + ez, zRt3d + t * tanT + ez);
+    } else if (p.id === 'P_BASE' && isTrap3d && p.size[2] <= env.D + 0.5) {
+      const tanB = Math.max(0, env.D - env.C) / Math.max(1, env.B);
+      pushTrapSideFaces(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, scCol, alpha, p.id, false, zRb3d - t * tanB + ez, zRb3d + ez);
     } else if (p.id === 'P_SIDES') {
       const dyL = p.leftTopExtend ? (p.size[1] + t) : p.size[1];
       const dyR = p.rightTopExtend ? (p.size[1] + t) : p.size[1];
@@ -1367,7 +1379,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       const fullR = p.size[1] >= env.E - 0.5;
       const tanR = Math.max(0, env.D - env.C) / Math.max(1, env.B);
       const y0R = fullR ? 0 : t, y1R = fullR ? env.E : (t + env.B);
-      const zB0 = zRb3d + ez, zT0 = zRt3d + (fullR ? t * tanR : 0) + ez;
+      const zB0 = zRb3d - (fullR ? t * tanR : 0) + ez, zT0 = zRt3d + (fullR ? t * tanR : 0) + ez;
       const pts = [
         project(0, y0R, zB0 - tRearZ), project(F, y0R, zB0 - tRearZ), project(F, y0R, zB0), project(0, y0R, zB0),
         project(0, y1R, zT0 - tRearZ), project(F, y1R, zT0 - tRearZ), project(F, y1R, zT0), project(0, y1R, zT0)
