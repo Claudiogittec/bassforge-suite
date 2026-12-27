@@ -1,6 +1,6 @@
 # BassForge — Plano de Execução da Fase 2 (Governança Científica)
 
-**Status:** proposto em 2026-12-16 — **nenhuma alteração de física foi aplicada** por este documento.
+**Status:** proposto em 2026-12-16 — **nenhuma alteração de física foi aplicada** por este documento. **Atualização 2026-12-27:** F2.0–F2.2 e WP-13/WP-14 concluídos; o gate atual tem **39/39 etapas PASS** (Guardian 43/43) — as menções a "19/19", "18/18" e "17/17" abaixo são o total histórico da época de cada WP.
 **Deriva de:** [`SCIENCE-TRACEABILITY.md`](./SCIENCE-TRACEABILITY.md) §6 (o que ainda não pode ser provado) e §7 (fila de correções candidatas).
 **Base congelada:** Fase 1 em `a0d7e29` (v1.4.0) + correções de dados/UI de 2026-12-16 (`f890eee`, `0099a1f`, `c46c5a3`, `3ae53d5`).
 **Ferramenta de apoio:** `npm run audit:phase2` — inventário somente leitura das divergências (ver Anexo A).
@@ -12,7 +12,7 @@
 1. **Unidade de trabalho = WP** (work package). Cada WP entra por **um único PR**, com **um único tema físico**. Não se mistura "rotular heurística" com "trocar equação".
 2. **Definition of Done (DoD) de todo WP:**
    - [ ] Mudança aplicada apenas em `src/`, `tools/` ou `docs/` (nunca nos HTMLs gerados).
-   - [ ] `node scripts/build.js` + `npm test` → **gate 19/19 PASS** (evidência colada no PR). `--mirror` é opcional (best-effort).
+   - [ ] `node scripts/build.js` + `npm test` → **gate completo PASS** (39/39 etapas em 2026-12-27; "19/19" era o total na redação do plano). `--mirror` é opcional (best-effort).
    - [ ] **Teste nomeado** que falharia antes da mudança e passa depois (Red ➔ Green), ou, para WP puramente documental, `audit:phase2` antes/depois.
    - [ ] Linha correspondente atualizada em `docs/SCIENCE-TRACEABILITY.md` **e** em `docs/REFERENCIAS.md` (status `R-xx`).
    - [ ] `CHANGELOG.md` com entrada semântica; `version.json`/`package.json` bumpados quando o comportamento numérico muda.
@@ -205,4 +205,14 @@ Números exatos das constantes (verificados por cálculo direto):
 
 ---
 
-**Regra final:** este plano não autoriza mudança de física por si só. Cada WP precisa do seu PR com o DoD completo; o gate 19/19 e o `audit:phase2` antes/depois são a evidência mínima aceita.
+**Regra final:** este plano não autoriza mudança de física por si só. Cada WP precisa do seu PR com o DoD completo; o gate completo (39/39 etapas em 2026-12-27; 19/19 na redação do plano) e o `audit:phase2` antes/depois são a evidência mínima aceita.
+
+---
+
+## 6. Fechamento do WP-12 — A1 (autofix CAD alinhado à atmosfera do projeto, 2026-12-27)
+
+**Problema (achado A1 da varredura sincronizada):** `src/sim/05a-cad-floors-autofix.js` reimplementava a inversa de Helmholtz do duto régua com `c = 339,8 m/s` e `kEnd` 0,732/0,850/1,343 hardcoded (`bfSlotHelmholtzCoefs`, `minAreaCm2For`, `kEnd0`, `kEndLv0`, `kEndR`), enquanto o solver usa `getProjectAtmosphere().c` (`speedOfSound(T)`) e `portEndCorrection(portType)` (`03a`). Δc = −1,04% → Δárea ≈ −2,1% a mesmo `Lv`, e a autofix ignorava a temperatura do projeto.
+
+**Ação:** `bfSlotHelmholtzCoefs` passa a usar `getProjectAtmosphere().c` por padrão; `bfSlotAreaForLv`/`bfSlotLvCm` aceitam `cCmPerS` opcional (m/s); todos os `kEnd` da autofix delegam a `portEndCorrection()`; `bfResolvePlanarAutoC4` passa `cVal` explícito.
+
+**Evidência:** `tests/port-end-correction.test.js` §8 trava paridade 05a × 03a (`Lv` idêntico a 20 °C), dependência de `c(T)`, ausência do literal 339.8 e uso de `portEndCorrection()`. Gate completo 39/39 PASS.

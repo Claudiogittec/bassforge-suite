@@ -7,6 +7,17 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ## [Não lançado] - Fase 2 (governança científica)
 
+### Alterado (varredura sincronizada da equipe — 2026-12-27)
+- **A1 (autofix CAD alinhado à atmosfera do projeto — WP-12)**: `src/sim/05a-cad-floors-autofix.js` deixa de usar `c = 339,8 m/s` e `kEnd` hardcoded (0,732/0,850/1,343/1,343). `bfSlotHelmholtzCoefs` usa `getProjectAtmosphere().c` (m/s) por padrão; `bfSlotAreaForLv`/`bfSlotLvCm` aceitam `c` opcional; todo `kEnd` delega a `portEndCorrection(portType)` (`03a`); `bfResolvePlanarAutoC4` passa `cVal` explícito. Em 20 °C, `Δc = −1,04%` → `Δárea ≈ −2,1%` a mesmo `Lv` (antes 339,8 m/s em vez de 343,37 m/s).
+- **WP-07 (fechamento)**: `K_SPL = ρc/(2π·4e-10)` inline em `02-drivers-bridge.js` e `08b-zma-metrology.js` (2 sítios) passa a usar `splConstantFromRhoC(ρ, c)` de `00-constants.js`; nenhum valor numérico muda.
+- **Regressão**: `tests/port-end-correction.test.js` §8 (paridade 05a × 03a no `Lv` a 20 °C, dependência de `c(T)`, ausência do literal 339.8 e uso de `portEndCorrection()`).
+- **Governança ressincronizada**: `AGENTS.md` (§1: 27 módulos JS = 20 em `src/sim/` + 7 em `topologies/`; §3.2: sliders restritos a `vbRange`/`vrRange`/`fbVrRange`/`fbRange`, contrato da Suíte 3 do Guardian), `README.md` (43 suítes + 4 sub-suítes BFRD-01), `docs/PHASE-2-PLAN.md` (nota de status 2026-12-27 e §6 de fechamento do A1), `implementation_plan.md` e `task.md` (bloco 2026-12-27; estado real: gate 39/39, Guardian 43/43, HEAD `5ad6679`).
+- **Evidência**: `node scripts/build.js` + `npm test` → gate **39/39 PASS**; `node tests/guardian.test.js` → **43/43** + 4 sub-suítes BFRD-01.
+
+### Documentado (homologação BF-PROT — Etapas 0–7, 2026-12-23 a 2026-12-27)
+- `docs/BF-MASTER.md` (Etapa 0), `docs/BF-ENGINEERING-WORKFLOW-01.md` (Etapa 1), `BF-PROT-DRIVER` (Etapa 2), `BF-PROT-SEALED` (Etapa 3), `BF-PROT-BASSREFLEX` (Etapa 4), `BF-PROT-BP4`/`BP6`/`PLANAR`/`FREEAIR` (Etapa 5), `BF-PROT-ALIGNMENT` (Etapa 6) e `BF-PROT-GRAPHS` (Etapa 7) homologados e congelados como v1.0 sobre os commits `bb120c8`…`5ad6679`. Os contratos-alvo v1.5 descritos nesses documentos **não** estão implementados no código v1.4.
+- Auditoria de render 2D/3D de 2026-12-20 (Suíte 43 / WebGL context-loss / aba Verificação ao vivo) registrada em `task.md`.
+
 ### Alterado (limpeza visual dos gráficos de duto e atraso de grupo)
 - **Removidas as curvas pontilhadas de referência** dos gráficos `#9 Port Air Velocity` (`St=1.0 (heur.)`) e `#13 Group Delay` (`1 ciclo` e `Futtrup`) em `src/sim/04-charts-canvas.js`. Os limites horizontais (`5%/10% Mach`, `20 ms`) e os avisos/leituras numéricas permanecem inalterados; nenhuma fórmula, limiar ou curva principal mudou.
 
