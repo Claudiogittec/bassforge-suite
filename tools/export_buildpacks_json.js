@@ -67,7 +67,7 @@ const cases = [
   { file: '05_planar_quadrado.json', topo: 'planar', port: 'round', pStyle: 'square' },
   { file: '06_planar_triangulo.json', topo: 'planar', port: 'round', pStyle: 'triangle' },
   { file: '07_free_air.json', topo: 'free-air', port: 'round', pStyle: 'square' },
-  { file: '08_bp6_paralela.json', topo: 'bp6', port: 'round', pStyle: 'square', bp: 'bp6', bp6Mode: 'parallel' },
+  { file: '08_bp6_paralela.json', topo: 'bp6', port: 'round', pStyle: 'square', bp: 'bp6' },
   { file: '09_selada_trapezoidal.json', topo: 'sealed', port: 'round', pStyle: 'square', shape: 'trapezoidal', angle: '15' },
   { file: '10_dutada_regua_vertical.json', topo: 'bass-reflex', port: 'slot_wall', pStyle: 'square', slotOrient: 'vertical', slotW: '58', slotH: '7' },
   { file: '11_dutada_triangulo.json', topo: 'bass-reflex', port: 'triangle', pStyle: 'square', triCount: '4', triA: '14', triB: '14' }

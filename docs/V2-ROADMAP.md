@@ -1,6 +1,6 @@
 # Roadmap Estrutural BassForge SUITE `v2.0`
 
-**Status:** Planejamento aprovado (somente especificação — baselines `v1.x` congeladas)
+**Status:** Decisões arquiteturais aprovadas (`WP-18` Padrão Científico Global; `landing-v2.html` e resíduos `bp6_series` removidos — baselines `v1.x` permanecem congeladas em `main`)
 **Data:** 2026-12-27
 **Base:** `v1.5.0` (commit `03f0718`, gate `46/46 PASS`, `GM-BFRD-01-v1` congelado)
 
@@ -33,7 +33,11 @@
 ## 3. Protocolo de Transição para `GM-BFRD-01-v2`
 
 1. **Congelar a linha `v1.x`:** manter `engineering/bfrd/reference-projects/` e `GM-BFRD-01-v1` intactos na tag `v1.5.x` (não sobrescrever hashes históricos).
-2. **Decidir o ambiente canônico (`WP-18`):** ar seco ideal (`1,2041 kg/m³`, `343,2 m/s` ou `343,37 m/s`) ou modelo úmido `CIPM-2007` com altitude/umidade explícitas.
+2. **Ambiente canônico aprovado (`WP-18` — Padrão Científico Global):** ar seco padrão internacional (ISO 2533 / IEC 60268-5 / AES2 / NIST) a `T0 = 20,0 °C` (`293,15 K`), `P0 = 101 325 Pa` (`1013,25 hPa`), `RH = 0%`, `R_d = 287,058 J/(kg·K)`, `γ = 1,400`:
+   - `ρ0(T, P) = P / (R_d · T_K)` → **`1,2041 kg/m³`** (`1,204089 kg/m³`) @ `20 °C`, `101 325 Pa`.
+   - `c0(T) = √(γ · R_d · T_K)` → **`343,236 m/s`** (convenção `BFRD-01.json`: `343,2 m/s`, desvio `< 0,01%`).
+   - Extensão opcional para umidade relativa (`RH`) e altitude/pressão (`P`): **CIPM-2007** (`ρ`) + **Cramer 1993** (`c`), colapsando para o ar seco padrão em `RH = 0%`.
+   - *Congelamento:* `GM-BFRD-01-v1` (`1,204 / 343,37`) e `BF_ATMO_REF` (`1,205585 / 343,370064`) permanecem congelados em `main` (`v1.5.x`); a migração efetiva ocorre no Lote A da branch `release/v2.0` com publicação de `GM-BFRD-01-v2`.
 3. **Executar em branch dedicada `release/v2.0`:**
    - Lote A: particionar `03c` + `WP-18` (ambiente único) + `PAR-FOR-005/006`.
    - Lote B: `PAR-FOR-001` (`FA-CRIT-01`) + `PAR-FOR-002` + `FA-CRIT-02`.
@@ -43,16 +47,7 @@
 
 ---
 
-## 4. Comparativo Técnico: Landing Page (`main` vs `landing-v2.html` / `solution-first-refresh`)
+## 4. Decisão Consolidada: Landing Page & Remoção de Resíduos `bp6_series`
 
-Análise somente leitura (nenhum arquivo experimental foi promovido, modificado ou apagado):
-
-| Critério | `landing.html` (`main` `v1.5.0`) | `landing-v2.html` (local, ignorado) | `origin/landing/solution-first-refresh` (`731163f`) |
-| :--- | :--- | :--- | :--- |
-| Tamanho | **`62.361 B`** | `89.166 B` | ~`152 KB` (branch isolada, 4 commits) |
-| Conformidade Guardian S33 (anti-slop) | **100% PASS** (4 projetos, zero cards ocultos, CTA único) | Não validado no gate | Não validado no gate `v1.5.0` |
-| QA responsivo (`1440` / `768` / `390`) | **3/3 PASS** (corrigido em `03f0718`, zero overflow X) | Não testado | Não testado |
-| Integração `build.js` / `release.yml` | **Sim** (badge `v1.5.0` + asset da release) | Não | Não |
-| Manutenção | Baixa (enxuta, foco técnico) | Média (arquivo solto local) | Alta (reestruturada fora de `main`) |
-
-**Recomendação:** manter **`landing.html`** de `main` como página oficial em toda a linha `v1.x`. Se desejar avaliar elementos de narrativa da branch `origin/landing/solution-first-refresh` para `v2.0`, faça um cherry-pick editorial seletivo submetido à Suíte 33 do Guardian e ao QA visual nos 3 viewports — preservando `landing-v2.html` fora do repositório até decisão explícita.
+- **Landing Page oficial (`landing.html`):** confirmada como página única oficial do BassForge SUITE (`62.361 B`, 100% PASS na Suíte 33 do Guardian e 3/3 viewports no QA responsivo `1440`/`768`/`390`). O arquivo experimental local **`landing-v2.html`** foi **apagado** e sua entrada removida de `.gitignore`. A branch remota `origin/landing/solution-first-refresh` (`731163f`) permanece apenas como histórico remoto fora de `main`.
+- **Remoção final de resíduos `bp6_series`:** removidos os casos mortos `05_bp6s_*` e referências obsoletas a `bp6Mode` nos scripts auxiliares `tools/export_tree_01_08.js` e `tools/export_buildpacks_json.js`. Permanecem ativos **exclusivamente** os bloqueios defensivos fail-closed (`src/sim/01-presets-analysis.js`, `tools/bfrd-reference/io.js`, `tests/bfrd-golden-master.test.js`, `tests/forensic-lote3-v15.test.js` e `tests/guardian.test.js`) que rejeitam JSONs legados e impedem qualquer regressão.

@@ -56,11 +56,14 @@ Convenções de origem:
 1. **Agora (v1.4.1):** nenhuma alteração em `BFRD-01.json`, nos fixtures `reference-projects/`,
    em `REF_ENV` do Golden Master ou em `BF_ATMO_REF`. O Golden Master continua sendo a rede de
    segurança de regressão; ele não é re-baselinado para "fazer a diferença desaparecer".
-2. **Futuro (pós-v1.5, com decisão explícita):** escolher o ambiente canônico único (provavelmente
-   `BF_ATMO_REF` ou um `Environment PRO` com ar seco ideal + umidade/altitude `CIPM-2007`),
-   publicar nova baseline **`GM-BFRD-01-v2`** com novo `expected_hash` em todos os fixtures,
-   atualizar `BFRD-01.json` (nova versão de registro), `deriveBfrdVasL()` e a documentação de
-   rastreabilidade, com um teste que prove o antes/depois dos KPIs afetados.
+2. **Decisão aprovada para `v2.0` (`WP-18`, 2026-12-27):** adotar o **Padrão Científico Global**
+   (ISO 2533 / IEC 60268-5 / AES2 / NIST — ar seco padrão a `T0 = 20,0 °C = 293,15 K`,
+   `P0 = 101 325 Pa`, `RH = 0%`, `R_d = 287,058 J/(kg·K)`, `γ = 1,400`, `ρ0 = 1,2041 kg/m³`,
+   `c0 = √(γ·R_d·T_K) = 343,236 m/s`, alinhado à convenção `BFRD-01.json` `1,2041 / 343,2`, com
+   extensão opcional `CIPM-2007` + Cramer 1993 para umidade/altitude). A migração ocorre na branch
+   `release/v2.0` com publicação da nova baseline **`GM-BFRD-01-v2`** e novos `expected_hash` em
+   todos os fixtures, atualização de `BFRD-01.json` (nova versão de registro), `deriveBfrdVasL()`
+   e da documentação de rastreabilidade, com teste de antes/depois dos KPIs afetados.
 3. **Regra:** um mesmo relatório nunca deve comparar números gerados com ambientes diferentes
    sem declarar qual `environmentModelId`/`environment` foi usado em cada curva.
 

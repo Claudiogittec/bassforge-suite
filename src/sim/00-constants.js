@@ -52,7 +52,7 @@ function airDensity(tempC) {
 
 /**
  * Massa específica de ar seco ideal (R_d = 287,058 J/(kg·K), +0,124% vs legado 1,205585 @ 20 °C)
- * para uso em cálculos ambientais explícitos (Environment PRO).
+ * para uso em cálculos ambientais explícitos (padrão científico global ISO 2533 / gás ideal).
  */
 function airDensityDryIdeal(tempC, pAtmHpa = BF_ATMO_REF.p_atm_hpa) {
   const t = Number.isFinite(Number(tempC)) ? Number(tempC) : BF_ATMO_REF.tempC;

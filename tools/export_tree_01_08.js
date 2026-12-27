@@ -59,7 +59,7 @@ const ctx = vm.createContext({
 vm.runInContext(scripts, ctx);
 vm.runInContext('initUI();', ctx);
 
-// Matriz completa 54/54 da arvore 01_CAIXA_SELADA .. 08_BAFFLE_INFINITO_FREE_AIR
+// Matriz completa 50/50 da arvore 01_CAIXA_SELADA .. 08_BAFFLE_INFINITO_FREE_AIR (BP6 Serie removida)
 const cases = [];
 const shapes = [['ret', 'rectangular'], ['trap', 'trapezoidal']];
 
@@ -146,7 +146,7 @@ for (const [sTag, shape] of shapes) {
 for (const n of [1, 2]) {
   cases.push({
     file: `04_bp6p_quad_ret_${n}sub.json`,
-    topo: 'bp6', bp: 'bp6', bp6Mode: 'parallel', port: 'slot_wall', shape: 'rectangular', n,
+    topo: 'bp6', bp: 'bp6', port: 'slot_wall', shape: 'rectangular', n,
     vb: n === 2 ? '120' : '70', vr: n === 2 ? '160' : '90', fb: n === 2 ? '48.0' : '58.0', fbVr: n === 2 ? '34.0' : '42.0',
     slotW: '40', slotH: n === 2 ? '10' : '6'
   });
@@ -155,21 +155,9 @@ for (const [sTag, shape] of shapes) {
   for (const n of [1, 2]) {
     cases.push({
       file: `04_bp6p_red_${sTag}_${n}sub.json`,
-      topo: 'bp6', bp: 'bp6', bp6Mode: 'parallel', port: 'round', shape, n,
+      topo: 'bp6', bp: 'bp6', port: 'round', shape, n,
       vb: n === 2 ? '120' : '70', vr: n === 2 ? '160' : '90', fb: n === 2 ? '48.0' : '58.0', fbVr: '34.0',
       ductDia: n === 2 ? '5.0' : '4.0', numDucts: '2'
-    });
-  }
-}
-
-// 05_BANDPASS_6_ORDEM_SERIE (4)
-for (const [sTag, shape] of shapes) {
-  for (const n of [1, 2]) {
-    cases.push({
-      file: `05_bp6s_${sTag}_${n}sub.json`,
-      topo: 'bp6', bp: 'bp6', bp6Mode: 'series', port: 'round', shape, n,
-      vb: n === 2 ? '140' : '70', vr: n === 2 ? '220' : '90', fb: n === 2 ? '46.0' : '58.0', fbVr: '34.0',
-      ductDia: '4.0', numDucts: '2'
     });
   }
 }
@@ -240,7 +228,6 @@ for (const c of cases) {
     elements.get('vrInput').value = c.vr || '90';
     elements.get('fbInput').value = c.fb || '55.0';
     if (c.bp === 'bp6') {
-      elements.get('bp6Mode').value = c.bp6Mode || 'parallel';
       elements.get('fbVrInput').value = c.fbVr || '38.0';
     }
   }

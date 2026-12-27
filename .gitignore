@@ -10,6 +10,3 @@ __pycache__/
 
 # Relatórios temporários de varredura de agentes
 *-report.md
-
-# WIP de landing não rastreado (decisão pendente: promover à branch landing/solution-first-refresh ou arquivar)
-landing-v2.html
