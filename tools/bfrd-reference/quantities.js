@@ -54,6 +54,25 @@ function splRelFromAbs(splAbsDb, splRefDb) {
 }
 
 /**
+ * SPL analítico de referência da banda passante (2π, r = 1 m, Le = 0).
+ * Desacopla spl_rel_db de fRef = 1000 Hz (FA-CRIT-02).
+ */
+function splRefPassband2Pi(p, env, excNorm, rM = 1.0) {
+  const Rg = (excNorm && Number.isFinite(excNorm.source_impedance_ohm)) ? excNorm.source_impedance_ohm : 0.0;
+  let iRef = 0.0;
+  if (excNorm.type === 'current') {
+    iRef = Math.abs(excNorm.value);
+  } else if (excNorm.type === 'power') {
+    const vSrc = Math.sqrt(excNorm.value * p.Re);
+    iRef = vSrc / (p.Re + Rg);
+  } else {
+    iRef = Math.abs(excNorm.value) / (p.Re + Rg);
+  }
+  const pRef = (env.rho0 * p.BL * p.Sd * iRef) / (2 * Math.PI * rM * p.Mms);
+  return 20 * Math.log10(Math.max(1e-30, pRef) / P_REF_PA);
+}
+
+/**
  * Potência acústica radiada em campo hemisférico 2π por fonte compacta (ka << 1):
  *   P_ac(f) = (rho0 · ω² · |U_total(f)|²) / (2π · c0)
  */
@@ -89,6 +108,7 @@ module.exports = Object.freeze({
   pressureRmsCompact2Pi,
   splAbsCompact2Pi,
   splRelFromAbs,
+  splRefPassband2Pi,
   acousticPowerCompact2Pi,
   verifyPassivity,
   unsupportedOutput,

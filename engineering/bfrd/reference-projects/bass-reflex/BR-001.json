@@ -78,7 +78,7 @@
           "unit": "m"
         },
         "length": {
-          "value": 0.3074464111954632,
+          "value": 0.2988293344492002,
           "unit": "m"
         },
         "k_factor": 0.732,
@@ -89,7 +89,7 @@
   },
   "derivation": {
     "alignment": "Helmholtz-consistent tuning, h = Fb/Fs = 1.000 (alpha = 0.4144, EBS-style under-stuffed volume)",
-    "closed_form": "Sp_each = pi*(d/2)^2; Sp = Sp_each*count; Lp_eff = L + k*sqrt(Sp_each); Map = rho0*Lp_eff/Sp; Cab = Vb/(rho0*c0^2); Fb = 1/(2*pi*sqrt(Map*Cab)); alpha = Vas/Vb",
+    "closed_form": "Sp_each = pi*(d/2)^2; Sp = Sp_each*count; Lp_eff = L + k*d; Map = rho0*Lp_eff/Sp; Cab = Vb/(rho0*c0^2); Fb = 1/(2*pi*sqrt(Map*Cab)); alpha = Vas/Vb",
     "references": [
       "Small 1973 — Vented-Box Loudspeaker Systems, Part I (Helmholtz tuning, Eq. for Fb)",
       "Thiele 1971 — Loudspeakers in Vented Boxes"

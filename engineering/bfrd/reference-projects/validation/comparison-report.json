@@ -1,6 +1,6 @@
 {
   "schema": "bassforge-bfrd-comparison-report/v1",
-  "generated_at": "2026-12-27T15:04:03.894Z",
+  "generated_at": "2026-12-27T15:43:46.017Z",
   "driver": {
     "id": "BFRD-01",
     "spec_version": "1.0.1",
@@ -36,7 +36,7 @@
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 2.4688,
+        "peak_spl_rel_db": 0.3655,
         "max_air_velocity_m_s": null,
         "min_z_mag_ohm": 5.838,
         "min_z_re_ohm": 5.8129,
@@ -49,7 +49,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "5909fabac6e212560166468657c5228485f08e4967eba104c2e2d13c574bfdd6"
+        "results_hash": "24ff6b62692a796a474f7a4a078bed9a3174f220f35fea6dece4971d2ba41b9b"
       }
     },
     {
@@ -69,7 +69,7 @@
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 2.2957,
+        "peak_spl_rel_db": 0.1831,
         "max_air_velocity_m_s": null,
         "min_z_mag_ohm": 5.8371,
         "min_z_re_ohm": 5.8127,
@@ -82,7 +82,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "82bc833658bd32fa84fac2e13ef01754dcd7aa8fe5a2f8081c914b7308e7c834"
+        "results_hash": "b3b16218169d86625b48d2b9002021c9e8384e682bcb31bd07bcadf00f41d0f8"
       }
     },
     {
@@ -92,18 +92,18 @@
       "type": "vented",
       "source_file": "bass-reflex/BR-001.json",
       "acoustic_quality": {
-        "f3_hz": 27.499,
+        "f3_hz": 27.511,
         "band_edges_3db": {
-          "fL_hz": 27.499,
-          "fH_hz": 49.773
+          "fL_hz": 27.511,
+          "fH_hz": 49.732
         },
-        "max_gd_ms": 36.7383,
+        "max_gd_ms": 36.7263,
         "max_excursion_mm": 1.7108,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 4.6188,
-        "max_air_velocity_m_s": 1.8279,
+        "peak_spl_rel_db": 2.5121,
+        "max_air_velocity_m_s": 1.828,
         "min_z_mag_ohm": 5.8365,
         "min_z_re_ohm": 5.8126,
         "passivity_ok": true
@@ -114,7 +114,7 @@
           "type": "impedance_peak"
         },
         {
-          "freq": 29.98835900049509,
+          "freq": 30,
           "type": "port_fb"
         },
         {
@@ -123,7 +123,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "b4bd93686adcb051e0d600856ca73269d2c71a8da3bb134eb353e6ed606af11b"
+        "results_hash": "db106080cbd2e0122741e37099e15eb9801a658c25b97783bf32a88733d5c15f"
       }
     },
     {
@@ -133,18 +133,18 @@
       "type": "bp4",
       "source_file": "bp4/BP4-001.json",
       "acoustic_quality": {
-        "f3_hz": 50.767,
+        "f3_hz": 50.793,
         "band_edges_3db": {
-          "fL_hz": 50.767,
-          "fH_hz": 75.949
+          "fL_hz": 50.793,
+          "fH_hz": 75.972
         },
-        "max_gd_ms": 14.6532,
+        "max_gd_ms": 14.6519,
         "max_excursion_mm": 1.1968,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 56.2293,
-        "max_air_velocity_m_s": 1.9864,
+        "peak_spl_rel_db": 5.2583,
+        "max_air_velocity_m_s": 1.9869,
         "min_z_mag_ohm": 5.8379,
         "min_z_re_ohm": 5.8128,
         "passivity_ok": true
@@ -155,7 +155,7 @@
           "type": "impedance_peak"
         },
         {
-          "freq": 59.97671800099018,
+          "freq": 60,
           "type": "port_fb"
         },
         {
@@ -164,7 +164,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "d238a56d7b81ef11a6dc69c3ff3c1b347187c0b8e7c34abcd4335007b2868a64"
+        "results_hash": "493679bfb35b4e5a1b2465977675aef8e8f1d5244271442b7df98e1a3c53cc96"
       }
     },
     {
@@ -174,19 +174,19 @@
       "type": "bp6_parallel",
       "source_file": "bp6/BP6-P-001.json",
       "acoustic_quality": {
-        "f3_hz": 77.97,
+        "f3_hz": 78.006,
         "band_edges_3db": {
-          "fL_hz": 77.97,
-          "fH_hz": 101.877
+          "fL_hz": 78.006,
+          "fH_hz": 101.912
         },
-        "max_gd_ms": 20.9816,
+        "max_gd_ms": 20.979,
         "max_excursion_mm": 1.7156,
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 57.7797,
-        "max_air_velocity_m_s": 2.696,
-        "max_air_velocity_rear_m_s": 2.1525,
+        "peak_spl_rel_db": 11.175,
+        "max_air_velocity_m_s": 2.6955,
+        "max_air_velocity_rear_m_s": 2.153,
         "min_z_mag_ohm": 5.8381,
         "min_z_re_ohm": 5.8128,
         "passivity_ok": true
@@ -197,7 +197,7 @@
           "type": "impedance_peak"
         },
         {
-          "freq": 44.98253850074263,
+          "freq": 45,
           "type": "port_fb_rear"
         },
         {
@@ -205,7 +205,7 @@
           "type": "impedance_peak"
         },
         {
-          "freq": 89.96507700148526,
+          "freq": 90,
           "type": "port_fb_front"
         },
         {
@@ -214,7 +214,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "816912bf903bd4815d37b8e624eb21d24531d8e2e66113627ce3895db5f3db79"
+        "results_hash": "e38e39d0a3f6091b78668b76c2a3d6eeeb3a29a7344dd02ed4930e4b68fb8437"
       }
     },
     {
@@ -234,7 +234,7 @@
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 15.2575,
+        "peak_spl_rel_db": 11.058,
         "max_air_velocity_m_s": 1.6026,
         "min_z_mag_ohm": 5.8488,
         "min_z_re_ohm": 5.8163,
@@ -259,7 +259,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "0ad18d6cb1da7533b4c3bb0464d5e8c43376a46338bfb05289fb3308f35f48fd"
+        "results_hash": "b754daf282e05d1ceee6e033cc842b40398362b0edaa52ce54ad0824f8b0d78d"
       }
     },
     {
@@ -279,7 +279,7 @@
         "excursion_kind": "rms_displacement"
       },
       "performance": {
-        "peak_spl_rel_db": 14.7395,
+        "peak_spl_rel_db": 11.0451,
         "max_air_velocity_m_s": 1.4962,
         "min_z_mag_ohm": 5.8519,
         "min_z_re_ohm": 5.8159,
@@ -304,7 +304,7 @@
         }
       ],
       "determinism": {
-        "results_hash": "48acece7d2927f6eb46d6373ab30bf4d81f071cf8af1ff2f02874fca6e897198"
+        "results_hash": "881be61618648dfbcef8fd547a7524463d4daad02872e6e6333258d5602f278d"
       }
     }
   ]

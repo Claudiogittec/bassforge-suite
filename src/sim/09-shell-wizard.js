@@ -373,7 +373,19 @@ function computeWizardPlan() {
       hpf = Math.max(20, Math.round(Fb * 0.76));
       if (typeof analyzeTransferAlignment === 'function') {
         const hpfTypeNow = document.getElementById('hpfType')?.value || 'LR24';
-        brEvalRef = analyzeTransferAlignment({ boxType: 'bass-reflex', Fs, Qts, Qes, alpha: Vas / Vb, Fb, QL, Vas, Sd_m2: Sd, Pe, rho, c, hpfHz: hpf, hpfType: hpfTypeNow });
+        const ReWiz = Math.max(0.2, (parseFloat(document.getElementById('tsRe')?.value) || 4.0) * (1.0 + 0.00393 * deltaT));
+        const LeWiz = Math.max(0, parseFloat(document.getElementById('tsLe')?.value) || 0);
+        const leExpWiz = Math.max(0.40, Math.min(1.0, parseFloat(document.getElementById('tsLeExp')?.value) || 1.0));
+        const brEvalArgs = { boxType: 'bass-reflex', Fs, Qts, Qes, Qms, Re: ReWiz, Le_mH: LeWiz, leExp: leExpWiz, alpha: Vas / Vb, Fb, QL, Vas, Sd_m2: Sd, Pe, rho, c, hpfHz: hpf, hpfType: hpfTypeNow };
+        brEvalRef = analyzeTransferAlignment(brEvalArgs);
+        if (boxType === 'bass-reflex' && brEvalRef && brEvalRef.maxXpkMm > Xmax * 1.02) {
+          const hpfMax = Math.max(hpf, Math.round(Fb * 0.95));
+          while (hpf < hpfMax && brEvalRef && brEvalRef.maxXpkMm > Xmax * 1.02) {
+            hpf += 1;
+            brEvalArgs.hpfHz = hpf;
+            brEvalRef = analyzeTransferAlignment(brEvalArgs);
+          }
+        }
         if (brEvalRef && brEvalRef.f3Exact > 0) f3Est = brEvalRef.f3Exact;
       }
       alignDesc = `${boxType === 'planar' ? 'Planar Horn (Dutada + λ/4)' : 'Bass-Reflex'} · ${cfg.label}`;

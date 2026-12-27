@@ -83,7 +83,7 @@
           "unit": "m"
         },
         "length": {
-          "value": 0.15660075564310527,
+          "value": 0.1497764272915521,
           "unit": "m"
         },
         "k_factor": 0.732,
@@ -94,7 +94,7 @@
   },
   "derivation": {
     "alignment": "BP4 = sealed rear chamber (2nd order) cascaded with vented front chamber (2nd order)",
-    "closed_form": "alpha_rear = Vas/V_rear; Fc_rear = Fs*sqrt(1+alpha_rear); alpha_front = Vas/V_front; Sp_each = pi*(d/2)^2; Lp_eff = L + k*sqrt(Sp_each); Map = rho0*Lp_eff/Sp; Cab_front = V_front/(rho0*c0^2); Fb_front = 1/(2*pi*sqrt(Map*Cab_front))",
+    "closed_form": "alpha_rear = Vas/V_rear; Fc_rear = Fs*sqrt(1+alpha_rear); alpha_front = Vas/V_front; Sp_each = pi*(d/2)^2; Lp_eff = L + k*d; Map = rho0*Lp_eff/Sp; Cab_front = V_front/(rho0*c0^2); Fb_front = 1/(2*pi*sqrt(Map*Cab_front))",
     "references": [
       "Small 1973 — Vented-Box Loudspeaker Systems (rear chamber as closed box)",
       "Thiele 1971 — bandpass alignment decomposition"

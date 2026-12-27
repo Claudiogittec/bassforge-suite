@@ -21,18 +21,26 @@ function analyzeTransferAlignment(p) {
     const a1 = (sh / Qts_s) + (1.0 / (sh * QL_s));
     const a2 = ((1.0 + alpha_s + (h * h)) / h) + (1.0 / (Qts_s * QL_s));
     const a3 = (1.0 / (sh * Qts_s)) + (sh / QL_s);
-    const rho_s = p.rho || 1.205585;
+    const rho_s = p.rho || airDensity(20);
     const c_s = p.c || speedOfSound(20);
     const Qes_s = Math.max(1e-3, p.Qes || Qts_s);
     const hasAcoustic = (p.Vas > 0 && p.Sd_m2 > 0 && p.Pe > 0);
     const ws_s = 2.0 * Math.PI * Fs_s;
     const Cms_s = hasAcoustic ? ((p.Vas / 1000.0) / (rho_s * c_s * c_s * p.Sd_m2 * p.Sd_m2)) : 0;
     const xRefRms = hasAcoustic ? Math.sqrt((p.Pe * Cms_s) / (ws_s * Qes_s)) : 0;
+    const xRefPkMm = xRefRms * Math.SQRT2 * 1000.0;
     const hpfOn = Number.isFinite(p.hpfHz) && p.hpfHz > 0;
     const hpfType = p.hpfType || 'LR24';
     const lpfOn = Number.isFinite(p.lpfHz) && p.lpfHz > 0;
     const lpfType = p.lpfType || 'LR24';
+    const hasLeBr = (Number(p.Le_mH) > 0 && Number(p.Re) > 0 && Number(p.Qms) > 0 && typeof evalVoiceCoilInductanceZ === 'function');
+    const leExpBr = Number.isFinite(Number(p.leExp)) ? Math.max(0.40, Math.min(1.0, Number(p.leExp))) : 1.0;
+    const Qms_s = hasLeBr ? Math.max(1e-3, Number(p.Qms)) : 0;
+    const a1_m = hasLeBr ? ((sh / Qms_s) + (1.0 / (sh * QL_s))) : 0;
+    const a2_m = hasLeBr ? (((1.0 + alpha_s + (h * h)) / h) + (1.0 / (Qms_s * QL_s))) : 0;
+    const a3_m = hasLeBr ? ((1.0 / (sh * Qms_s)) + (sh / QL_s)) : 0;
     let maxUp = 0;
+    let maxXpkMm = 0;
     for (let i = 0; i < N; i++) {
       const f = Math.pow(10, logMin + (i / (N - 1)) * (logMax - logMin));
       freqs[i] = f;
@@ -45,10 +53,26 @@ function analyzeTransferAlignment(p) {
       dbs[i] = db;
       if (db > peakDb) { peakDb = db; fPeak = f; peakIdx = i; }
       if (hasAcoustic) {
+        let leMag = 1.0;
+        if (hasLeBr) {
+          const dmRe = rw2 * rw2 - a2_m * rw2 + 1.0;
+          const dmIm = -a3_m * rw2 * rw + a1_m * rw;
+          const dmMag2 = Math.max(1e-30, dmRe * dmRe + dmIm * dmIm);
+          const z0Re = Number(p.Re) * ((dRe * dmRe + dIm * dmIm) / dmMag2);
+          const z0Im = Number(p.Re) * ((dIm * dmRe - dRe * dmIm) / dmMag2);
+          const zLe = evalVoiceCoilInductanceZ(f, p.Le_mH, leExpBr);
+          const z1Mag = Math.hypot(z0Re + zLe.re, z0Im + zLe.im);
+          leMag = Math.hypot(z0Re, z0Im) / Math.max(1e-15, z1Mag);
+        }
         const hpfMag = hpfOn ? evalFilterComplex(f, p.hpfHz, 'hpf', hpfType).mag : 1.0;
         const lpfMag = lpfOn ? evalFilterComplex(f, p.lpfHz, 'lpf', lpfType).mag : 1.0;
-        const up = (2.0 * Math.PI * f * p.Sd_m2 * xRefRms / Math.sqrt(Math.max(1e-18, dMag2))) * hpfMag * lpfMag;
+        const dMag = Math.sqrt(Math.max(1e-18, dMag2));
+        const up = (2.0 * Math.PI * f * p.Sd_m2 * xRefRms / dMag) * leMag * hpfMag * lpfMag;
         if (up > maxUp) maxUp = up;
+        const ndRe = h - rw2;
+        const ndIm = (sh / QL_s) * rw;
+        const xPkMm = xRefPkMm * (Math.hypot(ndRe, ndIm) / (h * dMag)) * leMag * hpfMag * lpfMag;
+        if (xPkMm > maxXpkMm) maxXpkMm = xPkMm;
       }
     }
     let f3Exact = 0;
@@ -59,7 +83,7 @@ function analyzeTransferAlignment(p) {
         break;
       }
     }
-    return { f3Exact, peakDb, fPeak, maxUp };
+    return { f3Exact, peakDb, fPeak, maxUp, maxXpkMm };
   }
 
   if (p.boxType === 'bp4' || p.boxType === 'bp6') {

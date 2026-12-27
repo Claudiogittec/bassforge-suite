@@ -239,8 +239,7 @@ function simulateBp4({ driver, environment, test_case, derived }) {
   const excNorm = excitation.normalizeExcitation(test_case.excitation);
   const grid = freeAir.buildGrid(test_case.frequency_grid);
 
-  const fRef = 1000;
-  const splAbsRef = solveAt(fRef, excNorm, p, eff, env).spl_abs_db;
+  const splAbsRef = quantities.splRefPassband2Pi(p, env, excNorm, 1.0);
 
   const spl_rel_db = new Array(grid.length);
   const spl_abs_db = new Array(grid.length);

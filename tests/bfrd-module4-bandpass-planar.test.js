@@ -227,17 +227,27 @@ test('1.1 Identidades x_rms = v/omega, x_peak = sqrt2*x e excursion_kind nas 3 t
   }
 });
 
-test('1.2 SPL absoluto físico (compacto 2pi) e SPL_rel = SPL_abs - SPL_abs(1 kHz)', () => {
+test('1.2 SPL absoluto físico (compacto 2pi) e SPL_rel desacoplado de 1 kHz (FA-CRIT-02)', () => {
+  const quantities = require('../tools/bfrd-reference/quantities.js');
+  const excitation = require('../tools/bfrd-reference/excitation.js');
+  const excNorm = excitation.normalizeExcitation({ type: 'voltage', value: { value: 2.83, unit: 'V' } });
+  const pRef = Object.fromEntries(Object.entries(BFRD_DRIVER.params).map(([k, v]) => [k, v.value]));
+  const splAbsRef = quantities.splRefPassband2Pi(pRef, ENV, excNorm, 1.0);
+
   for (const [name, arch] of ALL_ARCHS) {
     const out = solve(arch, { id: `TC-SPL-${name}` });
     const r = out.results;
     const rp = r.reference_points;
     const abs1k = rp['1000'].spl_abs_db;
     assert(Number.isFinite(abs1k) && abs1k > 20, `${name} SPL_abs(1kHz) físico (${abs1k})`);
-    approx(rp['1000'].spl_rel_db, 0, 1e-9, `${name} spl_rel(1kHz)=0`);
     assert(Math.abs(abs1k - rp['1000'].spl_rel_db) > 20, `${name} spl_abs != spl_rel`);
     for (const [k, pt] of Object.entries(rp)) {
-      approx(pt.spl_rel_db, pt.spl_abs_db - abs1k, 1e-9, `${name} rp[${k}] rel=abs-absRef`);
+      approx(pt.spl_rel_db, pt.spl_abs_db - splAbsRef, 1e-9, `${name} rp[${k}] rel=abs-splRefPassband`);
+    }
+    if (name === 'bp4') {
+      const rel60 = rp['60'].spl_rel_db;
+      assert(rel60 >= 2 && rel60 <= 10, `bp4 spl_rel(60Hz) na banda passante esperada [2, 10] dB, obtido ${rel60}`);
+      assert(rp['1000'].spl_rel_db < -30, `bp4 spl_rel(1kHz) deve refletir atenuação passa-baixa, obtido ${rp['1000'].spl_rel_db}`);
     }
     // SPL_abs da grade também não é cópia de spl_rel
     let diffMax = 0;

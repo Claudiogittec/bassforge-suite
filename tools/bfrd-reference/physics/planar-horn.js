@@ -452,7 +452,7 @@ function simulatePlanarHorn({ driver, environment, test_case, derived }) {
   const grid = freeAir.buildGrid(test_case.frequency_grid);
   const airVelSupported = eff.rearMode === 'vented' && !!eff.vent && eff.vent.Sp > 0;
 
-  const splAbsRef = solveAt(1000, excNorm, p, eff, env).spl_abs_db;
+  const splAbsRef = quantities.splRefPassband2Pi(p, env, excNorm, 1.0);
 
   const spl_rel_db = new Array(grid.length);
   const spl_abs_db = new Array(grid.length);

@@ -54,6 +54,14 @@ function generateSimulationData(p) {
     const mag = Math.max(1e-9, Math.hypot(hRe, hIm));
     return { mag, db: 20.0 * Math.log10(mag), phaseRad: Math.atan2(hIm, hRe) };
   };
+  const evalInductanceTransfer = (z0Re, z0Im, z1Re, z1Im) => {
+    if (z0Re === z1Re && z0Im === z1Im) return { mag: 1.0, db: 0.0, phaseRad: 0.0 };
+    const d2 = Math.max(1e-30, z1Re * z1Re + z1Im * z1Im);
+    const hRe = (z0Re * z1Re + z0Im * z1Im) / d2;
+    const hIm = (z0Im * z1Re - z0Re * z1Im) / d2;
+    const mag = Math.max(1e-12, Math.hypot(hRe, hIm));
+    return { mag, db: 20.0 * Math.log10(mag), phaseRad: Math.atan2(hIm, hRe) };
+  };
   const usePathDelay = !!p.usePathDelay;
   const pathDelayM = usePathDelay ? Math.max(0, Number(p.pathDelayM) || 0) : 0;
   const pathDelayVrM = usePathDelay ? Math.max(0, Number(p.pathDelayVrM) || 0) : 0;
@@ -228,16 +236,19 @@ function generateSimulationData(p) {
       const dm_re = rw4 - a2_m * rw2 + 1.0;
       const dm_im = -a3_m * rw2 * rel_w + a1_m * rel_w;
       const dm_mag2 = dm_re * dm_re + dm_im * dm_im;
-      const z_in_re = p.Re * ((den_re * dm_re + den_im * dm_im) / dm_mag2) + zLe.re;
-      const z_in_im = p.Re * ((den_im * dm_re - den_re * dm_im) / dm_mag2) + zLe.im;
+      const z_in_0_re = p.Re * ((den_re * dm_re + den_im * dm_im) / dm_mag2);
+      const z_in_0_im = p.Re * ((den_im * dm_re - den_re * dm_im) / dm_mag2);
+      const z_in_re = z_in_0_re + zLe.re;
+      const z_in_im = z_in_0_im + zLe.im;
       const zTotBr = recordBoxImpedance(z_in_re, z_in_im, f);
 
+      const leC = evalInductanceTransfer(z_in_0_re, z_in_0_im, z_in_re, z_in_im);
       const cblC = evalCableTransfer(zTotBr.re, zTotBr.im);
       const tot_lin = hpf_lin * cblC.mag;
       const tot_db = hpf_db + cblC.db;
       const tot_phi = flt_phi + cblC.phaseRad;
 
-      // G4: Normalized Amplitude Response (Small 1973 Eq. 19 + filtros + atraso acústico opcional cone<->duto)
+      // G4: Normalized Amplitude Response (Small 1973 Eq. 19 + Z_Le(jw) + filtros + atraso acústico opcional cone<->duto)
       let g_mag_db;
       let rawSumPhi;
       if (pathDelayM > 0) {
@@ -246,13 +257,13 @@ function generateSimulationData(p) {
         const nSumIm = -(sh / QL_s) * rw2 * rel_w - (h * rw2) * Math.sin(delta);
         const hRe = (nSumRe * den_re + nSumIm * den_im) / den_mag2;
         const hIm = (nSumIm * den_re - nSumRe * den_im) / den_mag2;
-        g_mag_db = 10.0 * Math.log10(Math.max(1e-12, hRe * hRe + hIm * hIm)) + tot_db;
+        g_mag_db = 10.0 * Math.log10(Math.max(1e-12, hRe * hRe + hIm * hIm)) + leC.db + tot_db;
         rawSumPhi = Math.atan2(hIm, hRe);
       } else {
         const n0Im = -(sh / QL_s) * rw2 * rel_w;
         const hRe = (rw4 * den_re + n0Im * den_im) / den_mag2;
         const hIm = (n0Im * den_re - rw4 * den_im) / den_mag2;
-        g_mag_db = 10.0 * Math.log10(Math.max(1e-12, hRe * hRe + hIm * hIm)) + tot_db;
+        g_mag_db = 10.0 * Math.log10(Math.max(1e-12, hRe * hRe + hIm * hIm)) + leC.db + tot_db;
         rawSumPhi = Math.atan2(hIm, hRe);
       }
       G4.push(g_mag_db);
@@ -265,39 +276,39 @@ function generateSimulationData(p) {
       G7.push(c_gain);
       G5.push(spl_th + t_cabin_db);
 
-      // G2: Vent SPL (Small 1973: |-h * sn^2 / D(sn)| * |H_HPF|, iguala G6 em Fb)
-      const vent_mag_db = 10.0 * Math.log10(Math.max(1e-12, (h * h * rw4) / den_mag2)) + tot_db;
+      // G2: Vent SPL (Small 1973: |-h * sn^2 / D(sn)| * |Z_e0/Z_e| * |H_HPF|, iguala G6 em Fb)
+      const vent_mag_db = 10.0 * Math.log10(Math.max(1e-12, (h * h * rw4) / den_mag2)) + leC.db + tot_db;
       const ventSplBr = p.spl_rated + vent_mag_db;
       G2.push(ventSplBr);
       G2_front.push(ventSplBr);
       G2_rear.push(0);
 
-      // G10: Cone SPL (Small 1973: |sn^2 * (sn^2 + (sh/QL)*sn + h) / D(sn)| * |H_HPF|, notch finito em Fb)
+      // G10: Cone SPL (Small 1973: |sn^2 * (sn^2 + (sh/QL)*sn + h) / D(sn)| * |Z_e0/Z_e| * |H_HPF|, notch finito em Fb)
       const c_num_re = h - rw2;
       const c_num_im = (sh / QL_s) * rel_w;
       const c_num_mag2 = rw4 * (c_num_re * c_num_re + c_num_im * c_num_im);
-      const cone_mag_db = 10.0 * Math.log10(Math.max(1e-9, c_num_mag2 / den_mag2)) + tot_db;
+      const cone_mag_db = 10.0 * Math.log10(Math.max(1e-9, c_num_mag2 / den_mag2)) + leC.db + tot_db;
       G10.push(p.spl_rated + cone_mag_db);
 
-      // G8: Cone Displacement #8 (mm) (Small 1972/1973 Eq. 24 com QB = 7.0)
+      // G8: Cone Displacement #8 (mm) (Small 1972/1973 Eq. 24 com QB = 7.0 + Z_Le)
       const dd_re = rw4 - a2_disp * rw2 + 1.0;
       const dd_im = -a3_disp * rw2 * rel_w + a1_disp * rel_w;
       const dd_mag2 = dd_re * dd_re + dd_im * dd_im;
       const nd_re = h - rw2;
       const nd_im = (sh / qb_disp) * rel_w;
       const nd_mag2 = nd_re * nd_re + nd_im * nd_im;
-      const exc_mm = x_ref_peak_mm * (Math.sqrt(nd_mag2 / dd_mag2) / h) * tot_lin;
+      const exc_mm = x_ref_peak_mm * (Math.sqrt(nd_mag2 / dd_mag2) / h) * leC.mag * tot_lin;
       G8.push(exc_mm);
 
       // G1: Max Power #1 (Watts RMS) — Limitada por Pe e Xmax (Small 1973)
       const p_max_f = (exc_mm > 1e-6) ? Math.min(p.Pe, p.Pe * Math.pow(p.Xmax_mm / exc_mm, 2)) : p.Pe;
       G1.push(p_max_f);
 
-      // G9: Port Air Velocity #9 (m/s RMS) — Equação analítica exata de Small (1973)
+      // G9: Port Air Velocity #9 (m/s RMS) — Equação analítica exata de Small (1973) + Z_Le
       const xRefRmsM = Math.sqrt((p.Pe * Cms) / (ws * Qes_s));
       const vBr = (p.SpFront > 0 && xRefRmsM > 0)
-        ? ((w * p.Sd_m2 * xRefRmsM) / (p.SpFront * Math.sqrt(Math.max(1e-18, den_mag2)))) * tot_lin
-        : ((p.airVel || 12.5963) * ((rel_w / Math.sqrt(den_mag2)) * tot_lin / max_hv));
+        ? ((w * p.Sd_m2 * xRefRmsM) / (p.SpFront * Math.sqrt(Math.max(1e-18, den_mag2)))) * leC.mag * tot_lin
+        : ((p.airVel || 12.5963) * ((rel_w / Math.sqrt(den_mag2)) * leC.mag * tot_lin / max_hv));
       G9.push(vBr);
       G9_front.push(vBr);
       G9_rear.push(0);
@@ -306,8 +317,8 @@ function generateSimulationData(p) {
         if (stBr < minStrouhal) { minStrouhal = stBr; minStrouhalFreq = f; }
       }
 
-      // G12: Fase Acústica do Gabinete + Filtros HPF/LPF (Graus)
-      const phiRad = rawSumPhi + tot_phi;
+      // G12: Fase Acústica do Gabinete + Z_Le + Filtros HPF/LPF (Graus)
+      const phiRad = rawSumPhi + leC.phaseRad + tot_phi;
       phaseRadRaw.push(phiRad);
       G12.push(wrapPi(phiRad) * 180.0 / Math.PI);
     } else if (p.boxType === 'bp4' || p.boxType === 'bp6') {
@@ -446,10 +457,13 @@ function generateSimulationData(p) {
         z_m_im = (w * Mms) - (1.0 / (w * c_tot));
       }
       const z_m_mag2 = z_m_re*z_m_re + z_m_im*z_m_im;
-      const z_in_re = p.Re + (Bl*Bl * z_m_re) / z_m_mag2 + zLe.re;
-      const z_in_im = -(Bl*Bl * z_m_im) / z_m_mag2 + zLe.im;
+      const z_in_0_re = p.Re + (Bl*Bl * z_m_re) / z_m_mag2;
+      const z_in_0_im = -(Bl*Bl * z_m_im) / z_m_mag2;
+      const z_in_re = z_in_0_re + zLe.re;
+      const z_in_im = z_in_0_im + zLe.im;
       const zTotSealed = recordBoxImpedance(z_in_re, z_in_im, f);
 
+      const leC = evalInductanceTransfer(z_in_0_re, z_in_0_im, z_in_re, z_in_im);
       const cblC = evalCableTransfer(zTotSealed.re, zTotSealed.im);
       const ltC = ltActive ? evalLinkwitzTransformComplex(f, p.fc, p.qtc, p.ltFp, p.ltQp) : { mag: 1.0, db: 0.0, phaseRad: 0.0 };
       const tot_lin = hpf_lin * cblC.mag * ltC.mag;
@@ -480,7 +494,7 @@ function generateSimulationData(p) {
         g_lin2 = Math.pow(rel_fc, 4) / den_mag2;
         x_norm_mag = 1.0 / Math.sqrt(den_mag2);
       }
-      const g_mag_db = 10.0 * Math.log10(Math.max(1e-24, g_lin2)) + tot_db;
+      const g_mag_db = 10.0 * Math.log10(Math.max(1e-24, g_lin2)) + leC.db + tot_db;
       G4.push(g_mag_db);
       G4_raw.push(g_mag_db - tot_db);
 
@@ -497,14 +511,14 @@ function generateSimulationData(p) {
       G9_front.push(0);
       G9_rear.push(0);
 
-      const exc_mm = x_ref_box_mm * x_norm_mag * tot_lin;
+      const exc_mm = x_ref_box_mm * x_norm_mag * leC.mag * tot_lin;
       G8.push(exc_mm);
 
       const p_max_f = (exc_mm > 1e-6) ? Math.min(p.Pe, p.Pe * Math.pow(p.Xmax_mm / exc_mm, 2)) : p.Pe;
       G1.push(p_max_f);
 
-      // Fase Acústica de 2ª Ordem (+ perda paralela QL quando ativa) + filtros HPF/LPF + Transformada de Linkwitz
-      const phiRad = Math.atan2(h_im, h_re) + tot_phi;
+      // Fase Acústica de 2ª Ordem (+ perda paralela QL + Z_Le) + filtros HPF/LPF + Transformada de Linkwitz
+      const phiRad = Math.atan2(h_im, h_re) + leC.phaseRad + tot_phi;
       phaseRadRaw.push(phiRad);
       G12.push(wrapPi(phiRad) * 180.0 / Math.PI);
     }

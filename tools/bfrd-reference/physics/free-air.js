@@ -150,10 +150,7 @@ function simulateElectromechanical({ driver, environment, test_case, mech, reson
   const env = environment || C.REF_ENV;
   const excNorm = excitation.normalizeExcitation(test_case.excitation);
   const freq = buildGrid(test_case.frequency_grid);
-  const fRef = 1000;
-
-  const refPt = solvePoint(fRef, p, mech, env, excNorm);
-  const splAbsRef = refPt.spl_abs_db;
+  const splAbsRef = quantities.splRefPassband2Pi(p, env, excNorm, 1.0);
 
   const spl_rel_db = new Array(freq.length);
   const spl_abs_db = new Array(freq.length);

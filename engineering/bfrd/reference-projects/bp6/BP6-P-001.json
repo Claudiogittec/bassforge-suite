@@ -88,7 +88,7 @@
           "unit": "m"
         },
         "length": {
-          "value": 0.1952115342352569,
+          "value": 0.188357247160358,
           "unit": "m"
         },
         "k_factor": 0.732,
@@ -103,7 +103,7 @@
           "unit": "m"
         },
         "length": {
-          "value": 0.009879796992929096,
+          "value": 0.003169311790089502,
           "unit": "m"
         },
         "k_factor": 0.732,
@@ -114,7 +114,7 @@
   },
   "derivation": {
     "alignment": "BP6 parallel = two vented chambers sharing the cone (double Helmholtz, ~1 octave apart)",
-    "closed_form": "For each chamber X: Sp_each = pi*(d/2)^2; Lp_eff = L + k*sqrt(Sp_each); Map_X = rho0*Lp_eff/Sp; Cab_X = V_X/(rho0*c0^2); Fb_X = 1/(2*pi*sqrt(Map_X*Cab_X)); alpha_X = Vas/V_X",
+    "closed_form": "For each chamber X: Sp_each = pi*(d/2)^2; Lp_eff = L + k*d; Map_X = rho0*Lp_eff/Sp; Cab_X = V_X/(rho0*c0^2); Fb_X = 1/(2*pi*sqrt(Map_X*Cab_X)); alpha_X = Vas/V_X",
     "references": [
       "Small 1973 — Vented-Box Loudspeaker Systems (single chamber term reused twice)",
       "Thiele 1971 — bandpass decomposition"

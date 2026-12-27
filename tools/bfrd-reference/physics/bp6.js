@@ -275,15 +275,12 @@ function simulateBp6Parallel({ driver, environment, test_case, derived }) {
   const excNorm = excitation.normalizeExcitation(test_case.excitation);
   const grid = freeAir.buildGrid(test_case.frequency_grid);
 
-  // Normalização do SPL relativo em 1000 Hz (mesma convenção de vented/bp4).
-  // Duas salvaguardas numéricas:
-  //   1. se |p(1 kHz)| = 0 (nulo exato), normaliza pelo máximo da grade;
-  //   2. se a saída é nula em TODA a grade (câmaras acústicas idênticas ⇒
-  //      U_pr = −U_pf exatos ⇒ cancelamento total), o SPL relativo cai no piso
-  //      SPL_FLOOR_RATIO e um aviso explica o degenerado. Não é erro do
-  //      modelo: é uma propriedade da topologia paralela.
-  const sRef = solveAt(1000, excNorm, p, eff, env);
-  const hRefRaw = Math.hypot(sRef.p_phasor.re, sRef.p_phasor.im);
+  // Normalização do SPL relativo pela referência analítica de banda passante
+  // (FA-CRIT-02: desacoplado de 1000 Hz e de Le). Se a saída é nula em TODA
+  // a grade (câmaras acústicas idênticas ⇒ U_pr = −U_pf exatos ⇒ cancelamento
+  // total), o SPL relativo cai no piso SPL_FLOOR_RATIO e um aviso explica o
+  // degenerado. Não é erro do modelo: é uma propriedade da topologia paralela.
+  const splAbsRef = quantities.splRefPassband2Pi(p, env, excNorm, 1.0);
 
   const spl_rel_db = new Array(grid.length);
   const spl_abs_db = new Array(grid.length);
@@ -319,10 +316,15 @@ function simulateBp6Parallel({ driver, environment, test_case, derived }) {
     diags.push(s.diagnostics);
   }
 
-  const hRef = (hRefRaw > 0) ? hRefRaw : maxH;
-  for (let i = 0; i < grid.length; i++) spl_rel_db[i] = splDb(hMag[i], hRef);
+  const splFloorDb = 20 * Math.log10(SPL_FLOOR_RATIO);
+  const isDegenerate = !(maxH > 0);
+  for (let i = 0; i < grid.length; i++) {
+    spl_rel_db[i] = isDegenerate
+      ? splFloorDb
+      : Math.max(splFloorDb, quantities.splRelFromAbs(spl_abs_db[i], splAbsRef));
+  }
 
-  if (!(hRef > 0)) {
+  if (isDegenerate) {
     const geom = test_case._geometry;
     const symmetric = (eff.Vr === eff.Vf)
       && samePort(geom.port_rear, geom.port_front);
@@ -346,7 +348,9 @@ function simulateBp6Parallel({ driver, environment, test_case, derived }) {
     const f = rf.value;
     const s = solveAt(f, excNorm, p, eff, env);
     reference_points[String(f)] = {
-      spl_rel_db: splDb(Math.hypot(s.p_phasor.re, s.p_phasor.im), hRef),
+      spl_rel_db: isDegenerate
+        ? splFloorDb
+        : Math.max(splFloorDb, quantities.splRelFromAbs(s.spl_abs_db, splAbsRef)),
       spl_abs_db: s.spl_abs_db,
       excursion_m: s.excursion_m,
       excursion_peak_m: s.excursion_peak_m,

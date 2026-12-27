@@ -72,7 +72,7 @@ function archVented() {
     Vb: { value: 0.07, unit: 'm3' }, Fb: { value: 30, unit: 'Hz' },
     port: { shape: 'cylindrical', count: 1,
             diameter: { value: 0.10, unit: 'm' },
-            length: { value: 0.25, unit: 'm' },
+            length: { value: 0.24173769622469787, unit: 'm' },
             k_factor: 0.732, routing: 'straight', wall_proximity: 'free' },
   }};
 }
@@ -83,7 +83,7 @@ function archBp4() {
     Fb: { value: 60, unit: 'Hz' }, Ql: { value: 7, unit: '1' },
     port: { shape: 'cylindrical', count: 1,
             diameter: { value: 0.08, unit: 'm' },
-            length: { value: 0.15, unit: 'm' },
+            length: { value: 0.14338092002540004, unit: 'm' },
             k_factor: 0.732, routing: 'straight', wall_proximity: 'free' },
   }};
 }
@@ -95,11 +95,11 @@ function archBp6(mode) {
   // Fb_f≈90 Hz via Map·Cab (os Fb nominais do contrato são ignorados).
   const pRear = { shape: 'cylindrical', count: 1,
                   diameter: { value: 0.08, unit: 'm' },
-                  length: { value: 0.1956, unit: 'm' },
+                  length: { value: 0.188745, unit: 'm' },
                   k_factor: 0.732, routing: 'straight', wall_proximity: 'free' };
   const pFront = { shape: 'cylindrical', count: 1,
                    diameter: { value: 0.08, unit: 'm' },
-                   length: { value: 0.010, unit: 'm' },
+                   length: { value: 0.003289, unit: 'm' },
                    k_factor: 0.732, routing: 'straight', wall_proximity: 'free' };
   return { type: mode, schema_version: '1.0', geometry: {
     V_rear: { value: 0.03, unit: 'm3' }, V_front: { value: 0.03, unit: 'm3' },
@@ -146,7 +146,7 @@ function fbFromPort(port, V_m3) {
   const rho = 1.204085, c = 343.236761;
   const SpEach = Math.PI * Math.pow(port.diameter.value / 2, 2);
   const Sp = SpEach * port.count;
-  const LpEff = port.length.value + port.k_factor * Math.sqrt(SpEach);
+  const LpEff = port.length.value + port.k_factor * port.diameter.value;
   const Map = (rho * LpEff) / Sp;
   const Cab = V_m3 / (rho * c * c);
   return 1 / (2 * Math.PI * Math.sqrt(Map * Cab));

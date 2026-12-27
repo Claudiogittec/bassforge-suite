@@ -3,7 +3,7 @@
 // Circuito eletromecânico-acústico acoplado cone–caixa–duto em s = jω:
 //   Zap   = Rap(ω) + jω·Map
 //           Rap(ω) = Rap_rad(ω) + Rap_visc(ω)
-//           Map = rho0·Lp_eff/Sp_total,  Lp_eff = Lp + k·sqrt(Sp_um)
+//           Map = rho0·Lp_eff/Sp_total,  Lp_eff = Lp + k·d_each (unificado c/ 03a)
 //           Rap_rad = min(rho0·w² / (2π·c0), rho0·c0 / Sp_total), w = 2π·f
 //           Rap_visc = sqrt(2·rho0·mu·ω)·(Lp + 2a) / (Sp_total·a)
 //   Ybox  = 1/Rleak + jω·Cab_ac + 1/Zap        [admitância acústica, (m³/s)/Pa]
@@ -40,7 +40,7 @@ function portMap(port, rho0) {
   const Sp = SpEach * count; // m² total (dutos idênticos em paralelo)
   const Lp = port.length.value;
   const k = port.k_factor;
-  const Lp_eff = Lp + k * Math.sqrt(SpEach);
+  const Lp_eff = Lp + k * dEach;
   const Map = (rho0 * Lp_eff) / Sp; // kg/m⁴
   const viscous_losses = Boolean(port && port.viscous_losses === true);
   return { Sp, SpEach, count, Lp, Lp_eff, Map, a_each: dEach / 2, viscous_losses };
@@ -270,8 +270,7 @@ function simulateVented({ driver, environment, test_case, derived }) {
   const excNorm = excitation.normalizeExcitation(test_case.excitation);
   const grid = freeAir.buildGrid(test_case.frequency_grid);
 
-  const fRef = 1000;
-  const splAbsRef = solveAt(fRef, excNorm, p, eff, env).spl_abs_db;
+  const splAbsRef = quantities.splRefPassband2Pi(p, env, excNorm, 1.0);
 
   const spl_rel_db = new Array(grid.length);
   const spl_abs_db = new Array(grid.length);

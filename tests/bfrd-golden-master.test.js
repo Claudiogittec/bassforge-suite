@@ -100,13 +100,13 @@ function deriveCommon(params, env) {
   return { p, qts, cms, vas };
 }
 
-/** Duto cilíndrico (geometry.port): Lp_eff = L + k*sqrt(Sp_each) */
+/** Duto cilíndrico (geometry.port): Lp_eff = L + k*d (unificado c/ 03a) */
 function helmholtzCircular(port, volume, env) {
   const count = (Number.isInteger(port.count) && port.count > 0) ? port.count : 1;
   const d = port.diameter.value;
   const sEach = Math.PI * Math.pow(d / 2, 2);
   const sTotal = sEach * count;
-  const lEff = port.length.value + port.k_factor * Math.sqrt(sEach);
+  const lEff = port.length.value + port.k_factor * d;
   const map = (env.rho0 * lEff) / sTotal;
   const cab = volume / (env.rho0 * env.c0 * env.c0);
   return 1 / (2 * Math.PI * Math.sqrt(map * cab));
