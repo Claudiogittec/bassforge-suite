@@ -1,0 +1,834 @@
+{
+  "schema": "bassforge-assembly-catalog/v1",
+  "generated_at": "2026-12-27T19:34:13.614908+00:00",
+  "source_dir": "C:\\Users\\Dinalli\\Desktop\\BassForge\\IMAGENS",
+  "total_families": 8,
+  "total_variants": 53,
+  "total_images": 395,
+  "families": [
+    {
+      "family": "01_CAIXA_SELADA",
+      "variants": 8,
+      "images": 40
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variants": 21,
+      "images": 115
+    },
+    {
+      "family": "03_BANDPASS_4_ORDEM",
+      "variants": 6,
+      "images": 32
+    },
+    {
+      "family": "04_BANDPASS_6_ORDEM_PARALELO",
+      "variants": 6,
+      "images": 36
+    },
+    {
+      "family": "06_BAFFLE_PLANAR_HORN_QUADRADO",
+      "variants": 4,
+      "images": 24
+    },
+    {
+      "family": "07_BAFFLE_PLANAR_HORN_TRIANGULO",
+      "variants": 4,
+      "images": 20
+    },
+    {
+      "family": "08_BAFFLE_INFINITO_FREE_AIR",
+      "variants": 2,
+      "images": 10
+    },
+    {
+      "family": "09_TRAVAMENTOS_ESTRUTURAIS_BRACING",
+      "variants": 2,
+      "images": 118
+    }
+  ],
+  "anomalies": [
+    {
+      "type": "case_or_accent_duplicate",
+      "normalized_key": "02_caixa_dutada/duto_unico/duto_unico_redondo/retangulo/normal",
+      "paths": [
+        "02_CAIXA_DUTADA/Duto_Unico/Duto_unico_Redondo/Retangulo/NORMAL",
+        "02_CAIXA_DUTADA/Duto_Unico/Duto_unico_Redondo/Retângulo/NORMAL"
+      ],
+      "description": "Pastas duplicadas por acentuação ou maiúsculas/minúsculas: 02_CAIXA_DUTADA/Duto_Unico/Duto_unico_Redondo/Retangulo/NORMAL, 02_CAIXA_DUTADA/Duto_Unico/Duto_unico_Redondo/Retângulo/NORMAL"
+    },
+    {
+      "type": "family_number_gap",
+      "number": 5,
+      "description": "Numeração de família ausente na estrutura de pastas: 05_*"
+    }
+  ],
+  "variants": [
+    {
+      "family": "01_CAIXA_SELADA",
+      "variant_path": "01_CAIXA_SELADA/Retangulo/1SUB/INVERTIDA",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "01_CAIXA_SELADA",
+      "variant_path": "01_CAIXA_SELADA/Retangulo/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "01_CAIXA_SELADA",
+      "variant_path": "01_CAIXA_SELADA/Retangulo/2SUBS/INVERTIDA",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "01_CAIXA_SELADA",
+      "variant_path": "01_CAIXA_SELADA/Retangulo/2SUBS/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "01_CAIXA_SELADA",
+      "variant_path": "01_CAIXA_SELADA/Trapezio/1SUB/INVERTIDA",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "01_CAIXA_SELADA",
+      "variant_path": "01_CAIXA_SELADA/Trapezio/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "01_CAIXA_SELADA",
+      "variant_path": "01_CAIXA_SELADA/Trapezio/2SUBS/INVERTIDA",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "01_CAIXA_SELADA",
+      "variant_path": "01_CAIXA_SELADA/Trapezio/2SUBS/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Quadrado/Horizontal/Retangulo/1SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Quadrado/Horizontal/Retangulo/2SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Quadrado/Horizontal/Trapezio/1SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Quadrado/Horizontal/Trapezio/2SUB/Normal",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Quadrado/Vertical/Retangulo/1SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Quadrado/Vertical/Retangulo/2SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Quadrado/Vertical/Trapezio/1SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Quadrado/Vertical/Trapezio/2SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Redondo/Retangulo/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Redondo/Retangulo/2SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Redondo/Trapezio/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Redondo/Trapezio/2SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Triangulo/Retangulo/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Triangulo/Retangulo/2SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Triangulo/Trapezio/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Triangulo/Trapezio/2SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Unico/Duto_unico_Redondo/Retangulo/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Unico/Duto_unico_Redondo/Retângulo/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Unico/Duto_unico_Redondo/Trapezio/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Unico/Duto_Unico_Vertical/Retangulo/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "02_CAIXA_DUTADA",
+      "variant_path": "02_CAIXA_DUTADA/Duto_Unico/Duto_Unico_Vertical/Trapezio/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "03_BANDPASS_4_ORDEM",
+      "variant_path": "03_BANDPASS_4_ORDEM/DutoQuadrado/Retangulo/1SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "03_BANDPASS_4_ORDEM",
+      "variant_path": "03_BANDPASS_4_ORDEM/DutoQuadrado/Retangulo/2SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "03_BANDPASS_4_ORDEM",
+      "variant_path": "03_BANDPASS_4_ORDEM/DutoRedondo/Retangulo/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "03_BANDPASS_4_ORDEM",
+      "variant_path": "03_BANDPASS_4_ORDEM/DutoRedondo/Retangulo/2SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "03_BANDPASS_4_ORDEM",
+      "variant_path": "03_BANDPASS_4_ORDEM/DutoRedondo/Trapezio/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "03_BANDPASS_4_ORDEM",
+      "variant_path": "03_BANDPASS_4_ORDEM/DutoRedondo/Trapezio/2SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "04_BANDPASS_6_ORDEM_PARALELO",
+      "variant_path": "04_BANDPASS_6_ORDEM_PARALELO/DutoQuadrado/Retangulo/1SUB/NORMAL",
+      "image_count": 8,
+      "files": [
+        "1.png",
+        "1_R1.png",
+        "1_R1F.png",
+        "1_RALL.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "04_BANDPASS_6_ORDEM_PARALELO",
+      "variant_path": "04_BANDPASS_6_ORDEM_PARALELO/DutoQuadrado/Retangulo/2SUB/NORMAL",
+      "image_count": 8,
+      "files": [
+        "1.png",
+        "1_R1.png",
+        "1_R1F.png",
+        "1_RALL.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "04_BANDPASS_6_ORDEM_PARALELO",
+      "variant_path": "04_BANDPASS_6_ORDEM_PARALELO/DutoRedondo/Retangulo/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "04_BANDPASS_6_ORDEM_PARALELO",
+      "variant_path": "04_BANDPASS_6_ORDEM_PARALELO/DutoRedondo/Retangulo/2SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "04_BANDPASS_6_ORDEM_PARALELO",
+      "variant_path": "04_BANDPASS_6_ORDEM_PARALELO/DutoRedondo/Trapezio/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "04_BANDPASS_6_ORDEM_PARALELO",
+      "variant_path": "04_BANDPASS_6_ORDEM_PARALELO/DutoRedondo/Trapezio/2SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "06_BAFFLE_PLANAR_HORN_QUADRADO",
+      "variant_path": "06_BAFFLE_PLANAR_HORN_QUADRADO/Retangulo/1SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "06_BAFFLE_PLANAR_HORN_QUADRADO",
+      "variant_path": "06_BAFFLE_PLANAR_HORN_QUADRADO/Retangulo/2SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "06_BAFFLE_PLANAR_HORN_QUADRADO",
+      "variant_path": "06_BAFFLE_PLANAR_HORN_QUADRADO/Trapezio/1SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "06_BAFFLE_PLANAR_HORN_QUADRADO",
+      "variant_path": "06_BAFFLE_PLANAR_HORN_QUADRADO/Trapezio/2SUB/NORMAL",
+      "image_count": 6,
+      "files": [
+        "1.png",
+        "1_1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "07_BAFFLE_PLANAR_HORN_TRIANGULO",
+      "variant_path": "07_BAFFLE_PLANAR_HORN_TRIANGULO/Retangulo/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "07_BAFFLE_PLANAR_HORN_TRIANGULO",
+      "variant_path": "07_BAFFLE_PLANAR_HORN_TRIANGULO/Retangulo/2SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "07_BAFFLE_PLANAR_HORN_TRIANGULO",
+      "variant_path": "07_BAFFLE_PLANAR_HORN_TRIANGULO/Trapezio/1SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "07_BAFFLE_PLANAR_HORN_TRIANGULO",
+      "variant_path": "07_BAFFLE_PLANAR_HORN_TRIANGULO/Trapezio/2SUB/NORMAL",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "08_BAFFLE_INFINITO_FREE_AIR",
+      "variant_path": "08_BAFFLE_INFINITO_FREE_AIR/1SUB",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "08_BAFFLE_INFINITO_FREE_AIR",
+      "variant_path": "08_BAFFLE_INFINITO_FREE_AIR/2SUB",
+      "image_count": 5,
+      "files": [
+        "1.png",
+        "2.png",
+        "3.png",
+        "4.png",
+        "5.png"
+      ]
+    },
+    {
+      "family": "09_TRAVAMENTOS_ESTRUTURAIS_BRACING",
+      "variant_path": "09_TRAVAMENTOS_ESTRUTURAIS_BRACING/Retangulo",
+      "image_count": 60,
+      "files": [
+        "0_0_0_0_0_0.png",
+        "0_0_0_0_0_1.png",
+        "0_0_0_0_1_0.png",
+        "0_0_0_0_1_1.png",
+        "0_0_0_1_0_0.png",
+        "0_0_0_1_0_1.png",
+        "0_0_0_1_1_0.png",
+        "0_0_0_1_1_1.png",
+        "0_0_1_0_0_0.png",
+        "0_0_1_0_0_1.png",
+        "0_0_1_0_1_0.png",
+        "0_0_1_0_1_1.png",
+        "0_0_1_1_0_0.png",
+        "0_0_1_1_0_1.png",
+        "0_0_1_1_1_0.png",
+        "0_0_1_1_1_1.png",
+        "0_1_0_0_0_0.png",
+        "0_1_0_0_1_0.png",
+        "0_1_0_0_1_1.png",
+        "0_1_0_1_0_0.png",
+        "0_1_0_1_0_1.png",
+        "0_1_0_1_1_0.png",
+        "0_1_0_1_1_1.png",
+        "0_1_1_0_0_0.png",
+        "0_1_1_0_0_1.png",
+        "0_1_1_0_1_0.png",
+        "0_1_1_0_1_1.png",
+        "0_1_1_1_0_0.png",
+        "0_1_1_1_0_1.png",
+        "0_1_1_1_1_0.png",
+        "0_1_1_1_1_1.png",
+        "1_0_0_0_0_0.png",
+        "1_0_0_0_0_1.png",
+        "1_0_0_0_1_0.png",
+        "1_0_0_0_1_1.png",
+        "1_0_0_1_0_0.png",
+        "1_0_0_1_1_1.png",
+        "1_0_1_0_0_0.png",
+        "1_0_1_0_0_1.png",
+        "1_0_1_0_1_0.png",
+        "1_0_1_0_1_1.png",
+        "1_0_1_1_0_0.png",
+        "1_0_1_1_0_1.png",
+        "1_0_1_1_1_0.png",
+        "1_0_1_1_1_1.png",
+        "1_1_0_0_0_0.png",
+        "1_1_0_0_0_1.png",
+        "1_1_0_0_1_0.png",
+        "1_1_0_0_1_1.png",
+        "1_1_0_1_0_0.png",
+        "1_1_0_1_1_0.png",
+        "1_1_0_1_1_1.png",
+        "1_1_1_0_0_0.png",
+        "1_1_1_0_0_1.png",
+        "1_1_1_0_1_0.png",
+        "1_1_1_0_1_1.png",
+        "1_1_1_1_0_0.png",
+        "1_1_1_1_0_1.png",
+        "1_1_1_1_1_0.png",
+        "1_1_1_1_1_1.png"
+      ]
+    },
+    {
+      "family": "09_TRAVAMENTOS_ESTRUTURAIS_BRACING",
+      "variant_path": "09_TRAVAMENTOS_ESTRUTURAIS_BRACING/Trapezio",
+      "image_count": 58,
+      "files": [
+        "0_0_0_0_0_0.png",
+        "0_0_0_0_0_1.png",
+        "0_0_0_0_1_0.png",
+        "0_0_0_0_1_1.png",
+        "0_0_0_1_0_0.png",
+        "0_0_0_1_0_1.png",
+        "0_0_0_1_1_0.png",
+        "0_0_0_1_1_1.png",
+        "0_0_1_0_0_0.png",
+        "0_0_1_0_0_1.png",
+        "0_0_1_0_1_0.png",
+        "0_0_1_0_1_1.png",
+        "0_0_1_1_0_0.png",
+        "0_0_1_1_0_1.png",
+        "0_0_1_1_1_0.png",
+        "0_0_1_1_1_1.png",
+        "0_1_0_0_0_0.png",
+        "0_1_0_0_1_0.png",
+        "0_1_0_0_1_1.png",
+        "0_1_0_1_0_0.png",
+        "0_1_0_1_0_1.png",
+        "0_1_0_1_1_0.png",
+        "0_1_0_1_1_1.png",
+        "0_1_1_0_0_0.png",
+        "0_1_1_0_0_1.png",
+        "0_1_1_0_1_0.png",
+        "0_1_1_0_1_1.png",
+        "0_1_1_1_0_0.png",
+        "0_1_1_1_0_1.png",
+        "0_1_1_1_1_0.png",
+        "0_1_1_1_1_1.png",
+        "1_0_0_0_0_0.png",
+        "1_0_0_0_0_1.png",
+        "1_0_0_0_1_0.png",
+        "1_0_0_0_1_1.png",
+        "1_0_1_0_0_0.png",
+        "1_0_1_0_0_1.png",
+        "1_0_1_0_1_0.png",
+        "1_0_1_0_1_1.png",
+        "1_0_1_1_0_0.png",
+        "1_0_1_1_0_1.png",
+        "1_0_1_1_1_0.png",
+        "1_0_1_1_1_1.png",
+        "1_1_0_0_0_0.png",
+        "1_1_0_0_0_1.png",
+        "1_1_0_0_1_0.png",
+        "1_1_0_0_1_1.png",
+        "1_1_0_1_0_0.png",
+        "1_1_0_1_1_0.png",
+        "1_1_0_1_1_1.png",
+        "1_1_1_0_0_0.png",
+        "1_1_1_0_0_1.png",
+        "1_1_1_0_1_0.png",
+        "1_1_1_0_1_1.png",
+        "1_1_1_1_0_0.png",
+        "1_1_1_1_0_1.png",
+        "1_1_1_1_1_0.png",
+        "1_1_1_1_1_1.png"
+      ]
+    }
+  ]
+}
