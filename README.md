@@ -7,7 +7,7 @@ Suíte web autônoma (zero instalação / HTML5 + ES6 puro) para engenharia de g
 
 ## Demo Online (GitHub Pages)
 
-- **Simulador Workstation**: https://claudiogittec.github.io/bassforge-suite/
+- **Simulador Eletroacústico**: https://claudiogittec.github.io/bassforge-suite/
 - **Banco Oficial de Drivers (1.064 transdutores: 1.063 comerciais + BFRD-01)**: https://claudiogittec.github.io/bassforge-suite/drivers-db.html
 
 > Também funciona **100% offline** abrindo `index.html` ou `drivers-db.html` diretamente via `file://`.
@@ -39,7 +39,7 @@ O código-fonte vive em módulos focados (`< 105 KB` cada) sob [`src/`](./src) e
 ## Reprodutibilidade & Verificação (Clone Limpo)
 
 ```bash
-# Gate completo (build --check + version-info + suítes BFRD + Guardian + CAD)
+# Gate completo (build --check + version-info + suítes BFRD + forenses v1.5 + Guardian + CAD — 45 etapas)
 npm test
 
 # Ou equivalente explícito:
@@ -54,7 +54,7 @@ node scripts/version-info.js show
 node scripts/gate.js --bfrd
 node tools/bfrd-reference/generate-report.js
 
-# Rodar todas as 43 suítes do BassForge Engineering Guardian (+ 4 sub-suítes BFRD-01)
+# Rodar todas as 43 suítes do BassForge Engineering Guardian (+ 4 sub-suítes BFRD-01 e suítes forenses v1.5 no gate)
 node tests/guardian.test.js
 ```
 

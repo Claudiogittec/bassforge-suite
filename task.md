@@ -178,7 +178,8 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
 - [x] **F2.2/WP-12** `kEnd`/acoplamento de dutos: origem conferida em R-14 (`DUTOS.pdf`) — 0,732 = B (eq. 1.14–1.23), 0,850 = 8/(3π) (hipótese C), 1,343 = b empírico 1,34312 (eq. 1.86, C); `portEndCorrection` em `03a`; `dEndM`/`deltaLM` expostos (d individual no circular, `Deq` de área no slot, `Deq` de 1 triângulo); acoplamento mútuo desprezado por R-14 (eq. 1.58–1.70) e declarado; `tests/port-end-correction.test.js` + etapa `port-end-correction` no gate (18/18 PASS). Valores inalterados.
 - [x] **F2.2/WP-08 trilha A** perdas `Qp`/`QtWaveguide` quantificadas: `tools/planar-sensitivity.js` (16 casos) + `docs/PLANAR-SENSITIVITY.md` + `tests/planar-sensitivity.test.js`; UI rotula "perda empírica". Gate `planar-sensitivity` novo, 16/16 PASS. Trilha B segue bloqueada por `R-112`.
 - [x] **F2.4/WP-13** boca planar exata opt-in (`KB-05-EQ-005`): `planarRadiationImpedance` em `03b` (J1/Struve, série + assintótica) e espelho `planar-horn.js` (`geometry.planar_radiation`); UI `wlPlanarRadiation`; `beranek` permanece default. Desvio medido em `docs/PLANAR-RADIATION.md` (`tools/planar-radiation-deviation.js`, 8 casos: ref −1,29 dB @200 Hz, −1,89 dB @300 Hz; R −21,2% @ka=1, −35,5% @ka=2); `tests/planar-radiation.test.js` + etapa `planar-radiation` no gate (19/19 PASS). `R-27` segue 2ª mão; trocar o default exige decisão explícita.
-- [ ] **F2.3** WP-02 ampacidade normativa (`EQ-ELE-03`), WP-10 SOA/limiter (norma/datasheet), WP-09 `R-115`/`R-116`.
+- [x] **F2.3/WP-02 (ampacidade normativa `EQ-ELE-03`)**: reconciliado em `docs/SCIENCE-TRACEABILITY.md` no Lote 5 (`e7106e8`) com `computeNormativeAmpacityA` ancorado em **ABNT NBR 5410 Tabela 36 / IEC 60364-5-52** (verificado em `tests/forensic-lote5-v15.test.js`).
+- [ ] **F2.3** WP-10 SOA/limiter (norma/datasheet), WP-09 `R-115`/`R-116`.
 - [ ] **F2.4** WP-14 heurísticas `EQ-MET-05`/`EQ-MEC-05`, WP-15 fontes primárias `R-01…R-45`.
 - [ ] **Bloqueios externos**: `R-112` (Munjal), `R-115`, `R-116`, `R-103`/`R-123` e tabela normativa de ampacidade - alternativas registradas no Anexo B do plano.
 
@@ -210,4 +211,18 @@ Origem: auditoria forense do BFRD-01 (2026-12-12). Implementação em
 - [x] **A5 (deduplicação `04-charts`)**: `WP-17` (`WP-CHARTS-CONSOLIDATION`, P2) criado em `docs/PHASE-2-PLAN.md` com inventário, implementação autoritativa e testes de equivalência; não implementado no patch.
 - [x] **landing-v2.html**: `origin/landing/solution-first-refresh` já existia como branch independente (4 commits, topo `731163f`, `landing.html` de 152 KB); `main` mantém `landing-v2.html` (89 KB) local e ignorado, sem promoção. `bassforge-lote1.patch` e `lp2-*.png` na pasta pai preservados sem alteração (patch é diff de HTML gerado v1.4.0).
 - [x] **Dependabot (merge individual após CI verde)**: PR #7 `actions/checkout@4→7` (`85154af`), PR #8 `actions/setup-node@4→7` (`ad6be2b`), PR #10 `github/codeql-action@3→4` (`1b8158e`) — todos com Guardian/CodeQL/cad-matrix/Analyze concluídos `success` antes do squash merge; `main` local fast-forward para `1b8158e`.
-- [ ] **Próximo foco (opiniões divergentes registradas)**: DeepSeek recomenda Lote 1 P0 do v1.5 (`ALN-CRIT-02`, `ALN-CRIT-05`, `FA-CRIT-03`) → Lote 2 P1 → A5/P2; ChatGPT recomenda fechar os contratos científicos/ambientais do `BF-MASTER` v1.0 e classificar `WP-02/09/10/15` + `R-112/115/116/103/123` antes de expandir módulos. Decidir o caminho na próxima sessão.
+- [ ] **Próximo foco (atualizado em 2026-12-27 após `v1.5.0`)**: encerramento formal da release `v1.5.0` (tag assinada + docs), QA visual/mobile ao vivo (`BF-SLP-010`), `WP-17` (A5) e roadmap `v2.0` (`docs/V2-ROADMAP.md`).
+
+## Fechamento do Ciclo v1.5.0 (2026-12-27)
+
+> Estado: `main == origin/main` em `d5c6f38`, `v1.5.0`, build `de81d66f09e0`, BFRD `v1.4`, gate **`45/45 PASS`**, Guardian **`43/43 PASS`**, CI **`success`**.
+
+- [x] **11 protocolos de governança congelados** (`docs/BF-MASTER.md` a `docs/BF-PROT-GRAPHS.md`, até `5ad6679`).
+- [x] **Lote 0 (`2be348c`)**: validação fail-closed (`FIS-02`), `driverKey`/proveniência `DRV-A..E`, `saveExtractedTsToDb`, `projectStateRev`, `forensic-lote0-v15` (`22/22 PASS`).
+- [x] **Lote 1 (`f1dba93`)**: barreira dura `Xpk <= Xmax`, `computeOptimalHpfHz` tri-state, Gate do Estágio 7 (`G01–G12`), listeners `change` para `bumpProjectStateRev`, `forensic-lote1-v15` (`9/9 PASS`).
+- [x] **Lote 2 (`a7ce9a3`)**: fronteira de Pareto estrita, `lerpLog` (`ln f`), raio individual `dEndM * 0.5` (`BR-CRIT-03`), `v_rms` em `autoSizeBandPassPorts`, limpeza de HPF/LPF em `selectTopology`, `qScaleBp6`, `forensic-lote2-v15` (`7/7 PASS`).
+- [x] **Lote 3 (`b8969b7`)**: `bp6_series` bloqueado em `applyProjectData`, remoção de `P_PORT_SERIES`, validação `airVelVr` em `05b`, metadados `referencePowerMode`/`radiationSpace`/`radiationModel`/`FREE_AIR_ISOLATION`, `forensic-lote3-v15` (`5/5 PASS`).
+- [x] **Lote 4 (`6c9469f`)**: `BF-PROT-GRAPHS` (`GRF-T01..T16`), `expandedLogY: false`, `CHART_REGISTRY` `dB-SPL` + `referenceKind`, `buildExportSidecarManifest`, `buildCurveDescriptor`, `evaluateRefACompatibility`, `compareSeriesOnCommonGrid`, `dpr = 1` no PNG, `forensic-lote4-v15` (`16/16 PASS`).
+- [x] **Lote 5 (`e7106e8`)**: `EQ-ELE-03` (ABNT NBR 5410 Tabela 36 / IEC 60364-5-52) reconciliado em `docs/SCIENCE-TRACEABILITY.md`, `forensic-lote5-v15` (`6/6 PASS`).
+- [x] **Bump `v1.5.0` (`d5c6f38`)**: `version.json`, `package.json`, `CHANGELOG.md`, `sw.js` (`bassforge-pwa-v1.5.0`), `index.html`, `drivers-db.html`, `landing.html`; correção da linha 1 de `tests/forensic-lote5-v15.test.js`.
+- [x] **Higiene de documentação (`README.md` / `task.md`)**: contadores sincronizados (`45/45` etapas no gate, `WP-02` concluído).
