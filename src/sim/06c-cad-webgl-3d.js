@@ -113,7 +113,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
       const ao = computeAo(pid, q.n, x0, isEdge);
       pushQuad(p[q.idxs[0]], p[q.idxs[1]], p[q.idxs[2]], p[q.idxs[3]], q.n, rgb, isEdge, ao, cls);
     });
-    const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
     edges.forEach(([a, b]) => pushLine(p[a], p[b], lrgb));
   };
 
@@ -155,7 +155,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
       const ao = computeAo(pid, q.n, x0, q.isEdge);
       pushQuad(p[q.idxs[0]], p[q.idxs[1]], p[q.idxs[2]], p[q.idxs[3]], q.n, rgb, q.isEdge, ao, cls);
     });
-    const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
     edges.forEach(([a, b]) => pushLine(p[a], p[b], lrgb));
   };
 
@@ -539,7 +539,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
       pushQuad(rp[4], rp[7], rp[6], rp[5], [0, 1, 0], rgb, true, 1.0, cls);
       pushQuad(rp[0], rp[3], rp[7], rp[4], [-1, 0, 0], rgb, true, 1.0, cls);
       pushQuad(rp[1], rp[5], rp[6], rp[2], [1, 0, 0], rgb, true, 1.0, cls);
-      [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a, b]) => pushLine(rp[a], rp[b], lrgb));
+      [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([a, b]) => pushLine(rp[a], rp[b], lrgb));
     } else if (p.triMeta) {
       const tm = p.triMeta, ta = Math.max(10, tm.triA || 140), tb = Math.max(10, tm.triB || 140);
       const lv = Math.max(10, tm.lvMm || p.size[2]), wT = p.thickness || t;
@@ -604,7 +604,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
         else pushBox(oxP, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, lrgb, cls, p.id);
       }
     } else if ((p.id === 'P_CENTER_DIV' || p.id === 'P_BRACE_CROSS') && isTrap3d) {
-      pushTrapSide(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, lrgb, cls, p.id);
+      pushTrapSide(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, lrgb, cls, p.id, zRb3d + ez, zRt3d + ez);
     } else {
       pushBox(oxP, oyP, ozP, p.size[0], p.size[1], p.size[2], rgb, lrgb, cls, p.id);
     }
@@ -618,7 +618,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
         [bx0, by0, bz0], [bx1, by0, bz0], [bx1, by0, bz1], [bx0, by0, bz1],
         [bx0, by1, bz0], [bx1, by1, bz0], [bx1, by1, bz1], [bx0, by1, bz1]
       ];
-      [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a, b]) => pushLine(bp[a], bp[b], [255, 68, 68]));
+      [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(([a, b]) => pushLine(bp[a], bp[b], [255, 68, 68]));
     });
   }
 
@@ -822,7 +822,7 @@ function bfRenderWoodlockWebGL(pack, geom, setup, opts) {
   }
   if (!_bfWebglCtx && _bfWebglCanvas && typeof _bfWebglCanvas.getContext === 'function') {
     const gl = _bfWebglCanvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true }) ||
-               _bfWebglCanvas.getContext('experimental-webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+      _bfWebglCanvas.getContext('experimental-webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
     if (!gl || typeof gl.createShader !== 'function' || typeof gl.createProgram !== 'function') {
       _bfWebglFailed = true;
       return false;
@@ -871,14 +871,14 @@ function bfRenderWoodlockWebGL(pack, geom, setup, opts) {
   const yBias = 0.06;
 
   // Matriz coluna-maior = P * T(0,0,-camDist) * R_x(pitch) * R_y(yaw)
-  const r00 = cy,      r01 = 0,   r02 = -sy;
+  const r00 = cy, r01 = 0, r02 = -sy;
   const r10 = -sp * sy, r11 = cp, r12 = -sp * cy;
-  const r20 = cp * sy,  r21 = sp, r22 = cp * cy;
+  const r20 = cp * sy, r21 = sp, r22 = cp * cy;
   const mvp = new Float32Array([
     scaleX * r00, scaleY * r10 - yBias * (-r20), aZ * r20, -r20,
     scaleX * r01, scaleY * r11 - yBias * (-r21), aZ * r21, -r21,
     scaleX * r02, scaleY * r12 - yBias * (-r22), aZ * r22, -r22,
-    0,            yBias * camDist,               aZ * (-camDist) + bZ, camDist
+    0, yBias * camDist, aZ * (-camDist) + bZ, camDist
   ]);
 
   gl.viewport(0, 0, pw, ph);

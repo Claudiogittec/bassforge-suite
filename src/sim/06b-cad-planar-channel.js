@@ -612,11 +612,12 @@ function bfResolveBracePgs(p, ctx) {
   };
   const xTbRef = pgZl > 0 ? Math.max(t + pgZl + 4, Math.min(t + A * 0.22 - 25, F - t - pgZl - 54)) : (t + A * 0.22 - 25);
   const zTbRef = isTrapModel ? +(t + (D - C) + Math.min(20, Math.max(0, C * 0.5 - t))).toFixed(1) : t;
+  const zFrontInner = ac.planarGeom ? (t + D) : (D_ext - t);
   const extraMeta = {};
   let origin, size, explodeDir;
 
   if (bCode === 'CROSS') {
-    let cxPgs = (ac.hasCenterDiv && pgZl <= 0) ? (t + (A - t) * 0.25 - t / 2) : (F * 0.5 - t / 2);
+    let cxPgs = ac.hasCenterDiv ? (t + (A - t) * 0.25 - t / 2) : (F * 0.5 - t / 2);
     drvFrontList.forEach(dc => {
       const dcx = t + dc.xInt, rClr = dc.dia * 0.50 + 18;
       if (Math.abs((cxPgs + t / 2) - dcx) < rClr) {
@@ -633,7 +634,7 @@ function bfResolveBracePgs(p, ctx) {
         else if (pcx + rClr + t <= F - t - 25) cxPgs = pcx + rClr;
       }
     });
-    if (ac.hasCenterDiv && pgZl <= 0 && Math.abs(cxPgs - xTbRef) < 50 + 2 && cxPgs < xTbRef + 50) {
+    if (ac.hasCenterDiv && Math.abs(cxPgs - xTbRef) < 50 + 2 && cxPgs < xTbRef + 50) {
       const candRight = xTbRef + 58;
       const maxX = t + (A - t) / 2 - t - 4;
       cxPgs = candRight <= maxX ? candRight : Math.max(t + 4, xTbRef - t - 8);
@@ -642,13 +643,16 @@ function bfResolveBracePgs(p, ctx) {
       const maxX = F - t - t - 4;
       cxPgs = candRight <= maxX ? candRight : Math.max(t + 4, xTbRef - t - 8);
     }
-    if (ac.hasCenterDiv && pgZl <= 0) {
+    if (ac.hasCenterDiv) {
       const divLeft = t + (A - t) / 2;
       if (cxPgs + t > divLeft - 2) cxPgs = Math.max(t + 4, divLeft - t - 8);
+      if (pgZl > 0 && divLeft - t - 2 * (pgZl + 4) > t) {
+        cxPgs = Math.max(t + pgZl + 4, Math.min(cxPgs, divLeft - pgZl - t - 4));
+      }
     }
     const yCross = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
     const hCross = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
-    if (pgZl > 0 && F > 2 * (t + pgZl + 4) + t) cxPgs = Math.max(t + pgZl + 4, Math.min(cxPgs, F - t - pgZl - t - 4));
+    if (!ac.hasCenterDiv && pgZl > 0 && F > 2 * (t + pgZl + 4) + t) cxPgs = Math.max(t + pgZl + 4, Math.min(cxPgs, F - t - pgZl - t - 4));
     if (ac.bpChambers && ac.bpChambers.isBp) {
       const dX = t + (ac.bpChambers.dualDiv ? ac.bpChambers.A_rear_side : ac.bpChambers.A_rear);
       cxPgs = dX > t + 65 ? t + 25 : Math.min(F - t - t - 25, dX + t + 35);
@@ -694,7 +698,7 @@ function bfResolveBracePgs(p, ctx) {
       const zFwd = zTbRef + t + 10;
       zLr = (zFwd + t <= D_ext - 2 * t) ? zFwd : Math.max(t + 10, zTbRef - t - 10);
     }
-    if (ac.hasCenterDiv && pgZl <= 0) {
+    if (ac.hasCenterDiv) {
       const halfW = +((A - t) / 2).toFixed(1);
       origin = [t, +clampHy(yLr).toFixed(1), +zLr.toFixed(1)];
       size = [halfW, 50, t];
@@ -725,18 +729,18 @@ function bfResolveBracePgs(p, ctx) {
       xFf = (xTbRef + 58 + 50 <= F - t - 4) ? (xTbRef + 58) : Math.max(t + 4, xTbRef - 58);
     }
     if (pgZl > 0) xFf = Math.max(t + pgZl + 4, Math.min(xFf, F - t - pgZl - 54));
-    const yFf = (pgSlotH > 0 && !pgVTop) ? Math.max(t + 20, t + pgSlotH + 8) : (t + 20);
+    const yFf = (pgSlotH > 0 && !pgVTop) ? Math.max(t + 20, t + pgSlotH + t + 4) : (t + 20);
     const zStartFf = isTrapModel ? +(t + (D - C) * Math.min(1, (yFf + t - t) / Math.max(1, B))).toFixed(1) : +(t + t).toFixed(1);
-    const zEndFf = D_ext - 2 * t;
+    const zEndFf = zFrontInner - t;
     origin = [+xFf.toFixed(1), +yFf.toFixed(1), zStartFf];
     size = [50, t, Math.max(40, +(zEndFf - zStartFf).toFixed(1))];
     explodeDir = [0, 0.3, 0.5];
     extraMeta.braceMeta = { code: 'FF', axis: 'Z', isWindow: false, holesAreaMm2: 0 };
   } else if (bCode === 'BAFFLE') {
     const xBf = xTbRef;
-    const yBf = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + 4).toFixed(1) : t;
-    const hBf = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - 4).toFixed(1)) : B;
-    origin = [+xBf.toFixed(1), yBf, +(D_ext - 2 * t).toFixed(1)];
+    const yBf = (pgSlotH > 0 && !pgVTop) ? +(t + pgSlotH + t + 4).toFixed(1) : t;
+    const hBf = (pgSlotH > 0) ? Math.max(60, +(B - pgSlotH - t - 4).toFixed(1)) : B;
+    origin = [+xBf.toFixed(1), yBf, +(zFrontInner - t).toFixed(1)];
     size = [50, hBf, t];
     explodeDir = [0, 0.3, 0.6];
     extraMeta.braceMeta = { code: 'BAFFLE', axis: 'Y', isWindow: false, holesAreaMm2: 0 };
