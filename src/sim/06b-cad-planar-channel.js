@@ -264,6 +264,21 @@ function drawWoodlockNesting2D(pack, targetCanvas) {
   ctx.fillRect(x0, y0, swPx, shPx);
   ctx.strokeRect(x0, y0, swPx, shPx);
 
+  const dmNest = pack.dimensions || {};
+  const isTrapNest = (dmNest.shape === 'trapezoidal' || ((dmNest.D_bot || 0) - (dmNest.C_top || 0)) > 0.5);
+  const cTopNest = Number(dmNest.C_top) || 0, dBotNest = Number(dmNest.D_bot) || 0;
+  const shortNestLbl = pl => {
+    const id = String(pl.partId || pl.id || '');
+    if (id === 'P_BASE') return 'BASE';
+    if (id === 'P_TOP') return 'CIMA';
+    if (id === 'P_FRONT_BAFFLE') return 'FRENTE';
+    if (id === 'P_REAR') return 'TRÁS';
+    if (id === 'P_SIDES') return 'LAT.';
+    if (id === 'P_CENTER_DIV' || id.startsWith('P_BP_DIVIDER')) return 'DIV.';
+    if (pl.kind === 'port') return 'DUTO';
+    if (pl.kind === 'batten') return 'TRAVA';
+    return '';
+  };
   (nest.placements || []).filter(pl => pl.sheetIdx === 0).forEach(pl => {
     const rx = x0 + pl.x * sc;
     const ry = y0 + pl.y * sc;
@@ -276,10 +291,37 @@ function drawWoodlockNesting2D(pack, targetCanvas) {
     ctx.lineWidth = 1.2;
     ctx.fillRect(rx, ry, rw, rh);
     ctx.strokeRect(rx, ry, rw, rh);
+    const pid = String(pl.partId || pl.id || '');
+    if (isTrapNest && dBotNest > cTopNest + 0.5 && (pid === 'P_SIDES' || pid === 'P_CENTER_DIV' || pid.startsWith('P_BP_DIVIDER'))) {
+      const ratio = cTopNest / dBotNest;
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      if (pl.w >= pl.h) {
+        const dxCut = rw * (1 - ratio);
+        ctx.moveTo(rx, ry + rh);
+        ctx.lineTo(rx + dxCut, ry);
+      } else {
+        const dyCut = rh * (1 - ratio);
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + rw, ry + dyCut);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
     if (rw > 34 && rh > 16) {
       ctx.fillStyle = '#f8fafc';
       ctx.font = '8.5px var(--mono)';
-      ctx.fillText(`${pl.w.toFixed(0)}×${pl.h.toFixed(0)}`, rx + 3, ry + 11);
+      const lbl = shortNestLbl(pl);
+      if (lbl && rh > 28) {
+        ctx.fillText(lbl, rx + 3, ry + 11);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(`${pl.w.toFixed(0)}×${pl.h.toFixed(0)}`, rx + 3, ry + 22);
+      } else {
+        ctx.fillText(`${lbl ? lbl + ' ' : ''}${pl.w.toFixed(0)}×${pl.h.toFixed(0)}`, rx + 3, ry + 11);
+      }
     }
   });
 }
@@ -293,6 +335,10 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
   if (!setup) return;
   const { ctx, w, h } = setup;
 
+  const dmPlan = pack.dimensions || {};
+  const isTrapPlan = (dmPlan.shape === 'trapezoidal' || ((dmPlan.D_bot || 0) - (dmPlan.C_top || 0)) > 0.5);
+  const cTopPlan = Number(dmPlan.C_top) || 0, dBotPlan = Number(dmPlan.D_bot) || 0;
+  const angPlan = Number(dmPlan.angle) || 0;
   const items = (pack.pieces || []).filter(p => p.w > 0 && p.h > 0);
   const cols = Math.min(4, Math.max(2, Math.ceil(items.length / 2)));
   const rows = Math.max(1, Math.ceil(items.length / cols));
@@ -312,18 +358,45 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
     const maxW = cellW - 24;
     const maxH = cellH - 42;
     const sc = Math.min(maxW / maxDim, maxH / maxDim) * 1.15;
-    const rw = Math.max(22, Math.min(maxW, p.w * sc));
-    const rh = Math.max(16, Math.min(maxH, p.h * sc));
+    const isTrapPoly = isTrapPlan && dBotPlan > cTopPlan + 0.5 && (p.orient === 'LADO ESQ/DIR' || p.orient === 'LATERAL' || p.orient === 'CENTER_DIV' || String(p.orient || '').startsWith('DIVISÓRIA'));
+    const drawW = isTrapPoly ? p.h : p.w;
+    const drawH = isTrapPoly ? p.w : p.h;
+    const rw = Math.max(22, Math.min(maxW, drawW * sc));
+    const rh = Math.max(16, Math.min(maxH, drawH * sc));
     const rx = x0 + (cellW - rw) / 2;
     const ry = y0 + (cellH - 30 - rh) / 2;
+    const topRatio = isTrapPoly ? Math.max(0.25, Math.min(1, cTopPlan / dBotPlan)) : 1;
+    const xTopLeft = isTrapPoly ? (rx + rw * (1 - topRatio)) : rx;
 
     const stroke = p.kind === 'port' ? '#fb923c' : (p.kind === 'divider' ? '#c4b5fd' : (p.kind === 'batten' ? '#a78bfa' : '#38bdf8'));
     const fill = p.kind === 'port' ? 'rgba(249,115,22,0.18)' : (p.kind === 'divider' ? 'rgba(139,92,246,0.22)' : 'rgba(56,189,248,0.12)');
     ctx.fillStyle = fill;
     ctx.strokeStyle = stroke;
     ctx.lineWidth = 1.4;
-    ctx.fillRect(rx, ry, rw, rh);
-    ctx.strokeRect(rx, ry, rw, rh);
+    ctx.beginPath();
+    if (isTrapPoly) {
+      ctx.moveTo(xTopLeft, ry);
+      ctx.lineTo(rx + rw, ry);
+      ctx.lineTo(rx + rw, ry + rh);
+      ctx.lineTo(rx, ry + rh);
+      ctx.closePath();
+    } else {
+      ctx.rect(rx, ry, rw, rh);
+    }
+    ctx.fill();
+    ctx.stroke();
+
+    if (!isTrapPoly && (p.bev || 0) > 0.1) {
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(rx + 2, ry + 6);
+      ctx.lineTo(rx + rw - 2, ry + 6);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     const isHoledPanel = p.kind !== 'port' && p.kind !== 'batten' && ['FRENTE', 'DIVISÓRIA', 'DIVISÓRIA_1', 'DIVISÓRIA_2', 'CIMA', 'LADO ESQ/DIR', 'LATERAL'].includes(p.orient);
     if (isHoledPanel && pack.validation && Array.isArray(pack.validation.holes) && p.w > 0 && p.h > 0) {
@@ -390,7 +463,13 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 10.5px var(--mono)';
-    ctx.fillText(`${p.qty}x`, rx + 4, ry + 12);
+    ctx.fillText(`${p.qty}x`, (isTrapPoly ? xTopLeft : rx) + 4, ry + 13);
+    if ((p.bev || 0) > 0.1 || isTrapPoly) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '9.5px var(--mono)';
+      ctx.fillText(`∠${(p.bev || angPlan).toFixed(0)}°`, rx + rw - 4, ry + 13);
+    }
 
     const cxCell = x0 + cellW / 2;
     ctx.textAlign = 'center';
@@ -401,7 +480,10 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
     ctx.fillText(shortName, cxCell, y0 + cellH - 16);
     ctx.fillStyle = '#94a3b8';
     ctx.font = '10px var(--mono)';
-    ctx.fillText(`${p.w.toFixed(0)}×${p.h.toFixed(0)} mm`, cxCell, y0 + cellH - 4);
+    const dimTxt = isTrapPoly
+      ? `C=${cTopPlan.toFixed(0)} / D=${dBotPlan.toFixed(0)} × B=${p.w.toFixed(0)} mm`
+      : `${p.w.toFixed(0)}×${p.h.toFixed(0)} mm`;
+    ctx.fillText(dimTxt, cxCell, y0 + cellH - 4);
   });
   ctx.textAlign = 'left';
 }
