@@ -128,6 +128,42 @@ Baixar/conferir PDFs, preencher páginas e promover classes B→A em lote. Destr
 #### WP-16 · P3 · Esforço XL — Fase 3: medição
 Dataset medido externo (`R-121`/`R-122`), incerteza (`R-120`), Etapa D do relatório planar. Fora do escopo desta fase; planejado aqui apenas para não se perder.
 
+#### WP-17 · P2 · Esforço M — `WP-CHARTS-CONSOLIDATION` (A5): deduplicação de `04-charts-canvas.js`
+**Problema (A5):** há três frentes de lógica acústica/visual duplicada ou reimplementada dentro de
+`src/sim/04-charts-canvas.js` — o polinômio de Small (1973), `_evalZLe` e a inversa de Helmholtz —
+em vez de consumirem uma única implementação autoritativa do Physics Core (`03c`/`03b`/`03a`).
+É dívida técnica (não afeta o gate 39/39 nem os contratos numéricos congelados).
+**Ação (não implementar no patch v1.4.1):**
+1. Inventariar todas as implementações e chamadas duplicadas em `04-charts-canvas.js` e nos módulos
+   vizinhos (`03a`, `03b`, `03c`, `01-presets-analysis.js`).
+2. Comparar equações, convenções de sinal/unidade e domínio de cada cópia com a fonte do Physics Core.
+3. Definir **uma implementação autoritativa por conceito** (Small 1973, `_evalZLe`, Helmholtz),
+   mantendo `04-charts-canvas.js` como consumidor puro (contrato `BF-PROT-GRAPHS`: gráficos não
+   calculam física nem alteram números).
+4. Criar testes de equivalência numérica antes/depois (Red ➔ Green) que provem que nenhuma curva
+   ou KPI mudou além de tolerância explicitada.
+5. Preservar os contratos visuais existentes (`G1..G15`, `isRefA`, wrap ±180°, escalas).
+**Critério de aceite:** zero definições físicas duplicadas no arquivo de gráficos; testes de
+equivalência passando; gate 39/39 PASS; nenhum `expected_hash` do GM alterado.
+**Risco se não fizer:** as cópias podem divergir silenciosamente entre gráfico e solver a cada
+mudança futura.
+
+#### WP-18 · P1 · Esforço M — A3: unificação dos ambientes de referência 20 °C
+**Problema (A3):** três ambientes a 20 °C divergentes (`BF_ATMO_REF` 1,205585/343,370064;
+`GM-BFRD-01-v1 REF_ENV` 1,204/343,37; `BFRD-01.json` 1,2041/343,2), medidos em
+[`docs/A3-ENVIRONMENT-AUDIT.md`](./A3-ENVIRONMENT-AUDIT.md). Impacto em `ρc²`: −0,132 % (GM) e
+−0,222 % (BFRD-01) frente ao motor do app.
+**Decisão (2026-12-27):** manter `GM-BFRD-01-v1` e `BFRD-01.json` **congelados**; não re-baselinar
+no patch `v1.4.1`.
+**Ação futura (pós-v1.5, somente com decisão explícita):** escolher o ambiente canônico (ar seco
+ideal + `CIPM-2007` para umidade/altitude, ou manter `BF_ATMO_REF` documentado), publicar nova
+baseline identificada (`GM-BFRD-01-v2`) com novos `expected_hash`, atualizar `BFRD-01.json`,
+`deriveBfrdVasL()` e a rastreabilidade, com teste de antes/depois dos KPIs afetados.
+**Critério de aceite:** nenhum número muda sem nova baseline nomeada e hashes atualizados em PR
+próprio; relatórios declaram o ambiente usado por curva.
+**Risco se não fizer:** diferenças de 0,01 dB / 0,2 % em `Vas` entre app, referência e fixtures,
+toleráveis hoje, mas que impedem uma rastreabilidade ambiental única.
+
 ---
 
 ## 3. Sequenciamento recomendado
@@ -140,6 +176,8 @@ Dataset medido externo (`R-121`/`R-122`), incerteza (`R-120`), Etapa D do relat�
 | **F2.3** | WP-02, WP-10, WP-09 | Ancoragem normativa (cabo, SOA, cabine) | normas/datasheets/`R-115` |
 | **F2.4** | WP-13, WP-14, WP-15 | Fidelidade de modelo + acervo primário | `R-112`, PDFs |
 | **Fase 3** | WP-16 | Prova experimental | medições |
+| **Pós-v1.4.1 (P2)** | WP-17 | Deduplicação de `04-charts` (A5) | nenhum (dívida técnica) |
+| **Pós-v1.5** | WP-18 | Unificação ambiental com nova baseline (A3) | decisão explícita + `GM-BFRD-01-v2` |
 
 ---
 
@@ -157,6 +195,8 @@ Dataset medido externo (`R-121`/`R-122`), incerteza (`R-120`), Etapa D do relat�
 | EQ-PLN-04 | WP-13 | `tests/planar-radiation.test.js`; `docs/PLANAR-RADIATION.md` | §4.8, `AUDITORIA-PLANAR-TMM.md` |
 | EQ-PRT-03/05/11 | WP-11, WP-12 | `tests/strouhal.test.js`; `tests/port-end-correction.test.js` | §2.3, §4.6 |
 | EQ-MET-05 / MEC-05 | WP-14 | caso sintético ruidoso | §4.10, §4.12 |
+| `BF-PROT-GRAPHS` (A5) | WP-17 | testes de equivalência numérica (a criar) | `04-charts-canvas.js`, `docs/BF-PROT-GRAPHS.md` |
+| `EQ-ATM-03/04` (A3) | WP-18 | `docs/A3-ENVIRONMENT-AUDIT.md` + `constants` | `00-constants.js`, `BFRD-01.json`, novos hashes GM v2 |
 
 ---
 

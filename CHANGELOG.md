@@ -7,6 +7,13 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ## [Não lançado]
 
+### Adicionado (decisões A3/A5 e higiene de CI — 2026-12-27, pós-v1.4.1)
+- **A3 — auditoria dos ambientes 20 °C**: novo `docs/A3-ENVIRONMENT-AUDIT.md` mede os três ambientes divergentes (`BF_ATMO_REF` 1,205585/343,370064; `GM-BFRD-01-v1 REF_ENV` 1,204/343,37; `BFRD-01.json` 1,2041/343,2) e o impacto em `ρc²` (−0,132 % / −0,222 %) e em `K_SPL` (−0,0057 / −0,0075 dB). **Decisão: manter `GM-BFRD-01-v1` e `BFRD-01.json` congelados**; qualquer unificação futura exige nova baseline identificada (`GM-BFRD-01-v2`). Novo `WP-18` em `docs/PHASE-2-PLAN.md` (P1, pós-v1.5).
+- **A5 — deduplicação de `04-charts`**: novo `WP-17` (`WP-CHARTS-CONSOLIDATION`, P2) em `docs/PHASE-2-PLAN.md` — inventariar Small 1973, `_evalZLe` e Helmholtz duplicados em `04-charts-canvas.js`, definir implementação autoritativa no Physics Core, testes de equivalência numérica e preservação dos contratos visuais. **Não implementado no patch v1.4.1.**
+- **Landing experimental**: `origin/landing/solution-first-refresh` já existe como branch independente (4 commits, topo `731163f`); a `main` mantém `landing-v2.html` local ignorado (`.gitignore`) como prévia, sem promoção. Resíduos na pasta pai (`bassforge-lote1.patch`, `lp2-*.png`) foram preservados sem alteração (fora do repositório; patch é diff de HTML gerado da v1.4.0).
+- **CI / Dependabot**: PRs #7, #8 e #10 validados individualmente com CI verde e mergeados em sequência — `actions/checkout@v7`, `actions/setup-node@v7`, `github/codeql-action@v4` (`85154af`, `ad6be2b`, `1b8158e`).
+- **Release v1.4.1**: `faa106c` + tag anotada `v1.4.1`; workflow **BassForge Release** concluído com sucesso e GitHub Release `v1.4.1` publicado em 2026-12-27 (`https://github.com/Claudiogittec/bassforge-suite/releases/tag/v1.4.1`).
+
 ---
 
 ## [1.4.1] — 2026-12-27 (patch — correções de consistência física e governança)
