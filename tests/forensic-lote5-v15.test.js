@@ -1,4 +1,4 @@
-setImmediate#!/usr/bin / env node
+#!/usr/bin/env node
 /**
  * BassForge Forensic Audit — Lote 5 (v1.5 Homologação Final):
  *   1. Exceções formais de fatoração s^m (BF-WF-016-R6):

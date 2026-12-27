@@ -7,6 +7,19 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ## [Não lançado]
 
+---
+
+## [1.5.0] — 2026-12-27 (minor — endurecimento e conformidade v1.5, Lotes 0–5)
+
+### Adicionado e Corrigido (Lotes 0–5 sobre os 11 protocolos `BF-*` congelados em `5ad6679`)
+- **Lote 0 (`2be348c`)**: validação *fail-closed* em `tools/bfrd-reference/io.js` e módulos físicos (`FA-CRIT-03`, `SEAL-CRIT-03`, `PLN-CRIT-11`, `frequency_grid.type === 'explicit'`, `ql_mode`/`ql_value`, `radiation_model`), parsing estrito `FIS-02` em `03c-physics-solver.js`, `driverKey`/proveniência `DRV-A..E`, persistência metrológica `saveExtractedTsToDb` e `projectStateRev` (7 sub-revisões + `BF_INVALIDATION_MATRIX`).
+- **Lote 1 (`f1dba93`)**: barreira não compensável `Xpk <= Xmax` (`ALN-CRIT-02`), `computeOptimalHpfHz` tri-state (`FEASIBLE` | `INFEASIBLE` | `UNVERIFIED`) com tupla de 14 campos (`ALN-CRIT-05`), `Stage 7 Gate` (`G01–G12` + `lastElectricalAudit` + `BF_DIAGNOSTIC_EXCEPTION_STAMP`) e listeners delegados `change` para `bumpProjectStateRev`.
+- **Lote 2 (`a7ce9a3`)**: fronteira de Pareto estrita + `bfQuantizeIndex` + `selectAlignmentCandidate`, interpolação log-frequência (`lerpLog`) para `f3`/`fL`/`fH`/`F3_sys`, raio individual de boca `dEndM * 0.5` (`BR-CRIT-03`), velocidade `v_rms` em `autoSizeBandPassPorts` (`ALN-CRIT-06`), limpeza de HPF/LPF obsoletos em `selectTopology` e `qScaleBp6`.
+- **Lote 3 (`b8969b7`)**: bloqueio de `bp6_series` em `applyProjectData`, remoção de `P_PORT_SERIES` morto, validação de `airVelVr` em `05b-cad-validator.js`, metadados `referencePowerMode`/`radiationSpace`/`radiationModel`/`FREE_AIR_ISOLATION` e banner diagnóstico no dossiê A4 (`07a`).
+- **Lote 4 (`6c9469f`)**: governança de gráficos `BF-PROT-GRAPHS` (`GRF-T01..T16`) — `buildCurveDescriptor`, `evaluateRefACompatibility`, `compareSeriesOnCommonGrid`, `formatPinnedTag`, `buildExportSidecarManifest` (`.frd`/`.zma`), unidade `dB-SPL` em `G2`/`G5`/`G6`/`G10`, `G6_SPLMaxReal` em overlays `spl_box`/`spl_car`, `hasDspFilter` via `dspApplied.filters`, persistência de `expandedLogY` e `dpr = 1` em exportação PNG.
+- **Lote 5 (`e7106e8`)**: suíte formal das exceções `s^m` (`SEAL-EXC-001`, `BR-EXC-001`, `BP4-EXC-001`, `BP6-EXC-001`, `FA-EXC-001`) em `tests/forensic-lote5-v15.test.js` e reconciliação documental de `EQ-ELE-03` em `docs/SCIENCE-TRACEABILITY.md` (**ABNT NBR 5410 Tabela 36 / IEC 60364-5-52** via `computeNormativeAmpacityA`).
+- **Evidência**: `node scripts/build.js` + `npm test` → gate **45/45 PASS**; todos os 6 commits da série (`2be348c`..`e7106e8`) assinados (ED25519) e verdes em `Guardian`, `CodeQL` e `Pages`.
+
 ### Adicionado (decisões A3/A5 e higiene de CI — 2026-12-27, pós-v1.4.1)
 - **A3 — auditoria dos ambientes 20 °C**: novo `docs/A3-ENVIRONMENT-AUDIT.md` mede os três ambientes divergentes (`BF_ATMO_REF` 1,205585/343,370064; `GM-BFRD-01-v1 REF_ENV` 1,204/343,37; `BFRD-01.json` 1,2041/343,2) e o impacto em `ρc²` (−0,132 % / −0,222 %) e em `K_SPL` (−0,0057 / −0,0075 dB). **Decisão: manter `GM-BFRD-01-v1` e `BFRD-01.json` congelados**; qualquer unificação futura exige nova baseline identificada (`GM-BFRD-01-v2`). Novo `WP-18` em `docs/PHASE-2-PLAN.md` (P1, pós-v1.5).
 - **A5 — deduplicação de `04-charts`**: novo `WP-17` (`WP-CHARTS-CONSOLIDATION`, P2) em `docs/PHASE-2-PLAN.md` — inventariar Small 1973, `_evalZLe` e Helmholtz duplicados em `04-charts-canvas.js`, definir implementação autoritativa no Physics Core, testes de equivalência numérica e preservação dos contratos visuais. **Não implementado no patch v1.4.1.**
