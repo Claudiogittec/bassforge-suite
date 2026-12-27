@@ -601,12 +601,51 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
     }
   }
 
+  // 3.9. Em BP4/BP6, garante profundidade interna C suficiente para o flange do driver na divisória B×C
+  // (reduzindo A/B quando o usuário herdou uma caixa larga de outra topologia).
+  {
+    const btBpC = String(document.getElementById('boxType')?.value || '').toLowerCase();
+    const isBpC = (btBpC === 'bp4' || btBpC === 'bp6');
+    const cNeedBp = (floors.flangeOD || 300) + 20;
+    const cNowBp = (lastBuildPack && lastBuildPack.dimensions) ? (lastBuildPack.dimensions.C_top || 0) : cNeedBp;
+    if (isBpC && lastBuildPack && cNowBp < cNeedBp) {
+      const vBrutoBp = (lastBuildPack.acoustics && lastBuildPack.acoustics.Vbruto) || 0;
+      const nDrvBp = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
+      const nDivBp = (nDrvBp === 2) ? 2 : 1;
+      const tBp = (lastBuildPack.dimensions && lastBuildPack.dimensions.t) || 18;
+      if (vBrutoBp > 0) {
+        const targetABp = Math.max(floors.minA, Math.floor((vBrutoBp * 1e6) / Math.max(1, B * (cNeedBp + 4)) + nDivBp * tBp));
+        if (targetABp < A - 2) {
+          const prevA = A;
+          A = targetABp;
+          elA.value = A;
+          changes.push(`A ${prevA.toFixed(0)}→${A} mm (profundidade C≥${cNeedBp} mm p/ divisória BP)`);
+          updateWoodlock();
+        }
+        const cAfterA = (lastBuildPack && lastBuildPack.dimensions) ? (lastBuildPack.dimensions.C_top || 0) : cNeedBp;
+        if (cAfterA < cNeedBp && B > floors.minB) {
+          const targetBBp = Math.max(floors.minB, Math.floor((vBrutoBp * 1e6) / Math.max(1, Math.max(1, A - nDivBp * tBp) * (cNeedBp + 4))));
+          if (targetBBp < B - 2) {
+            const prevB = B;
+            B = targetBBp;
+            elB.value = B;
+            changes.push(`B ${prevB.toFixed(0)}→${B} mm (profundidade C≥${cNeedBp} mm p/ divisória BP)`);
+            updateWoodlock();
+          }
+        }
+      }
+    }
+  }
+
   // 4. Se ainda houver colisão residual de borda/furos, dá um passo de segurança em A e B
   if (lastBuildPack && !lastBuildPack.validation.valid) {
     const hasBaffleErr = lastBuildPack.validation.issues.some(i => i.code === 'BAFFLE_BORDER_OVERFLOW' || i.code === 'BAFFLE_HOLE_COLLISION');
     if (hasBaffleErr) {
+      const btStep4 = String(document.getElementById('boxType')?.value || '').toLowerCase();
+      const isBpStep4 = (btStep4 === 'bp4' || btStep4 === 'bp6');
+      const cTooShallowBp = isBpStep4 && ((lastBuildPack.dimensions && lastBuildPack.dimensions.C_top) || 0) < (floors.flangeOD || 300) + 20;
       const prevA = A, prevB = B;
-      A = Math.max(A, roundUp5(floors.minA + 25));
+      if (!cTooShallowBp) A = Math.max(A, roundUp5(floors.minA + 25));
       B = Math.max(B, roundUp5(floors.minB + 15));
       elA.value = A;
       elB.value = B;

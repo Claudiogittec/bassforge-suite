@@ -790,7 +790,7 @@ function buildPgsGeometryModel(pack) {
         const triHoles = (pack.baffleHoles || []).filter(hl => hl.kind === 'port' && hl.shape === 'triangle');
         const ta = triHoles[0] && triHoles[0].triA ? triHoles[0].triA : 140;
         const tb = triHoles[0] && triHoles[0].triB ? triHoles[0].triB : 140;
-        const [zStartTri, triDrawLen] = clampSpan(D_ext + portOff, p.h);
+        const [zStartTri, triDrawLen] = clampSpan((D_ext - t) + portOff, Math.max(10, p.h - t));
         origin = [t, t, +zStartTri.toFixed(1)];
         size = [p.w, p.t, +triDrawLen.toFixed(1)];
         explodeDir = [0, 0, 0.65];
@@ -801,12 +801,16 @@ function buildPgsGeometryModel(pack) {
         };
       } else if (isBpTopRoundP) {
         const vfHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.panel === 'topo' && !/Traseir/i.test(hl.label || ''));
+        const vrHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.panel === 'topo' && /Traseir/i.test(hl.label || ''));
+        const topHole = isRearP ? vrHole : vfHole;
         const aRearEff = ac.bpChambers ? (ac.bpChambers.dualDiv ? ac.bpChambers.A_rear_side : ac.bpChambers.A_rear) : 0;
         const aFrontEff = ac.bpChambers ? ac.bpChambers.A_front : (A / 2);
-        const cxTop = isRearP && ac.bpChambers
-          ? (t + aRearEff / 2)
-          : (vfHole ? vfHole.xExt : (ac.bpChambers ? (t + aRearEff + t + aFrontEff / 2) : (F / 2)));
-        const czTop = vfHole ? (t + vfHole.yInt) : (D_ext - C_ext + C_ext / 2);
+        const cxTop = (topHole && Number.isFinite(topHole.xExt))
+          ? topHole.xExt
+          : (isRearP && ac.bpChambers
+              ? (t + aRearEff / 2)
+              : (ac.bpChambers ? (t + aRearEff + t + aFrontEff / 2) : (F / 2)));
+        const czTop = topHole ? (t + topHole.yInt) : (D_ext - C_ext + C_ext / 2);
         const yStartTop = Math.max(t, E + portOff - p.h);
         origin = [+(cxTop - p.w / 2).toFixed(1), +yStartTop.toFixed(1), +(czTop - p.w / 2).toFixed(1)];
         size = [p.w, p.h, p.w];
@@ -858,8 +862,9 @@ function buildPgsGeometryModel(pack) {
       id = 'P_FRONT_BAFFLE';
       const isSharedVertFront = (p.qty === 2 && ac.isSharedCenterPort);
       const isPlanarDualFront = (p.qty === 2 && !!ac.planarGeom && ac.hasCenterDiv);
+      const isSplitSlotHorizFront3d = (p.qty === 2 && !ac.planarGeom && !isSharedVertFront && ac.hasCenterDiv);
       const isSlotVert1Front = (ac.boxType === 'bass-reflex' && ac.slotOrient === 'vertical' && p.w < A - 0.5 && !isSharedVertFront && !ac.isDualVertSlot);
-      const fX = (isSharedVertFront || isPlanarDualFront)
+      const fX = (isSharedVertFront || isPlanarDualFront || isSplitSlotHorizFront3d)
         ? t
         : (isSlotVert1Front ? +(F - t - p.w).toFixed(1) : +((F - p.w) / 2).toFixed(1));
       const fY = (ac.boxType === 'free-air')
@@ -869,7 +874,10 @@ function buildPgsGeometryModel(pack) {
       origin = [fX, Math.max(0, fY), fZ];
       size = [p.w, p.h, t];
       if (isSharedVertFront) extraMeta.frontSplit = { xLeft: t, xRight: +(F - t - p.w).toFixed(1) };
-      if (isPlanarDualFront) extraMeta.frontSplit = { xLeft: t, xRight: +(t + p.w + t).toFixed(1) };
+      if (isPlanarDualFront || isSplitSlotHorizFront3d) {
+        extraMeta.frontSplit = { xLeft: t, xRight: +(t + p.w + t).toFixed(1) };
+        if (isSplitSlotHorizFront3d) extraMeta.splitByCenterDiv = { xLeft: t, xRight: +(t + p.w + t).toFixed(1) };
+      }
       explodeDir = [0, 0, 1];
       assemblyOrder = 7;
       frontFace = '+Z';

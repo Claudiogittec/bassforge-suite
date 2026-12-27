@@ -572,17 +572,20 @@ function updateWoodlock() {
     : (isDualVertSlot
         ? Math.max(50.0, A - 2.0 * (slotH * 10.0 + slotWallThick))
         : Math.max(50.0, A - (slotH * 10.0) - slotWallThick));
+  const isSplitSlotHorizFront = (hasCenterDiv && isSlotFrontReduced && slotOrient === 'horizontal');
   const planarSubW = (isPlanar && hasCenterDiv) ? Math.max(50.0, (A - t) / 2.0) : A;
   const frontW = isSharedSlotVert
     ? slotAbaffle
-    : (isSlotFrontReduced ? (slotOrient === 'horizontal' ? A : slotAbaffle) : ((isPlanar ? planarSubW : (isTriFrontEmbedded ? A : F_ext))));
+    : (isSplitSlotHorizFront
+        ? +((A - t) / 2.0).toFixed(1)
+        : (isSlotFrontReduced ? (slotOrient === 'horizontal' ? A : slotAbaffle) : ((isPlanar ? planarSubW : (isTriFrontEmbedded ? A : F_ext)))));
   const isPlanarSealedMode = !!(isPlanar && planarGeom && planarGeom.rearMode === 'sealed');
   const frontH = isSharedSlotVert
     ? B
     : (isSlotFrontReduced
         ? (slotOrient === 'horizontal' ? slotC4 : B)
         : (isPlanar ? (isPlanarSealedMode ? B : (planarGeom.style === 'square' ? planarGeom.C4 : B)) : (isFreeAir ? E_ext : B)));
-  const frontQty = (isSharedSlotVert || (isPlanar && hasCenterDiv)) ? 2 : 1;
+  const frontQty = (isSharedSlotVert || isSplitSlotHorizFront || (isPlanar && hasCenterDiv)) ? 2 : 1;
   const bpSlotPortW = slotH * 10.0;
   const isBpDualSlot = !!(isBpSlot && bpChambers && bpChambers.dualDiv);
   const topQty = isBpDualSlot ? 2 : 1;

@@ -244,6 +244,89 @@ test('BF-FOR-F2-06: Negative portOffsetMm on slot l_bend clamps P_PORT_1 to pres
   assert(zStart >= 18 + 45, `zStart (${zStart}) must preserve clearBackMm=45 behind P_PORT_1 (>= ${18 + 45})`);
 });
 
+test('CAD-JOINERY-01: BR 2x slot_wall horiz splits FRENTE around CENTER_DIV with zero overlap', () => {
+  const d = sandbox.document;
+  d.getElementById('simNumDrivers').value = '2';
+  d.getElementById('wlPortLayout').value = 'standard';
+  d.getElementById('portType').value = 'slot_wall';
+  d.getElementById('wlSlotOrient').value = 'horizontal';
+  d.getElementById('wlShape').value = 'rect';
+  d.getElementById('wlWidthA').value = '800';
+  d.getElementById('wlHeightB').value = '450';
+  d.getElementById('wlThickness').value = '18';
+  d.getElementById('slotW').value = '35';
+  d.getElementById('slotH').value = '6';
+  vm.runInContext("isAutoTune = true; selectTopology('bass-reflex');", sandbox);
+  const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+  const fb = pgs.parts.find(p => p.id === 'P_FRONT_BAFFLE');
+  const cd = pgs.parts.find(p => p.id === 'P_CENTER_DIV');
+  assert(fb && cd, 'Both P_FRONT_BAFFLE and P_CENTER_DIV must exist');
+  assert.strictEqual(fb.qty, 2, `Expected P_FRONT_BAFFLE qty=2, got ${fb.qty}`);
+  assert(fb.origin[0] + fb.size[0] <= cd.origin[0] + 0.5, `Left baffle end (${fb.origin[0] + fb.size[0]}) must not overlap CENTER_DIV (${cd.origin[0]})`);
+});
+
+test('CAD-JOINERY-02: BR triangle port stops at inner face of P_FRONT_BAFFLE', () => {
+  const d = sandbox.document;
+  d.getElementById('simNumDrivers').value = '1';
+  d.getElementById('portType').value = 'triangle';
+  d.getElementById('triCount').value = '4';
+  d.getElementById('triA').value = '12';
+  d.getElementById('triB').value = '12';
+  d.getElementById('wlShape').value = 'rect';
+  d.getElementById('wlThickness').value = '18';
+  vm.runInContext("isAutoTune = true; selectTopology('bass-reflex');", sandbox);
+  const bp = vm.runInContext('lastBuildPack', sandbox);
+  const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+  const pt = pgs.parts.find(p => p.id === 'P_PORT_1');
+  const fb = pgs.parts.find(p => p.id === 'P_FRONT_BAFFLE');
+  assert(pt && fb, 'P_PORT_1 and P_FRONT_BAFFLE must exist');
+  assert(pt.origin[2] + pt.size[2] <= fb.origin[2] + 0.5, `Triangle port end Z (${pt.origin[2] + pt.size[2]}) must not invade P_FRONT_BAFFLE (${fb.origin[2]})`);
+});
+
+test('CAD-JOINERY-03: BP4 1x shrinks inherited wide A so C_top clears driver flange', () => {
+  const d = sandbox.document;
+  d.getElementById('simNumDrivers').value = '1';
+  d.getElementById('portType').value = 'round';
+  d.getElementById('wlWidthA').value = '800';
+  d.getElementById('wlHeightB').value = '450';
+  d.getElementById('wlThickness').value = '18';
+  d.getElementById('tsDia').value = '12';
+  d.getElementById('tsFs').value = '38';
+  d.getElementById('tsQes').value = '0.35';
+  d.getElementById('tsQms').value = '7.5';
+  d.getElementById('tsVas').value = '60';
+  d.getElementById('tsSd').value = '520';
+  d.getElementById('tsXmax').value = '11';
+  d.getElementById('tsPe').value = '1000';
+  d.getElementById('tsRe').value = '3.4';
+  vm.runInContext("isAutoTune = true; selectTopology('bp4');", sandbox);
+  const bp = vm.runInContext('lastBuildPack', sandbox);
+  const flg = vm.runInContext('lastWoodlockFloors.flangeOD', sandbox);
+  assert(bp.dimensions.C_top >= flg + 19, `BP4 C_top (${bp.dimensions.C_top}) must be >= flangeOD+20 (${flg + 20})`);
+});
+
+test('CAD-JOINERY-04: BP6 P_PORT_REAR center Z matches its cutout on P_TOP', () => {
+  const d = sandbox.document;
+  d.getElementById('simNumDrivers').value = '1';
+  d.getElementById('portType').value = 'round';
+  d.getElementById('wlThickness').value = '18';
+  d.getElementById('tsDia').value = '15';
+  d.getElementById('tsFs').value = '38';
+  d.getElementById('tsQes').value = '0.35';
+  d.getElementById('tsQms').value = '7.5';
+  d.getElementById('tsVas').value = '95';
+  d.getElementById('tsSd').value = '850';
+  vm.runInContext("isAutoTune = true; selectTopology('bp6');", sandbox);
+  const bp = vm.runInContext('lastBuildPack', sandbox);
+  const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+  const pr = pgs.parts.find(p => p.id === 'P_PORT_REAR');
+  const vrHole = (bp.baffleHoles || []).find(hl => hl.kind === 'port' && hl.panel === 'topo' && /Traseir/i.test(hl.label || ''));
+  assert(pr && vrHole, 'P_PORT_REAR and its top cutout must exist');
+  const prCz = pr.origin[2] + pr.size[2] / 2;
+  const holeCz = bp.dimensions.t + vrHole.yInt;
+  assert(Math.abs(prCz - holeCz) <= 0.6, `P_PORT_REAR center Z (${prCz.toFixed(1)}) must match top cutout (${holeCz.toFixed(1)})`);
+});
+
 console.log('---------------------------------------------------------------');
 console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
 console.log('---------------------------------------------------------------');
