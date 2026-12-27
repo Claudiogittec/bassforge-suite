@@ -634,7 +634,8 @@ function buildPgsGeometryModel(pack) {
           extraMeta.sideFiring = true;
           ductAxis = '-X';
         } else {
-          const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(D_ext + portOff, p.h, t, ac, pack, { isTrap: isTrapModel, B, C, D });
+          const slotFrontEnd = isH ? (D_ext + portOff) : (D_ext - t + portOff);
+          const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(slotFrontEnd, p.h, t, ac, pack, { isTrap: isTrapModel, B, C, D });
           if (isH) {
             const sh = slotHole && slotHole.h ? slotHole.h : 55;
             if (p.qty === 2 && ac.hasCenterDiv) {
@@ -1141,9 +1142,9 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   const zRb3d = t;
   const zRt3d = t + Math.max(0, (env.D || (D - 2 * t)) - (env.C || (D - 2 * t)));
 
-  const pushTrapSideFaces = (x0, y0, zFront, dy, thick, baseRgb, strokeCol, alpha, partId, clipY) => {
-    const zb = clipY ? zRb3d + (zRt3d - zRb3d) * Math.max(0, Math.min(1, (y0 - t) / Math.max(1, env.B))) : zRb3d;
-    const zt = clipY ? zRb3d + (zRt3d - zRb3d) * Math.max(0, Math.min(1, (y0 + dy - t) / Math.max(1, env.B))) : zRt3d;
+  const pushTrapSideFaces = (x0, y0, zFront, dy, thick, baseRgb, strokeCol, alpha, partId, clipY, zBotO, zTopO) => {
+    const zb = Number.isFinite(zBotO) ? zBotO : (clipY ? zRb3d + (zRt3d - zRb3d) * Math.max(0, Math.min(1, (y0 - t) / Math.max(1, env.B))) : zRb3d);
+    const zt = Number.isFinite(zTopO) ? zTopO : (clipY ? zRb3d + (zRt3d - zRb3d) * Math.max(0, Math.min(1, (y0 + dy - t) / Math.max(1, env.B))) : zRt3d);
     const pts = [
       project(x0, y0, zb), project(x0 + thick, y0, zb), project(x0 + thick, y0, zFront), project(x0, y0, zFront),
       project(x0, y0 + dy, zt), project(x0 + thick, y0 + dy, zt), project(x0 + thick, y0 + dy, zFront), project(x0, y0 + dy, zFront)
@@ -1433,6 +1434,20 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
           pushPrismFaces(quadXY, z0, z1, rgb, scCol, xray ? 0.78 : 0.96);
         });
       });
+    } else if (p.slotL2Trap && isTrap3d) {
+      const m = p.slotL2Trap, xs = p.sharedCenterSlot ? [p.sharedCenterSlot.xLeft + ex, p.sharedCenterSlot.xRight + ex] : (p.splitByCenterDiv ? [p.splitByCenterDiv.xLeft + ex, p.splitByCenterDiv.xRight + ex] : [oxP]);
+      xs.forEach(x0 => {
+        const y0 = m.y0 + ey, y1 = m.y1 + ey, zb = m.zBackBot + ez, zt = m.zBackTop + ez, tZ = m.tZ, dx = p.size[0];
+        const pts = [project(x0, y0, zb), project(x0 + dx, y0, zb), project(x0 + dx, y0, zb + tZ), project(x0, y0, zb + tZ), project(x0, y1, zt), project(x0 + dx, y1, zt), project(x0 + dx, y1, zt + tZ), project(x0, y1, zt + tZ)];
+        [[[0, 1, 2, 3], [0, -1, 0]], [[4, 7, 6, 5], [0, 1, 0]], [[0, 4, 5, 1], [0, 0, -1]], [[3, 2, 6, 7], [0, 0, 1]], [[0, 3, 7, 4], [-1, 0, 0]], [[1, 5, 6, 2], [1, 0, 0]]].forEach(([idxs, n]) => {
+          const rnz = n[1] * sp + (n[0] * sy + n[2] * cy) * cp;
+          if (!xray && rnz < -0.02) return;
+          const pArr = idxs.map(i => pts[i]);
+          faces.push({ depth: pArr.reduce((s, v) => s + v.z, 0) * 0.25, layer: opaqueAssembled ? 1 : 0, pts: pArr, fill: shadeRgb(rgb, n[0], n[1], n[2], alpha), stroke: scCol, partId: p.id });
+        });
+      });
+    } else if (p.slotL1Trap && isTrap3d) {
+      pushTrapSideFaces(oxP, oyP, ozP + p.size[2], p.size[1], p.size[0], rgb, scCol, alpha, p.id, false, p.slotL1Trap.zBackBot + ez, p.slotL1Trap.zBackTop + ez);
     } else if (p.bpTopSlot && isTrap3d) {
       const zf = ozP + p.size[2];
       const xs = p.sharedCenterSlot ? [p.sharedCenterSlot.xLeft + ex, p.sharedCenterSlot.xRight + ex] : [oxP];

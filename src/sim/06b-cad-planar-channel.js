@@ -534,7 +534,7 @@ function bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff, trapInf
           : t);
     if (p.qty === 2 && ac.hasCenterDiv) extraMeta.splitByCenterDiv = { xLeft: t, xRight: +(t + p.w + t).toFixed(1) };
     if (isTrap) {
-      const y0 = +(t + sh + p.t).toFixed(1);
+      const y0 = +(t + sh).toFixed(1);
       const y1 = +Math.min(E - t - 4, y0 + l2Y * cosA).toFixed(1);
       const zBot = +(zBackAt(y0) + hZ).toFixed(1);
       const zTop = +(zBackAt(y1) + hZ).toFixed(1);
@@ -585,8 +585,9 @@ function bfClampSlotL1Span(endPos, len, t, ac, pack, trapInfo) {
       const B = Math.max(1, trapInfo.B || 300);
       const cosA = Math.max(0.5, B / Math.hypot(B, dSlope));
       const hZ = slotClear / cosA;
-      const yRef = isH ? (t + slotClear + t) : t;
-      minZ = t + dSlope * Math.max(0, Math.min(1, (yRef - t) / B)) + hZ;
+      const tZ = isH ? (t / cosA) : 0;
+      const yRef = isH ? (t + slotClear) : t;
+      minZ = t + dSlope * Math.max(0, Math.min(1, (yRef - t) / B)) + hZ + tZ;
     } else {
       minZ = t + slotClear;
     }
