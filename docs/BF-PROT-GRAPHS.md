@@ -1,7 +1,7 @@
 # BF-PROT-GRAPHS — Protocolo Oficial de Gráficos, Séries e Proveniência Visual
 
 - **Documento:** `BF-PROT-GRAPHS`
-- **Estado:** `Draft 0.5 — Em revisão de conformidade final (Etapa 7)`
+- **Estado:** `Draft 0.6 — Em revisão de conformidade final (Etapa 7)`
 - **Autoridades superiores:**
   - `BF-MASTER v1.0` ([docs/BF-MASTER.md](./BF-MASTER.md), homologado no commit `70d189a`)
   - `BF-ENGINEERING-WORKFLOW-01` ([docs/BF-ENGINEERING-WORKFLOW-01.md](./BF-ENGINEERING-WORKFLOW-01.md), homologado no commit `bb120c8`)
@@ -85,7 +85,7 @@ Três identificadores independentes: `seriesId` (`G1..G15`, canônico e imutáve
 - `gridId` identifica a grade efetiva (`xDomainHz` informa apenas extremos). Curvas parcialmente fora do domínio exibido são recortadas sem extrapolação.
 - O método de interpolação é declarado: `ln f` para magnitude em dB/linear, ângulo mais curto para fase (`interpolateWrappedAngleDeg`).
 
-**Identidade por instância (`BF-GRF-RV-016`):** `seriesId` identifica a família semântica canônica (ex.: `G2`); `curveId` identifica **uma instância de curva** e é único e estável dentro do projeto. Uma mesma `seriesId` pode gerar várias instâncias (`_VF`/`_VR` em `bp6`, Ref A e atual B, curva calculada e importada da mesma grandeza, condições distintas). `curveId` é derivado de forma determinística de `seriesId`, variante (`_VF`/`_VR`/nenhuma), papel (`current` | `refA`), origem (`calculated` | `imported` | outra), `dependsOn` e, para dados importados ou capturados, de um identificador estável da origem dos dados (`sourceId`, ex.: hash do conteúdo ou identificador do arquivo) e `dataRevision`; **nunca** de posição na interface ou índice de array. Duas curvas importadas distintas, portanto, não colidem, e `curveId` nunca é reutilizado para dados diferentes. `isRefA` é um atributo da instância (`curveId`), não da série.
+**Identidade por instância (`BF-GRF-RV-016`):** `seriesId` identifica a família semântica canônica (ex.: `G2`); `curveId` identifica **uma instância de curva** e é único e estável dentro do projeto. Uma mesma `seriesId` pode gerar várias instâncias (`_VF`/`_VR` em `bp6`, Ref A e atual B, curva calculada e importada da mesma grandeza, condições distintas). `curveId` é derivado de forma determinística de `seriesId`, variante (`_VF`/`_VR`/nenhuma), papel (`current` | `refA`), origem (`calculated` | `imported` | outra), `dependsOn` e, para dados importados ou capturados, de um identificador estável da origem dos dados (`sourceId`, ex.: identificador da origem do arquivo combinado ao hash do conteúdo, de modo que dois arquivos distintos com conteúdo idêntico não colidam quando essa distinção for relevante) e `dataRevision`; **nunca** de posição na interface ou índice de array. Duas curvas importadas distintas, portanto, não colidem, e `curveId` nunca é reutilizado para dados diferentes. `isRefA` é um atributo da instância (`curveId`), não da série.
 
 **Identidade e unidade:** cada série declara `seriesId`, `quantity`, `unit` (`'dB'` relativo, `'dB-SPL'` absoluto, `'ohm'`, `'deg'`, `'ms'`, `'mm'`, `'m/s'`, `'W'` como valores distintos, nunca inferidos do nome) e `referenceKind` (`§1.2`). O rótulo do eixo Y deriva desses metadados.
 
@@ -94,7 +94,7 @@ Três identificadores independentes: `seriesId` (`G1..G15`, canônico e imutáve
 **Condições operacionais (campos distintos):**
 - `dspApplied`: coleção `filters` com os filtros efetivamente aplicados, conforme a estrutura normativa abaixo (`filters: []` quando nenhum filtro foi aplicado; `UNKNOWN` quando o estado do DSP não puder ser determinado). **Resistência de cabo, impedância da instalação e limites de amplificador não constituem DSP** e são registrados em campos próprios (`installation`, `ampLimits`); `hasDspFilter` deriva somente de filtros efetivamente aplicados (`GRF-CRIT-13`).
 - `ambientTempC` (atmosfera, `getProjectAtmosphere`) e `coilDeltaT_C` (elevação térmica manual) são campos separados.
-- `referencePowerMode` (`'thevenin_re_1w'`) e demais campos de referência são **condicionais**: presentes quando aplicáveis; `NOT_APPLICABLE` quando o campo existe no contrato mas a grandeza não se aplica à curva; `UNKNOWN` quando aplicáveis e não informados; `null` somente se o campo não existir estruturalmente no contrato da curva (`BF-GRF-RV-020`). Nunca inferidos.
+- `referencePowerMode` (`'thevenin_re_1w'`) e demais campos de referência são **condicionais**: presentes quando aplicáveis; `NOT_APPLICABLE` quando o campo existe no contrato mas a grandeza não se aplica à curva; `UNKNOWN` quando aplicáveis e não informados; a propriedade é **omitida** do objeto somente se o campo não existir estruturalmente no contrato da curva (`BF-GRF-RV-020`). Nunca inferidos.
 - `radiationModel` declara o modelo realmente usado por série, em `{ '2pi_ground_plane', '2pi_infinite_baffle', 'finite_panel', 'monopole_4pi', 'open_baffle_dipole', 'room_model', 'cabin_model', 'imported', 'not_applicable' }`; nunca é inferido da topologia ou do perfil visual.
 
 **Revisões e `STALE` (`BF-GRF-RV-006`):** a curva carrega `dependsOn`, vetor das revisões efetivamente usadas (`driverRev`, `simRefRev`, `alignmentRev`, `limitsRev`, `protectionRev`, `envRev`, `cadRev`, conforme `BF-ENGINEERING-WORKFLOW-01 §2.1`). `STALE` é calculado comparando esse vetor com as revisões atuais; não se cria segunda autoridade de versionamento.
@@ -104,16 +104,16 @@ Três identificadores independentes: `seriesId` (`G1..G15`, canônico e imutáve
 | Estado | Representação em dados | Representação em exportação textual | Significado | Consequência |
 |---|---|---|---|---|
 | Valor presente | número/objeto válido | valor | dado informado e válido | usado normalmente |
-| `null` | JSON `null` | `null` | o campo não existe no contrato desta curva (ausência estrutural) | ignorado; nunca vira `0` |
+| Propriedade omitida | propriedade ausente do objeto (JSON não usa `null` como estado normativo) | campo ausente | o campo não existe no contrato desta curva (ausência estrutural) | ignorado; nunca vira `0` |
 | `NOT_APPLICABLE` | string `'NOT_APPLICABLE'` | `N/A` | o campo existe no contrato, mas a grandeza não se aplica à topologia/condição (ex.: `G9` em `sealed`) | exibido como `N/A`; não gera aviso |
 | `UNKNOWN` | string `'UNKNOWN'` | `N/D` | aplicável, porém não informado | gera aviso de proveniência incompleta |
 | `UNVERIFIED` | string `'UNVERIFIED'` | `N/V` | informado, mas não verificável ou fora do domínio certificado | curva não recebe classe `measured_verified`; gera aviso |
 
 Os quatro estados nunca são colapsados entre si nem em `0` ou texto genérico.
 
-**Estrutura de `dspApplied`:** coleção `filters` contendo **apenas** os filtros efetivamente aplicados, cada um com `{ kind: 'hpf' | 'lpf' | 'lt', type, order, frequencyHz }`. Ausência de filtros é `filters: []` (coleção vazia, DSP não aplicado), nunca campos `null` por filtro; `hasDspFilter` equivale a `filters.length > 0`. Se o estado do DSP não puder ser determinado, `dspApplied` recebe `UNKNOWN`.
+**Estrutura de `dspApplied`:** coleção `filters` contendo **apenas** os filtros efetivamente aplicados, cada um com `{ kind: 'hpf' | 'lpf' | 'lt', type, order, frequencyHz }`. Ausência de filtros é `filters: []` (coleção vazia, DSP não aplicado), nunca propriedades `null` por filtro; `hasDspFilter` equivale a `filters.length > 0`. Se o estado do DSP não puder ser determinado, `dspApplied` recebe `UNKNOWN`.
 
-**Não aplicabilidade por topologia:** `G2`/`G9` recebem `NOT_APPLICABLE` em `sealed`, `planar (sealed)` e `free-air`; `bp6` publica `_VF` e `_VR`. `null` fica reservado à ausência estrutural do campo.
+**Não aplicabilidade por topologia:** `G2`/`G9` recebem `NOT_APPLICABLE` em `sealed`, `planar (sealed)` e `free-air`; `bp6` publica `_VF` e `_VR`. A propriedade omitida fica reservada à ausência estrutural do campo; `null` não é estado normativo de ausência.
 
 ### 3.2 Rotulagem e Separação de Grandezas
 1. `G4_RawAcoustic`: `Caixa pura (sem DSP, normalizada)`; nunca `1 W`. SPL absoluto `1 W / 1 m, 2π` pertence a `spl_1w`.
@@ -209,9 +209,9 @@ Interpolação em `ln f` na banda; cursor fixado, teclado e `Escape` conforme `v
 | `BF-GRF-DS-001` | DeepSeek | `§3.5` item 1 (`isRefA` obrigatório em overlays) |
 | `BF-GRF-DS-002` | DeepSeek | `§3.1` unidades, `§3.6` `expandedLogY`, `§3.8` DPR |
 | `BF-GRF-RV-016` | GPT (P1) | `Draft 0.3`, `§3.1`: `curveId` por instância, distinto de `seriesId`; relação com `isRefA`, variante, origem e `dependsOn` |
-| `BF-GRF-RV-017` | GPT (P2) | `Draft 0.3`, `§3.1`: tabela normativa de estados (`null`, `NOT_APPLICABLE`, `UNKNOWN`, `UNVERIFIED`) e `dspApplied.filters` como coleção |
+| `BF-GRF-RV-017` | GPT (P2) | `Draft 0.3`, `§3.1`: tabela normativa de estados (propriedade omitida, `NOT_APPLICABLE`, `UNKNOWN`, `UNVERIFIED`) e `dspApplied.filters` como coleção |
 | `BF-GRF-RV-018` | GPT (P1) | `Draft 0.4`, `§3.1`: `G2`/`G9` não aplicáveis usam `NOT_APPLICABLE` (e não `null`) |
 | `BF-GRF-RV-019` | GPT (P1) | `Draft 0.4`, `§3.1`: definição única de `dspApplied.filters`; removida a definição antiga com `null` por filtro |
-| `BF-GRF-RV-020` | GPT (P1) | `Draft 0.5`, `§3.1`: campos de referência condicionais seguem a tabela de estados (`NOT_APPLICABLE` / `UNKNOWN`; `null` só para ausência estrutural) |
+| `BF-GRF-RV-020` | GPT (P1) | `Draft 0.5`, `§3.1`: campos de referência condicionais seguem a tabela de estados (`NOT_APPLICABLE` / `UNKNOWN`; propriedade omitida só para ausência estrutural; `null` eliminado como estado normativo, `Draft 0.6`) |
 | `BF-GRF-RV-021` | GPT (P2) | `Draft 0.5`, `§3.1`: `curveId` inclui `sourceId` e `dataRevision` para dados importados/capturados, sem depender de posição ou índice |
 | `BF-GRF-DS-003` | DeepSeek | Recusado como falso positivo: `BF-MASTER` contém `## 9. Governança de Gráficos e Relatórios (BF-PROT-GRAPHS)` (linha 148); o invariante `isRefA` está na linha 152. Nenhuma alteração de citação necessária. |
