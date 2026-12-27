@@ -5,7 +5,6 @@ function bfMapColliderPrimToPartId(rawId) {
   const id = String(rawId || '');
   if (!id) return id;
   if (id === 'P_PORT_REAR' || id.startsWith('P_PORT_REAR_')) return 'P_PORT_REAR';
-  if (id === 'P_PORT_SERIES' || id.startsWith('P_PORT_SERIES_')) return 'P_PORT_SERIES';
   if (id === 'P_PORT_TRI' || id.startsWith('P_PORT_TRI_')) return 'P_PORT_TRI';
   if (id.startsWith('P_PORT_')) return 'P_PORT';
   if (id === 'P_MATRIX_V' || id.startsWith('P_MATRIX_V_')) return 'P_MATRIX_V';
@@ -146,17 +145,6 @@ function bfDetectSmart3dCollisions(model, ac) {
           const y0 = Math.max(t, E + portOff - lv);
           ductPrims.push({ id: `${p.id}_${idx + 1}`, partId: p.id, label: ch.label || p.name, kind: 'cyl', axis: '-Y', cx: t + ch.xInt, y0, y1: y0 + lv, cz: t + ch.yInt, r });
         });
-      } else if (p.id === 'P_PORT_SERIES') {
-        const r = dy / 2;
-        const hs = cutouts.filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-        if (hs.length) {
-          hs.forEach((ch, idx) => {
-            const lv = Math.min(dx, ch.lvMm || dx);
-            ductPrims.push({ id: `${p.id}_${idx + 1}`, partId: p.id, label: ch.label || p.name, kind: 'cyl', axis: '-X', x0: ox, x1: ox + lv, cy: t + ch.yInt, cz: t + ch.xInt, r });
-          });
-        } else {
-          ductPrims.push({ id: p.id, partId: p.id, label: p.name, kind: 'cyl', axis: '-X', x0: ox, x1: ox + dx, cy: oy + r, cz: oz + r, r });
-        }
       } else if (routing === 'side_firing' || p.sideFiring) {
         const r = dy / 2;
         const lv = dx;

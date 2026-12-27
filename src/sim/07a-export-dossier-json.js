@@ -253,6 +253,8 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   </div>
 
   <!-- CARIMBO TÉCNICO DE ENGENHARIA -->
+  ${pack.exportAuthorization === 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD' && pack.diagnosticStamp ? `<div class="crit-box" style="margin-bottom:8px;"><b>${escapeHtmlStr(pack.diagnosticStamp)}</b></div>` : ''}
+  ${pack.FREE_AIR_ISOLATION ? `<div class="warn-box" style="margin-bottom:8px;"><b>FREE_AIR_ISOLATION (${escapeHtmlStr(pack.radiationModel || '2pi_infinite_baffle')}):</b> separação física entre faces requerida para validação do modelo de baffle infinito.</div>` : ''}
   <div class="title-block">
     <div class="tb-top">
       <div>

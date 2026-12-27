@@ -632,14 +632,6 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
             const lv = ch.lvMm || dy;
             addCylinderY('DUTOS_3D', t + ch.xInt + ex, Math.max(t, env.E + portOff3d - lv) + ey, (isTrap3d ? zRt3d : t) + ch.yInt + ez, r, lv, 20);
           });
-        } else if (p.id === 'P_PORT_SERIES') {
-          const r = dy / 2;
-          const hs = (geom.cutouts || []).filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-          if (hs.length) {
-            hs.forEach(ch => addCylinderX('DUTOS_3D', ox, t + ch.yInt + ey, (isTrap3d ? zRt3d : t) + ch.xInt + ez, r, Math.min(dx, ch.lvMm || dx), 20));
-          } else {
-            addCylinderX('DUTOS_3D', ox, oy + r, oz + r, r, dx, 20);
-          }
         } else if (routing3d === 'side_firing' || p.sideFiring) {
           // CAD-04 & CAD-14: Duto(s) cilíndrico(s) Side-Firing ao longo do eixo -X
           const r = (p.sideFiring ? dy : dx) / 2;
@@ -1081,14 +1073,6 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
             const lv = ch.lvMm || dy;
             addTubeY(`${p.id}_${idx + 1}`, t + ch.xInt + ex, Math.max(t, env.E + portOffObj - lv) + ey, (isTrapObj ? zRtObj : t) + ch.yInt + ez, r, r - wall, lv, 28);
           });
-        } else if (p.id === 'P_PORT_SERIES') {
-          const r = dy / 2;
-          const hs = (geom.cutouts || []).filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-          if (hs.length) {
-            hs.forEach((ch, idx) => addTubeX(`${p.id}_${idx + 1}`, ox, t + ch.yInt + ey, (isTrapObj ? zRtObj : t) + ch.xInt + ez, r, r - wall, Math.min(dx, ch.lvMm || dx), 28));
-          } else {
-            addTubeX(p.id, ox, oy + r, oz + r, r, r - wall, dx, 28);
-          }
         } else if (routingObj === 'side_firing' || p.sideFiring) {
           // CAD-04 & CAD-14: Duto(s) cilíndrico(s) Side-Firing ao longo do eixo -X
           const r = (p.sideFiring ? dy : dx) / 2;

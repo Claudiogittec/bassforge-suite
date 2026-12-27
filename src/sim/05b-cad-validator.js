@@ -924,9 +924,13 @@ function validateBuildGeometry(opts) {
     const velWarnEff = (Number.isFinite(opts.velWarn) && opts.velWarn > 0)
       ? opts.velWarn
       : Math.min(velLimitEff, defaultMach5);
-    const airVelEff = Number.isFinite(opts.airVel)
+    const airVelFront = Number.isFinite(opts.airVel)
       ? opts.airVel
       : (velConstraint && Number.isFinite(velConstraint.value) ? velConstraint.value : null);
+    const airVelRear = (boxType === 'bp6' && Number.isFinite(opts.airVelVr)) ? opts.airVelVr : null;
+    const airVelEff = (airVelFront !== null && airVelRear !== null)
+      ? Math.max(airVelFront, airVelRear)
+      : (airVelFront !== null ? airVelFront : airVelRear);
     if (Number.isFinite(airVelEff) && airVelEff > velLimitEff) {
       aeroBlocked = true;
       aeroInfo = { airVel: +airVelEff.toFixed(1), velLimit: +velLimitEff.toFixed(1), freq: velConstraint && Number.isFinite(velConstraint.freq) ? +velConstraint.freq.toFixed(1) : null };

@@ -428,17 +428,6 @@ def build_all():
                 add_solid(wn, "port", ws, p, PORT_COL)
             continue
 
-        if pid == "P_PORT_SERIES":
-            r_out = dy / 2.0
-            wall = max(1.5, float(p.get("thickness", 1.5)))
-            bp_c = ac.get("bpChambers") or {}
-            div_x = (t + float(bp_c["A_rear_side"])) if (bp_c.get("dualDiv") and bp_c.get("A_rear_side")) else ((t + float(bp_c["A_rear"])) if bp_c.get("A_rear") else (F / 2.0 - t / 2.0))
-            for idx, ch in enumerate([c for c in cutouts if c.get("partId") in ("P_BP_DIVIDER", "P_BP_DIVIDER_1") and c.get("kind") == "port"]):
-                cz, cy, lv = (z_rt if is_trap else t) + float(ch["xInt"]), t + float(ch["yInt"]), float(ch.get("lvMm") or dx)
-                x0 = max(t, div_x - lv)
-                add_solid(f"{pid}_{idx + 1}", "port", make_tube(x0, cy, cz, r_out, r_out - wall, max(5.0, div_x - x0), FreeCAD.Vector(1.0, 0.0, 0.0)), p, PORT_COL)
-            continue
-
         if kind == "port" and float(p.get("area", 0)) <= 0.0:
             wall = max(1.5, float(p.get("thickness", 1.5)))
             port_off = float(ac.get("portOffsetMm") or 0.0)

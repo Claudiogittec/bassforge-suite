@@ -196,17 +196,6 @@ function detectPgs3dCollisions(model, ac) {
           const y0 = Math.max(t, E + portOff - lv);
           ductPrims.push({ id: `${p.id}_${idx + 1}`, label: ch.label || p.name, kind: 'cyl', axis: '-Y', cx: t + ch.xInt, y0, y1: y0 + lv, cz: t + ch.yInt, r });
         });
-      } else if (p.id === 'P_PORT_SERIES') {
-        const r = dy / 2;
-        const hs = cutouts.filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-        if (hs.length) {
-          hs.forEach((ch, idx) => {
-            const lv = Math.min(dx, ch.lvMm || dx);
-            ductPrims.push({ id: `${p.id}_${idx + 1}`, label: ch.label || p.name, kind: 'cyl', axis: '-X', x0: ox, x1: ox + lv, cy: t + ch.yInt, cz: t + ch.xInt, r });
-          });
-        } else {
-          ductPrims.push({ id: p.id, label: p.name, kind: 'cyl', axis: '-X', x0: ox, x1: ox + dx, cy: oy + r, cz: oz + r, r });
-        }
       } else if (routing === 'side_firing' || p.sideFiring) {
         const r = dy / 2;
         const lv = dx;
@@ -1410,19 +1399,6 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
           const [yStartTop, drawLenTop] = clampCylSpan(E + portOff3d, lv);
           pushCylinderFaces(t + ch.xInt + ex, yStartTop + ey, cz, r, drawLenTop, '-Y', [251, 146, 60], '#fdba74', pAlpha);
         });
-      } else if (p.id === 'P_PORT_SERIES') {
-        const r = p.size[1] / 2;
-        const serHoles = (geom.cutouts || []).filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-        if (serHoles.length) {
-          serHoles.forEach(ch => {
-            const cz = (isTrap3d ? zRt3d : t) + ch.xInt + ez;
-            const cy = t + ch.yInt + ey;
-            const lv = Math.min(p.size[0], ch.lvMm || p.size[0]);
-            pushCylinderFaces(oxP, cy, cz, r, lv, '-X', [251, 146, 60], '#fdba74', pAlpha);
-          });
-        } else {
-          pushCylinderFaces(oxP, oyP + r, ozP + r, r, p.size[0], '-X', [251, 146, 60], '#fdba74', pAlpha);
-        }
       } else {
         const r = p.size[0] / 2;
         const routing3d = (pack.acoustics && pack.acoustics.portRouting) || 'straight';

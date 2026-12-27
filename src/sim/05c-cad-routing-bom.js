@@ -1107,6 +1107,10 @@ function updateWoodlock() {
       Vbruto: +VbrutoExact.toFixed(2),
       constraints: simConstraints
     },
+    referencePowerMode: 'thevenin_re_1w',
+    radiationSpace: '2pi_ground_plane',
+    radiationModel: isFreeAir ? '2pi_infinite_baffle' : '2pi_ground_plane',
+    FREE_AIR_ISOLATION: isFreeAir,
     dimensions: {
       shape, angle: isTrap ? angle : 0, rearH: +rearH.toFixed(1), t, A, B, C_top: +C_top.toFixed(1), D_bot: +D_bot.toFixed(1),
       CG: planarGeom ? planarGeom.CG : null,

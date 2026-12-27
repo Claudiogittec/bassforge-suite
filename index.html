@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="1.4.1">
-<meta name="bf-build-id" content="83f2117633ee">
+<meta name="bf-build-id" content="38a5dbb877f1">
 <meta name="bf-contract-stage" content="v1.4">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -2442,7 +2442,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "1.4.1";
-const BF_BUILD_ID = "83f2117633ee";
+const BF_BUILD_ID = "38a5dbb877f1";
 const BF_CONTRACT_STAGE = "v1.4";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.2041,"unit":"kg/m3"},"c0":{"value":343.2,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.979540118429767,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -3455,6 +3455,12 @@ function exportProjectJson() {
 function applyProjectData(proj, opts = {}) {
   if (!proj || !proj.fields || typeof proj.fields !== 'object') return false;
   const flds = proj.fields;
+  // BP6-04: BP6 Série permanece bloqueada em importação/carregamento de projeto
+  const btRaw = String(flds.boxType || proj.boxType || '').toLowerCase();
+  const bp6ModeRaw = String(flds.bp6Mode || proj.bp6Mode || '').toLowerCase();
+  if (btRaw === 'bp6_series' || btRaw === 'bp6-series' || bp6ModeRaw === 'series') {
+    return false;
+  }
   if (flds.tsFs !== undefined && !(Number(flds.tsFs) > 0)) return false;
   if (flds.qlInput !== undefined && !(Number(flds.qlInput) > 0)) return false;
   if (flds.vbInput !== undefined && !(Number.isFinite(Number(flds.vbInput)) && Number(flds.vbInput) >= 0)) return false;
@@ -7995,7 +8001,7 @@ function computeLinkwitzTransformCircuit(f0, q0, fp, qp, fsDsp = 48000) {
   };
 }
 
-// Volume geométrico de ar deslocado na frente do cone (mm -> Litros): lábio frontal + tronco cônico - domo/calota
+// Volume de ar frontal do cone (mm -> L)
 function computeConeFrontVolumeL(dims = {}) {
   const d1 = Math.max(0, Number(dims.d1) || 0);
   const d2 = Math.max(0, Number(dims.d2) || 0);
@@ -8012,7 +8018,7 @@ function computeConeFrontVolumeL(dims = {}) {
   return Math.max(0, (vLipMm3 + vConeMm3 - vCapSignedMm3) / 1e6);
 }
 
-// Semi-indutância da bobina (modelo de Leach: Z_L = K * (jw)^n, referência em 1 kHz; n=1.0 -> j*w*Le ideal)
+// Semi-indutância Leach: Z_L = K*(jw)^n (ref 1 kHz)
 function evalVoiceCoilInductanceZ(f, leMh, leExp = 1.0) {
   const leH = Math.max(0, Number(leMh) || 0) / 1000.0;
   if (!(leH > 0) || !Number.isFinite(f) || f <= 0) return { re: 0.0, im: 0.0 };
@@ -8025,7 +8031,7 @@ function evalVoiceCoilInductanceZ(f, leMh, leExp = 1.0) {
   return { re: zMag * Math.cos(ang), im: zMag * Math.sin(ang) };
 }
 
-// Associação paralela exata de rede Zobel série (Rz + 1/(jw*Cz)) nos terminais Z_drv(jw)
+// Zobel paralelo em Z_drv(jw)
 function applyZobelParallel(zRe, zIm, f, rZobel, cZobelUf) {
   const rZ = Number(rZobel) || 0;
   const cF = (Number(cZobelUf) || 0) * 1e-6;
@@ -9710,9 +9716,10 @@ function generateSimulationData(p) {
       ltFp: ltActive ? p.ltFp : null,
       ltQp: ltActive ? p.ltQp : null,
       hasImportedRoomGain: !!extRgProfile,
-      nDrivers: p.nDrivers,
-      deltaT: p.deltaT,
-      powerCompDb: p.powerCompDb,
+      nDrivers: p.nDrivers, deltaT: p.deltaT, powerCompDb: p.powerCompDb,
+      referencePowerMode: 'thevenin_re_1w', radiationSpace: '2pi_ground_plane',
+      radiationModel: p.boxType === 'free-air' ? '2pi_infinite_baffle' : '2pi_ground_plane',
+      FREE_AIR_ISOLATION: p.boxType === 'free-air',
       minEpdrVal: safeMinEpdr,
       minEpdrFreq: minEpdrFreq,
       minEpdrZMag: epdrValid ? minEpdrZMag : safeMinEpdr,
@@ -12781,9 +12788,13 @@ function validateBuildGeometry(opts) {
     const velWarnEff = (Number.isFinite(opts.velWarn) && opts.velWarn > 0)
       ? opts.velWarn
       : Math.min(velLimitEff, defaultMach5);
-    const airVelEff = Number.isFinite(opts.airVel)
+    const airVelFront = Number.isFinite(opts.airVel)
       ? opts.airVel
       : (velConstraint && Number.isFinite(velConstraint.value) ? velConstraint.value : null);
+    const airVelRear = (boxType === 'bp6' && Number.isFinite(opts.airVelVr)) ? opts.airVelVr : null;
+    const airVelEff = (airVelFront !== null && airVelRear !== null)
+      ? Math.max(airVelFront, airVelRear)
+      : (airVelFront !== null ? airVelFront : airVelRear);
     if (Number.isFinite(airVelEff) && airVelEff > velLimitEff) {
       aeroBlocked = true;
       aeroInfo = { airVel: +airVelEff.toFixed(1), velLimit: +velLimitEff.toFixed(1), freq: velConstraint && Number.isFinite(velConstraint.freq) ? +velConstraint.freq.toFixed(1) : null };
@@ -13934,6 +13945,10 @@ function updateWoodlock() {
       Vbruto: +VbrutoExact.toFixed(2),
       constraints: simConstraints
     },
+    referencePowerMode: 'thevenin_re_1w',
+    radiationSpace: '2pi_ground_plane',
+    radiationModel: isFreeAir ? '2pi_infinite_baffle' : '2pi_ground_plane',
+    FREE_AIR_ISOLATION: isFreeAir,
     dimensions: {
       shape, angle: isTrap ? angle : 0, rearH: +rearH.toFixed(1), t, A, B, C_top: +C_top.toFixed(1), D_bot: +D_bot.toFixed(1),
       CG: planarGeom ? planarGeom.CG : null,
@@ -14507,17 +14522,6 @@ function detectPgs3dCollisions(model, ac) {
           const y0 = Math.max(t, E + portOff - lv);
           ductPrims.push({ id: `${p.id}_${idx + 1}`, label: ch.label || p.name, kind: 'cyl', axis: '-Y', cx: t + ch.xInt, y0, y1: y0 + lv, cz: t + ch.yInt, r });
         });
-      } else if (p.id === 'P_PORT_SERIES') {
-        const r = dy / 2;
-        const hs = cutouts.filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-        if (hs.length) {
-          hs.forEach((ch, idx) => {
-            const lv = Math.min(dx, ch.lvMm || dx);
-            ductPrims.push({ id: `${p.id}_${idx + 1}`, label: ch.label || p.name, kind: 'cyl', axis: '-X', x0: ox, x1: ox + lv, cy: t + ch.yInt, cz: t + ch.xInt, r });
-          });
-        } else {
-          ductPrims.push({ id: p.id, label: p.name, kind: 'cyl', axis: '-X', x0: ox, x1: ox + dx, cy: oy + r, cz: oz + r, r });
-        }
       } else if (routing === 'side_firing' || p.sideFiring) {
         const r = dy / 2;
         const lv = dx;
@@ -15721,19 +15725,6 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
           const [yStartTop, drawLenTop] = clampCylSpan(E + portOff3d, lv);
           pushCylinderFaces(t + ch.xInt + ex, yStartTop + ey, cz, r, drawLenTop, '-Y', [251, 146, 60], '#fdba74', pAlpha);
         });
-      } else if (p.id === 'P_PORT_SERIES') {
-        const r = p.size[1] / 2;
-        const serHoles = (geom.cutouts || []).filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-        if (serHoles.length) {
-          serHoles.forEach(ch => {
-            const cz = (isTrap3d ? zRt3d : t) + ch.xInt + ez;
-            const cy = t + ch.yInt + ey;
-            const lv = Math.min(p.size[0], ch.lvMm || p.size[0]);
-            pushCylinderFaces(oxP, cy, cz, r, lv, '-X', [251, 146, 60], '#fdba74', pAlpha);
-          });
-        } else {
-          pushCylinderFaces(oxP, oyP + r, ozP + r, r, p.size[0], '-X', [251, 146, 60], '#fdba74', pAlpha);
-        }
       } else {
         const r = p.size[0] / 2;
         const routing3d = (pack.acoustics && pack.acoustics.portRouting) || 'straight';
@@ -16930,7 +16921,6 @@ function bfMapColliderPrimToPartId(rawId) {
   const id = String(rawId || '');
   if (!id) return id;
   if (id === 'P_PORT_REAR' || id.startsWith('P_PORT_REAR_')) return 'P_PORT_REAR';
-  if (id === 'P_PORT_SERIES' || id.startsWith('P_PORT_SERIES_')) return 'P_PORT_SERIES';
   if (id === 'P_PORT_TRI' || id.startsWith('P_PORT_TRI_')) return 'P_PORT_TRI';
   if (id.startsWith('P_PORT_')) return 'P_PORT';
   if (id === 'P_MATRIX_V' || id.startsWith('P_MATRIX_V_')) return 'P_MATRIX_V';
@@ -17071,17 +17061,6 @@ function bfDetectSmart3dCollisions(model, ac) {
           const y0 = Math.max(t, E + portOff - lv);
           ductPrims.push({ id: `${p.id}_${idx + 1}`, partId: p.id, label: ch.label || p.name, kind: 'cyl', axis: '-Y', cx: t + ch.xInt, y0, y1: y0 + lv, cz: t + ch.yInt, r });
         });
-      } else if (p.id === 'P_PORT_SERIES') {
-        const r = dy / 2;
-        const hs = cutouts.filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-        if (hs.length) {
-          hs.forEach((ch, idx) => {
-            const lv = Math.min(dx, ch.lvMm || dx);
-            ductPrims.push({ id: `${p.id}_${idx + 1}`, partId: p.id, label: ch.label || p.name, kind: 'cyl', axis: '-X', x0: ox, x1: ox + lv, cy: t + ch.yInt, cz: t + ch.xInt, r });
-          });
-        } else {
-          ductPrims.push({ id: p.id, partId: p.id, label: p.name, kind: 'cyl', axis: '-X', x0: ox, x1: ox + dx, cy: oy + r, cz: oz + r, r });
-        }
       } else if (routing === 'side_firing' || p.sideFiring) {
         const r = dy / 2;
         const lv = dx;
@@ -17822,14 +17801,6 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
           const [y0, len] = clampCyl(E + portOff3d, lv);
           pushCylinder(t + ch.xInt + ex, y0 + ey, cz, r, len, '-Y', rgb, lrgb, cls);
         });
-      } else if (p.id === 'P_PORT_SERIES') {
-        const r = p.size[1] / 2;
-        const serHoles = (geom.cutouts || []).filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-        if (serHoles.length) {
-          serHoles.forEach(ch => pushCylinder(oxP, t + ch.yInt + ey, (isTrap3d ? zRt3d : t) + ch.xInt + ez, r, Math.min(p.size[0], ch.lvMm || p.size[0]), '-X', rgb, lrgb, cls));
-        } else {
-          pushCylinder(oxP, oyP + r, ozP + r, r, p.size[0], '-X', rgb, lrgb, cls);
-        }
       } else {
         const r = p.size[0] / 2;
         const routing3d = (ac && ac.portRouting) || 'straight';
@@ -18566,6 +18537,8 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
   </div>
 
   <!-- CARIMBO TÉCNICO DE ENGENHARIA -->
+  ${pack.exportAuthorization === 'DIAGNOSTIC_EXCEPTION_NOT_FOR_BUILD' && pack.diagnosticStamp ? `<div class="crit-box" style="margin-bottom:8px;"><b>${escapeHtmlStr(pack.diagnosticStamp)}</b></div>` : ''}
+  ${pack.FREE_AIR_ISOLATION ? `<div class="warn-box" style="margin-bottom:8px;"><b>FREE_AIR_ISOLATION (${escapeHtmlStr(pack.radiationModel || '2pi_infinite_baffle')}):</b> separação física entre faces requerida para validação do modelo de baffle infinito.</div>` : ''}
   <div class="title-block">
     <div class="tb-top">
       <div>
@@ -19633,14 +19606,6 @@ function buildPgs3dDxfString(pack, explodeRatio = 0.0) {
             const lv = ch.lvMm || dy;
             addCylinderY('DUTOS_3D', t + ch.xInt + ex, Math.max(t, env.E + portOff3d - lv) + ey, (isTrap3d ? zRt3d : t) + ch.yInt + ez, r, lv, 20);
           });
-        } else if (p.id === 'P_PORT_SERIES') {
-          const r = dy / 2;
-          const hs = (geom.cutouts || []).filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-          if (hs.length) {
-            hs.forEach(ch => addCylinderX('DUTOS_3D', ox, t + ch.yInt + ey, (isTrap3d ? zRt3d : t) + ch.xInt + ez, r, Math.min(dx, ch.lvMm || dx), 20));
-          } else {
-            addCylinderX('DUTOS_3D', ox, oy + r, oz + r, r, dx, 20);
-          }
         } else if (routing3d === 'side_firing' || p.sideFiring) {
           // CAD-04 & CAD-14: Duto(s) cilíndrico(s) Side-Firing ao longo do eixo -X
           const r = (p.sideFiring ? dy : dx) / 2;
@@ -20082,14 +20047,6 @@ function buildPgsObjString(pack, explodeRatio = 0.0) {
             const lv = ch.lvMm || dy;
             addTubeY(`${p.id}_${idx + 1}`, t + ch.xInt + ex, Math.max(t, env.E + portOffObj - lv) + ey, (isTrapObj ? zRtObj : t) + ch.yInt + ez, r, r - wall, lv, 28);
           });
-        } else if (p.id === 'P_PORT_SERIES') {
-          const r = dy / 2;
-          const hs = (geom.cutouts || []).filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-          if (hs.length) {
-            hs.forEach((ch, idx) => addTubeX(`${p.id}_${idx + 1}`, ox, t + ch.yInt + ey, (isTrapObj ? zRtObj : t) + ch.xInt + ez, r, r - wall, Math.min(dx, ch.lvMm || dx), 28));
-          } else {
-            addTubeX(p.id, ox, oy + r, oz + r, r, r - wall, dx, 28);
-          }
         } else if (routingObj === 'side_firing' || p.sideFiring) {
           // CAD-04 & CAD-14: Duto(s) cilíndrico(s) Side-Firing ao longo do eixo -X
           const r = (p.sideFiring ? dy : dx) / 2;
@@ -20657,17 +20614,6 @@ def build_all():
             port_off = float(ac.get("portOffsetMm") or 0.0)
             for wn, ws in make_br_tri_walls(t, t, D_ext + port_off, A, B, float(tm.get("lvMm") or dz), float(tm.get("triA") or 140.0), float(tm.get("triB") or 140.0), t, tm.get("corners"), tm.get("items")):
                 add_solid(wn, "port", ws, p, PORT_COL)
-            continue
-
-        if pid == "P_PORT_SERIES":
-            r_out = dy / 2.0
-            wall = max(1.5, float(p.get("thickness", 1.5)))
-            bp_c = ac.get("bpChambers") or {}
-            div_x = (t + float(bp_c["A_rear_side"])) if (bp_c.get("dualDiv") and bp_c.get("A_rear_side")) else ((t + float(bp_c["A_rear"])) if bp_c.get("A_rear") else (F / 2.0 - t / 2.0))
-            for idx, ch in enumerate([c for c in cutouts if c.get("partId") in ("P_BP_DIVIDER", "P_BP_DIVIDER_1") and c.get("kind") == "port"]):
-                cz, cy, lv = (z_rt if is_trap else t) + float(ch["xInt"]), t + float(ch["yInt"]), float(ch.get("lvMm") or dx)
-                x0 = max(t, div_x - lv)
-                add_solid(f"{pid}_{idx + 1}", "port", make_tube(x0, cy, cz, r_out, r_out - wall, max(5.0, div_x - x0), FreeCAD.Vector(1.0, 0.0, 0.0)), p, PORT_COL)
             continue
 
         if kind == "port" and float(p.get("area", 0)) <= 0.0:

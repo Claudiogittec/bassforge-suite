@@ -448,14 +448,6 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
           const [y0, len] = clampCyl(E + portOff3d, lv);
           pushCylinder(t + ch.xInt + ex, y0 + ey, cz, r, len, '-Y', rgb, lrgb, cls);
         });
-      } else if (p.id === 'P_PORT_SERIES') {
-        const r = p.size[1] / 2;
-        const serHoles = (geom.cutouts || []).filter(c => c.partId && c.partId.startsWith('P_BP_DIVIDER') && c.kind === 'port');
-        if (serHoles.length) {
-          serHoles.forEach(ch => pushCylinder(oxP, t + ch.yInt + ey, (isTrap3d ? zRt3d : t) + ch.xInt + ez, r, Math.min(p.size[0], ch.lvMm || p.size[0]), '-X', rgb, lrgb, cls));
-        } else {
-          pushCylinder(oxP, oyP + r, ozP + r, r, p.size[0], '-X', rgb, lrgb, cls);
-        }
       } else {
         const r = p.size[0] / 2;
         const routing3d = (ac && ac.portRouting) || 'straight';

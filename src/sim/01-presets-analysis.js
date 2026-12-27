@@ -790,6 +790,12 @@ function exportProjectJson() {
 function applyProjectData(proj, opts = {}) {
   if (!proj || !proj.fields || typeof proj.fields !== 'object') return false;
   const flds = proj.fields;
+  // BP6-04: BP6 Série permanece bloqueada em importação/carregamento de projeto
+  const btRaw = String(flds.boxType || proj.boxType || '').toLowerCase();
+  const bp6ModeRaw = String(flds.bp6Mode || proj.bp6Mode || '').toLowerCase();
+  if (btRaw === 'bp6_series' || btRaw === 'bp6-series' || bp6ModeRaw === 'series') {
+    return false;
+  }
   if (flds.tsFs !== undefined && !(Number(flds.tsFs) > 0)) return false;
   if (flds.qlInput !== undefined && !(Number(flds.qlInput) > 0)) return false;
   if (flds.vbInput !== undefined && !(Number.isFinite(Number(flds.vbInput)) && Number(flds.vbInput) >= 0)) return false;

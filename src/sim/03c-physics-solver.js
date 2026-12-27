@@ -341,7 +341,7 @@ function computeLinkwitzTransformCircuit(f0, q0, fp, qp, fsDsp = 48000) {
   };
 }
 
-// Volume geométrico de ar deslocado na frente do cone (mm -> Litros): lábio frontal + tronco cônico - domo/calota
+// Volume de ar frontal do cone (mm -> L)
 function computeConeFrontVolumeL(dims = {}) {
   const d1 = Math.max(0, Number(dims.d1) || 0);
   const d2 = Math.max(0, Number(dims.d2) || 0);
@@ -358,7 +358,7 @@ function computeConeFrontVolumeL(dims = {}) {
   return Math.max(0, (vLipMm3 + vConeMm3 - vCapSignedMm3) / 1e6);
 }
 
-// Semi-indutância da bobina (modelo de Leach: Z_L = K * (jw)^n, referência em 1 kHz; n=1.0 -> j*w*Le ideal)
+// Semi-indutância Leach: Z_L = K*(jw)^n (ref 1 kHz)
 function evalVoiceCoilInductanceZ(f, leMh, leExp = 1.0) {
   const leH = Math.max(0, Number(leMh) || 0) / 1000.0;
   if (!(leH > 0) || !Number.isFinite(f) || f <= 0) return { re: 0.0, im: 0.0 };
@@ -371,7 +371,7 @@ function evalVoiceCoilInductanceZ(f, leMh, leExp = 1.0) {
   return { re: zMag * Math.cos(ang), im: zMag * Math.sin(ang) };
 }
 
-// Associação paralela exata de rede Zobel série (Rz + 1/(jw*Cz)) nos terminais Z_drv(jw)
+// Zobel paralelo em Z_drv(jw)
 function applyZobelParallel(zRe, zIm, f, rZobel, cZobelUf) {
   const rZ = Number(rZobel) || 0;
   const cF = (Number(cZobelUf) || 0) * 1e-6;
@@ -2056,9 +2056,10 @@ function generateSimulationData(p) {
       ltFp: ltActive ? p.ltFp : null,
       ltQp: ltActive ? p.ltQp : null,
       hasImportedRoomGain: !!extRgProfile,
-      nDrivers: p.nDrivers,
-      deltaT: p.deltaT,
-      powerCompDb: p.powerCompDb,
+      nDrivers: p.nDrivers, deltaT: p.deltaT, powerCompDb: p.powerCompDb,
+      referencePowerMode: 'thevenin_re_1w', radiationSpace: '2pi_ground_plane',
+      radiationModel: p.boxType === 'free-air' ? '2pi_infinite_baffle' : '2pi_ground_plane',
+      FREE_AIR_ISOLATION: p.boxType === 'free-air',
       minEpdrVal: safeMinEpdr,
       minEpdrFreq: minEpdrFreq,
       minEpdrZMag: epdrValid ? minEpdrZMag : safeMinEpdr,
