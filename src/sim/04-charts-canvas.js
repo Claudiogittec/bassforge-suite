@@ -1417,7 +1417,7 @@ function computeAuditRows() {
   const SpRef = pBr.numDucts * Math.PI * Math.pow((pBr.ductDia * 0.0254) / 2.0, 2);
   const omegaB = 2.0 * Math.PI * pBr.Fb;
   const LeffRef = (c * c * SpRef) / (omegaB * omegaB * (pBr.Vb / 1000.0));
-  const LvMRef = LeffRef - 0.732 * (pBr.ductDia * 0.0254);
+  const LvMRef = LeffRef - portEndCorrection('round') * (pBr.ductDia * 0.0254);
   const LvCmRef = LvMRef * 100.0;
   const dExtMRef = pBr.ductDia * 0.0254 + 2.0 * (pBr.ductThick / 1000.0);
   const vDutoRef = pBr.numDucts * Math.PI * Math.pow(dExtMRef / 2.0, 2) * LvMRef * 1000.0 + 0.08;

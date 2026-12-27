@@ -129,14 +129,7 @@ Baixar/conferir PDFs, preencher páginas e promover classes B→A em lote. Destr
 Dataset medido externo (`R-121`/`R-122`), incerteza (`R-120`), Etapa D do relatório planar. Fora do escopo desta fase; planejado aqui apenas para não se perder.
 
 #### WP-17 · P2 · Esforço M — `WP-CHARTS-CONSOLIDATION` (A5): deduplicação de `04-charts-canvas.js`
-**Problema (A5):** há três frentes de lógica acústica/visual duplicada ou reimplementada dentro de
-`src/sim/04-charts-canvas.js` — o polinômio de Small (1973), `_evalZLe` e a inversa de Helmholtz —
-em vez de consumirem uma única implementação autoritativa do Physics Core (`03c`/`03b`/`03a`).
-É dívida técnica (não afeta o gate 39/39 nem os contratos numéricos congelados).
-**Ação (não implementar no patch v1.4.1):**
-1. Inventariar todas as implementações e chamadas duplicadas em `04-charts-canvas.js` e nos módulos
-   vizinhos (`03a`, `03b`, `03c`, `01-presets-analysis.js`).
-2. Comparar equações, convenções de sinal/unidade e domínio de cada cópia com a fonte do Physics Core.
+**Status (2026-12-27):** **Concluído.** Auditoria confirmou que `04-charts-canvas.js` já não reimplementava `_evalZLe` nem o polinômio de Small (1973); o último literal `0.732` em `computeAuditRows()` foi substituído por `portEndCorrection('round')` (mantendo a fórmula analítica de referência sem tocar em `03c-physics-solver.js`, `107437 B < 107520 B`). Coberto por `tests/wp17-charts-consolidation.test.js` (`6/6 PASS`, integrado ao `scripts/gate.js`).
 3. Definir **uma implementação autoritativa por conceito** (Small 1973, `_evalZLe`, Helmholtz),
    mantendo `04-charts-canvas.js` como consumidor puro (contrato `BF-PROT-GRAPHS`: gráficos não
    calculam física nem alteram números).
@@ -195,7 +188,7 @@ toleráveis hoje, mas que impedem uma rastreabilidade ambiental única.
 | EQ-PLN-04 | WP-13 | `tests/planar-radiation.test.js`; `docs/PLANAR-RADIATION.md` | §4.8, `AUDITORIA-PLANAR-TMM.md` |
 | EQ-PRT-03/05/11 | WP-11, WP-12 | `tests/strouhal.test.js`; `tests/port-end-correction.test.js` | §2.3, §4.6 |
 | EQ-MET-05 / MEC-05 | WP-14 | caso sintético ruidoso | §4.10, §4.12 |
-| `BF-PROT-GRAPHS` (A5) | WP-17 | testes de equivalência numérica (a criar) | `04-charts-canvas.js`, `docs/BF-PROT-GRAPHS.md` |
+| `BF-PROT-GRAPHS` (A5) | WP-17 | `tests/wp17-charts-consolidation.test.js` (`6/6 PASS`) | `04-charts-canvas.js`, `docs/V2-ROADMAP.md` |
 | `EQ-ATM-03/04` (A3) | WP-18 | `docs/A3-ENVIRONMENT-AUDIT.md` + `constants` | `00-constants.js`, `BFRD-01.json`, novos hashes GM v2 |
 
 ---
