@@ -18,7 +18,8 @@ const assert = require('assert');
 const ROOT = path.resolve(__dirname, '..');
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const src04 = fs.readFileSync(path.join(ROOT, 'src/sim/04-charts-canvas.js'), 'utf8');
-const src03c = fs.readFileSync(path.join(ROOT, 'src/sim/03c-physics-solver.js'), 'utf8');
+const src03c = fs.readFileSync(path.join(ROOT, 'src/sim/03c-physics-solver.js'), 'utf8')
+  + '\n' + fs.readFileSync(path.join(ROOT, 'src/sim/03d-physics-curves.js'), 'utf8');
 
 const noopCtx2d = new Proxy({
   measureText: () => ({ width: 10 }),

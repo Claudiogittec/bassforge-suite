@@ -19,6 +19,7 @@ const SIM_DIR = path.join(ROOT, 'src', 'sim');
 
 const chartsSrc = fs.readFileSync(path.join(SIM_DIR, '04-charts-canvas.js'), 'utf8');
 const solverStats = fs.statSync(path.join(SIM_DIR, '03c-physics-solver.js'));
+const curvesStats = fs.statSync(path.join(SIM_DIR, '03d-physics-curves.js'));
 
 let passed = 0;
 function check(name, fn) {
@@ -76,9 +77,10 @@ check('WP17-05: equivalência numérica computePortGeometry vs Helmholtz fechado
   }
 });
 
-// 4. Teto de tamanho de 03c-physics-solver.js (Guardian S32)
-check('WP17-06: 03c-physics-solver.js dentro do teto < 107520 B', () => {
+// 4. Teto de tamanho de 03c-physics-solver.js e 03d-physics-curves.js (Guardian S32)
+check('WP17-06: 03c-physics-solver.js e 03d-physics-curves.js dentro do teto < 107520 B', () => {
   assert(solverStats.size < 107520, `03c-physics-solver.js excedeu 105 KB: ${solverStats.size} B`);
+  assert(curvesStats.size < 107520, `03d-physics-curves.js excedeu 105 KB: ${curvesStats.size} B`);
 });
 
-console.log(`wp17-charts-consolidation: ${passed}/6 PASS (03c=${solverStats.size} B)`);
+console.log(`wp17-charts-consolidation: ${passed}/6 PASS (03c=${solverStats.size} B, 03d=${curvesStats.size} B)`);

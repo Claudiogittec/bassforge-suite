@@ -31,6 +31,7 @@ const SIM_MODULES = [
   '03a-auto-design-ports.js',
   '03b-physics-bp-planar.js',
   '03c-physics-solver.js',
+  '03d-physics-curves.js',
   '04-charts-canvas.js',
   '05a-cad-floors-autofix.js',
   '05b-cad-validator.js',

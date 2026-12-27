@@ -108,7 +108,8 @@ test('L2-TRF-01 (ALN-CRIT-04): analyzeTransferAlignment suporta sealed (B2 Qtc=0
 });
 
 test('L2-STR-01 (BR-CRIT-03): 03c usa raio individual dEndM/2 em portRadiusM/portRadiusVrM', () => {
-  const src03c = fs.readFileSync(path.join(ROOT, 'src', 'sim', '03c-physics-solver.js'), 'utf8');
+  const src03c = fs.readFileSync(path.join(ROOT, 'src', 'sim', '03c-physics-solver.js'), 'utf8')
+    + '\n' + fs.readFileSync(path.join(ROOT, 'src', 'sim', '03d-physics-curves.js'), 'utf8');
   assert(src03c.includes('portGeom.dEndM * 0.5'), 'portRadiusM must use individual mouth radius dEndM * 0.5');
   assert(src03c.includes('portGeomVr.dEndM * 0.5'), 'portRadiusVrM must use individual mouth radius dEndM * 0.5');
   assert(src03c.includes('Math.exp(Math.log(freqs[i - 1])'), '03c must use log-linear interpolation ln(f)');

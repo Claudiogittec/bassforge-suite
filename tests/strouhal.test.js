@@ -80,7 +80,8 @@ function main() {
     '01-presets-analysis.js deve declarar que St não é fronteira física');
 
   // ── 4. Solver: sem afirmação de vórtice como fato; R_curv exposto ───────
-  const solverSource = fs.readFileSync(path.join(SIM_DIR, '03c-physics-solver.js'), 'utf8');
+  const solverSource = fs.readFileSync(path.join(SIM_DIR, '03c-physics-solver.js'), 'utf8')
+    + '\n' + fs.readFileSync(path.join(SIM_DIR, '03d-physics-curves.js'), 'utf8');
   assert(!/gerando\s+v[oó]rtices/i.test(solverSource),
     '03c não deve afirmar "gerando vórtices" como fato físico');
   assert(!/v[oó]rtice\/compress[aã]o/i.test(solverSource),
