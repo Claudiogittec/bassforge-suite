@@ -481,7 +481,7 @@ function buildPgsGeometryModel(pack) {
       if (isTrapModel) extraMeta.trapezoid = { cTop: C, dBot: D, angleDeg: dm.angle || 0, rearH: dm.rearH || B };
     } else if (p.orient === 'LADO ESQ/DIR') {
       // Gera referência espacial da lateral esquerda (e segunda instância em X = F - t)
-      const isFlushFrontSide = !!(ac.planarGeom || p.h > C_med + 0.5);
+      const isFlushFrontSide = !!(ac.planarGeom || p.h > Math.max(C, D) + 0.5);
       const sideDepth = isFlushFrontSide ? +(D_ext - t).toFixed(1) : +(D_ext - 2 * t).toFixed(1);
       id = 'P_SIDES'; origin = [0, t, t]; size = [t, B, sideDepth]; explodeDir = [-1, 0, 0]; explodeDist = +(expBase * 0.9).toFixed(1); assemblyOrder = 3; frontFace = '+X';
       if (isTrapModel) extraMeta.trapezoid = { cTop: C, dBot: D, angleDeg: dm.angle || 0 };
@@ -506,7 +506,7 @@ function buildPgsGeometryModel(pack) {
         if (ac.hasCenterDiv) extraMeta.dualPlanarTri = true;
       } else if (p.orient === 'CENTER_DIV') {
         const divX = t + (A - t) / 2;
-        const divDepth = (ac.planarGeom || p.h > C_med + 0.5) ? +(D_ext - t).toFixed(1) : +(D_ext - 2 * t).toFixed(1);
+        const divDepth = (ac.planarGeom || p.h > Math.max(C, D) + 0.5) ? +(D_ext - t).toFixed(1) : +(D_ext - 2 * t).toFixed(1);
         id = 'P_CENTER_DIV'; origin = [+divX.toFixed(1), t, t]; size = [t, B, divDepth]; explodeDir = [0, 0.35, 0]; explodeDist = +(expBase * 0.6).toFixed(1); assemblyOrder = 4; frontFace = '+X';
         if (isTrapModel) extraMeta.trapezoid = { cTop: C, dBot: D, angleDeg: dm.angle || 0 };
       } else if (p.orient === 'MATRIX_V') {

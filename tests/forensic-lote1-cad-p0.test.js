@@ -29,18 +29,16 @@ function createMockElement(tag = 'div', id = '') {
     disabled: false,
     style: {},
     classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    setAttribute() {}, getAttribute() { return null; },
     addEventListener() {},
     removeEventListener() {},
     querySelector() { return null; },
     querySelectorAll() { return []; },
     getBoundingClientRect() { return { width: 800, height: 600, top: 0, left: 0 }; },
     getContext() {
-      return {
-        save() {}, restore() {}, clearRect() {}, fillRect() {}, strokeRect() {},
-        beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, stroke() {}, fill() {},
-        closePath() {}, fillText() {}, measureText() { return { width: 10 }; },
-        setLineDash() {}, translate() {}, rotate() {}, scale() {},
-      };
+      return new Proxy({}, {
+        get: (_, k) => k === 'measureText' ? (() => ({ width: 10 })) : k === 'createLinearGradient' ? (() => ({ addColorStop() {} })) : () => {},
+      });
     },
     width: 800,
     height: 600,
@@ -325,6 +323,41 @@ test('CAD-JOINERY-04: BP6 P_PORT_REAR center Z matches its cutout on P_TOP', () 
   const prCz = pr.origin[2] + pr.size[2] / 2;
   const holeCz = bp.dimensions.t + vrHole.yInt;
   assert(Math.abs(prCz - holeCz) <= 0.6, `P_PORT_REAR center Z (${prCz.toFixed(1)}) must match top cutout (${holeCz.toFixed(1)})`);
+});
+
+test('CAD-JOINERY-05: All 12 Sealed variants (rect/trap x 1/2/4 x normal/inverted) have zero panel overlaps', () => {
+  const d = sandbox.document;
+  for (const shape of ['rectangular', 'trapezoidal']) {
+    for (const n of [1, 2, 4]) {
+      for (const mount of ['normal', 'inverted']) {
+        const base = {
+          simNumDrivers: String(n), qlInput: '7', tempInput: '20', cabinLen: '3.4',
+          hpfType: 'LR24', hpfCutoff: '25', thermalDeltaT: '0',
+          wlThickness: '18', wlShape: shape, wlMountMode: mount, wlTrapAngle: '15',
+          wlWidthA: '0', wlHeightB: '0', wlBraces: '0', wlMdfPrice: '260', wlExtraDisp: '0',
+          tsFs: '34', tsQes: '0.52', tsQms: '9.5', tsVas: '60', tsSd: '520', tsXmax: '10.5', tsPe: '500', tsRe: '3.7', tsLe: '1.25', tsDia: '12', tsVsub: '3', tsZnom: '4',
+        };
+        for (const [k, v] of Object.entries(base)) d.getElementById(k).value = v;
+        vm.runInContext("isAutoTune = true; selectTopology('sealed');", sandbox);
+        const bp = vm.runInContext('lastBuildPack', sandbox);
+        const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
+        const tag = `${shape}/${n}x/${mount}`;
+        assert.strictEqual(bp.validation.valid, true, `${tag}: BuildPack must be valid`);
+        assert.strictEqual((pgs.cutouts || []).length, n, `${tag}: cutout count must match ${n}`);
+        if (mount === 'inverted') assert.strictEqual(bp.acoustics.Vsub, 0, `${tag}: inverted Vsub must be 0`);
+        const boxes = pgs.parts.filter(p => Array.isArray(p.origin) && Array.isArray(p.size));
+        for (let i = 0; i < boxes.length; i++) {
+          for (let j = i + 1; j < boxes.length; j++) {
+            const a = boxes[i], b = boxes[j];
+            const ox = Math.min(a.origin[0] + a.size[0], b.origin[0] + b.size[0]) - Math.max(a.origin[0], b.origin[0]);
+            const oy = Math.min(a.origin[1] + a.size[1], b.origin[1] + b.size[1]) - Math.max(a.origin[1], b.origin[1]);
+            const oz = Math.min(a.origin[2] + a.size[2], b.origin[2] + b.size[2]) - Math.max(a.origin[2], b.origin[2]);
+            assert(!(ox > 0.6 && oy > 0.6 && oz > 0.6), `${tag}: overlap ${a.id}x${b.id} (${ox.toFixed(1)}x${oy.toFixed(1)}x${oz.toFixed(1)} mm)`);
+          }
+        }
+      }
+    }
+  }
 });
 
 console.log('---------------------------------------------------------------');
