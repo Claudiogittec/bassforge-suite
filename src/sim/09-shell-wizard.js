@@ -69,7 +69,7 @@ function openConfigModal(modalId) {
     const tb = document.getElementById('tbToggleSidebar');
     if (sb && sb.classList.contains('collapsed')) {
       sb.classList.remove('collapsed');
-      if (tb) tb.classList.add('active');
+      syncSidebarToggleUI(false);
       setTimeout(() => { drawAllCharts(); renderExpanded(); updateWoodlock(); }, 210);
     }
     if (modalId === 'modalEnv') {
@@ -133,12 +133,29 @@ function switchModalTab(modalId, paneKey, btnEl) {
   });
 }
 
+function syncSidebarToggleUI(collapsed) {
+  const tb = document.getElementById('tbToggleSidebar');
+  const rail = document.getElementById('sidebarEdgeToggle');
+  const tip = collapsed ? 'Mostrar Painel Lateral (F9)' : 'Ocultar Painel Lateral (F9)';
+  if (tb) {
+    tb.classList.toggle('active', !collapsed);
+    tb.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    tb.title = tip;
+  }
+  if (rail) {
+    rail.classList.toggle('is-collapsed', collapsed);
+    rail.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    rail.title = tip;
+    const ch = rail.querySelector('.sidebar-rail-chevron');
+    if (ch) ch.textContent = collapsed ? '›' : '‹';
+  }
+}
+
 function toggleQuickSidebar() {
   const sb = document.getElementById('quickSidebar');
-  const tb = document.getElementById('tbToggleSidebar');
   if (!sb) return;
   const collapsed = sb.classList.toggle('collapsed');
-  if (tb) tb.classList.toggle('active', !collapsed);
+  syncSidebarToggleUI(collapsed);
   setTimeout(() => { drawAllCharts(); renderExpanded(); updateWoodlock(); }, 210);
 }
 
