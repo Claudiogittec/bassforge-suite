@@ -931,6 +931,7 @@ function toggleWoodlockXray() {
   wlCamXray = !wlCamXray;
   const b = document.getElementById('btnWlXray');
   if (b) b.classList.toggle('active', wlCamXray);
+  if (typeof saveUserPrefs === 'function') saveUserPrefs();
   renderActiveWoodlockCanvas();
 }
 

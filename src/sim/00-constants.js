@@ -109,7 +109,7 @@ const BF_FACTORY_DEFAULTS = Object.freeze({
     slotOrient: 'horizontal', slotWallThick: 18, triCount: 4, triA: 14,
     battens: 0, sheetPrice: 260, wheelCut: 0,
     matrixCols: 1, matrixRows: 1, wheelArch: false, protectBar: false,
-    viewMode: 'exploded', explodeRatio: 0.0, camXray: true, material3d: 'mdf'
+    viewMode: 'exploded', explodeRatio: 0.0, camXray: false, material3d: 'mdf'
   }),
   dsp: Object.freeze({
     lpfEnabled: false, lpfCutoff: 80.0, lpfType: 'LR24',

@@ -591,7 +591,8 @@ function saveUserPrefs() {
       wlThickness: thickEl ? (parseFloat(thickEl.value) || BF_FACTORY_DEFAULTS.cad.thickness) : BF_FACTORY_DEFAULTS.cad.thickness,
       wlSheetPrice: priceEl ? (parseFloat(priceEl.value) || BF_FACTORY_DEFAULTS.cad.sheetPrice) : BF_FACTORY_DEFAULTS.cad.sheetPrice,
       wl3dMaterial: matEl ? (matEl.value || BF_FACTORY_DEFAULTS.cad.material3d) : (typeof wl3dMaterial !== 'undefined' ? wl3dMaterial : BF_FACTORY_DEFAULTS.cad.material3d),
-      wlCamXray: (typeof wlCamXray !== 'undefined') ? !!wlCamXray : BF_FACTORY_DEFAULTS.cad.camXray
+      wlCamXray: (typeof wlCamXray !== 'undefined') ? !!wlCamXray : BF_FACTORY_DEFAULTS.cad.camXray,
+      xrayDefaultV2: true
     };
     localStorage.setItem(BF_PREFS_STORAGE_KEY, JSON.stringify(payload));
   } catch (e) { console.debug('[BassForge] saveUserPrefs:', e); }
@@ -631,7 +632,11 @@ function loadUserPrefs() {
       matEl.value = p.wl3dMaterial;
       if (typeof wl3dMaterial !== 'undefined') wl3dMaterial = p.wl3dMaterial;
     }
-    if (typeof p.wlCamXray === 'boolean' && typeof wlCamXray !== 'undefined') wlCamXray = p.wlCamXray;
+    if (typeof wlCamXray !== 'undefined') {
+      wlCamXray = (p.xrayDefaultV2 === true && typeof p.wlCamXray === 'boolean') ? p.wlCamXray : BF_FACTORY_DEFAULTS.cad.camXray;
+      const bXray = document.getElementById('btnWlXray');
+      if (bXray) bXray.classList.toggle('active', wlCamXray);
+    }
     syncPrefsModalUI();
     return true;
   } catch (e) { console.debug('[BassForge] loadUserPrefs:', e); return false; }
@@ -651,7 +656,11 @@ function resetUserPrefsToFactory() {
   const matEl = document.getElementById('wl3dMat');
   if (matEl) matEl.value = BF_FACTORY_DEFAULTS.cad.material3d;
   if (typeof wl3dMaterial !== 'undefined') wl3dMaterial = BF_FACTORY_DEFAULTS.cad.material3d;
-  if (typeof wlCamXray !== 'undefined') wlCamXray = BF_FACTORY_DEFAULTS.cad.camXray;
+  if (typeof wlCamXray !== 'undefined') {
+    wlCamXray = BF_FACTORY_DEFAULTS.cad.camXray;
+    const bXray = document.getElementById('btnWlXray');
+    if (bXray) bXray.classList.toggle('active', wlCamXray);
+  }
   syncPrefsModalUI();
   buildChartGridForEnv();
   if (currentCurves) { drawAllCharts(); renderExpanded(); }
