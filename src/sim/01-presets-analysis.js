@@ -941,6 +941,9 @@ function applyProjectData(proj, opts = {}) {
   if (!isNaN(vr) && vr > 0) syncSliderRange('vrRange', vr, 5);
   const fbVr = parseFloat(proj.fields.fbVrInput);
   if (!isNaN(fbVr) && fbVr > 0) syncSliderRange('fbVrRange', fbVr, 15);
+  const plPk = parseFloat(proj.fields.planarTargetPeakHz);
+  const plPkR = document.getElementById('planarTargetPeakRange');
+  if (plPkR && Number.isFinite(plPk)) plPkR.value = String(Math.max(80, Math.min(450, Math.round(plPk))));
   if (typeof proj.isHpfEnabled === 'boolean') setHpfEnabled(proj.isHpfEnabled, false);
   if (typeof proj.isLpfEnabled === 'boolean') setLpfEnabled(proj.isLpfEnabled, false);
   if (typeof proj.isLtEnabled === 'boolean') setLinkwitzEnabled(proj.isLtEnabled, false);

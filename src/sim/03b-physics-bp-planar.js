@@ -805,8 +805,34 @@ function applyPlanarTargetPeak() {
 
   const recuoEl = document.getElementById('wlPlanarRecuoG');
   if (recuoEl) recuoEl.value = String(res.bestG);
+  const peakRangeEl = document.getElementById('planarTargetPeakRange');
+  if (peakRangeEl) peakRangeEl.value = String(Math.max(80, Math.min(450, Math.round(targetHz))));
   recalculate();
   return res;
+}
+
+let _planarPeakRangeRaf = 0;
+function onPlanarPeakRangeChange(val) {
+  const hz = Math.max(80, Math.min(450, Math.round(parseFloat(val) || 200)));
+  const inp = document.getElementById('planarTargetPeakHz');
+  if (inp) inp.value = String(hz);
+  if (typeof requestAnimationFrame === 'function') {
+    if (_planarPeakRangeRaf) cancelAnimationFrame(_planarPeakRangeRaf);
+    _planarPeakRangeRaf = requestAnimationFrame(() => {
+      _planarPeakRangeRaf = 0;
+      applyPlanarTargetPeak();
+    });
+  } else {
+    applyPlanarTargetPeak();
+  }
+}
+
+function onPlanarPeakInputChange(val) {
+  const v = parseFloat(val);
+  const rng = document.getElementById('planarTargetPeakRange');
+  if (rng && Number.isFinite(v)) {
+    rng.value = String(Math.max(80, Math.min(450, Math.round(v))));
+  }
 }
 
 function onPortOffsetChange() {
