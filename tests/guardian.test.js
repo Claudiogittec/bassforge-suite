@@ -1237,18 +1237,27 @@ runSuite('24. PhD Universal Auto-Design Engine (QB3/B4/Sealed/BP4/BP6, Laminar P
   vm.runInContext(`applyDbDriver({ name: 'Test 18 BP6', fs: 36, qes: 0.26, qms: 8.5, vas: 240, re: 5.2, pe: 1000, sd: 1210, xmax: 11, diameter_in: 18 })`, ctx);
   let bp = vm.runInContext('lastBuildPack', ctx);
   let c = vm.runInContext('currentCurves', ctx);
-  assert.strictEqual(bp.acoustics.boxType, 'bp6', 'Driver 18" EBP=138 Fs=36 Qts=0.25 deve escolher bp6');
+  assert.strictEqual(bp.acoustics.boxType, 'bass-reflex', 'Driver 18" EBP=138 deve abrir em bass-reflex por padrão (BP6 opt-in)');
+  vm.runInContext(`selectTopology('bp6');`, ctx);
+  bp = vm.runInContext('lastBuildPack', ctx);
+  assert.strictEqual(bp.acoustics.boxType, 'bp6', 'Driver 18" EBP=138 em BP6 opt-in deve aplicar bp6');
   assert(bp.acoustics.LvCm > 0 && (bp.acoustics.lvRearMm || 0) > 0, 'Driver BP6 deve ter Lv VF e VR positivos');
   assert(bp.validation.valid === true, `Driver BP6 deve gerar caixa válida: ${JSON.stringify(bp.validation.issues)}`);
 
   vm.runInContext(`applyDbDriver({ name: 'Test 12 Planar', fs: 55, qes: 0.32, qms: 7.5, vas: 60, re: 5.5, pe: 1200, sd: 530, xmax: 8, diameter_in: 12 })`, ctx);
   bp = vm.runInContext('lastBuildPack', ctx);
-  assert.strictEqual(bp.acoustics.boxType, 'planar', 'Driver 12" PA EBP=172 Fs=55 Qts=0.31 deve escolher planar');
+  assert.strictEqual(bp.acoustics.boxType, 'bass-reflex', 'Driver 12" PA EBP=172 deve abrir em bass-reflex por padrão (Planar opt-in)');
+  vm.runInContext(`selectTopology('planar');`, ctx);
+  bp = vm.runInContext('lastBuildPack', ctx);
+  assert.strictEqual(bp.acoustics.boxType, 'planar', 'Driver 12" PA em Planar opt-in deve aplicar planar');
   assert(bp.validation.valid === true, `Driver Planar deve gerar caixa válida: ${JSON.stringify(bp.validation.issues)}`);
 
   vm.runInContext(`applyDbDriver({ name: 'Test 12 BP4', fs: 30, qes: 0.52, qms: 7.0, vas: 75, re: 3.6, pe: 400, sd: 510, xmax: 11, diameter_in: 12 })`, ctx);
   bp = vm.runInContext('lastBuildPack', ctx);
-  assert.strictEqual(bp.acoustics.boxType, 'bp4', 'Driver 12" EBP=58 Qts=0.48 deve escolher bp4');
+  assert.strictEqual(bp.acoustics.boxType, 'bass-reflex', 'Driver 12" EBP=58 Qts=0.48 deve abrir em bass-reflex por padrão (BP4 opt-in)');
+  vm.runInContext(`selectTopology('bp4');`, ctx);
+  bp = vm.runInContext('lastBuildPack', ctx);
+  assert.strictEqual(bp.acoustics.boxType, 'bp4', 'Driver 12" EBP=58 em BP4 opt-in deve aplicar bp4');
   assert(bp.acoustics.LvCm > 0, 'Driver BP4 deve ter Lv > 0');
   assert(bp.validation.valid === true, `Driver BP4 deve gerar caixa válida: ${JSON.stringify(bp.validation.issues)}`);
 

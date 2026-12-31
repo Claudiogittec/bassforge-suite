@@ -492,9 +492,25 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         updateWoodlock();
       }
     }
-    // Lote 3: resolve a régua em UMA passada analítica (sem reduzir/reverter slotH em loop).
-    // Busca Sp na interseção {Lv >= 65 mm} ∩ {Lv <= profundidade útil}; se vazia, falha limpo.
+    // Lote 3: em duto régua reto com colisão de profundidade, tenta dobra em "L" (90°) PRIMEIRO
+    // para preservar a área laminar (Sp) e evitar estrangulamento aerodinâmico; só reduz slotH se ainda colidir.
     const pTypeNow = document.getElementById('portType')?.value || 'round';
+    const prElPre = document.getElementById('wlPortRouting');
+    if (!isBpActive && hasPortDepthErr() && (pTypeNow === 'slot' || pTypeNow === 'slot_wall') && prElPre && (prElPre.value || 'straight') === 'straight') {
+      const hasLBendPre = Array.from(prElPre.options || []).some(o => o.value === 'l_bend');
+      if (hasLBendPre) {
+        prElPre.value = 'l_bend';
+        recalculate();
+        updateWoodlock();
+        if (!hasPortDepthErr()) {
+          changes.push('Roteamento reto→L (dobra automática preservando área laminar Sp)');
+        } else {
+          prElPre.value = 'straight';
+          recalculate();
+          updateWoodlock();
+        }
+      }
+    }
     if (!isBpActive && hasPortDepthErr() && (pTypeNow === 'slot' || pTypeNow === 'slot_wall')) {
       const shEl = document.getElementById('slotH');
       const swElR = document.getElementById('slotW');

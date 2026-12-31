@@ -1269,6 +1269,8 @@ function recalculate(opts = {}) {
     }
   }
 
+  if (opts && opts.skipUi) return;
+
   drawAllCharts();
   renderExpanded();
   updateWoodlock();

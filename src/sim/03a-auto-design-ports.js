@@ -124,14 +124,10 @@ function selectAlignmentCandidate(candidates, topology, profile) {
   return dedup[0];
 }
 
-function chooseBestTopologyForDriver({ Fs, Qes, Qms, Qts, EBP, dia }) {
+function chooseBestTopologyForDriver({ Fs, Qes, Qms, Qts, EBP }) {
   const q = Number.isFinite(Qts) ? Qts : ((Qms * Qes) / Math.max(1e-6, Qms + Qes));
   const ebp = Number.isFinite(EBP) ? EBP : (Fs / Math.max(0.05, Qes));
-  const d = parseFloat(dia) || 12;
-  if (ebp < 50 && q > 0.52) return 'sealed';
-  if (d >= 12 && ebp >= 110 && q <= 0.34 && Fs >= 45) return 'planar';
-  if (d >= 12 && ebp >= 95 && q <= 0.35 && Fs < 45) return 'bp6';
-  if (ebp >= 48 && ebp <= 72 && q >= 0.44 && q <= 0.58) return 'bp4';
+  if (ebp < 50 || q >= 0.55) return 'sealed';
   return 'bass-reflex';
 }
 
@@ -160,8 +156,10 @@ function synthesizeOptimalEnclosure(params) {
 
   if (boxType === 'sealed' || (boxType === 'planar' && planarRearMode === 'sealed')) {
     const qBase = (profile === 'subgrave') ? 0.62 : (profile === 'spl' ? 0.88 : 0.7071);
-    const qTarget = (Qts >= qBase * 0.92) ? Math.min(1.15, Math.max(qBase, Qts * 1.15)) : qBase;
-    const alpha = Math.max(0.28, Math.min(5.0, Math.pow(qTarget / Qts, 2) - 1.0));
+    const qMult = (Qts >= 0.58) ? 1.28 : 1.15;
+    const qTarget = (Qts >= qBase * 0.92) ? Math.min(1.15, Math.max(qBase, Qts * qMult)) : qBase;
+    const minAlpha = (Qts >= 0.58) ? 0.55 : 0.28;
+    const alpha = Math.max(minAlpha, Math.min(5.0, Math.pow(qTarget / Qts, 2) - 1.0));
     Vb = Math.max(2.0 * nDrivers, Math.min(340.0 * nDrivers, Vas / alpha));
     const fc = Fs * Math.sqrt(1.0 + Vas / Vb);
     const qActual = Qts * Math.sqrt(1.0 + Vas / Vb);
@@ -691,7 +689,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   autoDesignExactFb = (boxType === 'bass-reflex' || (boxType === 'planar' && !isPlanarSealedAuto)) ? plan.Fb : null;
   autoDesignVbRef = (boxType === 'bass-reflex' || (boxType === 'planar' && !isPlanarSealedAuto)) ? plan.Vb : null;
   isAutoTune = true;
-  recalculate();
+  recalculate({ skipUi: true });
 
   // Etapa 2.5 (Refino Mecânico de Excursão na Banda Útil — "Camelo Equilibrado"):
   // Se o pico direito (acima de Fb) excede 95% de Xmax em Pe nominal, ajusta levemente (Vb, Fb) antes de cortar Pe
@@ -720,7 +718,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
           if (fbEl) fbEl.value = tryFb.toFixed(2);
           autoDesignExactFb = tryFb;
           autoDesignVbRef = tryVb;
-          recalculate();
+          recalculate({ skipUi: true });
           const pkTry = getPassPeak();
           if (pkTry < bestDiagPk) {
             bestDiagPk = pkTry;
@@ -748,14 +746,14 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
       if (fbEl) { fbEl.value = plan.Fb.toFixed(2); syncSliderRange('fbRange', plan.Fb, 15); }
       autoDesignExactFb = plan.Fb;
       autoDesignVbRef = plan.Vb;
-      recalculate();
+      recalculate({ skipUi: true });
     }
   }
 
   const allowPortUpgrade = (source === 'db' || source === 'manual' || source === 'profile' || source === 'db_sealed_fallback');
   if (boxType === 'bass-reflex') {
     autoSizeBassReflexPort(plan.velTarget, allowPortUpgrade);
-    recalculate();
+    recalculate({ skipUi: true });
   } else if (boxType === 'planar' && !isPlanarSealedAuto && (document.getElementById('wlPlanarStyle')?.value || 'square') === 'round') {
     const ptElPl = document.getElementById('portType');
     const prevPtPl = ptElPl ? ptElPl.value : 'round';
