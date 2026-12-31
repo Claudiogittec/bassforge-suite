@@ -44,7 +44,6 @@
       <button type="button" class="btn" id="btnPwaInstall" style="display:none;" title="Instalar BassForge como aplicativo">Instalar</button>
       <button type="button" class="btn" id="btnPwaUpdate" style="display:none;" title="Verificar e instalar atualizações do BassForge">Atualizar</button>
       <button type="button" class="btn" id="btnFullscreen" onclick="toggleAppFullscreen()" title="Alternar Tela Cheia">Tela Cheia</button>
-      <button type="button" class="btn" id="btn-catalog-open" onclick="openCatalogModal()">Catálogo (...)</button>
       <button type="button" class="btn" onclick="openImportTSVModal()">Importar</button>
       <button type="button" class="btn" onclick="exportTSV()">TSV</button>
       <button type="button" class="btn" onclick="exportCSV()">CSV</button>
@@ -187,12 +186,9 @@
 
         <div id="form-validation-msg" class="form-val-msg" role="alert" style="display:none;"></div>
 
-        <div class="field-grid-2">
+        <div>
           <button type="button" class="btn btn-primary" onclick="adicionarTabela()" style="width:100%; justify-content:center; height:30px;">
             Salvar no Banco
-          </button>
-          <button type="button" class="btn btn-success" onclick="enviarFormularioParaSimulador()" style="width:100%; justify-content:center; height:30px;">
-            Abrir no Simulador
           </button>
         </div>
 
@@ -378,22 +374,6 @@
       </div>
 
     </main>
-  </div>
-
-  <!-- ════════ MODAL: CATÁLOGO DE DRIVERS ════════ -->
-  <div class="modal-overlay" id="modal-catalog" role="dialog" aria-modal="true" aria-labelledby="modal-catalog-title" onclick="if(event.target===this) closeModal('modal-catalog')">
-    <div class="modal-box">
-      <div class="modal-hdr">
-        <span id="modal-catalog-title">CATÁLOGO DE DRIVERS</span>
-        <button type="button" class="btn" onclick="closeModal('modal-catalog')">Fechar</button>
-      </div>
-      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
-        <input type="text" id="cat-search" aria-label="Filtrar catálogo por marca, modelo ou série" class="field-input" placeholder="Filtrar marca, modelo ou série..." oninput="renderCatalogList()">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; max-height:420px; overflow-y:auto;" id="cat-list-container">
-          <!-- Drivers do Catálogo -->
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- ════════ MODAL: IMPORTAÇÃO TSV / JSON COM PREVIEW SELETIVO ════════ -->

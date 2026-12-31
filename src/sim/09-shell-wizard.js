@@ -190,6 +190,12 @@ function updateDesktopStatusBar(s) {
   if (sbEpdr && currentCurves && currentCurves.meta) {
     sbEpdr.textContent = `EPDR ${currentCurves.meta.minEpdrVal.toFixed(2)}Ω @ ${currentCurves.meta.minEpdrFreq.toFixed(0)}Hz`;
   }
+  const sbAtmo = document.getElementById('sbAtmo');
+  if (sbAtmo && typeof getProjectAtmosphere === 'function') {
+    const atmo = getProjectAtmosphere();
+    const pHpa = ((atmo.p0_Pa || 101325) / 100).toFixed(2);
+    sbAtmo.textContent = `Ar ${atmo.tempC.toFixed(0)}°C · c=${atmo.c.toFixed(2)} m/s · ρ=${atmo.rho.toFixed(4)} kg/m³ · P₀=${pHpa} hPa`;
+  }
   if (sbTh) {
     if (s.deltaT > 0) {
       sbTh.style.display = 'inline-flex';

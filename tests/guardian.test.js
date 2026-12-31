@@ -2317,7 +2317,7 @@ runSuite('33. Anti-AI-Slop UI, Contextual Ergonomics & Accessibility (A11y)', ()
   }
 
   const dbTpl = fs.readFileSync(path.join(ROOT, 'src', 'db', 'template.html'), 'utf8');
-  for (const fieldId of ['db-search', 'flt-pe-min', 'flt-fs-max', 'flt-qts-max', 'cat-search']) {
+  for (const fieldId of ['db-search', 'flt-pe-min', 'flt-fs-max', 'flt-qts-max']) {
     const mField = dbTpl.match(new RegExp(`<input[^>]*id="${fieldId}"[^>]*>`, 'i'));
     assert(mField && /\baria-label="[^"]+"/i.test(mField[0]), `src/db/template.html: #${fieldId} deve possuir aria-label`);
   }

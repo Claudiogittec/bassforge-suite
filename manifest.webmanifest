@@ -7,7 +7,7 @@
   "start_url": "./landing.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "display_override": ["fullscreen", "window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "any",
   "theme_color": "#0b0e13",
   "background_color": "#0b0e13",
