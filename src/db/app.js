@@ -597,7 +597,7 @@
       renderTable();
       const bLoad = document.getElementById('btn-load-driver'); if (bLoad) bLoad.disabled = false;
       const bDel = document.getElementById('btn-del-driver'); if (bDel) bDel.disabled = false;
-      const bSim = document.getElementById('btn-send-sim'); if (bSim) bSim.disabled = false;
+      syncSendToSimButton(d);
       showToast(`Driver ${d.brand} ${d.model} salvo no banco local.`);
     }
 
@@ -779,7 +779,8 @@
       selectedDBId = id;
       const bLoad = document.getElementById('btn-load-driver'); if (bLoad) bLoad.disabled = false;
       const bDel = document.getElementById('btn-del-driver'); if (bDel) bDel.disabled = false;
-      const bSim = document.getElementById('btn-send-sim'); if (bSim) bSim.disabled = false;
+      const drvSel = DRIVER_CATALOG.find(x => x.id === id) || null;
+      syncSendToSimButton(drvSel);
       const tbody = document.getElementById('db-table-body');
       if (tbody && tbody.querySelector) {
         const prev = tbody.querySelector('tr.selected');
@@ -1013,11 +1014,39 @@
       return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
+    function isDriverInconsistentForSim(driver) {
+      if (!driver) return { blocked: false, audit: null };
+      const d = CLAudioDatabaseAgent.sanitize(driver);
+      const aud = CLAudioCrossValidation.audit(d);
+      return { blocked: aud.veredito === 'INCONSISTENT', audit: aud };
+    }
+
+    function syncSendToSimButton(driver) {
+      const bSim = document.getElementById('btn-send-sim');
+      if (!bSim) return;
+      if (!driver) {
+        bSim.disabled = true;
+        bSim.title = 'Abrir driver selecionado diretamente no Simulador';
+        return;
+      }
+      const { blocked, audit } = isDriverInconsistentForSim(driver);
+      bSim.disabled = blocked;
+      bSim.title = blocked
+        ? `Envio bloqueado: driver Inconsistente (> 10%, desvio ${audit.worst_dev.toFixed(1)}%). Corrija os parâmetros T/S antes de abrir no Simulador.`
+        : 'Abrir driver selecionado diretamente no Simulador';
+    }
+
     function enviarParaSimulador(driver) {
       const val = CLAudioDatabaseAgent.validate(driver);
       if (!val.valid) {
         alert('Corrija antes de enviar ao simulador: ' + val.errors.join(', '));
-        return;
+        return false;
+      }
+      const { blocked, audit } = isDriverInconsistentForSim(driver);
+      if (blocked) {
+        const msg = `Envio bloqueado: driver Inconsistente (> 10%, desvio físico de ${audit.worst_dev.toFixed(1)}%). Corrija os parâmetros T/S (Fs/Vas/Sd/Re/Qes/Mms/Bl) antes de enviar ao Simulador.`;
+        showToast(msg);
+        return false;
       }
       const payload = buildSimulatorPayload(driver);
       try {

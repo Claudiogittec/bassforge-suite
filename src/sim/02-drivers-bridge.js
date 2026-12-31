@@ -360,6 +360,34 @@ function validateImportedDriver(raw) {
   return true;
 }
 
+function checkDriverCatalogConsistency(raw) {
+  if (!raw || typeof raw !== 'object') return { consistent: true, worstDev: 0 };
+  const fs = Number(raw.fs ?? raw.Fs);
+  const vas = Number(raw.vas ?? raw.Vas);
+  const qes = Number(raw.qes ?? raw.Qes);
+  const re = Number(raw.re ?? raw.Re);
+  const sd = Number(raw.sd ?? raw.Sd);
+  const mmsCat = Number(raw.mms_cat ?? raw.Mms_cat ?? 0);
+  const blCat = Number(raw.bl_cat ?? raw.Bl_cat ?? 0);
+  if (!(fs > 0 && vas > 0 && qes > 0 && re > 0 && sd > 0)) return { consistent: true, worstDev: 0 };
+  if (!(mmsCat > 0 || blCat > 0)) return { consistent: true, worstDev: 0 };
+  const c0 = (typeof speedOfSound === 'function') ? speedOfSound(20) : 343.24;
+  const rho0 = (typeof airDensity === 'function') ? airDensity(20) : 1.2041;
+  const vasM3 = vas / 1000.0;
+  const sdM2 = sd / 10000.0;
+  const cms = vasM3 / (rho0 * c0 * c0 * sdM2 * sdM2);
+  const mmsDer = 1.0 / (Math.pow(2.0 * Math.PI * fs, 2) * cms);
+  const blDer = Math.sqrt((2.0 * Math.PI * fs * mmsDer * re) / qes);
+  const mmsAud = mmsCat > 0 ? (mmsCat / 1000.0) : mmsDer;
+  const blAud = blCat > 0 ? blCat : blDer;
+  const fs1 = (mmsAud > 0 && cms > 0) ? (1.0 / (2.0 * Math.PI * Math.sqrt(mmsAud * cms))) : 0;
+  const fs3 = (mmsAud > 0 && re > 0 && qes > 0) ? ((qes * blAud * blAud) / (2.0 * Math.PI * mmsAud * re)) : 0;
+  const dev1 = fs1 > 0 ? Math.abs((fs1 - fs) / fs) * 100.0 : 0;
+  const dev3 = fs3 > 0 ? Math.abs((fs3 - fs) / fs) * 100.0 : 0;
+  const worstDev = Math.max(dev1, dev3);
+  return { consistent: worstDev <= 10.0, worstDev };
+}
+
 function estimateVsubByDia(dia) {
   const d = parseFloat(dia) || 12;
   if (d >= 21) return 12.0;
@@ -411,6 +439,7 @@ function upsertDbDrivers(arr) {
     // FIS-15: Validação física completa antes de inserir driver de JSON / localStorage / URL
     if (!validateImportedDriver(raw)) return;
     const norm = normalizeBridgeDriver(raw);
+    if (!checkDriverCatalogConsistency(norm).consistent) return;
     const key = dbDriverId(norm);
     norm.driverKey = key.startsWith('db_') ? key.slice(3) : key;
     DB_DRIVERS_MAP[key] = norm;
