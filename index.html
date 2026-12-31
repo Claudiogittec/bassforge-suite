@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="029c0e844229">
+<meta name="bf-build-id" content="d25fcc59424c">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -519,6 +519,16 @@
   .menu-trigger:hover, .menu-item.open .menu-trigger {
     background: var(--bg-hover);
     color: var(--text-main);
+  }
+  .menu-trigger.has-update-dot::after {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-left: 5px;
+    vertical-align: middle;
   }
   .menu-dropdown {
     display: none;
@@ -1270,6 +1280,24 @@
   .text-ok { color: var(--success); }
   .text-warn { color: var(--warning); }
   .text-err { color: var(--danger); }
+  .mb-8 { margin-bottom: 8px; }
+  .fx-col { display: flex; flex-direction: column; gap: 10px; }
+  .fx-col-5 { display: flex; flex-direction: column; gap: 5px; }
+  .fx-4 { display: flex; gap: 4px; align-items: center; }
+  .v-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
+  .dsp-toggle-btn { width: 36px; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--text-muted); }
+  .chk-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); cursor: pointer; }
+  .wiz-card-t { font-weight: 600; color: var(--text-main); font-size: 11.5px; }
+  .wiz-card-d { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .port-subhdr { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 0.4px; text-transform: uppercase; padding-bottom: 2px; border-bottom: 1px dashed var(--border); }
+  .exp-sel { height: 28px; padding: 3px 8px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main); border-radius: 4px; }
+  .shortcuts-grid { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; }
+  .shortcuts-grid b { color: var(--accent); }
+  #simAdvancedGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; background: var(--bg-card); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; color: var(--text-main); }
+  #roomGainBadge { align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px; padding: 4px 6px; border-radius: 4px; background: rgba(56,163,209,0.12); border: 1px solid rgba(56,163,209,0.35); font-family: var(--mono); font-size: 10.5px; color: var(--text-main); }
+  #thermalCompBadge { padding: 4px 6px; border-radius: 4px; background: rgba(212,148,42,0.10); border: 1px solid rgba(212,148,42,0.35); font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; color: #fde68a; line-height: 1.35; }
+  #planarTelemetryBox { font-size: 11px; line-height: 1.45; background: rgba(20,184,166,0.08); border: 1px solid rgba(20,184,166,0.30); border-radius: 6px; padding: 7px 10px; margin-bottom: 8px; color: var(--text-main); }
+  #wizDriverSummary { background: var(--bg-card); border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); line-height: 1.55; }
 
   /* MODAL EXPANDIDO (100% VISÍVEL EM 1440×900 SEM CORTAR EIXO X) */
   .expanded-view {
@@ -1402,6 +1430,8 @@
             <button type="button" class="menu-action" onclick="exportZmaFile(); closeAllMenus()"><span>Exportar Impedância (.zma)</span></button>
             <button type="button" class="menu-action" onclick="exportExpandedPNG(); closeAllMenus()"><span>Exportar Gráfico (PNG)</span></button>
             <button type="button" id="menuPrintBuildPackA4" class="menu-action" onclick="printBuildPackA4(); closeAllMenus()"><span>Imprimir / Salvar Dossiê A4 (PDF)</span><kbd>Ctrl+P</kbd></button>
+            <div class="menu-sep"></div>
+            <button type="button" class="menu-action" onclick="openConfigModal('modalGraphPrefs'); closeAllMenus()"><span>Preferências...</span><kbd>F7</kbd></button>
           </div>
         </div>
         <div class="menu-item">
@@ -1434,6 +1464,8 @@
         <div class="menu-item">
           <button type="button" class="menu-trigger" onclick="toggleMenu(this)">Ferramentas</button>
           <div class="menu-dropdown">
+            <button type="button" class="menu-action" onclick="openWizardModal(); closeAllMenus()"><span>Assistente de Projeto</span><kbd>F6</kbd></button>
+            <div class="menu-sep"></div>
             <button type="button" class="menu-action" onclick="switchTab('woodlock'); closeAllMenus()"><span>Marcenaria CAD (WoodLock)</span><kbd>3</kbd></button>
             <button type="button" class="menu-action" onclick="switchTab('electrical'); closeAllMenus()"><span>Engenharia Elétrica e DSP</span><kbd>4</kbd></button>
             <div class="menu-sep"></div>
@@ -1451,10 +1483,12 @@
           </div>
         </div>
         <div class="menu-item">
-          <button type="button" class="menu-trigger" onclick="toggleMenu(this)">Ajuda</button>
+          <button type="button" class="menu-trigger" id="menuAjudaTrigger" onclick="toggleMenu(this)">Ajuda</button>
           <div class="menu-dropdown">
             <button type="button" class="menu-action" onclick="openConfigModal('modalShortcuts'); closeAllMenus()"><span>Atalhos de Teclado e Guia</span><kbd>F1</kbd></button>
             <button type="button" class="menu-action" onclick="switchTab('audit'); closeAllMenus()"><span>Verificação Numérica Analítica</span><kbd>5</kbd></button>
+            <div class="menu-sep"></div>
+            <button type="button" class="menu-action" id="btnPwaUpdate" style="display:none;" title="Verificar e instalar atualizações do BassForge">Verificar Atualizações</button>
           </div>
         </div>
       </div>
@@ -1462,9 +1496,12 @@
   </div>
   <div class="topbar-actions">
     <button type="button" class="tb-btn" id="btnPwaInstall" style="display:none;" title="Instalar BassForge como aplicativo">Instalar</button>
-    <button type="button" class="tb-btn" id="btnPwaUpdate" style="display:none;" title="Verificar e instalar atualizações do BassForge">Atualizar</button>
-    <button type="button" class="tb-btn accent-wiz" onclick="openWizardModal()" title="Assistente Guiado de Projeto (F6)">Assistente</button>
-    <button type="button" class="tb-btn" id="tbFreezeA" onclick="captureSnapshotA()" title="Congelar Curva A para comparação A/B (F8)">Curva A</button>
+    <button type="button" class="sb-icon-toggle" id="btnOpenPrefs" onclick="openConfigModal('modalGraphPrefs')" aria-label="Preferências (F7)" title="Preferências (F7)">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="2.4" stroke="currentColor" stroke-width="1.35"/>
+        <path d="M8 1.5V3.1M8 12.9V14.5M1.5 8H3.1M12.9 8H14.5M3.4 3.4L4.5 4.5M11.5 11.5L12.6 12.6M12.6 3.4L11.5 4.5M4.5 11.5L3.4 12.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+      </svg>
+    </button>
     <button type="button" class="tb-btn" id="btnFullscreen" onclick="toggleAppFullscreen()" title="Alternar Tela Cheia">Tela Cheia</button>
   </div>
 </header>
@@ -1573,10 +1610,10 @@
             <input type="number" id="vrInput" value="60" min="5" step="0.1" oninput="onVrInputChange(this.value)">
           </div>
           <input type="range" id="vrRange" class="prop-slider" min="10" max="300" step="1" value="60" aria-label="Ajuste deslizante do volume traseiro VR (L)" oninput="onVrRangeChange(this.value)">
-          <div id="bp6ExtraRow" style="display:none; flex-direction:column; gap:5px;">
+          <div id="bp6ExtraRow" class="fx-col-5" style="display:none;">
             <div class="prop-row">
               <label for="fbVrInput">Sint. VR (Hz):</label>
-              <div style="display:flex; gap:4px; align-items:center;">
+              <div class="fx-4">
                 <input type="number" id="fbVrInput" value="35" min="15" max="120" step="0.01" oninput="onFbVrInputChange(this.value)">
                 <button type="button" id="fbVrLockBtn" class="fb-lock-btn" onclick="setTuningMode(!isAutoTune)" title="Alternar Sintonia Automática BP6 (VR+VF) / Manual">AUTO</button>
               </div>
@@ -1599,7 +1636,7 @@
                 <option value="bp6_spl">BP6 Alto Ganho (SPL)</option>
               </select>
             </div>
-            <div id="bp4SynthParams" style="display:flex; gap:4px; align-items:center;">
+            <div id="bp4SynthParams" class="fx-4">
               <label for="bpTargetS" style="font-size:11px; color:var(--text-muted); white-space:nowrap;" title="Fator de forma S = 1/(2·Q't) = DF/2">S:</label>
               <input type="number" id="bpTargetS" value="0.707" min="0.35" max="1.20" step="0.001" style="width:62px;" title="Fator S (0.707=Butterworth, 0.50=Chebyshev, 0.866=Bessel)">
               <label for="bpTargetPa" style="font-size:11px; color:var(--text-muted); white-space:nowrap;" title="Ganho acústico alvo Pa na banda passante (dB)">Pa:</label>
@@ -1616,7 +1653,7 @@
         <div id="fbControlGroup">
           <div class="prop-row">
             <label for="fbInput">Sintonia Fb (Hz):</label>
-            <div style="display:flex; gap:4px; align-items:center;">
+            <div class="fx-4">
               <input type="number" id="fbInput" value="44.62" step="0.01" oninput="onFbInputChange(this.value)">
               <button type="button" id="fbLockBtn" class="fb-lock-btn" onclick="setTuningMode(!isAutoTune)" title="Alternar Sintonia Automática (α^0.31) / Manual">AUTO</button>
             </div>
@@ -1642,9 +1679,9 @@
         <div class="sb-subhead">Filtros DSP</div>
         <div class="prop-row">
           <label for="hpfCutoff">HPF (Hz):</label>
-          <div style="display:flex; gap:4px; align-items:center;">
+          <div class="fx-4">
             <input type="number" id="hpfCutoff" value="36.0" min="5" max="500" step="0.5" oninput="recalculate()" class="is-bypassed" title="Frequência de corte do filtro passa-altas (subsônico)">
-            <button type="button" id="hpfToggleBtn" class="fb-lock-btn" onclick="toggleHpfEnabled()" title="Ativar/Desativar filtro passa-altas (HPF)" style="width:36px; font-family:var(--mono); font-size:11px; font-weight:600; color:var(--text-muted);">OFF</button>
+            <button type="button" id="hpfToggleBtn" class="fb-lock-btn dsp-toggle-btn" onclick="toggleHpfEnabled()" title="Ativar/Desativar filtro passa-altas (HPF)">OFF</button>
           </div>
         </div>
         <div class="prop-row">
@@ -1666,9 +1703,9 @@
         </div>
         <div class="prop-row" style="margin-top:3px; padding-top:5px; border-top:1px dashed var(--border);">
           <label for="lpfCutoff">LPF (Hz):</label>
-          <div style="display:flex; gap:4px; align-items:center;">
+          <div class="fx-4">
             <input type="number" id="lpfCutoff" value="80.0" min="25" max="2000" step="1" oninput="recalculate()" class="is-bypassed" title="Frequência de corte do filtro passa-baixas (LPF)">
-            <button type="button" id="lpfToggleBtn" class="fb-lock-btn" onclick="toggleLpfEnabled()" title="Ativar/Desativar filtro passa-baixas (LPF)" style="width:36px; font-family:var(--mono); font-size:11px; font-weight:600; color:var(--text-muted);">OFF</button>
+            <button type="button" id="lpfToggleBtn" class="fb-lock-btn dsp-toggle-btn" onclick="toggleLpfEnabled()" title="Ativar/Desativar filtro passa-baixas (LPF)">OFF</button>
           </div>
         </div>
         <div class="prop-row">
@@ -1691,7 +1728,7 @@
         <div id="linkwitzSection" style="display:none; flex-direction:column; gap:5px; margin-top:4px; padding-top:5px; border-top:1px dashed var(--border);">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
             <span style="font-size:10.5px; font-weight:700; color:var(--accent); text-transform:uppercase;">Transformada de Linkwitz</span>
-            <button type="button" id="ltToggleBtn" class="fb-lock-btn" onclick="toggleLinkwitzEnabled()" title="Ativar/Desativar Transformada de Linkwitz (Selada)" style="width:36px; font-family:var(--mono); font-size:11px; font-weight:600; color:var(--text-muted);">OFF</button>
+            <button type="button" id="ltToggleBtn" class="fb-lock-btn dsp-toggle-btn" onclick="toggleLinkwitzEnabled()" title="Ativar/Desativar Transformada de Linkwitz (Selada)">OFF</button>
           </div>
           <div class="prop-row">
             <label for="ltFp">Alvo fp (Hz):</label>
@@ -1744,7 +1781,7 @@
             <input type="number" id="roomRt60" value="0.45" min="0.15" max="1.50" step="0.05" oninput="recalculate()">
           </div>
         </div>
-        <div id="roomGainBadge" style="display:none; align-items:center; justify-content:space-between; gap:4px; margin-top:4px; padding:4px 6px; border-radius:4px; background:rgba(56,163,209,0.12); border:1px solid rgba(56,163,209,0.35); font-family:var(--mono); font-size:10.5px; color:var(--text-main);"></div>
+        <div id="roomGainBadge" style="display:none;"></div>
 
         <details class="sb-adv-details">
           <summary>Térmica &amp; Avançado (Rg / Zobel)</summary>
@@ -1759,17 +1796,17 @@
               </select>
             </div>
             <div style="font-size:10px; color:var(--text-muted); line-height:1.3;">ΔT é entrada manual (não é previsão térmica).</div>
-            <div id="thermalCompBadge" style="display:none; padding:4px 6px; border-radius:4px; background:rgba(212,148,42,0.10); border:1px solid rgba(212,148,42,0.35); font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:#fde68a; line-height:1.35;"></div>
+            <div id="thermalCompBadge" style="display:none;"></div>
             <div style="display:flex; flex-direction:column; gap:4px; margin-top:4px; padding-top:5px; border-top:1px dashed var(--border);">
-              <label for="simApplyAmpLimits" style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); cursor:pointer;">
+              <label for="simApplyAmpLimits" class="chk-row">
                 <input type="checkbox" id="simApplyAmpLimits" onchange="recalculate()">
                 <span>Aplicar Rg cabo e limite amplificador (G6)</span>
               </label>
-              <label for="simUsePathDelay" style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); cursor:pointer;">
+              <label for="simUsePathDelay" class="chk-row">
                 <input type="checkbox" id="simUsePathDelay" onchange="recalculate()">
                 <span>Atraso geométrico cone↔duto (fase)</span>
               </label>
-              <label for="simApplyZobel" style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); cursor:pointer;">
+              <label for="simApplyZobel" class="chk-row">
                 <input type="checkbox" id="simApplyZobel" onchange="recalculate()">
                 <span>Simular rede Zobel em G11 (Rz + Cz)</span>
               </label>
@@ -1794,9 +1831,9 @@
     <details class="prop-group sb-pane" id="portControls" data-sbpane="port" open>
       <summary>Duto (Aerodinâmica)</summary>
       <div class="prop-body">
-        <div id="portVfHeader" style="display:none; font-size:11px; font-weight:700; color:var(--accent); letter-spacing:0.4px; text-transform:uppercase; padding-bottom:2px; border-bottom:1px dashed var(--border);">Câmara Frontal (VF)</div>
-        <div id="planarVentHeader" style="display:none; font-size:11px; font-weight:700; color:var(--accent); letter-spacing:0.4px; text-transform:uppercase; padding-bottom:2px; border-bottom:1px dashed var(--border);">Ventilação Traseira Planar</div>
-        <div id="planarSideFields" style="display:none; flex-direction:column; gap:5px;">
+        <div id="portVfHeader" class="port-subhdr" style="display:none;">Câmara Frontal (VF)</div>
+        <div id="planarVentHeader" class="port-subhdr" style="display:none;">Ventilação Traseira Planar</div>
+        <div id="planarSideFields" class="fx-col-5" style="display:none;">
           <div class="prop-row"><label for="wlPlanarRearMode" title="1. Define se a câmara traseira Vb é dutada (Bass-Reflex) ou selada (+ Canhão λ/4)">Câmara:</label><select id="wlPlanarRearMode" onchange="onPlanarGeomChange()"><option value="vented" selected>Dutada (Bass-Reflex)</option><option value="sealed">Selada (+ Canhão λ/4)</option></select></div>
           <div class="prop-row"><label for="wlPlanarStyle" title="2. Tipo de duto da câmara traseira (desemboca no canhão frontal)">Duto Planar:</label><select id="wlPlanarStyle" onchange="onPlanarGeomChange()"><option value="square" selected>Régua (Quadrada · A4×R)</option><option value="triangle">4× Triângulo 45° (Z×V)</option><option value="round">Redondo / Aeroport</option></select></div>
           <div class="prop-row"><label for="wlPlanarSlotPos" title="Posição do duto régua na Planar Quadrada">Posição Régua:</label><select id="wlPlanarSlotPos" onchange="onPlanarGeomChange()"><option value="bottom" selected>Base (Inferior)</option><option value="top">Topo (Superior)</option></select></div>
@@ -1817,17 +1854,17 @@
             <option value="triangle">Full Trap / Triângulo Canto (1.343)</option>
           </select>
         </div>
-        <div id="portRoundFields" style="display:flex; flex-direction:column; gap:5px;">
+        <div id="portRoundFields" class="fx-col-5">
           <div class="prop-row"><label for="numDucts">Qtde. Dutos:</label><input type="number" id="numDucts" value="2" min="1" step="1" oninput="recalculate()"></div>
           <div class="prop-row"><label for="ductDia">Diâm. (pol):</label><input type="number" id="ductDia" value="6.0" step="0.5" oninput="recalculate()"></div>
           <div class="prop-row"><label for="ductThick">Espess. (mm):</label><input type="number" id="ductThick" value="1.5" step="0.5" oninput="recalculate()"></div>
         </div>
-        <div id="portSlotFields" style="display:none; flex-direction:column; gap:5px;">
+        <div id="portSlotFields" class="fx-col-5" style="display:none;">
           <div class="prop-row"><label for="slotW">Larg. W (cm):</label><input type="number" id="slotW" value="35.0" min="1" step="0.5" oninput="recalculate()"></div>
           <div class="prop-row"><label for="slotH">Alt. H (cm):</label><input type="number" id="slotH" value="6.0" min="1" step="0.5" oninput="recalculate()"></div>
           <div class="prop-row"><label for="slotWallThick">MDF (mm):</label><input type="number" id="slotWallThick" value="18.0" min="1" step="1" oninput="recalculate()"></div>
         </div>
-        <div id="portTriFields" style="display:none; flex-direction:column; gap:5px;">
+        <div id="portTriFields" class="fx-col-5" style="display:none;">
           <div class="prop-row"><label for="triCount">Qtde. Cantos (p/ câm.):</label><input type="number" id="triCount" value="4" min="1" max="4" step="1" oninput="recalculate()"></div>
           <div class="prop-row"><label for="triA">Cateto A=B (cm):</label><input type="number" id="triA" value="14.0" min="1.5" step="0.5" oninput="recalculate()"></div>
           <input type="hidden" id="triB" value="14.0">
@@ -1838,7 +1875,7 @@
         <!-- GERENCIAMENTO INDEPENDENTE DE DUTO DA CÂMARA TRASEIRA VR (BP6) -->
         <div id="portVrSection" style="display:none; flex-direction:column; gap:5px; margin-top:7px; padding-top:7px; border-top:1px dashed var(--border);">
           <div id="portVrHeader" style="font-size:11px; font-weight:700; color:var(--lab); letter-spacing:0.4px; text-transform:uppercase; padding-bottom:2px;">Câmara Traseira (VR)</div>
-          <div id="portVrRoundFields" style="display:flex; flex-direction:column; gap:5px;">
+          <div id="portVrRoundFields" class="fx-col-5">
             <div class="prop-row"><label for="numDuctsVr">Qtde. Dutos VR:</label><input type="number" id="numDuctsVr" value="1" min="1" max="4" step="1" oninput="recalculate()"></div>
             <div class="prop-row"><label for="ductDiaVr">Diâm. VR (pol):</label><input type="number" id="ductDiaVr" value="4.0" min="1" step="0.5" oninput="recalculate()"></div>
             <div class="prop-row"><label for="ductThickVr">Espess. VR (mm):</label><input type="number" id="ductThickVr" value="1.5" min="0.5" step="0.5" oninput="recalculate()"></div>
@@ -1914,21 +1951,22 @@
         <span id="gridModeToggleWrap" style="display:inline-flex; align-items:center; gap:3px;">
           <button type="button" class="chart-pill-btn active" data-grid-mode="essential" onclick="setChartGridMode('essential')" title="Exibir os 6 gráficos essenciais (3×2)">Essenciais (6)</button>
           <button type="button" class="chart-pill-btn" data-grid-mode="all" onclick="setChartGridMode('all')" title="Exibir todos os 12 gráficos (4×3)">Todos (12)</button>
-          <span style="width:1px; height:14px; background:var(--border); margin:0 2px;"></span>
+          <span class="v-sep"></span>
         </span>
         <span class="chart-toolbar-label">Ambiente:</span>
         <button type="button" class="chart-pill-btn" data-env-btn="architectural" onclick="setAnalysisEnvironment('architectural')" title="Perfil Sala / Estúdio (fidelidade e resposta temporal)">Sala / Estúdio</button>
         <button type="button" class="chart-pill-btn active" data-env-btn="automotive" onclick="setAnalysisEnvironment('automotive')" title="Perfil Automotivo (ganho de cabine e limites SPL)">Automotivo</button>
-        <span style="width:1px; height:14px; background:var(--border); margin:0 2px;"></span>
+        <span class="v-sep"></span>
         <span class="chart-toolbar-label">Banda:</span>
         <button type="button" class="chart-pill-btn" data-freq-btn="5-200" onclick="setFreqRange(5, 200, this)">5–200</button>
         <button type="button" class="chart-pill-btn" data-freq-btn="5-500" onclick="setFreqRange(5, 500, this)">5–500</button>
         <button type="button" class="chart-pill-btn active" data-freq-btn="5-1000" onclick="setFreqRange(5, 1000, this)">5–1k</button>
         <button type="button" class="chart-pill-btn" data-freq-btn="5-2000" onclick="setFreqRange(5, 2000, this)">5–2k</button>
         <button type="button" class="chart-pill-btn" data-freq-btn="5-20000" onclick="setFreqRange(5, 20000, this)">5–20k</button>
+        <span class="v-sep"></span>
+        <button type="button" class="chart-pill-btn" id="tbFreezeA" onclick="captureSnapshotA()" title="Congelar Curva A para comparação A/B (F8)">Curva A</button>
         <span id="snapshotABadge" style="display:none; font-family:var(--mono); font-size:11px; color:var(--warning); font-weight:600; margin-left:2px;"></span>
         <button type="button" id="btnClearA" class="chart-pill-btn" style="display:none; border-color:rgba(212,148,42,0.5); color:var(--warning);" onclick="clearSnapshotA()">Limpar A</button>
-        <button type="button" class="chart-pill-btn" onclick="openConfigModal('modalGraphPrefs')" title="Preferências dos Gráficos (F7)">Prefs (F7)</button>
       </div>
     </div>
 
@@ -1941,7 +1979,7 @@
     <div id="tabExpanded" class="expanded-view">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-          <select id="expandedSelect" aria-label="Selecione o Gráfico Expandido" style="height:28px; padding:3px 8px; background:var(--bg-input); border:1px solid var(--border); color:var(--text-main); border-radius:4px;" onchange="renderExpanded()">
+          <select id="expandedSelect" aria-label="Selecione o Gráfico Expandido" class="exp-sel" onchange="renderExpanded()">
             <option value="G1">#1 Max Power (Watts RMS)</option>
             <option value="G2">#2 Vent SPL (dB-SPL)</option>
             <option value="G3">#3 Free Air Impedance (Ohms)</option>
@@ -1956,7 +1994,7 @@
             <option value="G12">#12 Fase Acústica (Graus)</option>
             <option value="G13">#13 Group Delay (ms)</option>
           </select>
-          <select id="expandedOverlay" aria-label="Sobreposição de Curvas" style="height:28px; padding:3px 8px; background:var(--bg-input); border:1px solid var(--border); color:var(--text-main); border-radius:4px;" onchange="onExpandedOverlayChange()">
+          <select id="expandedOverlay" aria-label="Sobreposição de Curvas" class="exp-sel" onchange="onExpandedOverlayChange()">
             <option value="none">Sobreposição: Nenhuma</option>
             <option value="spl_box">Composto SPL: Térmico + Cone + Duto</option>
             <option value="spl_car">Cabine vs Térmico: In-Car vs Térmico</option>
@@ -2003,7 +2041,7 @@
           <!-- Painel de Parâmetros Estruturais -->
           <div class="cad-card">
             <div class="sb-subhead" style="margin-bottom:8px;">Gabinete &amp; Dimensões</div>
-            <div class="input-row" style="margin-bottom:8px;">
+            <div class="input-row mb-8">
               <div class="form-group">
                 <label for="wlShape">Formato do Gabinete</label>
                 <select id="wlShape" onchange="updateWoodlock()">
@@ -2021,7 +2059,7 @@
                 </select>
               </div>
             </div>
-            <div class="input-row" style="margin-bottom:8px;">
+            <div class="input-row mb-8">
               <div class="form-group">
                 <label for="wlMountMode">Montagem Falante</label>
                 <select id="wlMountMode" onchange="updateWoodlock()">
@@ -2034,7 +2072,7 @@
                 <input type="number" id="wlAngle" value="15" min="0" max="35" step="1" onchange="updateWoodlock()">
               </div>
             </div>
-            <div class="input-row" style="margin-bottom:8px;">
+            <div class="input-row mb-8">
               <div class="form-group">
                 <label for="wlWidthA">Largura Int. A (mm) <small id="wlMinALabel" style="color:var(--accent);"></small></label>
                 <input type="number" id="wlWidthA" value="150" min="150" max="2000" step="5" onchange="onWoodlockDimChange('A')">
@@ -2046,7 +2084,7 @@
             </div>
 
             <div class="sb-subhead" style="margin:6px 0 8px;">Duto &amp; Arranjo</div>
-            <div class="input-row" style="margin-bottom:8px;">
+            <div class="input-row mb-8">
               <div class="form-group">
                 <label for="wlSlotOrient">Orientação Régua</label>
                 <select id="wlSlotOrient" onchange="onSlotOrientChange()">
@@ -2074,7 +2112,7 @@
                 </select>
               </div>
             </div>
-            <div id="planarTelemetryBox" style="display:none; font-size:11px; line-height:1.45; background:rgba(20,184,166,0.08); border:1px solid rgba(20,184,166,0.30); border-radius:6px; padding:7px 10px; margin-bottom:8px; color:var(--text-main);"></div>
+            <div id="planarTelemetryBox" style="display:none;"></div>
 
             <details class="sb-adv-details" style="margin-bottom:8px;">
               <summary>Estrutura, Travamentos &amp; Custo</summary>
@@ -2090,7 +2128,7 @@
                     <label><input type="checkbox" id="wlBraceRear" onchange="onWoodlockBracingChange()">Trás</label>
                   </div>
                 </div>
-                <div class="input-row" style="margin-bottom:8px;">
+                <div class="input-row mb-8">
                   <div class="form-group">
                     <label for="wlBattens">Sarrafos Internos</label>
                     <input type="number" id="wlBattens" value="0" min="0" max="16" step="1" onchange="updateWoodlock()">
@@ -2142,7 +2180,7 @@
       <!-- SUB-ABA CAD 2: PLANO DE CORTE & FURAÇÃO -->
       <div class="cad-subpane" data-cad-pane="cutsheet">
         <div class="cad-card">
-          <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">Plano de Corte — MDF, Travamentos e Dutos</h3>
+          <h3>Plano de Corte — MDF, Travamentos e Dutos</h3>
           <table class="comparison-table">
             <thead>
               <tr>
@@ -2160,7 +2198,7 @@
         </div>
 
         <div class="cad-card">
-          <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:6px;">Gabarito de Furação do Baffle Frontal</h3>
+          <h3>Gabarito de Furação do Baffle Frontal</h3>
           <div id="wlBaffleOriginNote" style="font-size:11px; color:var(--text-muted); margin-bottom:8px;"></div>
           <table class="comparison-table">
             <thead>
@@ -2182,13 +2220,13 @@
       <div class="cad-subpane" data-cad-pane="tools">
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:12px; align-items:start;">
           <div id="wlTrunkCard" class="cad-card">
-            <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">Verificador de Alojamento (Compartimento / Porta-Malas)</h3>
-            <div class="grid-3" style="margin-bottom:8px;">
+            <h3>Verificador de Alojamento (Compartimento / Porta-Malas)</h3>
+            <div class="grid-3 mb-8">
               <div class="form-group"><label for="wlTrunkW">Larg. Máx (mm)</label><input type="number" id="wlTrunkW" value="950" min="200" step="10" oninput="updateWoodlock()"></div>
               <div class="form-group"><label for="wlTrunkH">Alt. Máx (mm)</label><input type="number" id="wlTrunkH" value="500" min="200" step="10" oninput="updateWoodlock()"></div>
               <div class="form-group"><label for="wlTrunkD">Prof. Máx (mm)</label><input type="number" id="wlTrunkD" value="520" min="200" step="10" oninput="updateWoodlock()"></div>
             </div>
-            <div class="grid-3" style="margin-bottom:8px;">
+            <div class="grid-3 mb-8">
               <div class="form-group"><label for="wlMatrixCols">Grade Colunas (DIV)</label><input type="number" id="wlMatrixCols" value="1" min="1" max="6" step="1" onchange="updateWoodlock()"></div>
               <div class="form-group"><label for="wlMatrixRows">Grade Linhas (DIV)</label><input type="number" id="wlMatrixRows" value="1" min="1" max="6" step="1" onchange="updateWoodlock()"></div>
               <div class="form-group cad-brace-grid" style="display:flex;flex-direction:column;gap:4px;">
@@ -2205,13 +2243,13 @@
           </div>
 
           <div class="cad-card">
-            <h3 style="font-size:12.5px; font-weight:600; color:var(--text-main); margin-bottom:8px;">Volume Interno por Medidas Externas</h3>
-            <div class="grid-3" style="margin-bottom:8px;">
+            <h3>Volume Interno por Medidas Externas</h3>
+            <div class="grid-3 mb-8">
               <div class="form-group"><label for="revW">Larg. Ext (cm)</label><input type="number" id="revW" value="80" min="10" step="0.5" oninput="updateReverseVolume()"></div>
               <div class="form-group"><label for="revH">Alt. Ext (cm)</label><input type="number" id="revH" value="42" min="10" step="0.5" oninput="updateReverseVolume()"></div>
               <div class="form-group"><label for="revMdf">MDF (mm)</label><input type="number" id="revMdf" value="18" min="6" step="1" oninput="updateReverseVolume()"></div>
             </div>
-            <div class="grid-2" style="margin-bottom:8px;">
+            <div class="grid-2 mb-8">
               <div class="form-group"><label for="revD1">Prof. Superior Ext (cm)</label><input type="number" id="revD1" value="32" min="10" step="0.5" oninput="updateReverseVolume()"></div>
               <div class="form-group"><label for="revD2">Prof. Inferior Ext (cm)</label><input type="number" id="revD2" value="44" min="10" step="0.5" oninput="updateReverseVolume()"></div>
             </div>
@@ -2227,7 +2265,7 @@
         <!-- Card 1: Associação de Alto-Falantes e Bobinas -->
         <div class="cad-card">
           <h3>01 · Associação de Transdutores e Bobinas (Lei de Ohm)</h3>
-          <div class="input-row" style="margin-bottom:8px;">
+          <div class="input-row mb-8">
             <div class="form-group">
               <label for="elNumSpk">Qtd. Alto-Falantes</label>
               <input type="number" id="elNumSpk" value="1" min="1" max="16" step="1" onchange="updateElectrical(true)">
@@ -2240,7 +2278,7 @@
               </select>
             </div>
           </div>
-          <div class="input-row" style="margin-bottom:8px;">
+          <div class="input-row mb-8">
             <div class="form-group">
               <label for="elZCoil">Impedância Nominal / Bobina (Ω)</label>
               <select id="elZCoil" onchange="updateElectrical(true)">
@@ -2271,7 +2309,7 @@
         <!-- Card 2: Dimensionamento de Cabos DC 12V e Áudio -->
         <div class="cad-card">
           <h3>02 · Barramento DC 12V/14.4V e Cabo de Áudio (NBR 5410)</h3>
-          <div class="input-row" style="margin-bottom:8px;">
+          <div class="input-row mb-8">
             <div class="form-group">
               <label for="elAmpPower">Potência Total RMS (W)</label>
               <input type="number" id="elAmpPower" value="1600" min="50" max="20000" step="50" onchange="updateElectrical(true)">
@@ -2281,7 +2319,7 @@
               <input type="number" id="elVbat" value="12.6" min="10.0" max="15.5" step="0.1" onchange="updateElectrical()">
             </div>
           </div>
-          <div class="input-row" style="margin-bottom:8px;">
+          <div class="input-row mb-8">
             <div class="form-group">
               <label for="elPwrLen">Comp. Cabo Força DC (m)</label>
               <input type="number" id="elPwrLen" value="4.5" min="0.5" max="15.0" step="0.5" onchange="updateElectrical()">
@@ -2320,7 +2358,7 @@
         <!-- Card 3: Estrutura de Ganho RMS, Limiter DSP & Crossover Passivo + Zobel -->
         <div class="cad-card">
           <h3>03 · Estrutura de Ganho RMS, Limiter DSP e Rede Zobel</h3>
-          <div class="input-row" style="margin-bottom:8px;">
+          <div class="input-row mb-8">
             <div class="form-group">
               <label for="elPreoutV">Tensão Saída Player/DSP (V RMS)</label>
               <input type="number" id="elPreoutV" value="2.0" min="0.2" max="10.0" step="0.1" onchange="updateElectrical()">
@@ -2334,7 +2372,7 @@
               </select>
             </div>
           </div>
-          <div class="input-row" style="margin-bottom:8px;">
+          <div class="input-row mb-8">
             <div class="form-group">
               <label for="elXoverHz">Frequência Crossover Passivo (Hz)</label>
               <input type="number" id="elXoverHz" value="80" min="30" max="5000" step="5" onchange="updateElectrical()">
@@ -2405,7 +2443,7 @@
   </div>
 </footer>
 
-<!-- JANELA MODAL 1: PROPRIEDADES DO DRIVER (F2) -->
+<!-- Modal Driver (F2) -->
 <div class="bf-modal-backdrop" id="modalDriver" role="dialog" aria-modal="true" aria-labelledby="modalDriverTitle" onclick="if(event.target===this) closeConfigModals()">
   <div class="bf-modal">
     <div class="bf-modal-hdr">
@@ -2466,7 +2504,7 @@
           </div>
         </details>
       </div>
-      <div id="simAdvancedGrid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px 10px; font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; background:var(--bg-card); border:1px solid var(--border); border-radius:7px; padding:10px 12px; color:var(--text-main);">
+      <div id="simAdvancedGrid">
         <div>Qts: <b id="sim-qts" class="text-ok">--</b></div>
         <div>EBP: <b id="sim-ebp" class="text-accent">--</b></div>
         <div>Mms (deriv.): <b id="sim-mms">--</b></div>
@@ -2490,42 +2528,104 @@
   </div>
 </div>
 
-<!-- (Caixa/Dutos F3 e Ambiente/Térmica F4 ficam no Inspetor Lateral sem duplicar IDs) -->
-
-<!-- JANELA MODAL 4: PREFERÊNCIAS DOS GRÁFICOS (F7) -->
+<!-- Modal Preferências (F7) -->
 <div class="bf-modal-backdrop" id="modalGraphPrefs" role="dialog" aria-modal="true" aria-labelledby="modalGraphPrefsTitle" onclick="if(event.target===this) closeConfigModals()">
-  <div class="bf-modal" style="max-width:540px;">
+  <div class="bf-modal" style="max-width:580px;">
     <div class="bf-modal-hdr">
-      <div class="bf-modal-title" id="modalGraphPrefsTitle">Preferências dos Gráficos e Comparador A/B (F7)</div>
+      <div class="bf-modal-title" id="modalGraphPrefsTitle">Preferências do BassForge (F7)</div>
       <button type="button" class="bf-modal-close" onclick="closeConfigModals()" aria-label="Fechar">×</button>
     </div>
     <div class="bf-modal-body">
-      <div class="form-group">
-        <span class="field-group-title">Banda de Frequência (Eixo X Logarítmico)</span>
-        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
-          <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-200" onclick="setFreqRange(5, 200, document.querySelector('[data-freq-btn=&quot;5-200&quot;]'))">5–200 Hz</button>
-          <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-500" onclick="setFreqRange(5, 500, document.querySelector('[data-freq-btn=&quot;5-500&quot;]'))">5–500 Hz</button>
-          <button type="button" class="chart-pill-btn active" data-freq-btn-modal="5-1000" onclick="setFreqRange(5, 1000, document.querySelector('[data-freq-btn=&quot;5-1000&quot;]'))">5–1k Hz</button>
-          <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-2000" onclick="setFreqRange(5, 2000, document.querySelector('[data-freq-btn=&quot;5-2000&quot;]'))">5–2k Hz</button>
-          <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-20000" onclick="setFreqRange(5, 20000, document.querySelector('[data-freq-btn=&quot;5-20000&quot;]'))">5–20k Hz</button>
+      <div class="bf-modal-tabs">
+        <button type="button" class="bf-mtab-btn active" data-mtab="pref-charts" onclick="switchModalTab('modalGraphPrefs','pref-charts',this)">Gráficos</button>
+        <button type="button" class="bf-mtab-btn" data-mtab="pref-cad" onclick="switchModalTab('modalGraphPrefs','pref-cad',this)">Ambiente &amp; CAD</button>
+        <button type="button" class="bf-mtab-btn" data-mtab="pref-sys" onclick="switchModalTab('modalGraphPrefs','pref-sys',this)">Sistema</button>
+      </div>
+      <div data-mpane="pref-charts" class="fx-col">
+        <div class="form-group">
+          <span class="field-group-title">Modo da Grade de Gráficos</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+            <button type="button" class="chart-pill-btn active" data-grid-mode="essential" onclick="setChartGridMode('essential')">Essenciais (6 · 3×2)</button>
+            <button type="button" class="chart-pill-btn" data-grid-mode="all" onclick="setChartGridMode('all')">Todos (12 · 4×3)</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <span class="field-group-title">Banda de Frequência (Eixo X Logarítmico)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+            <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-200" onclick="setFreqRange(5, 200, document.querySelector('[data-freq-btn=&quot;5-200&quot;]'))">5–200 Hz</button>
+            <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-500" onclick="setFreqRange(5, 500, document.querySelector('[data-freq-btn=&quot;5-500&quot;]'))">5–500 Hz</button>
+            <button type="button" class="chart-pill-btn active" data-freq-btn-modal="5-1000" onclick="setFreqRange(5, 1000, document.querySelector('[data-freq-btn=&quot;5-1000&quot;]'))">5–1k Hz</button>
+            <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-2000" onclick="setFreqRange(5, 2000, document.querySelector('[data-freq-btn=&quot;5-2000&quot;]'))">5–2k Hz</button>
+            <button type="button" class="chart-pill-btn" data-freq-btn-modal="5-20000" onclick="setFreqRange(5, 20000, document.querySelector('[data-freq-btn=&quot;5-20000&quot;]'))">5–20k Hz</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <span class="field-group-title">Camadas de Diagnóstico (Eixo Y e Engenharia)</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+            <button type="button" id="btnAutoScaleY" class="chart-pill-btn active" onclick="toggleChartOpt('autoScaleY')">Escala Y Automática</button>
+            <button type="button" id="btnShowMarkers" class="chart-pill-btn" onclick="toggleChartOpt('showMarkers')">Marcadores (Fb/F3/Fs/HPF)</button>
+            <button type="button" id="btnShowLimits" class="chart-pill-btn active" onclick="toggleChartOpt('showLimits')">Limites (Xmax/Mach/20ms)</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <span class="field-group-title">Comparador A/B e Exportação Rápida</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
+            <button type="button" id="btnFreezeA" class="chart-pill-btn" onclick="captureSnapshotA()">Congelar Curva A (F8)</button>
+            <button type="button" class="chart-pill-btn" onclick="clearSnapshotA()">Limpar Curva A</button>
+            <button type="button" class="chart-pill-btn" onclick="exportExpandedPNG()">PNG</button>
+            <button type="button" class="chart-pill-btn" onclick="exportFrdFile()">.FRD</button>
+            <button type="button" class="chart-pill-btn" onclick="exportZmaFile()">.ZMA</button>
+          </div>
         </div>
       </div>
-      <div class="form-group">
-        <span class="field-group-title">Camadas de Diagnóstico (Eixo Y e Engenharia)</span>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
-          <button type="button" id="btnAutoScaleY" class="chart-pill-btn active" onclick="toggleChartOpt('autoScaleY')">Escala Y Automática</button>
-          <button type="button" id="btnShowMarkers" class="chart-pill-btn" onclick="toggleChartOpt('showMarkers')">Marcadores (Fb/F3/Fs/HPF)</button>
-          <button type="button" id="btnShowLimits" class="chart-pill-btn active" onclick="toggleChartOpt('showLimits')">Limites (Xmax/Mach/20ms)</button>
+      <div data-mpane="pref-cad" class="fx-col" style="display:none;">
+        <div class="form-group">
+          <span class="field-group-title">Perfil de Ambiente Padrão</span>
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <button type="button" class="chart-pill-btn" data-env-btn="architectural" onclick="setAnalysisEnvironment('architectural')">Sala / Estúdio</button>
+            <button type="button" class="chart-pill-btn active" data-env-btn="automotive" onclick="setAnalysisEnvironment('automotive')">Automotivo</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="prefMdfThick">Espessura MDF Padrão</label>
+            <select id="prefMdfThick" onchange="syncPrefCadInput('wlThickness', this.value)">
+              <option value="15">15 mm</option>
+              <option value="18" selected>18 mm (Padrão)</option>
+              <option value="20">20 mm</option>
+              <option value="25">25 mm</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prefSheetPrice">Preço Chapa MDF (R$)</label>
+            <input type="number" id="prefSheetPrice" value="260" min="0" step="10" onchange="syncPrefCadInput('wlSheetPrice', this.value)">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="pref3dMat">Acabamento 3D Padrão</label>
+            <select id="pref3dMat" onchange="syncPrefCadInput('wl3dMat', this.value)">
+              <option value="mdf" selected>MDF</option>
+              <option value="pu">PU Preto</option>
+            </select>
+          </div>
+          <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:4px;">
+            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; margin:0;">
+              <input type="checkbox" id="prefCamXray" style="width:auto;" onchange="syncPrefXray(this.checked)">
+              <span>Iniciar 3D com Raio-X ativo</span>
+            </label>
+          </div>
         </div>
       </div>
-      <div class="form-group">
-        <span class="field-group-title">Comparador A/B e Exportação</span>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
-          <button type="button" id="btnFreezeA" class="chart-pill-btn" onclick="captureSnapshotA()">Congelar Curva A (F8)</button>
-          <button type="button" class="chart-pill-btn" onclick="clearSnapshotA()">Limpar Curva A</button>
-          <button type="button" class="chart-pill-btn" onclick="exportExpandedPNG()">Exportar PNG (1280×720)</button>
-          <button type="button" class="chart-pill-btn" onclick="exportFrdFile()">Exportar .FRD</button>
-          <button type="button" class="chart-pill-btn" onclick="exportZmaFile()">Exportar .ZMA</button>
+      <div data-mpane="pref-sys" class="fx-col" style="display:none;">
+        <div class="panel-readout" style="font-family:var(--mono); font-size:11px;">
+          <div><b>BassForge SUITE</b> · Versão v2.0.0</div>
+          <div style="color:var(--text-muted); margin-top:2px;">Build: d25fcc59424c · Estágio: v2.0</div>
+          <div style="color:var(--text-muted); margin-top:2px;">Preferências salvas localmente no navegador (BASSFORGE_PREFS_V1).</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="tb-btn" onclick="document.getElementById('btnPwaUpdate')?.click()">Verificar Atualizações</button>
+          <button type="button" class="tb-btn" onclick="closeConfigModals(); switchTab('audit')">Abrir Verificação Numérica</button>
         </div>
       </div>
     </div>
@@ -2536,7 +2636,7 @@
   </div>
 </div>
 
-<!-- JANELA MODAL 5: ASSISTENTE DE PROJETO (F6) -->
+<!-- Modal Assistente (F6) -->
 <div class="bf-modal-backdrop" id="modalWizard" role="dialog" aria-modal="true" aria-labelledby="modalWizardTitle" onclick="if(event.target===this) closeConfigModals()">
   <div class="bf-modal" style="max-width:640px;">
     <div class="bf-modal-hdr">
@@ -2544,33 +2644,33 @@
       <button type="button" class="bf-modal-close" onclick="closeConfigModals()" aria-label="Fechar">×</button>
     </div>
     <div class="bf-modal-body">
-      <div id="wizDriverSummary" style="background:var(--bg-card); border:1px solid var(--border); border-radius:5px; padding:10px 12px; font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--text-muted); line-height:1.55;"></div>
+      <div id="wizDriverSummary"></div>
       <div class="form-group" style="margin-bottom:4px;">
         <span class="field-group-title">1. Perfil de Sintonia (6 Alvos Acústicos)</span>
         <div class="wiz-goal-grid">
           <button type="button" class="wiz-goal-card active" data-wiz-goal="optimum" onclick="selectWizardGoal('optimum', this)">
-            <div style="font-weight:600; color:var(--text-main); font-size:11.5px;">Equilibrado (Flat)</div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Equilíbrio entre extensão, resposta plana e controle.</div>
+            <div class="wiz-card-t">Equilibrado (Flat)</div>
+            <div class="wiz-card-d">Equilíbrio entre extensão, resposta plana e controle.</div>
           </button>
           <button type="button" class="wiz-goal-card" data-wiz-goal="lowbass" onclick="selectWizardGoal('lowbass', this)">
-            <div style="font-weight:600; color:var(--text-main); font-size:11.5px;">Subgrave Estendido</div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Ênfase nas oitavas mais baixas (cinema / subgrave).</div>
+            <div class="wiz-card-t">Subgrave Estendido</div>
+            <div class="wiz-card-d">Ênfase nas oitavas mais baixas (cinema / subgrave).</div>
           </button>
           <button type="button" class="wiz-goal-card" data-wiz-goal="attack" onclick="selectWizardGoal('attack', this)">
-            <div style="font-weight:600; color:var(--text-main); font-size:11.5px;">Ataque / Transiente</div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Resposta rápida e amortecida para grave articulado.</div>
+            <div class="wiz-card-t">Ataque / Transiente</div>
+            <div class="wiz-card-d">Resposta rápida e amortecida para grave articulado.</div>
           </button>
           <button type="button" class="wiz-goal-card" data-wiz-goal="trio" onclick="selectWizardGoal('trio', this)">
-            <div style="font-weight:600; color:var(--text-main); font-size:11.5px;">Trio (70–110 Hz)</div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Pressão acústica concentrada para ambiente aberto.</div>
+            <div class="wiz-card-t">Trio (70–110 Hz)</div>
+            <div class="wiz-card-d">Pressão acústica concentrada para ambiente aberto.</div>
           </button>
           <button type="button" class="wiz-goal-card" data-wiz-goal="subext" onclick="selectWizardGoal('subext', this)">
-            <div style="font-weight:600; color:var(--text-main); font-size:11.5px;">Subgrave Profundo</div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Sintonia dedicada entre 30 e 40 Hz.</div>
+            <div class="wiz-card-t">Subgrave Profundo</div>
+            <div class="wiz-card-d">Sintonia dedicada entre 30 e 40 Hz.</div>
           </button>
           <button type="button" class="wiz-goal-card" data-wiz-goal="spl" onclick="selectWizardGoal('spl', this)">
-            <div style="font-weight:600; color:var(--text-main); font-size:11.5px;">SPL Máximo (Pico)</div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Ganho máximo de pico na banda de passagem.</div>
+            <div class="wiz-card-t">SPL Máximo (Pico)</div>
+            <div class="wiz-card-d">Ganho máximo de pico na banda de passagem.</div>
           </button>
         </div>
       </div>
@@ -2604,7 +2704,7 @@
   </div>
 </div>
 
-<!-- JANELA MODAL 6B: LABORATÓRIO .ZMA (EXTRATOR T/S & AUDITORIA DE CAIXA) -->
+<!-- Modal Lab ZMA -->
 <div class="bf-modal-backdrop" id="modalZmaLab" role="dialog" aria-modal="true" aria-labelledby="modalZmaLabTitle" onclick="if(event.target===this) closeConfigModals()">
   <div class="bf-modal" style="max-width:660px;">
     <div class="bf-modal-hdr">
@@ -2683,7 +2783,7 @@
   </div>
 </div>
 
-<!-- JANELA MODAL 6: ATALHOS & GUIA RÁPIDO (F1) -->
+<!-- Modal Atalhos (F1) -->
 <div class="bf-modal-backdrop" id="modalShortcuts" role="dialog" aria-modal="true" aria-labelledby="modalShortcutsTitle" onclick="if(event.target===this) closeConfigModals()">
   <div class="bf-modal" style="max-width:520px;">
     <div class="bf-modal-hdr">
@@ -2691,23 +2791,23 @@
       <button type="button" class="bf-modal-close" onclick="closeConfigModals()" aria-label="Fechar">×</button>
     </div>
     <div class="bf-modal-body" style="font-family:var(--mono); font-size:11.5px; color:var(--text-muted); line-height:1.7;">
-      <div style="display:grid; grid-template-columns:110px 1fr; gap:6px 12px;">
-        <b style="color:var(--accent);">F2</b><span>Abrir Propriedades do Driver (T/S e Auditoria)</span>
-        <b style="color:var(--accent);">F3</b><span>Abrir Propriedades da Caixa e Dutos</span>
-        <b style="color:var(--accent);">F4</b><span>Abrir Ambiente, Cabine, HPF e Térmica</span>
-        <b style="color:var(--accent);">F7</b><span>Abrir Preferências dos Gráficos</span>
-        <b style="color:var(--accent);">F6</b><span>Abrir Assistente de Projeto</span>
-        <b style="color:var(--accent);">F8</b><span>Congelar / Atualizar Curva A (Comparador A/B)</span>
-        <b style="color:var(--accent);">F9</b><span>Mostrar / Ocultar Painel Lateral</span>
-        <b style="color:var(--accent);">Ctrl + N</b><span>Novo Projeto (restaurar estado de fábrica)</span>
-        <b style="color:var(--accent);">Ctrl + P</b><span>Imprimir / Salvar Dossiê A4 (PDF)</span>
-        <b style="color:var(--accent);">Ctrl + S / O</b><span>Salvar / Abrir Projeto Completo (.json)</span>
-        <b style="color:var(--accent);">1 a 5</b><span>Alternar abas (Grade, Expandido, CAD, Elétrica, Verificação)</span>
-        <b style="color:var(--accent);">Home / End</b><span>Mover mira fixada para início/fim da banda</span>
-        <b style="color:var(--accent);">Botão Direito</b><span>Menu de contexto sobre qualquer gráfico</span>
-        <b style="color:var(--accent);">← / →</b><span>Mover mira fixada (Shift: rápido · Ctrl: 0.1 Hz)</span>
-        <b style="color:var(--accent);">↑ / ↓</b><span>Alternar gráfico no modo Expandido</span>
-        <b style="color:var(--accent);">Esc</b><span>Fechar janelas, menus e soltar mira fixada</span>
+      <div class="shortcuts-grid">
+        <b>F2</b><span>Abrir Propriedades do Driver (T/S e Auditoria)</span>
+        <b>F3</b><span>Abrir Propriedades da Caixa e Dutos</span>
+        <b>F4</b><span>Abrir Ambiente, Cabine, HPF e Térmica</span>
+        <b>F7</b><span>Abrir Preferências do BassForge</span>
+        <b>F6</b><span>Abrir Assistente de Projeto</span>
+        <b>F8</b><span>Congelar / Atualizar Curva A (Comparador A/B)</span>
+        <b>F9</b><span>Mostrar / Ocultar Painel Lateral</span>
+        <b>Ctrl + N</b><span>Novo Projeto (restaurar estado de fábrica)</span>
+        <b>Ctrl + P</b><span>Imprimir / Salvar Dossiê A4 (PDF)</span>
+        <b>Ctrl + S / O</b><span>Salvar / Abrir Projeto Completo (.json)</span>
+        <b>1 a 5</b><span>Alternar abas (Grade, Expandido, CAD, Elétrica, Verificação)</span>
+        <b>Home / End</b><span>Mover mira fixada para início/fim da banda</span>
+        <b>Botão Direito</b><span>Menu de contexto sobre qualquer gráfico</span>
+        <b>← / →</b><span>Mover mira fixada (Shift: rápido · Ctrl: 0.1 Hz)</span>
+        <b>↑ / ↓</b><span>Alternar gráfico no modo Expandido</span>
+        <b>Esc</b><span>Fechar janelas, menus e soltar mira fixada</span>
       </div>
     </div>
     <div class="bf-modal-ftr">
@@ -2717,7 +2817,7 @@
   </div>
 </div>
 
-<!-- MENU DE CONTEXTO (BOTÃO DIREITO NOS GRÁFICOS) -->
+<!-- Menu de Contexto -->
 <div class="bf-ctx-menu" id="chartContextMenu" role="menu">
   <button type="button" class="menu-action" onclick="ctxAction('expand')"><span>Abrir no Gráfico Expandido</span></button>
   <button type="button" class="menu-action" onclick="ctxAction('freezeA')"><span>Congelar Curva A (A/B)</span><kbd>F8</kbd></button>
@@ -2731,7 +2831,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "029c0e844229";
+const BF_BUILD_ID = "d25fcc59424c";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -3537,7 +3637,36 @@ function syncPrefsModalUI() {
   });
   const gridEl = document.getElementById('tabGrid');
   if (gridEl) gridEl.classList.toggle('charts-grid-compact', gm !== 'all');
+  const pThick = document.getElementById('prefMdfThick');
+  const wlThick = document.getElementById('wlThickness');
+  if (pThick && wlThick) pThick.value = wlThick.value;
+  const pPrice = document.getElementById('prefSheetPrice');
+  const wlPrice = document.getElementById('wlSheetPrice');
+  if (pPrice && wlPrice) pPrice.value = wlPrice.value;
+  const pMat = document.getElementById('pref3dMat');
+  const wlMat = document.getElementById('wl3dMat');
+  if (pMat && wlMat) pMat.value = wlMat.value;
+  const pXray = document.getElementById('prefCamXray');
+  if (pXray && typeof wlCamXray !== 'undefined') pXray.checked = !!wlCamXray;
   syncAmpPhaseButtons();
+}
+
+function syncPrefCadInput(targetId, val) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.value = String(val);
+  if (targetId === 'wl3dMat' && typeof setWoodlock3dMaterial === 'function') {
+    setWoodlock3dMaterial(val);
+  } else if (typeof updateWoodlock === 'function') {
+    updateWoodlock();
+  }
+  saveUserPrefs();
+}
+
+function syncPrefXray(checked) {
+  if (typeof wlCamXray !== 'undefined' && Boolean(checked) !== Boolean(wlCamXray) && typeof toggleWoodlockXray === 'function') {
+    toggleWoodlockXray();
+  }
 }
 
 function setChartGridMode(mode, opts = {}) {
@@ -23359,6 +23488,7 @@ function openConfigModal(modalId) {
   }
   const el = document.getElementById(modalId);
   if (el) {
+    if (modalId === 'modalGraphPrefs' && typeof syncPrefsModalUI === 'function') syncPrefsModalUI();
     if (!window._bfLastModalTrigger) window._bfLastModalTrigger = document.activeElement || null;
     el.classList.add('open');
     el.setAttribute('tabindex', '-1');
@@ -23398,8 +23528,10 @@ function switchModalTab(modalId, paneKey, btnEl) {
   modal.querySelectorAll('.bf-mtab-btn').forEach(b => b.classList.remove('active'));
   if (btnEl) btnEl.classList.add('active');
   modal.querySelectorAll('[data-mpane]').forEach(p => {
-    p.style.display = (p.getAttribute('data-mpane') === paneKey) ? 'block' : 'none';
+    const match = (p.getAttribute('data-mpane') === paneKey);
+    p.style.display = match ? (paneKey.startsWith('pref-') ? 'flex' : 'block') : 'none';
   });
+  if (modalId === 'modalGraphPrefs' && typeof syncPrefsModalUI === 'function') syncPrefsModalUI();
 }
 
 function syncSidebarToggleUI(collapsed) {
@@ -24114,6 +24246,8 @@ function initBassForgePwaShell() {
   let remoteVerLabel = '';
   const markUpdateReady = (ver) => {
     if (ver) remoteVerLabel = ver;
+    const helpTrig = document.getElementById('menuAjudaTrigger');
+    if (helpTrig && helpTrig.classList) helpTrig.classList.add('has-update-dot');
     if (!btnUpdate) return;
     if (btnUpdate.classList) btnUpdate.classList.add('pwa-update-ready');
     btnUpdate.textContent = remoteVerLabel ? `Atualizar v${remoteVerLabel} ●` : 'Atualizar ●';

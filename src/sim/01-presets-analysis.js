@@ -585,7 +585,36 @@ function syncPrefsModalUI() {
   });
   const gridEl = document.getElementById('tabGrid');
   if (gridEl) gridEl.classList.toggle('charts-grid-compact', gm !== 'all');
+  const pThick = document.getElementById('prefMdfThick');
+  const wlThick = document.getElementById('wlThickness');
+  if (pThick && wlThick) pThick.value = wlThick.value;
+  const pPrice = document.getElementById('prefSheetPrice');
+  const wlPrice = document.getElementById('wlSheetPrice');
+  if (pPrice && wlPrice) pPrice.value = wlPrice.value;
+  const pMat = document.getElementById('pref3dMat');
+  const wlMat = document.getElementById('wl3dMat');
+  if (pMat && wlMat) pMat.value = wlMat.value;
+  const pXray = document.getElementById('prefCamXray');
+  if (pXray && typeof wlCamXray !== 'undefined') pXray.checked = !!wlCamXray;
   syncAmpPhaseButtons();
+}
+
+function syncPrefCadInput(targetId, val) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.value = String(val);
+  if (targetId === 'wl3dMat' && typeof setWoodlock3dMaterial === 'function') {
+    setWoodlock3dMaterial(val);
+  } else if (typeof updateWoodlock === 'function') {
+    updateWoodlock();
+  }
+  saveUserPrefs();
+}
+
+function syncPrefXray(checked) {
+  if (typeof wlCamXray !== 'undefined' && Boolean(checked) !== Boolean(wlCamXray) && typeof toggleWoodlockXray === 'function') {
+    toggleWoodlockXray();
+  }
 }
 
 function setChartGridMode(mode, opts = {}) {

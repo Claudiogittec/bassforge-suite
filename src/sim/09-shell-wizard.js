@@ -90,6 +90,7 @@ function openConfigModal(modalId) {
   }
   const el = document.getElementById(modalId);
   if (el) {
+    if (modalId === 'modalGraphPrefs' && typeof syncPrefsModalUI === 'function') syncPrefsModalUI();
     if (!window._bfLastModalTrigger) window._bfLastModalTrigger = document.activeElement || null;
     el.classList.add('open');
     el.setAttribute('tabindex', '-1');
@@ -129,8 +130,10 @@ function switchModalTab(modalId, paneKey, btnEl) {
   modal.querySelectorAll('.bf-mtab-btn').forEach(b => b.classList.remove('active'));
   if (btnEl) btnEl.classList.add('active');
   modal.querySelectorAll('[data-mpane]').forEach(p => {
-    p.style.display = (p.getAttribute('data-mpane') === paneKey) ? 'block' : 'none';
+    const match = (p.getAttribute('data-mpane') === paneKey);
+    p.style.display = match ? (paneKey.startsWith('pref-') ? 'flex' : 'block') : 'none';
   });
+  if (modalId === 'modalGraphPrefs' && typeof syncPrefsModalUI === 'function') syncPrefsModalUI();
 }
 
 function syncSidebarToggleUI(collapsed) {
@@ -845,6 +848,8 @@ function initBassForgePwaShell() {
   let remoteVerLabel = '';
   const markUpdateReady = (ver) => {
     if (ver) remoteVerLabel = ver;
+    const helpTrig = document.getElementById('menuAjudaTrigger');
+    if (helpTrig && helpTrig.classList) helpTrig.classList.add('has-update-dot');
     if (!btnUpdate) return;
     if (btnUpdate.classList) btnUpdate.classList.add('pwa-update-ready');
     btnUpdate.textContent = remoteVerLabel ? `Atualizar v${remoteVerLabel} ●` : 'Atualizar ●';

@@ -503,6 +503,16 @@
     background: var(--bg-hover);
     color: var(--text-main);
   }
+  .menu-trigger.has-update-dot::after {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-left: 5px;
+    vertical-align: middle;
+  }
   .menu-dropdown {
     display: none;
     position: absolute;
@@ -1253,6 +1263,24 @@
   .text-ok { color: var(--success); }
   .text-warn { color: var(--warning); }
   .text-err { color: var(--danger); }
+  .mb-8 { margin-bottom: 8px; }
+  .fx-col { display: flex; flex-direction: column; gap: 10px; }
+  .fx-col-5 { display: flex; flex-direction: column; gap: 5px; }
+  .fx-4 { display: flex; gap: 4px; align-items: center; }
+  .v-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
+  .dsp-toggle-btn { width: 36px; font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--text-muted); }
+  .chk-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); cursor: pointer; }
+  .wiz-card-t { font-weight: 600; color: var(--text-main); font-size: 11.5px; }
+  .wiz-card-d { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .port-subhdr { font-size: 11px; font-weight: 700; color: var(--accent); letter-spacing: 0.4px; text-transform: uppercase; padding-bottom: 2px; border-bottom: 1px dashed var(--border); }
+  .exp-sel { height: 28px; padding: 3px 8px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main); border-radius: 4px; }
+  .shortcuts-grid { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; }
+  .shortcuts-grid b { color: var(--accent); }
+  #simAdvancedGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 10px; font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; background: var(--bg-card); border: 1px solid var(--border); border-radius: 7px; padding: 10px 12px; color: var(--text-main); }
+  #roomGainBadge { align-items: center; justify-content: space-between; gap: 4px; margin-top: 4px; padding: 4px 6px; border-radius: 4px; background: rgba(56,163,209,0.12); border: 1px solid rgba(56,163,209,0.35); font-family: var(--mono); font-size: 10.5px; color: var(--text-main); }
+  #thermalCompBadge { padding: 4px 6px; border-radius: 4px; background: rgba(212,148,42,0.10); border: 1px solid rgba(212,148,42,0.35); font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; color: #fde68a; line-height: 1.35; }
+  #planarTelemetryBox { font-size: 11px; line-height: 1.45; background: rgba(20,184,166,0.08); border: 1px solid rgba(20,184,166,0.30); border-radius: 6px; padding: 7px 10px; margin-bottom: 8px; color: var(--text-main); }
+  #wizDriverSummary { background: var(--bg-card); border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; color: var(--text-muted); line-height: 1.55; }
 
   /* MODAL EXPANDIDO (100% VISÍVEL EM 1440×900 SEM CORTAR EIXO X) */
   .expanded-view {
