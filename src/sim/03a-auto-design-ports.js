@@ -582,8 +582,10 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm, extraOpts = {}) {
     };
   }
   const fHiSearch = (boxType === 'free-air')
-    ? Math.min(120, Math.max(fallback + 20, Math.round(fRef * 2.5)))
-    : Math.min(85, Math.max(fallback + 6, Math.round(fRef * 0.88)));
+    ? Math.min(140, Math.max(fallback + 20, Math.round(fRef * 2.5)))
+    : (boxType === 'sealed')
+      ? Math.min(140, Math.max(fallback + 10, Math.round(fRef * 1.15)))
+      : Math.min(140, Math.max(fallback + 6, Math.round(fRef * 0.95)));
   let bestTestedHz = fHiSearch;
   let bestTestedPeak = Infinity;
   let bestTestedFreq = freqs[0];
@@ -704,33 +706,38 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
       return pk;
     };
     const origPassPk = getPassPeak();
-    if (origPassPk > Xmax_mm * 0.95) {
+    if (origPassPk > Xmax_mm * 0.99) {
       let bestVb = plan.Vb, bestFb = plan.Fb, bestScore = Infinity, foundFeasible = false;
       let bestDiagVb = plan.Vb, bestDiagFb = plan.Fb, bestDiagPk = origPassPk;
       const minVbFloor = nDrivers * (dia >= 21 ? 140 : (dia >= 18 ? 115 : (dia >= 15 ? 65 : (dia >= 12 ? 28 : (dia >= 10 ? 16 : (dia >= 8 ? 8 : 4))))));
-      const vScales = [1.0, 0.92, 0.84];
-      const fScales = [1.0, 1.06, 1.12, 1.18, 1.24];
+      const maxFbCap = Math.min(130.0, Math.max(plan.Fb * 1.45, Fs * 1.75));
+      const vScales = [1.0, 0.92, 0.84, 0.80, 0.72, 0.60, 0.50];
+      const fScales = [1.0, 1.06, 1.12, 1.18, 1.24, 1.30, 1.36, 1.42];
+      const triedPairs = new Set();
       for (const sv of vScales) {
+        const tryVb = Math.max(minVbFloor, +(plan.Vb * sv).toFixed(1));
         for (const sf of fScales) {
-          const tryVb = Math.max(minVbFloor, +(plan.Vb * sv).toFixed(1));
-          const tryFb = Math.max(20.0, Math.min(Math.min(95.0, Fs * 1.08), +(plan.Fb * sf).toFixed(2)));
+          const tryFb = Math.max(20.0, Math.min(maxFbCap, +(plan.Fb * sf).toFixed(2)));
+          const pairKey = `${tryVb}|${tryFb}`;
+          if (triedPairs.has(pairKey)) continue;
+          triedPairs.add(pairKey);
           if (vbEl) vbEl.value = tryVb.toFixed(1);
           if (fbEl) fbEl.value = tryFb.toFixed(2);
           autoDesignExactFb = tryFb;
           autoDesignVbRef = tryVb;
           recalculate({ skipUi: true });
           const pkTry = getPassPeak();
-          if (pkTry < bestDiagPk) {
+          const respPk = Math.max(0, analyzeTransferAlignment({ boxType: 'bass-reflex', Fs, Qts, alpha: Vas / tryVb, Fb: tryFb, QL }).peakDb || 0);
+          if (pkTry < bestDiagPk && (respPk <= 4.0 || pkTry <= Xmax_mm)) {
             bestDiagPk = pkTry;
             bestDiagVb = tryVb;
             bestDiagFb = tryFb;
           }
           // ALN-CRIT-02: barreira não compensável Xpk <= Xmax (proibida penalidade compensável)
           if (pkTry > Xmax_mm) continue;
-          const respPk = Math.max(0, analyzeTransferAlignment({ boxType: 'bass-reflex', Fs, Qts, alpha: Vas / tryVb, Fb: tryFb, QL }).peakDb || 0);
-          const ripplePen = Math.max(0, respPk - 2.5) * 15.0;
+          const ripplePen = Math.max(0, respPk - 3.5) * 8.0;
           const f3Pen = Math.max(0, (currentCurves.meta?.F3 || tryFb) - plan.Fb * 1.40) * 0.05;
-          const devPen = Math.abs(1.0 - sv) * 1.0 + Math.abs(sf - 1.0) * 1.2;
+          const devPen = Math.abs(1.0 - sv) * 4.5 + Math.abs(sf - 1.0) * 1.5;
           const score = ripplePen + f3Pen + devPen;
           if (!foundFeasible || score < bestScore) {
             foundFeasible = true;
@@ -747,6 +754,49 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
       autoDesignExactFb = plan.Fb;
       autoDesignVbRef = plan.Vb;
       recalculate({ skipUi: true });
+    }
+  } else if (opts.enableHpfIfNeeded && boxType === 'sealed' && Qts <= 0.65 && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
+    // Etapa 2.5b (Selada): se excursão na banda útil (acima de 0.85·Fc) excede Xmax, enrijece Vb preservando Qtc <= 1.05
+    const getSealedPeak = () => {
+      const fcCur = currentCurves.meta?.fc || Fs;
+      let pk = 0;
+      for (let i = 0; i < currentCurves.frequencies.length; i++) {
+        const f = currentCurves.frequencies[i];
+        if (f >= Math.max(15, fcCur * 0.85) && f <= 260 && currentCurves.G8_ConeExcursion[i] > pk) pk = currentCurves.G8_ConeExcursion[i];
+      }
+      return pk;
+    };
+    const origSealedPk = getSealedPeak();
+    if (origSealedPk > Xmax_mm * 0.95) {
+      const minVbSealed = Math.max(2.0 * nDrivers, nDrivers * (dia >= 18 ? 60 : (dia >= 15 ? 35 : (dia >= 12 ? 18 : (dia >= 10 ? 10 : 4)))));
+      let bestVbS = plan.Vb, bestPkS = origSealedPk, foundS = false;
+      for (const sv of [0.85, 0.72, 0.60, 0.50, 0.40]) {
+        const tryVb = Math.max(minVbSealed, +(plan.Vb * sv).toFixed(1));
+        if (tryVb >= plan.Vb - 0.2) continue;
+        const qtcTry = Qts * Math.sqrt(1.0 + Vas / tryVb);
+        if (qtcTry > 1.05) continue;
+        if (vbEl) vbEl.value = tryVb.toFixed(1);
+        recalculate({ skipUi: true });
+        const pkTry = getSealedPeak();
+        if (pkTry <= Xmax_mm) {
+          bestVbS = tryVb;
+          foundS = true;
+          break;
+        }
+        if (pkTry < bestPkS && qtcTry <= 0.95) {
+          bestPkS = pkTry;
+          bestVbS = tryVb;
+        }
+      }
+      if (foundS || bestVbS !== plan.Vb) {
+        plan.Vb = bestVbS;
+        const fcNew = Fs * Math.sqrt(1.0 + Vas / plan.Vb);
+        const qNew = Qts * Math.sqrt(1.0 + Vas / plan.Vb);
+        plan.Fb = Math.round(fcNew * 10) / 10;
+        plan.alignTag = `Selada Qtc=${qNew.toFixed(2)} · Fc=${fcNew.toFixed(0)}Hz`;
+        if (vbEl) { vbEl.value = plan.Vb.toFixed(1); syncSliderRange('vbRange', plan.Vb, 5); }
+        recalculate({ skipUi: true });
+      }
     }
   }
 
@@ -775,7 +825,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   if (hpfEl && hpfPlan.hpfSelected !== null) hpfEl.value = String(hpfPlan.hpfSelected);
   else if (hpfEl && hpfPlan.hpfCandidate !== null) hpfEl.value = String(hpfPlan.hpfCandidate);
   if (opts.enableHpfIfNeeded && typeof setHpfEnabled === 'function') {
-    setHpfEnabled(Boolean(hpfPlan.needed && hpfPlan.hpfStatus === 'FEASIBLE'), false);
+    setHpfEnabled(Boolean(hpfPlan.needed && (hpfPlan.hpfStatus === 'FEASIBLE' || hpfPlan.hpfCandidate !== null)), false);
   }
   recalculate();
 
