@@ -504,7 +504,11 @@ function buildPgsGeometryModel(pack) {
           extraMeta.splitByCenterDiv = { xLeft: t, xRight: +(t + p.w + t).toFixed(1) };
         }
       } else if (p.orient === 'PLANAR_TRI') {
-        id = 'P_PLANAR_CHAMFER'; origin = [t, t, +(t + D + t).toFixed(1)]; size = [t, p.h, Math.max(10, p.w - t)]; explodeDir = [-0.6, 0.3, 0.6]; explodeDist = +(expBase * 0.75).toFixed(1); assemblyOrder = 5; frontFace = '+X';
+        const planarOffT = (Number.isFinite(ac.portOffsetMm) && ac.portOffsetMm < 0) ? ac.portOffsetMm : 0;
+        const zRearLimT = (isTrapModel ? (t + Math.max(0, D - C)) : t) + 40;
+        const chLenT = Math.max(10, +(D_ext - (t + D + t)).toFixed(1));
+        const chZ0T = +Math.max(zRearLimT, (t + D + t) + planarOffT).toFixed(1);
+        id = 'P_PLANAR_CHAMFER'; origin = [t, t, chZ0T]; size = [t, p.h, chLenT]; explodeDir = [-0.6, 0.3, 0.6]; explodeDist = +(expBase * 0.75).toFixed(1); assemblyOrder = 5; frontFace = '+X';
         if (ac.hasCenterDiv) extraMeta.dualPlanarTri = true;
       } else if (p.orient === 'CENTER_DIV') {
         const divX = t + (A - t) / 2;
@@ -1412,7 +1416,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       });
     } else if (p.id === 'P_PLANAR_CHAMFER' && ac.planarGeom && ac.planarGeom.Z_leg) {
       const zlBase = ac.planarGeom.Z_leg, wT = p.thickness || t, off = wT * Math.SQRT2;
-      const z0 = ozP, z1 = Math.max(z0 + 10, D + ez);
+      const z0 = ozP, z1 = Math.min(D + ez, Math.max(z0 + 10, ozP + p.size[2]));
       const bays = p.dualPlanarTri
         ? [[t, (env.A - t) / 2], [t + (env.A - t) / 2 + t, (env.A - t) / 2]]
         : [[t, env.A]];

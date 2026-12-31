@@ -214,17 +214,18 @@ function bfResolvePlanarDiv3d(p, ac, dm) {
   const isTop = (pg.slotPos === 'top');
   const divY = isTop ? Math.min(dm.E - 2 * dm.t, dm.t + c4Val) : Math.max(dm.t, dm.E - dm.t - c4Val - dm.t);
   const planarOff = (Number.isFinite(ac.portOffsetMm) && ac.portOffsetMm < 0) ? ac.portOffsetMm : 0;
+  const lb = pg.lBend || {};
+  const slotClear = Math.max(15, lb.clearBackMm || (dm.B - c4Val - dm.t));
+  const zBaffleBack = dm.t + dm.D + planarOff;
+  const zR1 = +Math.max(dm.t + slotClear, zBaffleBack - (lb.l1Mm || p.h)).toFixed(1);
   if (p.orient === 'PLANAR_DIV_R1') {
-    const lb = pg.lBend || {};
-    const slotClear = Math.max(15, lb.clearBackMm || (dm.B - c4Val - dm.t));
-    const zBaffleBack = dm.t + dm.D + planarOff;
-    const zR1 = +Math.max(dm.t + slotClear, zBaffleBack - (lb.l1Mm || p.h)).toFixed(1);
     const l2Y = Math.min(p.h, Math.max(10, dm.B - slotClear - dm.t));
     const r1Y = isTop ? Math.max(dm.t, divY - l2Y) : +(divY + dm.t).toFixed(1);
     return { id: 'P_PLANAR_DIV_R1', origin: [dm.t, +r1Y.toFixed(1), zR1], size: [p.w, +l2Y.toFixed(1), dm.t], frontFace: '+Z' };
   }
-  const divZ = +(dm.t + dm.D + planarOff).toFixed(1);
-  const divLen = Math.max(20, +(dm.D_ext - (dm.t + dm.D)).toFixed(1));
+  const divZ = (lb.active && lb.l1Mm > 0) ? zR1 : +Math.max(dm.t + 40, zBaffleBack).toFixed(1);
+  const divEnd = +(dm.D_ext + planarOff).toFixed(1);
+  const divLen = Math.max(20, +(divEnd - divZ).toFixed(1));
   return { id: 'P_PLANAR_DIV', origin: [dm.t, +divY.toFixed(1), divZ], size: [p.w, dm.t, divLen], frontFace: isTop ? '-Y' : '+Y' };
 }
 

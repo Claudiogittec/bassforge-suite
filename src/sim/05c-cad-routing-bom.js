@@ -6,14 +6,15 @@ function onWoodlockBracingChange() {
   updateWoodlock();
 }
 
-function getPortOffsetBounds({ boxType, portType, lvMm, t }) {
+function getPortOffsetBounds({ boxType, portType, lvMm, t, maxInMm }) {
   const isVented = (boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6' || boxType === 'planar');
   if (!isVented) return { min: 0, max: 0, disabled: true, hint: 'Sem duto' };
   const tSafe = Math.max(6, parseFloat(t) || 18);
   const lvSafe = Math.max(0, parseFloat(lvMm) || 0);
   if (boxType === 'planar') {
-    const minIn = -Math.round(tSafe);
-    return { min: minIn, max: 0, disabled: false, hint: `${minIn} a 0 mm (Planar)` };
+    const inLim = Math.max(Math.round(tSafe), Math.round(Number(maxInMm) || 0));
+    const minIn = -inLim;
+    return { min: minIn, max: 0, disabled: false, hint: `${minIn} a 0 mm (Planar · Euclides)` };
   }
   if (portType === 'round' || portType === 'flared') {
     // Tubo encaixado/flangeado: nunca negativo (<0 cai p/ dentro do furo); p/ fora mantém engaste mínimo t no painel
@@ -350,7 +351,9 @@ function updateWoodlock() {
       planarTunnelGeom: planarTg, A, B, t, nDrivers, Fb, Vb, c: cVal
     });
     const lvVentBounds = Math.max(50, Math.round(Math.max(0, planarVentGeom.LvCm || 0) * 10.0));
-    const offBounds = getPortOffsetBounds({ boxType, portType: planarVentGeom.portType, lvMm: lvVentBounds, t });
+    const estRearDepthMm = Math.round(((Vb + Vsub + (planarVentGeom.vDuto || 0)) * 1e6) / Math.max(1, A * B));
+    const maxInPlanar = Math.max(t, Math.min(400, estRearDepthMm - 55));
+    const offBounds = getPortOffsetBounds({ boxType, portType: planarVentGeom.portType, lvMm: lvVentBounds, t, maxInMm: maxInPlanar });
     portOffsetMm = Math.max(offBounds.min, Math.min(offBounds.max, portOffsetMm));
     if (portOffsetEl) {
       portOffsetEl.min = String(offBounds.min);

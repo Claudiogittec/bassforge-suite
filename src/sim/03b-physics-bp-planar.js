@@ -814,8 +814,8 @@ function onPlanarGeomChange() {
       if (ptEl) ptEl.value = prevPt;
     }
     recalculate();
-    if (pStyle === 'triangle' && pRear !== 'sealed' && typeof autofixWoodlockGeometry === 'function') {
-      autofixWoodlockGeometry('planar triângulo', { resetToMin: true });
+    if (pRear !== 'sealed' && typeof autofixWoodlockGeometry === 'function') {
+      autofixWoodlockGeometry(`planar ${pStyle}`, { resetToMin: pStyle === 'triangle' });
     }
   } else updateWoodlock();
 }

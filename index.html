@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="9a8bdb0b15f0">
+<meta name="bf-build-id" content="08450495d3a3">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -2443,7 +2443,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "9a8bdb0b15f0";
+const BF_BUILD_ID = "08450495d3a3";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -7624,8 +7624,8 @@ function onPlanarGeomChange() {
       if (ptEl) ptEl.value = prevPt;
     }
     recalculate();
-    if (pStyle === 'triangle' && pRear !== 'sealed' && typeof autofixWoodlockGeometry === 'function') {
-      autofixWoodlockGeometry('planar triângulo', { resetToMin: true });
+    if (pRear !== 'sealed' && typeof autofixWoodlockGeometry === 'function') {
+      autofixWoodlockGeometry(`planar ${pStyle}`, { resetToMin: pStyle === 'triangle' });
     }
   } else updateWoodlock();
 }
@@ -13191,14 +13191,15 @@ function onWoodlockBracingChange() {
   updateWoodlock();
 }
 
-function getPortOffsetBounds({ boxType, portType, lvMm, t }) {
+function getPortOffsetBounds({ boxType, portType, lvMm, t, maxInMm }) {
   const isVented = (boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6' || boxType === 'planar');
   if (!isVented) return { min: 0, max: 0, disabled: true, hint: 'Sem duto' };
   const tSafe = Math.max(6, parseFloat(t) || 18);
   const lvSafe = Math.max(0, parseFloat(lvMm) || 0);
   if (boxType === 'planar') {
-    const minIn = -Math.round(tSafe);
-    return { min: minIn, max: 0, disabled: false, hint: `${minIn} a 0 mm (Planar)` };
+    const inLim = Math.max(Math.round(tSafe), Math.round(Number(maxInMm) || 0));
+    const minIn = -inLim;
+    return { min: minIn, max: 0, disabled: false, hint: `${minIn} a 0 mm (Planar · Euclides)` };
   }
   if (portType === 'round' || portType === 'flared') {
     // Tubo encaixado/flangeado: nunca negativo (<0 cai p/ dentro do furo); p/ fora mantém engaste mínimo t no painel
@@ -13535,7 +13536,9 @@ function updateWoodlock() {
       planarTunnelGeom: planarTg, A, B, t, nDrivers, Fb, Vb, c: cVal
     });
     const lvVentBounds = Math.max(50, Math.round(Math.max(0, planarVentGeom.LvCm || 0) * 10.0));
-    const offBounds = getPortOffsetBounds({ boxType, portType: planarVentGeom.portType, lvMm: lvVentBounds, t });
+    const estRearDepthMm = Math.round(((Vb + Vsub + (planarVentGeom.vDuto || 0)) * 1e6) / Math.max(1, A * B));
+    const maxInPlanar = Math.max(t, Math.min(400, estRearDepthMm - 55));
+    const offBounds = getPortOffsetBounds({ boxType, portType: planarVentGeom.portType, lvMm: lvVentBounds, t, maxInMm: maxInPlanar });
     portOffsetMm = Math.max(offBounds.min, Math.min(offBounds.max, portOffsetMm));
     if (portOffsetEl) {
       portOffsetEl.min = String(offBounds.min);
@@ -15195,7 +15198,11 @@ function buildPgsGeometryModel(pack) {
           extraMeta.splitByCenterDiv = { xLeft: t, xRight: +(t + p.w + t).toFixed(1) };
         }
       } else if (p.orient === 'PLANAR_TRI') {
-        id = 'P_PLANAR_CHAMFER'; origin = [t, t, +(t + D + t).toFixed(1)]; size = [t, p.h, Math.max(10, p.w - t)]; explodeDir = [-0.6, 0.3, 0.6]; explodeDist = +(expBase * 0.75).toFixed(1); assemblyOrder = 5; frontFace = '+X';
+        const planarOffT = (Number.isFinite(ac.portOffsetMm) && ac.portOffsetMm < 0) ? ac.portOffsetMm : 0;
+        const zRearLimT = (isTrapModel ? (t + Math.max(0, D - C)) : t) + 40;
+        const chLenT = Math.max(10, +(D_ext - (t + D + t)).toFixed(1));
+        const chZ0T = +Math.max(zRearLimT, (t + D + t) + planarOffT).toFixed(1);
+        id = 'P_PLANAR_CHAMFER'; origin = [t, t, chZ0T]; size = [t, p.h, chLenT]; explodeDir = [-0.6, 0.3, 0.6]; explodeDist = +(expBase * 0.75).toFixed(1); assemblyOrder = 5; frontFace = '+X';
         if (ac.hasCenterDiv) extraMeta.dualPlanarTri = true;
       } else if (p.orient === 'CENTER_DIV') {
         const divX = t + (A - t) / 2;
@@ -16103,7 +16110,7 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       });
     } else if (p.id === 'P_PLANAR_CHAMFER' && ac.planarGeom && ac.planarGeom.Z_leg) {
       const zlBase = ac.planarGeom.Z_leg, wT = p.thickness || t, off = wT * Math.SQRT2;
-      const z0 = ozP, z1 = Math.max(z0 + 10, D + ez);
+      const z0 = ozP, z1 = Math.min(D + ez, Math.max(z0 + 10, ozP + p.size[2]));
       const bays = p.dualPlanarTri
         ? [[t, (env.A - t) / 2], [t + (env.A - t) / 2 + t, (env.A - t) / 2]]
         : [[t, env.A]];
@@ -16802,17 +16809,18 @@ function bfResolvePlanarDiv3d(p, ac, dm) {
   const isTop = (pg.slotPos === 'top');
   const divY = isTop ? Math.min(dm.E - 2 * dm.t, dm.t + c4Val) : Math.max(dm.t, dm.E - dm.t - c4Val - dm.t);
   const planarOff = (Number.isFinite(ac.portOffsetMm) && ac.portOffsetMm < 0) ? ac.portOffsetMm : 0;
+  const lb = pg.lBend || {};
+  const slotClear = Math.max(15, lb.clearBackMm || (dm.B - c4Val - dm.t));
+  const zBaffleBack = dm.t + dm.D + planarOff;
+  const zR1 = +Math.max(dm.t + slotClear, zBaffleBack - (lb.l1Mm || p.h)).toFixed(1);
   if (p.orient === 'PLANAR_DIV_R1') {
-    const lb = pg.lBend || {};
-    const slotClear = Math.max(15, lb.clearBackMm || (dm.B - c4Val - dm.t));
-    const zBaffleBack = dm.t + dm.D + planarOff;
-    const zR1 = +Math.max(dm.t + slotClear, zBaffleBack - (lb.l1Mm || p.h)).toFixed(1);
     const l2Y = Math.min(p.h, Math.max(10, dm.B - slotClear - dm.t));
     const r1Y = isTop ? Math.max(dm.t, divY - l2Y) : +(divY + dm.t).toFixed(1);
     return { id: 'P_PLANAR_DIV_R1', origin: [dm.t, +r1Y.toFixed(1), zR1], size: [p.w, +l2Y.toFixed(1), dm.t], frontFace: '+Z' };
   }
-  const divZ = +(dm.t + dm.D + planarOff).toFixed(1);
-  const divLen = Math.max(20, +(dm.D_ext - (dm.t + dm.D)).toFixed(1));
+  const divZ = (lb.active && lb.l1Mm > 0) ? zR1 : +Math.max(dm.t + 40, zBaffleBack).toFixed(1);
+  const divEnd = +(dm.D_ext + planarOff).toFixed(1);
+  const divLen = Math.max(20, +(divEnd - divZ).toFixed(1));
   return { id: 'P_PLANAR_DIV', origin: [dm.t, +divY.toFixed(1), divZ], size: [p.w, dm.t, divLen], frontFace: isTop ? '-Y' : '+Y' };
 }
 
@@ -18525,7 +18533,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
       });
     } else if (p.id === 'P_PLANAR_CHAMFER' && ac.planarGeom && ac.planarGeom.Z_leg) {
       const zlBase = ac.planarGeom.Z_leg, wT = p.thickness || t, off = wT * Math.SQRT2;
-      const z0 = ozP, z1 = Math.max(z0 + 10, D + ez);
+      const z0 = ozP, z1 = Math.min(D + ez, Math.max(z0 + 10, ozP + p.size[2]));
       const bays = p.dualPlanarTri ? [[t, (env.A - t) / 2], [t + (env.A - t) / 2 + t, (env.A - t) / 2]] : [[t, env.A]];
       bays.forEach(([oxB, bayW]) => {
         const zl = Math.min(zlBase, Math.min(bayW, env.B) * 0.35);

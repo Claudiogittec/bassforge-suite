@@ -594,7 +594,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
       });
     } else if (p.id === 'P_PLANAR_CHAMFER' && ac.planarGeom && ac.planarGeom.Z_leg) {
       const zlBase = ac.planarGeom.Z_leg, wT = p.thickness || t, off = wT * Math.SQRT2;
-      const z0 = ozP, z1 = Math.max(z0 + 10, D + ez);
+      const z0 = ozP, z1 = Math.min(D + ez, Math.max(z0 + 10, ozP + p.size[2]));
       const bays = p.dualPlanarTri ? [[t, (env.A - t) / 2], [t + (env.A - t) / 2 + t, (env.A - t) / 2]] : [[t, env.A]];
       bays.forEach(([oxB, bayW]) => {
         const zl = Math.min(zlBase, Math.min(bayW, env.B) * 0.35);
