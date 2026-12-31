@@ -1473,16 +1473,21 @@
       }
       const BF_APP_VERSION = '{{APP_VERSION}}';
       const fetchRemoteVersion = async () => {
+        let ver = '';
         try {
           const r = await fetch('./version.json', { cache: 'no-store' });
           if (r.ok) {
             const d = await r.json();
-            if (d && d.version) return { version: String(d.version).trim(), tag: String(d.version).trim() };
+            if (d && d.version) ver = String(d.version).trim();
           }
         } catch (err) { console.warn('[BassForge DB PWA Version]', err); }
-        const res = await fetch('./index.html', { method: 'HEAD', cache: 'no-store' });
-        const h = res.headers.get('etag') || res.headers.get('last-modified') || '';
-        return { version: '', tag: h };
+        let headTag = '';
+        try {
+          const res = await fetch('./index.html', { method: 'HEAD', cache: 'no-store' });
+          headTag = res.headers.get('etag') || res.headers.get('last-modified') || '';
+        } catch (err) { console.warn('[BassForge DB PWA HEAD]', err); }
+        const tag = [ver, headTag].filter(Boolean).join('|');
+        return { version: ver, tag };
       };
       if (isSecureApp && btnUpdate && typeof btnUpdate.addEventListener === 'function') {
         btnUpdate.style.display = '';

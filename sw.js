@@ -44,8 +44,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/version.json')) return;
 
-  // Navegações HTML: network-first com fallback instantâneo no cache offline
-  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
+  // Navegações HTML e manifesto: network-first com fallback instantâneo no cache offline
+  if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('.webmanifest') || url.pathname.endsWith('/')) {
     event.respondWith(
       fetch(req)
         .then((res) => {
