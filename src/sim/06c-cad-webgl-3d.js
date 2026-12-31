@@ -503,7 +503,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
       const isOctPlanar = !!(ac.planarGeom && ac.planarGeom.style === 'triangle' && ac.planarGeom.Z_leg);
       const octCut = isOctTri
         ? (triInSpan[0].triA + t * Math.SQRT2)
-        : (isOctPlanar ? Math.min(ac.planarGeom.Z_leg, dx * 0.35) : 0);
+        : (isOctPlanar ? Math.min(ac.planarGeom.Z_leg, Math.min(dx, p.size[1]) * 0.35) : 0);
       const hs = resolveSlabHoles('P_FRONT_BAFFLE', x0, x0 + dx, ex, ey, ez, octCut > 0);
       if (!pushPerforatedSlab(x0, x0 + dx, oyP, oyP + p.size[1], ozP, ozP + p.size[2], hs, (u, v, w) => [u, v, w], [0, 0, 1], [0, 0, -1], rgb, lrgb, cls, p.id, x0, octCut)) {
         pushBox(x0, oyP, ozP, dx, p.size[1], p.size[2], rgb, lrgb, cls, p.id);
@@ -593,17 +593,19 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
         pushPrism(q.map(([px, py]) => [px + ex, py + ey]), z0, z1, rgb, lrgb, cls);
       });
     } else if (p.id === 'P_PLANAR_CHAMFER' && ac.planarGeom && ac.planarGeom.Z_leg) {
-      const zlBase = ac.planarGeom.Z_leg, wT = p.thickness || t;
+      const zlBase = ac.planarGeom.Z_leg, wT = p.thickness || t, off = wT * Math.SQRT2;
       const z0 = ozP, z1 = Math.max(z0 + 10, D + ez);
       const bays = p.dualPlanarTri ? [[t, (env.A - t) / 2], [t + (env.A - t) / 2 + t, (env.A - t) / 2]] : [[t, env.A]];
       bays.forEach(([oxB, bayW]) => {
-        const zl = p.dualPlanarTri ? Math.min(zlBase, bayW * 0.28) : zlBase;
-        const clampX = x => Math.max(oxB, Math.min(oxB + bayW, x)), clampY = y => Math.max(t, Math.min(t + env.B, y));
-        const cList = [[[oxB, t + zl], [oxB + zl, t], [1, 1]], [[oxB + bayW - zl, t], [oxB + bayW, t + zl], [-1, 1]], [[oxB, t + env.B - zl], [oxB + zl, t + env.B], [1, -1]], [[oxB + bayW - zl, t + env.B], [oxB + bayW, t + env.B - zl], [-1, -1]]];
-        cList.forEach(([pt1, pt2, norm]) => {
-          const inv = wT / Math.SQRT2, ux = norm[0] * inv, uy = norm[1] * inv;
-          pushPrism([[pt1[0] + ex, pt1[1] + ey], [pt2[0] + ex, pt2[1] + ey], [clampX(pt2[0] - ux) + ex, clampY(pt2[1] - uy) + ey], [clampX(pt1[0] - ux) + ex, clampY(pt1[1] - uy) + ey]], z0, z1, rgb, lrgb, cls);
-        });
+        const zl = Math.min(zlBase, Math.min(bayW, env.B) * 0.35);
+        const xL = oxB, xR = oxB + bayW, yB = t, yT = t + env.B;
+        const cX = x => Math.max(xL, Math.min(xR, x)), cY = y => Math.max(yB, Math.min(yT, y));
+        [
+          [[xL, cY(yB + zl - off)], [cX(xL + zl - off), yB], [cX(xL + zl), yB], [xL, cY(yB + zl)]],
+          [[cX(xR - zl + off), yB], [xR, cY(yB + zl - off)], [xR, cY(yB + zl)], [cX(xR - zl), yB]],
+          [[xL, cY(yT - zl + off)], [xL, cY(yT - zl)], [cX(xL + zl), yT], [cX(xL + zl - off), yT]],
+          [[xR, cY(yT - zl + off)], [cX(xR - zl + off), yT], [cX(xR - zl), yT], [xR, cY(yT - zl)]]
+        ].forEach(q => pushPrism(q.map(([px, py]) => [px + ex, py + ey]), z0, z1, rgb, lrgb, cls));
       });
     } else if (p.slotL2Trap && isTrap3d) {
       const m = p.slotL2Trap;

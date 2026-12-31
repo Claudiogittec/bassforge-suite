@@ -115,8 +115,9 @@ function computeWoodlockFloors(opts) {
 
   let minB = rows * flangeOD + (rows - 1) * minGap + 20;
   let minA = cols * flangeOD + (cols - 1) * minGap + 20 + (hasCenterDiv ? t + 2 * edgeMargin : 0);
-  if (isVented && isTri && !isBp) {
-    // Duto triângulo: cada câmara é quadrada (bw = B) para o baffle formar um octógono regular
+  const isPlanarTri = (isPlanar && planarStyle === 'triangle' && opts.planarRearMode !== 'sealed');
+  if ((isVented && isTri && !isBp) || isPlanarTri) {
+    // Duto triângulo (Bass-Reflex / Planar): cada câmara é quadrada (bw = B) para o baffle formar um octógono regular
     minA = hasCenterDiv ? (2 * minB + t) : minB;
   }
 
@@ -704,7 +705,8 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
   if (opts.resetToMin && lastBuildPack && lastBuildPack.dimensions) {
     floors = lastWoodlockFloors;
     const btReset = String(document.getElementById('boxType')?.value || '').toLowerCase();
-    const isTriReset = (btReset === 'bass-reflex' && (document.getElementById('portType')?.value || '') === 'triangle');
+    const isTriReset = (btReset === 'bass-reflex' && (document.getElementById('portType')?.value || '') === 'triangle')
+      || (btReset === 'planar' && (document.getElementById('wlPlanarStyle')?.value || '') === 'triangle' && (document.getElementById('wlPlanarRearMode')?.value || 'vented') !== 'sealed');
     const isBpReset = (btReset === 'bp4' || btReset === 'bp6');
     const cNow = lastBuildPack.dimensions.C_top || 0;
     const cCap = isBpReset

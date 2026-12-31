@@ -331,7 +331,7 @@ function checkInvariants(s, res) {
             add('INV-03', `Trapézio Planar CENTER_DIV h=${pc.h} < CG+t=${ac.planarGeom.CG + dm.t}`);
           }
         } else {
-          const expDivH = (s.topo === 'bass-reflex' && res.effPortType === 'slot_wall' && s.slotOrient === 'horizontal') ? (dm.D_bot + dm.t) : dm.D_bot;
+          const expDivH = (s.topo === 'bass-reflex' && ((res.effPortType === 'slot_wall' && s.slotOrient === 'horizontal') || res.effPortType === 'triangle')) ? (dm.D_bot + dm.t) : dm.D_bot;
           if (Math.abs(pc.h - expDivH) > 0.8) {
             add('INV-03', `Trapézio CENTER_DIV h=${pc.h} != ${expDivH}`);
           }

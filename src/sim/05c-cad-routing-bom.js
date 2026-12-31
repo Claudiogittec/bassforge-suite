@@ -683,7 +683,7 @@ function updateWoodlock() {
 
   // Divisória Central (2 SUBS em Selada / Dutada Independente / Planar)
   if (hasCenterDiv) {
-    const divFlush = isPlanar || (isSlotFrontReduced && slotOrient === 'horizontal');
+    const divFlush = isPlanar || (isSlotFrontReduced && slotOrient === 'horizontal') || isTriFrontEmbedded;
     const divDepthMean = (isPlanar ? 0.5 * (planarGeom.CG + planarGeom.DG) : 0.5 * (C_top + D_bot)) + (divFlush ? t : 0);
     const divDepthBlank = (isPlanar ? Math.max(planarGeom.CG, planarGeom.DG) : Math.max(C_top, D_bot)) + (divFlush ? t : 0);
     const divTop = isPlanar ? (planarGeom.CG + t) : (C_top + (divFlush ? t : 0));
