@@ -329,9 +329,10 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
   }
 
   floors = lastWoodlockFloors;
-  // 1. Sobe B (ou inicia no mínimo exato quando resetToMin=true)
+  // 1. Sobe B (ou inicia no mínimo exato quando resetToMin=true ou duto triangular)
   const roundUp5 = v => Math.ceil(v / 5) * 5;
-  if (opts.resetToMin) {
+  const forceTriMin = ((document.getElementById('boxType')?.value || 'bass-reflex') === 'bass-reflex' && (document.getElementById('portType')?.value || '') === 'triangle' && opts.resetToMin !== false);
+  if (opts.resetToMin || forceTriMin) {
     if (B !== floors.minB || !(rawB > 0)) {
       B = floors.minB;
       elB.value = B;
