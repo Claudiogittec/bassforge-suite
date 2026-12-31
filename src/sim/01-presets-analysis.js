@@ -446,14 +446,17 @@ function buildChartGridForEnv() {
   const grid = document.getElementById('tabGrid');
   if (!grid) return;
   const profile = getAnalysisProfile(getAnalysisEnv());
+  const isCompact = (chartOpts.gridMode !== 'all');
+  grid.classList.toggle('charts-grid-compact', isCompact);
   grid.innerHTML = '';
   profile.order.forEach((slotId, posIndex) => {
     const entry = CHART_REGISTRY[slotId];
     if (!entry) return;
     const displayTitle = formatChartDisplayTitle(entry, posIndex);
+    const isSec = posIndex >= 6;
     const box = document.createElement('div');
     if (entry.availability === 'unimplemented') {
-      box.className = 'chart-box chart-box-placeholder';
+      box.className = 'chart-box chart-box-placeholder' + (isSec ? ' chart-box--secondary' : '');
       box.setAttribute('data-chart-id', entry.id);
       box.setAttribute('data-chart-pos', String(posIndex + 1));
       box.innerHTML = `
@@ -469,7 +472,7 @@ function buildChartGridForEnv() {
       grid.appendChild(box);
       return;
     }
-    box.className = 'chart-box';
+    box.className = 'chart-box' + (isSec ? ' chart-box--secondary' : '');
     box.setAttribute('data-chart-id', entry.id);
     box.setAttribute('data-chart-pos', String(posIndex + 1));
     box.innerHTML = `
@@ -576,7 +579,23 @@ function syncPrefsModalUI() {
   document.querySelectorAll('[data-env-btn]').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-env-btn') === analysisEnv);
   });
+  const gm = (chartOpts.gridMode === 'all') ? 'all' : 'essential';
+  document.querySelectorAll('[data-grid-mode]').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-grid-mode') === gm);
+  });
+  const gridEl = document.getElementById('tabGrid');
+  if (gridEl) gridEl.classList.toggle('charts-grid-compact', gm !== 'all');
   syncAmpPhaseButtons();
+}
+
+function setChartGridMode(mode, opts = {}) {
+  chartOpts.gridMode = (mode === 'all') ? 'all' : 'essential';
+  syncPrefsModalUI();
+  if (!opts.skipSave) saveUserPrefs();
+  if (!opts.skipRender && currentCurves) {
+    drawAllCharts();
+  }
+  return chartOpts.gridMode;
 }
 
 function saveUserPrefs() {
@@ -621,6 +640,9 @@ function loadUserPrefs() {
       if (typeof p.chartOpts.expandedLogY === 'boolean') {
         chartOpts.expandedLogY = p.chartOpts.expandedLogY;
         if (typeof expandedLogY !== 'undefined') expandedLogY = p.chartOpts.expandedLogY;
+      }
+      if (p.chartOpts.gridMode === 'all' || p.chartOpts.gridMode === 'essential') {
+        chartOpts.gridMode = p.chartOpts.gridMode;
       }
     }
     const thickEl = document.getElementById('wlThickness');

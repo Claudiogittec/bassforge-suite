@@ -990,10 +990,10 @@ function loadPreset(opts = {}) {
 
 function switchTab(tabId) {
   const btns = document.querySelectorAll('.tab-btn');
-  const activeIdx = ({ grid: 0, expanded: 1, woodlock: 2, electrical: 3, audit: 4 })[tabId];
-  btns.forEach((b, idx) => {
-    b.classList.remove('active');
-    b.setAttribute('aria-selected', idx === activeIdx ? 'true' : 'false');
+  btns.forEach(b => {
+    const match = b.getAttribute('data-tab') === tabId;
+    b.classList.toggle('active', match);
+    b.setAttribute('aria-selected', match ? 'true' : 'false');
   });
   document.getElementById('tabGrid').style.display = (tabId === 'grid' ? 'grid' : 'none');
   document.getElementById('tabExpanded').style.display = (tabId === 'expanded' ? 'flex' : 'none');
@@ -1003,21 +1003,18 @@ function switchTab(tabId) {
 
   const tb = document.getElementById('chartToolbar');
   if (tb) tb.style.display = (tabId === 'grid' || tabId === 'expanded') ? 'flex' : 'none';
+  const gmWrap = document.getElementById('gridModeToggleWrap');
+  if (gmWrap) gmWrap.style.display = (tabId === 'grid') ? 'inline-flex' : 'none';
 
-  if(tabId === 'grid') {
-    if (btns[0]) btns[0].classList.add('active');
+  if (tabId === 'grid') {
     drawAllCharts();
-  } else if(tabId === 'expanded') {
-    if (btns[1]) btns[1].classList.add('active');
+  } else if (tabId === 'expanded') {
     renderExpanded();
-  } else if(tabId === 'woodlock') {
-    if (btns[2]) btns[2].classList.add('active');
+  } else if (tabId === 'woodlock') {
     updateWoodlock();
-  } else if(tabId === 'electrical') {
-    if (btns[3]) btns[3].classList.add('active');
+  } else if (tabId === 'electrical') {
     updateElectrical();
-  } else if(tabId === 'audit') {
-    if (btns[4]) btns[4].classList.add('active');
+  } else if (tabId === 'audit') {
     populateAuditTable();
   }
 }

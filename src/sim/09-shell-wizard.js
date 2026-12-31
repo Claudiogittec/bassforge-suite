@@ -18,6 +18,49 @@ function toggleMenu(btn) {
   if (!wasOpen) item.classList.add('open');
 }
 
+function switchSidebarTab(paneKey) {
+  const key = (paneKey === 'port' || paneKey === 'dsp') ? paneKey : 'box';
+  document.querySelectorAll('.sb-tab-btn').forEach(b => {
+    const active = b.getAttribute('data-sbtab') === key;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.sb-pane').forEach(p => {
+    const active = p.getAttribute('data-sbpane') === key;
+    p.classList.toggle('sb-pane--active', active);
+    if (active && 'open' in p) p.open = true;
+  });
+}
+
+function syncSidebarPortTab(hasPort, isPlanar) {
+  const btn = document.getElementById('sbTabPortBtn');
+  const pane = document.getElementById('portControls');
+  if (btn) {
+    btn.disabled = !hasPort;
+    btn.textContent = isPlanar ? 'Planar' : 'Duto';
+    btn.title = hasPort ? (isPlanar ? 'Duto e Canhão Planar' : 'Geometria e Aerodinâmica do Duto') : 'Indisponível para Caixa Selada / Free-Air';
+    if (!hasPort && btn.classList.contains('active')) {
+      switchSidebarTab('box');
+    }
+  }
+  if (pane) pane.style.display = '';
+}
+
+function switchCadSubTab(subKey) {
+  const key = (subKey === 'cutsheet' || subKey === 'tools') ? subKey : 'viewport';
+  document.querySelectorAll('.cad-sub-btn').forEach(b => {
+    const active = b.getAttribute('data-cad-sub') === key;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.cad-subpane').forEach(p => {
+    p.classList.toggle('cad-subpane--active', p.getAttribute('data-cad-pane') === key);
+  });
+  if (key === 'viewport' && typeof updateWoodlock === 'function') {
+    updateWoodlock();
+  }
+}
+
 function openConfigModal(modalId) {
   closeAllMenus();
   closeConfigModals();
@@ -32,6 +75,10 @@ function openConfigModal(modalId) {
     if (modalId === 'modalEnv') {
       const boxGrp = document.getElementById('grpBoxData');
       if (boxGrp) boxGrp.open = true;
+      switchSidebarTab('dsp');
+    } else {
+      const bt = document.getElementById('boxType')?.value;
+      switchSidebarTab((bt === 'bass-reflex' || bt === 'bp4' || bt === 'bp6' || bt === 'planar') ? 'port' : 'box');
     }
     const targetId = (modalId === 'modalEnv') ? 'grpDspThermal' : (document.getElementById('boxType')?.value === 'bass-reflex' ? 'portControls' : 'grpBoxData');
     const grp = document.getElementById(targetId);

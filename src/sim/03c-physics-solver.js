@@ -424,7 +424,12 @@ function recalculate(opts = {}) {
   const isBP = (boxType === 'bp4' || boxType === 'bp6');
   const isFreeAir = (boxType === 'free-air');
   const isSealedOrFree = (boxType === 'sealed' || isFreeAir || (boxType === 'planar' && planarRearMode === 'sealed'));
-  document.getElementById('portControls').style.display = ((isVented || boxType === 'planar') ? 'block' : 'none');
+  const hasPortTab = (isVented || boxType === 'planar');
+  if (typeof syncSidebarPortTab === 'function') {
+    syncSidebarPortTab(hasPortTab, boxType === 'planar');
+  } else {
+    document.getElementById('portControls').style.display = (hasPortTab ? 'block' : 'none');
+  }
   const ltSec = document.getElementById('linkwitzSection');
   if (ltSec) ltSec.style.display = (boxType === 'sealed') ? 'flex' : 'none';
 
