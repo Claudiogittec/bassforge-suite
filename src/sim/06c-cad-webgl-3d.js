@@ -265,27 +265,37 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
   };
 
   // Constrói painel perfurado genérico em coordenadas locais (u, v) mapeadas para 3D via to3D(u, v, wDepth)
-  const pushPerforatedSlab = (u0, u1, v0, v1, w0, w1, holes2d, to3D, nFront, nBack, rgb, lrgb, cls, pid, xHint) => {
+  const pushPerforatedSlab = (u0, u1, v0, v1, w0, w1, holes2d, to3D, nFront, nBack, rgb, lrgb, cls, pid, xHint, octCut = 0) => {
     const validHoles = (holes2d || []).filter(h => {
       if (h.length < 3) return false;
       const xs = h.map(p => p[0]), ys = h.map(p => p[1]);
       return Math.max(...xs) > u0 + 0.4 && Math.min(...xs) < u1 - 0.4 && Math.max(...ys) > v0 + 0.4 && Math.min(...ys) < v1 - 0.4;
     });
-    if (!validHoles.length) return false;
-    const tris2d = triangulateSlabWithHoles(u0, u1, v0, v1, validHoles);
+    const oc = octCut > 1 ? Math.min(octCut, Math.min(u1 - u0, v1 - v0) * 0.46) : 0;
+    if (!validHoles.length && oc <= 0) return false;
+    const cornerTris = oc > 0 ? [
+      [[u0, v0], [u0 + oc, v0], [u0, v0 + oc]],
+      [[u1, v0], [u1, v0 + oc], [u1 - oc, v0]],
+      [[u0, v1], [u0, v1 - oc], [u0 + oc, v1]],
+      [[u1, v1], [u1 - oc, v1], [u1, v1 - oc]]
+    ] : [];
+    const tris2d = triangulateSlabWithHoles(u0, u1, v0, v1, cornerTris.length ? validHoles.concat(cornerTris) : validHoles);
     if (!tris2d.length) return false;
-    const outer = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+    const outer = oc > 0 ? [
+      [u0 + oc, v0], [u1 - oc, v0], [u1, v0 + oc], [u1, v1 - oc],
+      [u1 - oc, v1], [u0 + oc, v1], [u0, v1 - oc], [u0, v0 + oc]
+    ] : [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
     const aoF = computeAo(pid, nFront, xHint, false);
     const aoB = computeAo(pid, nBack, xHint, false);
     for (const [A, B, C] of tris2d) {
       pushTri(to3D(A[0], A[1], w1), to3D(B[0], B[1], w1), to3D(C[0], C[1], w1), nFront, rgb, false, aoF, cls);
       pushTri(to3D(A[0], A[1], w0), to3D(C[0], C[1], w0), to3D(B[0], B[1], w0), nBack, rgb, false, aoB, cls);
     }
-    // 4 bordas externas do painel
+    // Bordas externas do painel (4 retangular ou 8 octogonal)
     const oBot = outer.map(([u, v]) => to3D(u, v, w0));
     const oTop = outer.map(([u, v]) => to3D(u, v, w1));
-    for (let i = 0; i < 4; i++) {
-      const j = (i + 1) % 4;
+    for (let i = 0; i < outer.length; i++) {
+      const j = (i + 1) % outer.length;
       const du = outer[j][0] - outer[i][0], dv = outer[j][1] - outer[i][1];
       const len = Math.max(1e-6, Math.hypot(du, dv));
       const pA = to3D(0, 0, 0), pB = to3D(dv / len, -du / len, 0);
@@ -373,7 +383,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
     }
   };
 
-  const resolveSlabHoles = (partId, xMin, xMax, ex, ey, ez) => {
+  const resolveSlabHoles = (partId, xMin, xMax, ex, ey, ez, skipTriCorners = false) => {
     const holes = [];
     if (partId === 'P_FRONT_BAFFLE') {
       const frontPart = (geom.parts || []).find(pp => pp.id === 'P_FRONT_BAFFLE');
@@ -386,7 +396,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
           holes.push(circleHole2d(cx, cy, c.dia * 0.5, 32));
         } else if (c.shape === 'slot' && c.w && c.h) {
           holes.push(rectHole2d(cx - c.w * 0.5, cy - c.h * 0.5, cx + c.w * 0.5, cy + c.h * 0.5));
-        } else if (c.shape === 'triangle' && c.triA && c.triB) {
+        } else if (!skipTriCorners && c.shape === 'triangle' && c.triA && c.triB) {
           const ci = Math.abs(parseInt(c.cornerIdx) || 0) % 4;
           const xL = t + (Number.isFinite(c.x0) ? c.x0 : 0) + ex + 0.5;
           const xR = t + (Number.isFinite(c.x1) ? c.x1 : env.A) + ex - 0.5;
@@ -398,7 +408,7 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
           else holes.push([[xR, yT], [xR - ta, yT], [xR, yT - tb]]);
         }
       });
-      if (ac.planarGeom && ac.planarGeom.style === 'triangle' && ac.planarGeom.Z_leg) {
+      if (!skipTriCorners && ac.planarGeom && ac.planarGeom.style === 'triangle' && ac.planarGeom.Z_leg) {
         const bx0 = xMin + 0.5, bx1 = xMax - 0.5;
         const zl = Math.min(ac.planarGeom.Z_leg, (bx1 - bx0) * 0.35);
         holes.push([[bx0, t + ey + 0.5], [bx0 + zl, t + ey + 0.5], [bx0, t + ey + zl]]);
@@ -488,8 +498,14 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
     }
 
     const emitFront = (x0, dx) => {
-      const hs = resolveSlabHoles('P_FRONT_BAFFLE', x0, x0 + dx, ex, ey, ez);
-      if (!pushPerforatedSlab(x0, x0 + dx, oyP, oyP + p.size[1], ozP, ozP + p.size[2], hs, (u, v, w) => [u, v, w], [0, 0, 1], [0, 0, -1], rgb, lrgb, cls, p.id, x0)) {
+      const triInSpan = (geom.cutouts || []).filter(c => (!c.partId || c.partId === 'P_FRONT_BAFFLE') && c.shape === 'triangle' && c.triA && (t + c.xInt + ex) > x0 + 4 && (t + c.xInt + ex) < x0 + dx - 4);
+      const isOctTri = triInSpan.length >= 4;
+      const isOctPlanar = !!(ac.planarGeom && ac.planarGeom.style === 'triangle' && ac.planarGeom.Z_leg);
+      const octCut = isOctTri
+        ? (triInSpan[0].triA + t * Math.SQRT2)
+        : (isOctPlanar ? Math.min(ac.planarGeom.Z_leg, dx * 0.35) : 0);
+      const hs = resolveSlabHoles('P_FRONT_BAFFLE', x0, x0 + dx, ex, ey, ez, octCut > 0);
+      if (!pushPerforatedSlab(x0, x0 + dx, oyP, oyP + p.size[1], ozP, ozP + p.size[2], hs, (u, v, w) => [u, v, w], [0, 0, 1], [0, 0, -1], rgb, lrgb, cls, p.id, x0, octCut)) {
         pushBox(x0, oyP, ozP, dx, p.size[1], p.size[2], rgb, lrgb, cls, p.id);
       }
     };

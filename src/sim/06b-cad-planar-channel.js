@@ -370,6 +370,15 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
 
     const stroke = p.kind === 'port' ? '#fb923c' : (p.kind === 'divider' ? '#c4b5fd' : (p.kind === 'batten' ? '#a78bfa' : '#38bdf8'));
     const fill = p.kind === 'port' ? 'rgba(249,115,22,0.18)' : (p.kind === 'divider' ? 'rgba(139,92,246,0.22)' : 'rgba(56,189,248,0.12)');
+    const isOctFront = (p.orient === 'FRENTE' && (p.bev || 0) >= 44 && p.w > 0 && p.h > 0);
+    let octCutPx = 0;
+    if (isOctFront) {
+      const th0 = (pack.validation && Array.isArray(pack.validation.holes))
+        ? pack.validation.holes.find(h => h.shape === 'triangle' && h.triA > 0) : null;
+      const cutMm = th0 ? (th0.triA + (p.t || 18) * Math.SQRT2)
+        : ((pack.acoustics && pack.acoustics.planarGeom && pack.acoustics.planarGeom.Z_leg) || (Math.min(p.w, p.h) * (1 - Math.SQRT1_2)));
+      octCutPx = Math.min(rw, rh) * Math.min(0.42, cutMm / Math.max(1, Math.min(p.w, p.h)));
+    }
     ctx.fillStyle = fill;
     ctx.strokeStyle = stroke;
     ctx.lineWidth = 1.4;
@@ -380,13 +389,23 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
       ctx.lineTo(rx + rw, ry + rh);
       ctx.lineTo(rx, ry + rh);
       ctx.closePath();
+    } else if (isOctFront && octCutPx > 2) {
+      ctx.moveTo(rx + octCutPx, ry);
+      ctx.lineTo(rx + rw - octCutPx, ry);
+      ctx.lineTo(rx + rw, ry + octCutPx);
+      ctx.lineTo(rx + rw, ry + rh - octCutPx);
+      ctx.lineTo(rx + rw - octCutPx, ry + rh);
+      ctx.lineTo(rx + octCutPx, ry + rh);
+      ctx.lineTo(rx, ry + rh - octCutPx);
+      ctx.lineTo(rx, ry + octCutPx);
+      ctx.closePath();
     } else {
       ctx.rect(rx, ry, rw, rh);
     }
     ctx.fill();
     ctx.stroke();
 
-    if (!isTrapPoly && (p.bev || 0) > 0.1) {
+    if (!isTrapPoly && !isOctFront && (p.bev || 0) > 0.1) {
       ctx.save();
       ctx.setLineDash([4, 3]);
       ctx.strokeStyle = '#fbbf24';
@@ -421,6 +440,7 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
         ctx.lineWidth = 1.1;
         for (const h of panelHoles) {
           if (h.shape === 'triangle' && h.triA > 0 && h.triB > 0) {
+            if (isOctFront) continue;
             const ta = (h.triA / refW) * rw;
             const tb = (h.triB / refH) * rh;
             const xL = rx + ((Number.isFinite(h.x0) ? h.x0 : 0) / refW) * rw;

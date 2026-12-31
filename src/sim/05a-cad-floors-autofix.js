@@ -115,6 +115,10 @@ function computeWoodlockFloors(opts) {
 
   let minB = rows * flangeOD + (rows - 1) * minGap + 20;
   let minA = cols * flangeOD + (cols - 1) * minGap + 20 + (hasCenterDiv ? t + 2 * edgeMargin : 0);
+  if (isVented && isTri && !isBp) {
+    // Duto triângulo: cada câmara é quadrada (bw = B) para o baffle formar um octógono regular
+    minA = hasCenterDiv ? (2 * minB + t) : minB;
+  }
 
   if ((isVented && !isTri && !isBp) || isPlanarRound) {
     if (isSharedCenterPort && !isPlanarRound) {
