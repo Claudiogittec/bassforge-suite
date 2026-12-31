@@ -924,7 +924,7 @@ function renderActiveWoodlockCanvas() {
 let wlCamYaw = -0.58;
 let wlCamPitch = 0.40;
 let wlCamZoom = 1.0;
-let wlCamXray = true;
+let wlCamXray = false;
 let _wlOrbitBound = false;
 
 function toggleWoodlockXray() {
@@ -1126,20 +1126,18 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
   };
 
   const colInfo = (typeof bfGetCollidingPartSet === 'function') ? bfGetCollidingPartSet(geom) : null;
+  const isPu3d = (typeof wl3dMaterial !== 'undefined' && wl3dMaterial === 'pu');
   const partColors = p => {
     if (colInfo && colInfo.partIds.has(p.id)) {
       return !xray ? [[220, 38, 38], '#7f1d1d'] : [[239, 68, 68], '#fca5a5'];
     }
-    if (!xray) {
-      if (p.kind === 'divider') return [[182, 150, 108], '#4a3520'];
-      if (p.kind === 'port') return [[214, 128, 48], '#6b3410'];
-      if (p.kind === 'batten') return [[164, 136, 98], '#3f2d1b'];
-      return [[214, 182, 138], '#4a3520']; // MDF natural sólido com aresta madeira escura
+    if (p.kind === 'batten') {
+      return !xray ? [[56, 168, 212], '#124866'] : [[56, 189, 248], '#7dd3fc'];
     }
-    if (p.kind === 'divider') return [[167, 139, 250], '#c4b5fd'];
-    if (p.kind === 'port') return [[251, 146, 60], '#fdba74'];
-    if (p.kind === 'batten') return [[96, 165, 250], '#93c5fd'];
-    return [[203, 174, 134], '#38bdf8'];
+    if (!xray) {
+      return isPu3d ? [[34, 39, 49], '#111827'] : [[214, 182, 138], '#4a3520'];
+    }
+    return isPu3d ? [[44, 52, 66], '#64748b'] : [[203, 174, 134], '#38bdf8'];
   };
 
   const isTrap3d = (env.shape === 'trapezoidal' && Math.abs((env.D || 0) - (env.C || 0)) > 0.5);

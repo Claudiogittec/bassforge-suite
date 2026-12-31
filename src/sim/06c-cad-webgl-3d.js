@@ -1,6 +1,6 @@
 // BassForge 06c: Motor WebGL 3D Nativo Zero-Dependência (v1.3.0)
 // Renderização com Z-buffer real, projeção perspectiva, recortes com espessura 18mm,
-// materiais procedurais GLSL (MDF / Naval / PU Preto), arestas CAD e sombra de estúdio.
+// materiais procedurais GLSL (MDF / PU Preto), arestas CAD e sombra de estúdio.
 // Fallback automático para Canvas 2D quando WebGL não estiver disponível (ex.: Node headless).
 
 let wl3dMaterial = 'mdf';
@@ -11,7 +11,7 @@ let _bfWebglLost = false;
 let _bfWebglFailed = false;
 
 function setWoodlock3dMaterial(mat) {
-  const m = (mat === 'naval' || mat === 'pu') ? mat : 'mdf';
+  const m = (mat === 'pu') ? 'pu' : 'mdf';
   wl3dMaterial = m;
   const sel = (typeof document !== 'undefined') ? document.getElementById('wl3dMat') : null;
   if (sel && sel.value !== m) sel.value = m;
@@ -79,12 +79,10 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
   const colInfo = (typeof bfGetCollidingPartSet === 'function') ? bfGetCollidingPartSet(geom) : null;
   const partMatInfo = p => {
     if (colInfo && colInfo.partIds.has(p.id)) {
-      const origCls = isShellPartId(p.id) ? 0.0 : (p.kind === 'port' ? 2.0 : 1.0);
+      const origCls = p.kind === 'batten' ? 3.0 : (isShellPartId(p.id) ? 0.0 : 1.0);
       return [[239, 68, 68], [254, 202, 202], origCls];
     }
-    if (p.kind === 'divider') return [[182, 150, 108], [62, 44, 26], 1.0];
-    if (p.kind === 'port') return [[214, 128, 48], [94, 46, 14], 2.0];
-    if (p.kind === 'batten') return [[164, 136, 98], [56, 40, 24], 1.0];
+    if (p.kind === 'batten') return [[56, 168, 212], [18, 72, 102], 3.0];
     return [[214, 182, 138], [68, 48, 28], isShellPartId(p.id) ? 0.0 : 1.0];
   };
   const computeAo = (pid, n, x0, isEdge) => {
@@ -754,31 +752,22 @@ function bfInitWebglPipeline(gl) {
       vec3 base = vCol;
       float isEdge = vMeta.x;
       float ao = vMeta.y;
-      float isShell = (vMeta.z < 0.5) ? 1.0 : 0.0;
+      float isBrace = (vMeta.z > 2.5) ? 1.0 : 0.0;
+      float isColRed = (vCol.r > 0.85 && vCol.g < 0.35) ? 1.0 : 0.0;
 
-      if (uMat < 0.5) {
-        // MDF procedural fino + borda de corte mais escura
+      if (isBrace > 0.5 || isColRed > 0.5) {
+        // Travamento Estrutural (ou alerta vermelho de colisão) mantém cor de destaque no MDF e no PU Preto
+        if (isEdge > 0.5) base *= 0.80;
+      } else if (uMat < 0.5) {
+        // MDF procedural fino + borda de corte mais escura em todas as peças da caixa
         float n = hash3(floor(vWorld * 0.45)) * 0.04 - 0.02;
         base += vec3(n, n * 0.9, n * 0.7);
         if (isEdge > 0.5) base *= vec3(0.76, 0.72, 0.68);
-      } else if (uMat < 1.5) {
-        // Compensado Naval (veio na face + camadas na borda 18mm)
-        if (isEdge > 0.5) {
-          float ply = sin(vWorld.x * 1.45 + vWorld.z * 1.45 + vWorld.y * 0.6) * 0.5 + 0.5;
-          base = mix(base * 0.62, base * 0.96, ply);
-        } else {
-          float grain = sin(vWorld.y * 0.14 + sin(vWorld.x * 0.04 + vWorld.z * 0.04) * 2.5) * 0.055;
-          base += vec3(grain, grain * 0.82, grain * 0.55);
-        }
       } else {
-        // PU Preto texturizado na carcaça externa; divisórias e dutos mantêm contraste técnico
-        if (isShell > 0.5) {
-          float stipple = hash3(floor(vWorld * 0.9)) * 0.035;
-          base = vec3(0.11, 0.13, 0.17) + vec3(stipple);
-          if (isEdge > 0.5) base *= 0.85;
-        } else if (isEdge > 0.5) {
-          base *= 0.80;
-        }
+        // PU Preto texturizado em todas as peças da caixa (segue a mesma lógica do MDF)
+        float stipple = hash3(floor(vWorld * 0.9)) * 0.035;
+        base = vec3(0.11, 0.13, 0.17) + vec3(stipple);
+        if (isEdge > 0.5) base *= 0.85;
       }
 
       // Iluminação 3 pontos + hemisfério CAD
@@ -788,8 +777,8 @@ function bfInitWebglPipeline(gl) {
       float d2 = max(0.0, dot(N, L2));
       float hemi = 0.5 + 0.5 * N.y;
       vec3 H = normalize(L1 + normalize(uCamDir));
-      float specPow = (uMat > 1.5 && isShell > 0.5) ? 28.0 : 12.0;
-      float specAmt = (uMat > 1.5 && isShell > 0.5) ? 0.16 : 0.05;
+      float specPow = (uMat >= 0.5 && isBrace < 0.5) ? 28.0 : 12.0;
+      float specAmt = (uMat >= 0.5 && isBrace < 0.5) ? 0.16 : 0.05;
       float spec = pow(max(0.0, dot(N, H)), specPow) * specAmt;
 
       vec3 lit = base * (0.28 + 0.14 * hemi + 0.58 * d1 + 0.18 * d2) * ao + vec3(spec) * ao;
@@ -944,7 +933,7 @@ function bfRenderWoodlockWebGL(pack, geom, setup, opts) {
 
   gl.uniformMatrix4fv(st.uMVP, false, mvp);
   gl.uniform3f(st.uCenter, F * 0.5, E * 0.5, D * 0.5);
-  gl.uniform1f(st.uMat, wl3dMaterial === 'naval' ? 1.0 : (wl3dMaterial === 'pu' ? 2.0 : 0.0));
+  gl.uniform1f(st.uMat, wl3dMaterial === 'pu' ? 1.0 : 0.0);
   gl.uniform1f(st.uShadowRadius, maxD * 0.65 + exp * 0.4);
   gl.uniform3f(st.uCamDir, r20, r21, r22);
 
