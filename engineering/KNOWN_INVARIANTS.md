@@ -9,7 +9,7 @@ Este documento consolida as **leis físicas, geométricas, de marcenaria CAD e d
 1. **Identidade Thiele-Small**:
    - $Q_{es} = \frac{R_e \sqrt{M_{ms}/C_{ms}}}{(B \cdot l)^2}$ e $V_{as} = \rho_0 c^2 C_{ms} S_d^2$.
    - Os 9 parâmetros primários do `BFRD-01` são protegidos antes da simulação (`CONS-01`).
-2. **Golden Master Primário (`BFRD-01`, `GM-BFRD-01-v1`) & Fixture Secundário (`Oversound 18 SUB 800 XT`, `Vb = 130 L`, `QL = 15`, `2×6" round`)**:
+2. **Golden Master Primário (`BFRD-01`, `GM-BFRD-01-v2`) & Fixture Secundário (`Oversound 18 SUB 800 XT`, `Vb = 130 L`, `QL = 15`, `2×6" round`)**:
    - `BFRD-01` cobre analiticamente todas as 6 topologias suportadas (`engineering/bfrd/GOLDEN_MASTER.md`).
    - `Oversound 18 SUB 800 XT` (regressão de driver grande): `Fb = Fs · α^0.31 = 44.62 Hz (± 0.02 Hz)`, `Vtot = 150.81 L (± 0.08 L, ISO 20°C c = 343.37 m/s, correção por duto)`, `F3 = 42.90 Hz (± 0.20 Hz)`.
 3. **Conservação de Energia & Estabilidade**:

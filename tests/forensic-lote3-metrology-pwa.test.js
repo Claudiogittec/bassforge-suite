@@ -54,9 +54,23 @@ const ctx = vm.createContext(sb);
 vm.runInContext(m[1], ctx);
 
 let passed = 0, failed = 0;
+const asyncQueue = [];
 function test(name, fn) {
-  try { fn(); passed += 1; console.log(`  [PASS] ${name}`); }
-  catch (e) { failed += 1; console.error(`  [FAIL] ${name}: ${e.message}`); }
+  try {
+    const r = fn();
+    if (r && typeof r.then === 'function') {
+      asyncQueue.push(r.then(
+        () => { passed += 1; console.log(`  [PASS] ${name}`); },
+        (e) => { failed += 1; console.error(`  [FAIL] ${name}: ${e.message}`); }
+      ));
+      return;
+    }
+    passed += 1;
+    console.log(`  [PASS] ${name}`);
+  } catch (e) {
+    failed += 1;
+    console.error(`  [FAIL] ${name}: ${e.message}`);
+  }
 }
 
 console.log('');
@@ -187,10 +201,146 @@ test('BF-FOR-005: sw.js restricts cache deletion to bassforge-pwa-* prefix', asy
   let p = null;
   listeners.activate({ waitUntil: prom => { p = prom; } });
   await p;
-  assert.deepStrictEqual(deleted, ['bassforge-pwa-v1.3.4'], `Unexpected deleted caches: ${deleted}`);
+  assert.deepStrictEqual(deleted, ['bassforge-pwa-v1.3.4', 'bassforge-pwa-v1.4.0'], `Unexpected deleted caches: ${deleted}`);
+});
+
+test('PWA-UPD-01..03: ETag change under same version, new version, missing headers & no reload loop', async () => {
+  const src09 = fs.readFileSync(path.join(ROOT, 'src', 'sim', '09-shell-wizard.js'), 'utf8');
+  const startIdx = src09.indexOf('const isSecureApp =');
+  const endIdx = src09.indexOf("const btnInstall = document.getElementById('btnPwaInstall');");
+  assert(startIdx > 0 && endIdx > startIdx, 'PWA update block not found in 09-shell-wizard.js');
+  const pwaBlock = src09.slice(startIdx, endIdx);
+
+  const runPwaHarness = async ({ savedTag, remoteVersion, etag, lastMod, headFails = false }) => {
+    const store = {};
+    if (savedTag) store.bf_app_version_tag = savedTag;
+    const classes = new Set();
+    let clickHandler = null;
+    const btn = {
+      style: { display: 'none' },
+      disabled: false,
+      textContent: 'Atualizar',
+      classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
+      addEventListener: (ev, fn) => { if (ev === 'click') clickHandler = fn; }
+    };
+    const deletedCaches = [];
+    let reloaded = false;
+    const sandbox = {
+      console: { warn() {}, log() {}, debug() {} },
+      setTimeout: () => 0,
+      location: { protocol: 'https:', hostname: 'claudiogittec.github.io', reload: () => { reloaded = true; } },
+      navigator: { onLine: true },
+      localStorage: {
+        getItem: k => (k in store ? store[k] : null),
+        setItem: (k, v) => { store[k] = String(v); }
+      },
+      document: { getElementById: id => (id === 'btnPwaUpdate' ? btn : null) },
+      caches: {
+        keys: async () => ['bassforge-pwa-v2.0.0', 'other-cache'],
+        delete: async k => { deletedCaches.push(k); return true; }
+      },
+      fetch: async (url, opts = {}) => {
+        if (String(url).includes('version.json')) {
+          return { ok: true, json: async () => ({ version: remoteVersion }) };
+        }
+        if (opts.method === 'HEAD') {
+          if (headFails) throw new Error('HEAD blocked');
+          return {
+            ok: true,
+            headers: { get: h => (h === 'etag' ? (etag || '') : (h === 'last-modified' ? (lastMod || '') : '')) }
+          };
+        }
+        return { ok: false };
+      },
+      window: null
+    };
+    sandbox.window = sandbox;
+    const code = `(async () => {\n${pwaBlock.replace(/\{\{APP_VERSION\}\}/g, '2.0.0')}\n})();`;
+    vm.runInNewContext(code, sandbox);
+    await new Promise(r => setImmediate(r));
+    await new Promise(r => setImmediate(r));
+    const readyBeforeClick = classes.has('pwa-update-ready');
+    if (clickHandler) await clickHandler();
+    return { readyBeforeClick, reloaded, deletedCaches, btnText: btn.textContent, savedAfter: store.bf_app_version_tag };
+  };
+
+  // A: Same version (2.0.0), ETag changed -> detects update, clears cache, reloads
+  const rSameVerNewEtag = await runPwaHarness({ savedTag: '2.0.0|"etag-old"', remoteVersion: '2.0.0', etag: '"etag-new"' });
+  assert.strictEqual(rSameVerNewEtag.readyBeforeClick, true, 'Same version with changed ETag must mark update ready');
+  assert.strictEqual(rSameVerNewEtag.reloaded, true, 'Clicking Atualizar on changed ETag must reload');
+  assert.deepStrictEqual(rSameVerNewEtag.deletedCaches, ['bassforge-pwa-v2.0.0']);
+  assert.strictEqual(rSameVerNewEtag.savedAfter, '2.0.0|"etag-new"');
+
+  // D: Same version + same ETag -> NO reload loop
+  const rNoLoop = await runPwaHarness({ savedTag: '2.0.0|"etag-new"', remoteVersion: '2.0.0', etag: '"etag-new"' });
+  assert.strictEqual(rNoLoop.readyBeforeClick, false, 'Identical version+ETag must not flag update');
+  assert.strictEqual(rNoLoop.reloaded, false, 'Identical version+ETag must not reload');
+  assert.strictEqual(rNoLoop.btnText, 'v2.0.0 ✓');
+
+  // B: Different version without ETag -> detects update
+  const rDiffVer = await runPwaHarness({ savedTag: '2.0.0', remoteVersion: '2.1.0', etag: '' });
+  assert.strictEqual(rDiffVer.readyBeforeClick, true, 'New semver must mark update ready');
+  assert.strictEqual(rDiffVer.reloaded, true, 'Clicking Atualizar on new semver must reload');
+
+  // B2: Missing ETag/Last-Modified and HEAD failure -> graceful fallback, no crash, no loop
+  const rHeadFail = await runPwaHarness({ savedTag: '2.0.0', remoteVersion: '2.0.0', headFails: true });
+  assert.strictEqual(rHeadFail.readyBeforeClick, false, 'HEAD failure with same version must not loop');
+  assert.strictEqual(rHeadFail.reloaded, false, 'HEAD failure with same version must not reload');
+  assert.strictEqual(rHeadFail.btnText, 'v2.0.0 ✓');
+});
+
+test('PWA-UPD-04: sw.js serves manifest.webmanifest network-first online and cached offline', async () => {
+  const listeners = {};
+  const cachedMap = new Map();
+  const makeRes = (body, ok = true) => ({ ok, body, clone() { return makeRes(body, ok); } });
+  let online = true;
+  const swSb = {
+    self: null,
+    URL,
+    fetch: async () => {
+      if (!online) throw new Error('offline');
+      return makeRes('fresh-manifest', true);
+    },
+    caches: {
+      open: async () => ({
+        put: async (req, res) => { cachedMap.set(req.url, res); }
+      }),
+      match: async (req) => cachedMap.get(req.url) || null
+    },
+    clients: { claim: async () => {} },
+    skipWaiting: async () => {}
+  };
+  swSb.self = {
+    location: { origin: 'https://example.com' },
+    clients: swSb.clients,
+    skipWaiting: swSb.skipWaiting,
+    addEventListener: (ev, fn) => { listeners[ev] = fn; }
+  };
+  vm.runInNewContext(swJs, swSb);
+  let respPromise = null;
+  const req = { method: 'GET', mode: 'cors', url: 'https://example.com/manifest.webmanifest' };
+  listeners.fetch({ request: req, respondWith: p => { respPromise = p; } });
+  const onlineRes = await respPromise;
+  assert.strictEqual(onlineRes.body, 'fresh-manifest', 'Online manifest fetch must return fresh network response');
+  assert(cachedMap.has(req.url), 'Online manifest fetch must update cache');
+
+  online = false;
+  listeners.fetch({ request: req, respondWith: p => { respPromise = p; } });
+  const offlineRes = await respPromise;
+  assert.strictEqual(offlineRes.body, 'fresh-manifest', 'Offline manifest fetch must fall back to cached manifest');
+});
+
+test('PWA-UPD-05: index.html, drivers-db.html and landing.html share composite ETag update check', () => {
+  const dbHtml = fs.readFileSync(path.join(ROOT, 'drivers-db.html'), 'utf8');
+  const landHtml = fs.readFileSync(path.join(ROOT, 'landing.html'), 'utf8');
+  const needle = 'const tag = [ver, headTag].filter(Boolean).join';
+  assert(indexHtml.includes(needle), 'index.html missing composite ETag tag');
+  assert(dbHtml.includes(needle), 'drivers-db.html missing composite ETag tag');
+  assert(landHtml.includes(needle), 'landing.html missing composite ETag tag');
 });
 
 (async () => {
+  await Promise.all(asyncQueue);
   console.log('---------------------------------------------------------------');
   console.log(`  RESULTADO: ${passed} passed, ${failed} failed`);
   console.log('---------------------------------------------------------------');

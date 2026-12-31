@@ -44,7 +44,7 @@ BassForge_Kit_Oficial/
 ├── tools/                             # Macros FreeCAD ao vivo (.FCMacro / .py) e geradores CLI
 ├── tests/guardian.test.js             # 42+ Suítes de contrato, física, CAD PGS e Blacklist P0/P1
 ├── tests/cad-matrix.test.js           # Matriz combinatória CAD (172 cenários, INV-01..INV-11)
-├── tests/bfrd-golden-master.test.js   # Contrato analítico BFRD-01 nas 6 topologias (GM-BFRD-01-v1)
+├── tests/bfrd-golden-master.test.js   # Contrato analítico BFRD-01 nas 6 topologias (GM-BFRD-01-v2)
 ├── index.html                         # Build offline compilado
 └── drivers-db.html                    # Build offline compilado
 ```
@@ -53,7 +53,7 @@ BassForge_Kit_Oficial/
 
 ## 2. Contratos Físicos e de Dados (Inegociáveis)
 
-1. **Golden Master Primário (`BFRD-01`, `GM-BFRD-01-v1`) & Fixture Secundário (`Oversound 18 SUB 800 XT`, `Vb = 130 L`, `QL = 15`, `2×6" round`)**:
+1. **Golden Master Primário (`BFRD-01`, `GM-BFRD-01-v2`) & Fixture Secundário (`Oversound 18 SUB 800 XT`, `Vb = 130 L`, `QL = 15`, `2×6" round`)**:
    - `BFRD-01` cobre analiticamente as 6 topologias em `engineering/bfrd/GOLDEN_MASTER.md`.
    - `Oversound 18 SUB 800 XT` (regressão): `Fb = Fs · α^0.31 = 44.62 Hz` (`± 0.02 Hz`), `Vtot = 150.81 L` (`± 0.08 L`, ISO 20°C `c = 343.37 m/s`, correção por duto), `F3 real = 42.90 Hz` (`± 0.20 Hz`).
 2. **Passividade e Conservação de Energia**:
