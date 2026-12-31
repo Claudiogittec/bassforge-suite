@@ -658,11 +658,17 @@ function bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff, trapInf
     const sy = slotHole && Number.isFinite(slotHole.yInt)
       ? Math.max(t, Math.min(E - t - p.w, t + slotHole.yInt - p.w / 2))
       : t;
-    const chamberA = (ac.isDualVertSlot && p.qty === 2) ? Math.max(80, (A - t) / 2) : A;
+    const chamberA = ((ac.isDualVertSlot || ac.isSharedCenterPort) && p.qty === 2) ? Math.max(80, (A - t) / 2) : A;
     const maxL2X = Math.max(10, chamberA - sw - p.t);
     const l2X = Math.min(p.h, maxL2X);
     let oxL2 = +(t + sw + p.t).toFixed(1);
-    if (ac.isDualVertSlot && p.qty === 2) {
+    if (ac.isSharedCenterPort && p.qty === 2) {
+      const xLeftWall = t + (A - sw - 2 * p.t) / 2;
+      const xRightWall = xLeftWall + p.t + sw;
+      oxL2 = +Math.max(t, xLeftWall - l2X).toFixed(1);
+      const xRight = +Math.min(F - t - l2X, xRightWall + p.t).toFixed(1);
+      extraMeta.sharedCenterSlot = { xLeft: oxL2, xRight };
+    } else if (ac.isDualVertSlot && p.qty === 2) {
       const xRight = +(F - t - sw - p.t - l2X).toFixed(1);
       extraMeta.sharedCenterSlot = { xLeft: oxL2, xRight };
     }

@@ -367,10 +367,12 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const boxTypeNow = document.getElementById('boxType')?.value || 'bass-reflex';
     const portLayoutNow = document.getElementById('wlPortLayout')?.value || 'independent';
     const isIndepDual = (boxTypeNow === 'bass-reflex' && nDrivers === 2 && portLayoutNow !== 'center_shared');
+    const isSharedCenterRound = (nDrivers === 2 && (document.getElementById('wlPortLayout')?.value || 'standard') === 'center_shared' && pType === 'round');
     const candidates = [[1, 1.5], [1, 2], [2, 1.5], [2, 2], [1, 2.5], [1, 3], [2, 2.5], [2, 3], [1, 4], [1, 5], [1, 6], [2, 4], [2, 5], [1, 8], [2, 6], [3, 4], [3, 5], [2, 8], [3, 6]];
     let tier1 = null, tier1b = null, tier2 = null, tier3 = null;
     for (const [tryN, tryD] of candidates) {
       if (isIndepDual && tryN % 2 !== 0) continue;
+      if (isSharedCenterRound && tryN !== 1) continue;
       const pg = computePortGeometry({ portType: pType, numDucts: tryN, ductDia: tryD, ductThick: dThick, Fb, Vb, c: cVal });
       const vel = (kVel * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
       if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= velTarget * 1.08) {
@@ -419,17 +421,18 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const spTarget = Math.min(spMaxCm2, Math.max(spMinCm2, spMinLaminarM2 * 10000.0));
     const slotOrientNow = document.getElementById('wlSlotOrient')?.value || 'horizontal';
     const isIndepDualSlot = (nDrivers === 2 && (document.getElementById('wlPortLayout')?.value || 'standard') !== 'center_shared');
+    const numSlotsAuto = (pType === 'slot_wall' && isIndepDualSlot) ? 2 : 1;
     // Em Duto Régua (slot_wall), casa exatamente com o vão interno da câmara (metade de A quando 2x câmaras independentes)
     const spanCm = (pType === 'slot_wall')
       ? (slotOrientNow === 'vertical' ? estBcm : (isIndepDualSlot ? estAcm * 0.5 : estAcm))
       : Math.sqrt(spTarget * 4.5);
     const sw = Math.max(10, Math.min(80, Math.round(spanCm * 2) / 2));
-    let sh = Math.max(1.0, Math.min(18, Math.round((spTarget / sw) * 10) / 10));
-    let pgSlot = computePortGeometry({ portType: pType, slotW: sw, slotH: sh, Fb, Vb, c: cVal });
+    let sh = Math.max(1.8, Math.min(18, Math.round((spTarget / (numSlotsAuto * sw)) * 10) / 10));
+    let pgSlot = computePortGeometry({ portType: pType, numSlots: numSlotsAuto, slotW: sw, slotH: sh, Fb, Vb, c: cVal });
     const shMaxPhys = Math.min(26, Math.max(18, Math.floor(estBcm * 0.42 * 2) / 2));
     while (pgSlot.LvCm < 2.8 && sh < shMaxPhys) {
       sh = +(sh + 0.5).toFixed(1);
-      pgSlot = computePortGeometry({ portType: pType, slotW: sw, slotH: sh, Fb, Vb, c: cVal });
+      pgSlot = computePortGeometry({ portType: pType, numSlots: numSlotsAuto, slotW: sw, slotH: sh, Fb, Vb, c: cVal });
     }
     if (pgSlot.LvCm < 2.5 && allowFlaredUpgrade && pEl) {
       pEl.value = 'flared';
@@ -1168,6 +1171,11 @@ function onSlotOrientChange() {
 }
 
 function onPortLayoutChange() {
+  const topo = document.getElementById('boxType')?.value || 'bass-reflex';
+  const pType = document.getElementById('portType')?.value || 'round';
+  if (topo === 'bass-reflex' && (pType === 'round' || pType === 'flared' || pType === 'slot_wall')) {
+    autoSizeBassReflexPort(getProjectAtmosphere().c * 0.05, false);
+  }
   syncSlotWidthToBoxSpan();
   recalculate();
   autofixWoodlockGeometry('arranjo 2 subs / duto');
@@ -1247,10 +1255,13 @@ function computePortGeometry(opts) {
     DhCm = (4.0 * areaOneCm2) / (aCm + bCm + hypCm);
     aspectRatio = Math.max(aCm, bCm) / Math.min(aCm, bCm);
   } else if (isSlot) {
+    const numSlots = Math.max(1, parseInt(opts.numSlots, 10) || 1);
     const wCm = Math.max(0.5, parseFloat(opts.slotW) || 35.0);
     const hCm = Math.max(0.5, parseFloat(opts.slotH) || 6.0);
-    Sp = (wCm / 100.0) * (hCm / 100.0);
+    const spOneM2 = (wCm / 100.0) * (hCm / 100.0);
+    Sp = numSlots * spOneM2;
     DeqM = 2.0 * Math.sqrt(Sp / Math.PI);
+    var slotDeqOneM = 2.0 * Math.sqrt(spOneM2 / Math.PI);
     DeqIn = DeqM / 0.0254;
     DhCm = (2.0 * wCm * hCm) / (wCm + hCm);
     aspectRatio = Math.max(wCm, hCm) / Math.min(wCm, hCm);
@@ -1271,7 +1282,7 @@ function computePortGeometry(opts) {
   //  - triangle: diâmetro equivalente de UM triângulo de canto (triDeqOneM = 2√(A_tri/π)), não o total.
   // Acoplamento mútuo: R-14 eq. (1.58)–(1.70) despreza a alteração de Lc pela proximidade das bocas; o modelo
   // segue esse regime desacoplado (cada boca com seu próprio dEndM), sem termo de acoplamento empírico.
-  const dEndM = isTri ? triDeqOneM : ((!isSlot) ? (Math.max(0.5, parseFloat(opts.ductDia) || 4.0) * 0.0254) : DeqM);
+  const dEndM = isTri ? triDeqOneM : ((!isSlot) ? (Math.max(0.5, parseFloat(opts.ductDia) || 4.0) * 0.0254) : slotDeqOneM);
   const deltaLM = kEnd * dEndM;
   const LvM = LeffM - deltaLM;
   const LvCm = LvM * 100.0;
@@ -1286,13 +1297,14 @@ function computePortGeometry(opts) {
     const extAreaCm2 = nTri * (0.5 * aCm * bCm + hypCm * tCm);
     vDuto = (extAreaCm2 * Math.max(1.0, LvCm)) / 1000.0;
   } else if (isSlot) {
+    const numSlots = Math.max(1, parseInt(opts.numSlots, 10) || 1);
     const wCm = Math.max(0.5, parseFloat(opts.slotW) || 35.0);
     const hCm = Math.max(0.5, parseFloat(opts.slotH) || 6.0);
     const tCm = (Math.max(1.0, parseFloat(opts.slotWallThick) || 18.0)) / 10.0;
     const extAreaCm2 = (portType === 'slot_wall')
       ? ((wCm + tCm) * (hCm + tCm))
       : ((wCm + 2 * tCm) * (hCm + 2 * tCm));
-    vDuto = (extAreaCm2 * Math.max(1.0, LvCm)) / 1000.0;
+    vDuto = numSlots * ((extAreaCm2 * Math.max(1.0, LvCm)) / 1000.0);
   } else {
     const dDia = Math.max(0.5, parseFloat(opts.ductDia) || 4.0);
     const dThick = Math.max(0.0, parseFloat(opts.ductThick) || 1.5);

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="ca5496913a0c">
+<meta name="bf-build-id" content="7d0987748bea">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -1751,10 +1751,10 @@
               </select>
             </div>
             <div class="form-group">
-              <label for="wlPortLayout">Arranjo 2 Subs / Duto</label>
+              <label for="wlPortLayout">Arranjo 2 Subs / Câmara</label>
               <select id="wlPortLayout" onchange="onPortLayoutChange()">
                 <option value="standard" selected>Câmaras Independentes</option>
-                <option value="center_shared">Duto Único Central (2 Subs)</option>
+                <option value="center_shared">Câmara Única / Duto Central (2 Subs)</option>
               </select>
             </div>
             <div class="form-group">
@@ -2443,7 +2443,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "ca5496913a0c";
+const BF_BUILD_ID = "7d0987748bea";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -3419,14 +3419,39 @@ function buildExportSidecarManifest(format, meta) {
   };
 }
 
+let _lastSimNumDrivers = 1;
 function onSimNumDriversChange() {
-  const n = parseInt(document.getElementById('simNumDrivers')?.value) || 1;
+  const n = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
+  const prevN = Math.max(1, _lastSimNumDrivers || 1);
+  _lastSimNumDrivers = n;
   const elSpk = document.getElementById('elNumSpk');
   if (elSpk && parseInt(elSpk.value) !== n) elSpk.value = n;
   updateFbLockButtonUI();
   if (isAutoTune && typeof runAutoDesignForCurrentState === 'function') {
     runAutoDesignForCurrentState('drivers', { enableHpfIfNeeded: false });
     return;
+  }
+  if (n !== prevN) {
+    const ratio = n / prevN;
+    const vbEl = document.getElementById('vbInput');
+    if (vbEl) {
+      const curVb = parseFloat(vbEl.value);
+      if (Number.isFinite(curVb) && curVb > 0) {
+        const nextVb = +(curVb * ratio).toFixed(1);
+        vbEl.value = String(nextVb);
+        if (typeof syncSliderRange === 'function') syncSliderRange('vbRange', nextVb, 5);
+      }
+    }
+    const curBoxType = document.getElementById('boxType')?.value || '';
+    const vrEl = (curBoxType === 'bp4' || curBoxType === 'bp6') ? document.getElementById('vrInput') : null;
+    if (vrEl) {
+      const curVr = parseFloat(vrEl.value);
+      if (Number.isFinite(curVr) && curVr > 0) {
+        const nextVr = +(curVr * ratio).toFixed(1);
+        vrEl.value = String(nextVr);
+        if (typeof syncSliderRange === 'function') syncSliderRange('vrRange', nextVr, 5);
+      }
+    }
   }
   recalculate();
   autofixWoodlockGeometry(`alteração para ${n}× drivers`);
@@ -4962,6 +4987,7 @@ function loadPreset(opts = {}) {
     return;
   }
   activeDbDriverName = '';
+  if (typeof _lastSimNumDrivers !== 'undefined') _lastSimNumDrivers = 1;
   const presetProv = bfEvaluateDriverProvenance({
     origin: key === 'bfrd01' ? 'synthetic_reference' : 'datasheet',
     fs: p.Fs, vas: p.Vas, qes: p.Qes, qms: p.Qms, re: p.Re, sd: p.Sd, xmax: p.Xmax, pe: p.Pe
@@ -5749,10 +5775,12 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const boxTypeNow = document.getElementById('boxType')?.value || 'bass-reflex';
     const portLayoutNow = document.getElementById('wlPortLayout')?.value || 'independent';
     const isIndepDual = (boxTypeNow === 'bass-reflex' && nDrivers === 2 && portLayoutNow !== 'center_shared');
+    const isSharedCenterRound = (nDrivers === 2 && (document.getElementById('wlPortLayout')?.value || 'standard') === 'center_shared' && pType === 'round');
     const candidates = [[1, 1.5], [1, 2], [2, 1.5], [2, 2], [1, 2.5], [1, 3], [2, 2.5], [2, 3], [1, 4], [1, 5], [1, 6], [2, 4], [2, 5], [1, 8], [2, 6], [3, 4], [3, 5], [2, 8], [3, 6]];
     let tier1 = null, tier1b = null, tier2 = null, tier3 = null;
     for (const [tryN, tryD] of candidates) {
       if (isIndepDual && tryN % 2 !== 0) continue;
+      if (isSharedCenterRound && tryN !== 1) continue;
       const pg = computePortGeometry({ portType: pType, numDucts: tryN, ductDia: tryD, ductThick: dThick, Fb, Vb, c: cVal });
       const vel = (kVel * Math.sqrt(noFrac * Pe)) / (Math.max(1e-6, pg.Sp) * Fb);
       if (pg.LvCm >= 4.5 && pg.LvCm <= maxSafeLv && vel <= velTarget * 1.08) {
@@ -5801,17 +5829,18 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const spTarget = Math.min(spMaxCm2, Math.max(spMinCm2, spMinLaminarM2 * 10000.0));
     const slotOrientNow = document.getElementById('wlSlotOrient')?.value || 'horizontal';
     const isIndepDualSlot = (nDrivers === 2 && (document.getElementById('wlPortLayout')?.value || 'standard') !== 'center_shared');
+    const numSlotsAuto = (pType === 'slot_wall' && isIndepDualSlot) ? 2 : 1;
     // Em Duto Régua (slot_wall), casa exatamente com o vão interno da câmara (metade de A quando 2x câmaras independentes)
     const spanCm = (pType === 'slot_wall')
       ? (slotOrientNow === 'vertical' ? estBcm : (isIndepDualSlot ? estAcm * 0.5 : estAcm))
       : Math.sqrt(spTarget * 4.5);
     const sw = Math.max(10, Math.min(80, Math.round(spanCm * 2) / 2));
-    let sh = Math.max(1.0, Math.min(18, Math.round((spTarget / sw) * 10) / 10));
-    let pgSlot = computePortGeometry({ portType: pType, slotW: sw, slotH: sh, Fb, Vb, c: cVal });
+    let sh = Math.max(1.8, Math.min(18, Math.round((spTarget / (numSlotsAuto * sw)) * 10) / 10));
+    let pgSlot = computePortGeometry({ portType: pType, numSlots: numSlotsAuto, slotW: sw, slotH: sh, Fb, Vb, c: cVal });
     const shMaxPhys = Math.min(26, Math.max(18, Math.floor(estBcm * 0.42 * 2) / 2));
     while (pgSlot.LvCm < 2.8 && sh < shMaxPhys) {
       sh = +(sh + 0.5).toFixed(1);
-      pgSlot = computePortGeometry({ portType: pType, slotW: sw, slotH: sh, Fb, Vb, c: cVal });
+      pgSlot = computePortGeometry({ portType: pType, numSlots: numSlotsAuto, slotW: sw, slotH: sh, Fb, Vb, c: cVal });
     }
     if (pgSlot.LvCm < 2.5 && allowFlaredUpgrade && pEl) {
       pEl.value = 'flared';
@@ -6550,6 +6579,11 @@ function onSlotOrientChange() {
 }
 
 function onPortLayoutChange() {
+  const topo = document.getElementById('boxType')?.value || 'bass-reflex';
+  const pType = document.getElementById('portType')?.value || 'round';
+  if (topo === 'bass-reflex' && (pType === 'round' || pType === 'flared' || pType === 'slot_wall')) {
+    autoSizeBassReflexPort(getProjectAtmosphere().c * 0.05, false);
+  }
   syncSlotWidthToBoxSpan();
   recalculate();
   autofixWoodlockGeometry('arranjo 2 subs / duto');
@@ -6629,10 +6663,13 @@ function computePortGeometry(opts) {
     DhCm = (4.0 * areaOneCm2) / (aCm + bCm + hypCm);
     aspectRatio = Math.max(aCm, bCm) / Math.min(aCm, bCm);
   } else if (isSlot) {
+    const numSlots = Math.max(1, parseInt(opts.numSlots, 10) || 1);
     const wCm = Math.max(0.5, parseFloat(opts.slotW) || 35.0);
     const hCm = Math.max(0.5, parseFloat(opts.slotH) || 6.0);
-    Sp = (wCm / 100.0) * (hCm / 100.0);
+    const spOneM2 = (wCm / 100.0) * (hCm / 100.0);
+    Sp = numSlots * spOneM2;
     DeqM = 2.0 * Math.sqrt(Sp / Math.PI);
+    var slotDeqOneM = 2.0 * Math.sqrt(spOneM2 / Math.PI);
     DeqIn = DeqM / 0.0254;
     DhCm = (2.0 * wCm * hCm) / (wCm + hCm);
     aspectRatio = Math.max(wCm, hCm) / Math.min(wCm, hCm);
@@ -6653,7 +6690,7 @@ function computePortGeometry(opts) {
   //  - triangle: diâmetro equivalente de UM triângulo de canto (triDeqOneM = 2√(A_tri/π)), não o total.
   // Acoplamento mútuo: R-14 eq. (1.58)–(1.70) despreza a alteração de Lc pela proximidade das bocas; o modelo
   // segue esse regime desacoplado (cada boca com seu próprio dEndM), sem termo de acoplamento empírico.
-  const dEndM = isTri ? triDeqOneM : ((!isSlot) ? (Math.max(0.5, parseFloat(opts.ductDia) || 4.0) * 0.0254) : DeqM);
+  const dEndM = isTri ? triDeqOneM : ((!isSlot) ? (Math.max(0.5, parseFloat(opts.ductDia) || 4.0) * 0.0254) : slotDeqOneM);
   const deltaLM = kEnd * dEndM;
   const LvM = LeffM - deltaLM;
   const LvCm = LvM * 100.0;
@@ -6668,13 +6705,14 @@ function computePortGeometry(opts) {
     const extAreaCm2 = nTri * (0.5 * aCm * bCm + hypCm * tCm);
     vDuto = (extAreaCm2 * Math.max(1.0, LvCm)) / 1000.0;
   } else if (isSlot) {
+    const numSlots = Math.max(1, parseInt(opts.numSlots, 10) || 1);
     const wCm = Math.max(0.5, parseFloat(opts.slotW) || 35.0);
     const hCm = Math.max(0.5, parseFloat(opts.slotH) || 6.0);
     const tCm = (Math.max(1.0, parseFloat(opts.slotWallThick) || 18.0)) / 10.0;
     const extAreaCm2 = (portType === 'slot_wall')
       ? ((wCm + tCm) * (hCm + tCm))
       : ((wCm + 2 * tCm) * (hCm + 2 * tCm));
-    vDuto = (extAreaCm2 * Math.max(1.0, LvCm)) / 1000.0;
+    vDuto = numSlots * ((extAreaCm2 * Math.max(1.0, LvCm)) / 1000.0);
   } else {
     const dDia = Math.max(0.5, parseFloat(opts.ductDia) || 4.0);
     const dThick = Math.max(0.0, parseFloat(opts.ductThick) || 1.5);
@@ -8650,6 +8688,7 @@ function recalculate(opts = {}) {
         })
       : computePortGeometry({
           portType, numDucts: numD, ductDia: dDia, ductThick: dThick,
+          numSlots: (boxType === 'bass-reflex' && nDrivers === 2 && portLayoutSim !== 'center_shared' && isSlot) ? 2 : 1,
           slotW, slotH, slotWallThick,
           triCount: (boxType === 'bass-reflex' && portType === 'triangle' && nDrivers === 2) ? (triCount * 2) : triCount,
           triA, triB, Fb, Vb, c
@@ -11532,9 +11571,10 @@ function computeWoodlockFloors(opts) {
   const isPlanar = (boxType === 'planar');
   const isPlanarRound = (isPlanar && planarStyle === 'round' && opts.planarRearMode !== 'sealed');
   const isFreeAir = (boxType === 'free-air');
-  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || isSlot));
-  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && isSlot && slotOrient === 'vertical');
-  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
+  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || (isSlot && slotOrient === 'vertical')));
+  const isSingleChamber2x = (nDrivers === 2 && portLayout === 'center_shared' && (boxType === 'sealed' || (boxType === 'bass-reflex' && (portType === 'round' || isSlot))));
+  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSingleChamber2x && isSlot && slotOrient === 'vertical');
+  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSingleChamber2x);
 
   const pistonDiaCm = 2.0 * Math.sqrt(Math.max(1, Sd_cm2) / Math.PI);
   const diaRatio = pistonDiaCm / (tsDia * 2.54);
@@ -11717,19 +11757,20 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         if (sw > maxSw) sw = maxSw;
         // Lote 3: garante Lv > 0 de verdade (não apenas área laminar) e nunca deixa Sp abaixo do limiar
         const kEndLv0 = portEndCorrection(pType);
-        const spMinLv0 = bfSlotAreaForLv(vb0, fb0, kEndLv0, 0.065);
+        const vb0Eff = (!isBp0 && lastBuildPack?.acoustics?.hasCenterDiv) ? (vb0 / 2.0) : vb0;
+        const spMinLv0 = bfSlotAreaForLv(vb0Eff, fb0, kEndLv0, 0.065);
         if (sw * sh < spMinLv0) sh = Math.min(maxSh, Math.ceil((spMinLv0 / Math.max(1.0, sw)) * 2) / 2);
-        if (bfSlotLvCm(vb0, fb0, kEndLv0, sw * sh) <= 0) {
+        if (bfSlotLvCm(vb0Eff, fb0, kEndLv0, sw * sh) <= 0) {
           sh = Math.min(maxSh, Math.ceil((spMinLv0 / Math.max(1.0, sw)) * 2) / 2);
         }
         swEl.value = sw.toFixed(1);
         shEl.value = sh.toFixed(1);
         if (sw !== origSw || sh !== origSh) {
-          const lvFix = bfSlotLvCm(vb0, fb0, kEndLv0, sw * sh);
+          const lvFix = bfSlotLvCm(vb0Eff, fb0, kEndLv0, sw * sh);
           changes.push(`Régua ${origSw.toFixed(0)}×${origSh.toFixed(1)}→${sw.toFixed(0)}×${sh.toFixed(1)} cm (Lv ${lvFix.toFixed(1)} cm > 0)`);
           recalculate();
           updateWoodlock();
-        } else if (bfSlotLvCm(vb0, fb0, kEndLv0, sw * sh) <= 0) {
+        } else if (bfSlotLvCm(vb0Eff, fb0, kEndLv0, sw * sh) <= 0) {
           changes.push(`Régua ${sw.toFixed(0)}×${sh.toFixed(1)} cm: sem Lv>0 possível (Sp mín ${spMinLv0.toFixed(1)} cm²) — aumente Vb ou use duto redondo`);
         }
       }
@@ -11948,8 +11989,9 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         const origShR = parseFloat(shEl.value) || 8;
         const shMmR = Math.max(10, origShR * 10.0);
         const lvMaxM = Math.max(0.09, (cAvailR - Math.max(40, 0.75 * shMmR) - 5) / 1000.0);
-        const spMinR = bfSlotAreaForLv(vbR, fbR, kEndR, 0.065);
-        const spMaxR = bfSlotAreaForLv(vbR, fbR, kEndR, lvMaxM);
+        const vbEffR = lastBuildPack?.acoustics?.hasCenterDiv ? (vbR / 2.0) : vbR;
+        const spMinR = bfSlotAreaForLv(vbEffR, fbR, kEndR, 0.065);
+        const spMaxR = bfSlotAreaForLv(vbEffR, fbR, kEndR, lvMaxM);
         const swR = Math.max(10, Math.min(70, parseFloat(swElR.value) || 35));
         if (spMinR > spMaxR) {
           changes.push(`Régua H mantida em ${origShR.toFixed(1)} cm: sem Lv>0 dentro de C=${cAvailR.toFixed(0)} mm (Sp mín ${spMinR.toFixed(1)} > máx ${spMaxR.toFixed(1)} cm²) — use duto redondo/2 dutos`);
@@ -11961,7 +12003,7 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
             shEl.value = shNewR.toFixed(1);
             recalculate();
             updateWoodlock();
-            const lvAfterR = bfSlotLvCm(vbR, fbR, kEndR, swR * shNewR);
+            const lvAfterR = bfSlotLvCm(vbEffR, fbR, kEndR, swR * shNewR);
             changes.push(`Régua H ${origShR.toFixed(1)}→${shNewR.toFixed(1)} cm (Lv ${lvAfterR.toFixed(1)} cm, folga C)`);
           }
         }
@@ -12391,9 +12433,10 @@ function validateBuildGeometry(opts) {
   const isSideFiring = (portRouting === 'side_firing' && !isTri);
   const bpChambers = opts.bpChambers || null;
   const isBpSlot = !!(isBp && bpChambers && (boxType === 'bp4' || bpChambers.isBp6Parallel) && isSlot);
-  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && !isSideFiring && (portType === 'round' || isSlot));
-  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && !isSideFiring && isSlot && slotOrient === 'vertical');
-  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
+  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && !isSideFiring && (portType === 'round' || (isSlot && slotOrient === 'vertical')));
+  const isSingleChamber2x = (nDrivers === 2 && portLayout === 'center_shared' && (boxType === 'sealed' || (boxType === 'bass-reflex' && !isSideFiring && (portType === 'round' || isSlot))));
+  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSingleChamber2x && !isSideFiring && isSlot && slotOrient === 'vertical');
+  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSingleChamber2x);
   const triCount = Math.max(1, Math.min(4, parseInt(opts.triCount) || 4));
   const triAmm = (parseFloat(opts.triA) || 14.0) * 10.0;
   const triBmm = (parseFloat(opts.triB) || 14.0) * 10.0;
@@ -13458,9 +13501,10 @@ function updateWoodlock() {
   const portType = document.getElementById('portType')?.value || 'round';
   const isSlotType = (portType === 'slot' || portType === 'slot_wall');
   const isBpSlot = (isBp && isSlotType);
-  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || isSlotType));
-  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && isSlotType && slotOrient === 'vertical');
-  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
+  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || (isSlotType && slotOrient === 'vertical')));
+  const isSingleChamber2x = (nDrivers === 2 && portLayout === 'center_shared' && (boxType === 'sealed' || (boxType === 'bass-reflex' && (portType === 'round' || isSlotType))));
+  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSingleChamber2x && isSlotType && slotOrient === 'vertical');
+  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSingleChamber2x);
   const numDucts = isSharedCenterPort && portType === 'round' ? 1 : (parseInt(document.getElementById('numDucts').value) || 1);
   const ductDia = parseFloat(document.getElementById('ductDia').value) || 6.0;
   const ductThick = parseFloat(document.getElementById('ductThick').value) || 1.5;
@@ -13521,7 +13565,9 @@ function updateWoodlock() {
   const VbpRear = isBp ? (parseFloat(document.getElementById('vrInput')?.value) || 0) : 0;
   if (isVented) {
     portGeom = computePortGeometry({
-      portType, numDucts, ductDia, ductThick, slotW, slotH, slotWallThick, t,
+      portType, numDucts, ductDia, ductThick,
+      numSlots: (boxType === 'bass-reflex' && hasCenterDiv && isSlotType) ? 2 : 1,
+      slotW, slotH, slotWallThick, t,
       triCount: (hasCenterDiv && portType === 'triangle') ? (triCount * 2) : triCount,
       triA, triB, Fb, Vb, c: cVal
     });
@@ -13782,7 +13828,7 @@ function updateWoodlock() {
   const isSideFiring = (boxType === 'bass-reflex' && portRoutingRaw === 'side_firing' && !(portGeom && portGeom.isTri));
   const isSlotFrontReduced = (isVented && !isBp && !isSideFiring && portGeom && portGeom.isSlot);
   const isTriFrontEmbedded = (isVented && !isBp && portGeom && portGeom.isTri);
-  const isSharedSlotVert = (isSharedCenterPort && isSlotType);
+  const isSharedSlotVert = (isSharedCenterPort && isSlotType && slotOrient === 'vertical');
   const isFullExternalFront = (!isFreeAir && !isPlanar && !isSlotFrontReduced && !isTriFrontEmbedded && !isSharedSlotVert);
   const rearH = isFullExternalFront
     ? (isTrap ? (E_ext / Math.cos((angle * Math.PI) / 180.0)) : E_ext)
@@ -14068,13 +14114,30 @@ function updateWoodlock() {
         pieces.push(pLine);
         portBom.push(pLine);
       } else if (isSharedSlotVert) {
-        const pLine = {
-          kind: 'port', orient: 'DUTO_UNICO_V', name: `Parede Duto Único Vertical [2× B×R]`,
-          qty: 2, w: B, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * B * lvMm) / 1e6,
-          note: `2× MDF ${slotWallThick}mm paralelas no centro (abertura A3=${(slotH * 10).toFixed(0)} mm × Lv=${lvMm} mm)`
-        };
-        pieces.push(pLine);
-        portBom.push(pLine);
+        const portRoutingEffSV = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+        const depthSV = (portRoutingEffSV === 'l_bend' && portOffsetMm < 0)
+          ? Math.max(40, Math.min(C_top, D_bot) + portOffsetMm)
+          : Math.min(C_top, D_bot);
+        const rpSV = computePortRoutingPlan({
+          portRouting: portRoutingEffSV, portType, slotOrient: 'vertical', A, B,
+          C_min: depthSV, t,
+          lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 1, hasCenterDiv: false
+        });
+        if (portRoutingEffSV === 'l_bend' && rpSV.l2Mm >= 10) {
+          const l1Cut = Math.round(rpSV.l1Mm), l2Cut = Math.round(rpSV.l2Mm);
+          const pL1 = { kind: 'port', orient: 'DUTO_UNICO_V', name: `Parede Duto Único Vertical em T — Trecho 1 [2× B×L1]`, qty: 2, w: B, h: l1Cut, t: slotWallThick, bev: 0.0, area: (2.0 * B * l1Cut) / 1e6, note: `2× MDF ${slotWallThick}mm paralelas no centro — Trecho 1: L1 = ${l1Cut} mm (canal constante = ${Math.round(rpSV.clearBackMm)} mm)` };
+          const pL2 = { kind: 'port', orient: 'DUTO_L2', name: `Parede Duto Único Vertical em T — Trecho 2 [2× B×L2]`, qty: 2, w: B, h: l2Cut, t: slotWallThick, bev: isTrap ? bev : 0.0, area: (2.0 * B * l2Cut) / 1e6, note: `2× MDF ${slotWallThick}mm dobra 90° simétrica no fundo: L2 = ${l2Cut} mm (Lv = ${lvMm} mm)` };
+          pieces.push(pL1, pL2);
+          portBom.push(pL1, pL2);
+        } else {
+          const pLine = {
+            kind: 'port', orient: 'DUTO_UNICO_V', name: `Parede Duto Único Vertical [2× B×R]`,
+            qty: 2, w: B, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * B * lvMm) / 1e6,
+            note: `2× MDF ${slotWallThick}mm paralelas no centro (abertura A3=${(slotH * 10).toFixed(0)} mm × Lv=${lvMm} mm)`
+          };
+          pieces.push(pLine);
+          portBom.push(pLine);
+        }
       } else if (isDualVertSlot) {
         const portRoutingEff2V = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
         const depth2V = (portRoutingEff2V === 'l_bend' && portOffsetMm < 0)
@@ -14488,7 +14551,7 @@ function updateWoodlock() {
   toggleFieldGroup('planarTargetPeakHz', isPlanar);
   toggleFieldGroup('wlAngle', shape === 'trapezoidal');
   toggleFieldGroup('wlSlotOrient', isSlotType && !isPlanar && !isFreeAir);
-  toggleFieldGroup('wlPortLayout', nDrivers >= 2 && boxType === 'bass-reflex');
+  toggleFieldGroup('wlPortLayout', nDrivers >= 2 && (boxType === 'bass-reflex' || boxType === 'sealed'));
   toggleFieldGroup('wlPortRouting', boxType === 'bass-reflex');
   toggleFieldGroup('wlPortOffset', (isVented || isPlanarVented) && !isFreeAir);
   toggleFieldGroup('wlShape', !isFreeAir);
@@ -15326,7 +15389,7 @@ function buildPgsGeometryModel(pack) {
       } else if (isSharedVertP) {
         const slotHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
         const a3 = (slotHole && slotHole.w) ? slotHole.w : 70;
-        const [zStartSlot, slotDrawLen] = clampSpan(D_ext + portOff, p.h);
+        const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(D_ext + portOff, p.h, t, ac, pack, { isTrap: isTrapModel, B, C, D });
         const xLeftWall = t + (A - a3 - 2 * p.t) / 2;
         const xRightWall = xLeftWall + p.t + a3;
         origin = [+xLeftWall.toFixed(1), t, +zStartSlot.toFixed(1)];
@@ -17288,11 +17351,17 @@ function bfResolveSlotL2Part(ac, p, pack, t, F, E, A, B, D_ext, portOff, trapInf
     const sy = slotHole && Number.isFinite(slotHole.yInt)
       ? Math.max(t, Math.min(E - t - p.w, t + slotHole.yInt - p.w / 2))
       : t;
-    const chamberA = (ac.isDualVertSlot && p.qty === 2) ? Math.max(80, (A - t) / 2) : A;
+    const chamberA = ((ac.isDualVertSlot || ac.isSharedCenterPort) && p.qty === 2) ? Math.max(80, (A - t) / 2) : A;
     const maxL2X = Math.max(10, chamberA - sw - p.t);
     const l2X = Math.min(p.h, maxL2X);
     let oxL2 = +(t + sw + p.t).toFixed(1);
-    if (ac.isDualVertSlot && p.qty === 2) {
+    if (ac.isSharedCenterPort && p.qty === 2) {
+      const xLeftWall = t + (A - sw - 2 * p.t) / 2;
+      const xRightWall = xLeftWall + p.t + sw;
+      oxL2 = +Math.max(t, xLeftWall - l2X).toFixed(1);
+      const xRight = +Math.min(F - t - l2X, xRightWall + p.t).toFixed(1);
+      extraMeta.sharedCenterSlot = { xLeft: oxL2, xRight };
+    } else if (ac.isDualVertSlot && p.qty === 2) {
       const xRight = +(F - t - sw - p.t - l2X).toFixed(1);
       extraMeta.sharedCenterSlot = { xLeft: oxL2, xRight };
     }

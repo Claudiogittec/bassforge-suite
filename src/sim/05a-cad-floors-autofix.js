@@ -88,9 +88,10 @@ function computeWoodlockFloors(opts) {
   const isPlanar = (boxType === 'planar');
   const isPlanarRound = (isPlanar && planarStyle === 'round' && opts.planarRearMode !== 'sealed');
   const isFreeAir = (boxType === 'free-air');
-  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || isSlot));
-  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && isSlot && slotOrient === 'vertical');
-  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
+  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || (isSlot && slotOrient === 'vertical')));
+  const isSingleChamber2x = (nDrivers === 2 && portLayout === 'center_shared' && (boxType === 'sealed' || (boxType === 'bass-reflex' && (portType === 'round' || isSlot))));
+  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSingleChamber2x && isSlot && slotOrient === 'vertical');
+  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSingleChamber2x);
 
   const pistonDiaCm = 2.0 * Math.sqrt(Math.max(1, Sd_cm2) / Math.PI);
   const diaRatio = pistonDiaCm / (tsDia * 2.54);
@@ -273,19 +274,20 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         if (sw > maxSw) sw = maxSw;
         // Lote 3: garante Lv > 0 de verdade (não apenas área laminar) e nunca deixa Sp abaixo do limiar
         const kEndLv0 = portEndCorrection(pType);
-        const spMinLv0 = bfSlotAreaForLv(vb0, fb0, kEndLv0, 0.065);
+        const vb0Eff = (!isBp0 && lastBuildPack?.acoustics?.hasCenterDiv) ? (vb0 / 2.0) : vb0;
+        const spMinLv0 = bfSlotAreaForLv(vb0Eff, fb0, kEndLv0, 0.065);
         if (sw * sh < spMinLv0) sh = Math.min(maxSh, Math.ceil((spMinLv0 / Math.max(1.0, sw)) * 2) / 2);
-        if (bfSlotLvCm(vb0, fb0, kEndLv0, sw * sh) <= 0) {
+        if (bfSlotLvCm(vb0Eff, fb0, kEndLv0, sw * sh) <= 0) {
           sh = Math.min(maxSh, Math.ceil((spMinLv0 / Math.max(1.0, sw)) * 2) / 2);
         }
         swEl.value = sw.toFixed(1);
         shEl.value = sh.toFixed(1);
         if (sw !== origSw || sh !== origSh) {
-          const lvFix = bfSlotLvCm(vb0, fb0, kEndLv0, sw * sh);
+          const lvFix = bfSlotLvCm(vb0Eff, fb0, kEndLv0, sw * sh);
           changes.push(`Régua ${origSw.toFixed(0)}×${origSh.toFixed(1)}→${sw.toFixed(0)}×${sh.toFixed(1)} cm (Lv ${lvFix.toFixed(1)} cm > 0)`);
           recalculate();
           updateWoodlock();
-        } else if (bfSlotLvCm(vb0, fb0, kEndLv0, sw * sh) <= 0) {
+        } else if (bfSlotLvCm(vb0Eff, fb0, kEndLv0, sw * sh) <= 0) {
           changes.push(`Régua ${sw.toFixed(0)}×${sh.toFixed(1)} cm: sem Lv>0 possível (Sp mín ${spMinLv0.toFixed(1)} cm²) — aumente Vb ou use duto redondo`);
         }
       }
@@ -504,8 +506,9 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         const origShR = parseFloat(shEl.value) || 8;
         const shMmR = Math.max(10, origShR * 10.0);
         const lvMaxM = Math.max(0.09, (cAvailR - Math.max(40, 0.75 * shMmR) - 5) / 1000.0);
-        const spMinR = bfSlotAreaForLv(vbR, fbR, kEndR, 0.065);
-        const spMaxR = bfSlotAreaForLv(vbR, fbR, kEndR, lvMaxM);
+        const vbEffR = lastBuildPack?.acoustics?.hasCenterDiv ? (vbR / 2.0) : vbR;
+        const spMinR = bfSlotAreaForLv(vbEffR, fbR, kEndR, 0.065);
+        const spMaxR = bfSlotAreaForLv(vbEffR, fbR, kEndR, lvMaxM);
         const swR = Math.max(10, Math.min(70, parseFloat(swElR.value) || 35));
         if (spMinR > spMaxR) {
           changes.push(`Régua H mantida em ${origShR.toFixed(1)} cm: sem Lv>0 dentro de C=${cAvailR.toFixed(0)} mm (Sp mín ${spMinR.toFixed(1)} > máx ${spMaxR.toFixed(1)} cm²) — use duto redondo/2 dutos`);
@@ -517,7 +520,7 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
             shEl.value = shNewR.toFixed(1);
             recalculate();
             updateWoodlock();
-            const lvAfterR = bfSlotLvCm(vbR, fbR, kEndR, swR * shNewR);
+            const lvAfterR = bfSlotLvCm(vbEffR, fbR, kEndR, swR * shNewR);
             changes.push(`Régua H ${origShR.toFixed(1)}→${shNewR.toFixed(1)} cm (Lv ${lvAfterR.toFixed(1)} cm, folga C)`);
           }
         }

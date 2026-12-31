@@ -838,6 +838,7 @@ function loadPreset(opts = {}) {
     return;
   }
   activeDbDriverName = '';
+  if (typeof _lastSimNumDrivers !== 'undefined') _lastSimNumDrivers = 1;
   const presetProv = bfEvaluateDriverProvenance({
     origin: key === 'bfrd01' ? 'synthetic_reference' : 'datasheet',
     fs: p.Fs, vas: p.Vas, qes: p.Qes, qms: p.Qms, re: p.Re, sd: p.Sd, xmax: p.Xmax, pe: p.Pe

@@ -164,9 +164,10 @@ function validateBuildGeometry(opts) {
   const isSideFiring = (portRouting === 'side_firing' && !isTri);
   const bpChambers = opts.bpChambers || null;
   const isBpSlot = !!(isBp && bpChambers && (boxType === 'bp4' || bpChambers.isBp6Parallel) && isSlot);
-  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && !isSideFiring && (portType === 'round' || isSlot));
-  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && !isSideFiring && isSlot && slotOrient === 'vertical');
-  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
+  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && !isSideFiring && (portType === 'round' || (isSlot && slotOrient === 'vertical')));
+  const isSingleChamber2x = (nDrivers === 2 && portLayout === 'center_shared' && (boxType === 'sealed' || (boxType === 'bass-reflex' && !isSideFiring && (portType === 'round' || isSlot))));
+  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSingleChamber2x && !isSideFiring && isSlot && slotOrient === 'vertical');
+  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSingleChamber2x);
   const triCount = Math.max(1, Math.min(4, parseInt(opts.triCount) || 4));
   const triAmm = (parseFloat(opts.triA) || 14.0) * 10.0;
   const triBmm = (parseFloat(opts.triB) || 14.0) * 10.0;

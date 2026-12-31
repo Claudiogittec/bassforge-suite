@@ -755,14 +755,39 @@ function buildExportSidecarManifest(format, meta) {
   };
 }
 
+let _lastSimNumDrivers = 1;
 function onSimNumDriversChange() {
-  const n = parseInt(document.getElementById('simNumDrivers')?.value) || 1;
+  const n = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
+  const prevN = Math.max(1, _lastSimNumDrivers || 1);
+  _lastSimNumDrivers = n;
   const elSpk = document.getElementById('elNumSpk');
   if (elSpk && parseInt(elSpk.value) !== n) elSpk.value = n;
   updateFbLockButtonUI();
   if (isAutoTune && typeof runAutoDesignForCurrentState === 'function') {
     runAutoDesignForCurrentState('drivers', { enableHpfIfNeeded: false });
     return;
+  }
+  if (n !== prevN) {
+    const ratio = n / prevN;
+    const vbEl = document.getElementById('vbInput');
+    if (vbEl) {
+      const curVb = parseFloat(vbEl.value);
+      if (Number.isFinite(curVb) && curVb > 0) {
+        const nextVb = +(curVb * ratio).toFixed(1);
+        vbEl.value = String(nextVb);
+        if (typeof syncSliderRange === 'function') syncSliderRange('vbRange', nextVb, 5);
+      }
+    }
+    const curBoxType = document.getElementById('boxType')?.value || '';
+    const vrEl = (curBoxType === 'bp4' || curBoxType === 'bp6') ? document.getElementById('vrInput') : null;
+    if (vrEl) {
+      const curVr = parseFloat(vrEl.value);
+      if (Number.isFinite(curVr) && curVr > 0) {
+        const nextVr = +(curVr * ratio).toFixed(1);
+        vrEl.value = String(nextVr);
+        if (typeof syncSliderRange === 'function') syncSliderRange('vrRange', nextVr, 5);
+      }
+    }
   }
   recalculate();
   autofixWoodlockGeometry(`alteração para ${n}× drivers`);

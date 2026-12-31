@@ -902,6 +902,7 @@ function recalculate(opts = {}) {
         })
       : computePortGeometry({
           portType, numDucts: numD, ductDia: dDia, ductThick: dThick,
+          numSlots: (boxType === 'bass-reflex' && nDrivers === 2 && portLayoutSim !== 'center_shared' && isSlot) ? 2 : 1,
           slotW, slotH, slotWallThick,
           triCount: (boxType === 'bass-reflex' && portType === 'triangle' && nDrivers === 2) ? (triCount * 2) : triCount,
           triA, triB, Fb, Vb, c

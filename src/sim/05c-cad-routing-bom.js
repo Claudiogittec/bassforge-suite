@@ -257,9 +257,10 @@ function updateWoodlock() {
   const portType = document.getElementById('portType')?.value || 'round';
   const isSlotType = (portType === 'slot' || portType === 'slot_wall');
   const isBpSlot = (isBp && isSlotType);
-  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || isSlotType));
-  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSharedCenterPort && isSlotType && slotOrient === 'vertical');
-  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSharedCenterPort);
+  const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || (isSlotType && slotOrient === 'vertical')));
+  const isSingleChamber2x = (nDrivers === 2 && portLayout === 'center_shared' && (boxType === 'sealed' || (boxType === 'bass-reflex' && (portType === 'round' || isSlotType))));
+  const isDualVertSlot = (boxType === 'bass-reflex' && nDrivers === 2 && !isSingleChamber2x && isSlotType && slotOrient === 'vertical');
+  const hasCenterDiv = (!isFreeAir && !isBp && nDrivers === 2 && !isSingleChamber2x);
   const numDucts = isSharedCenterPort && portType === 'round' ? 1 : (parseInt(document.getElementById('numDucts').value) || 1);
   const ductDia = parseFloat(document.getElementById('ductDia').value) || 6.0;
   const ductThick = parseFloat(document.getElementById('ductThick').value) || 1.5;
@@ -320,7 +321,9 @@ function updateWoodlock() {
   const VbpRear = isBp ? (parseFloat(document.getElementById('vrInput')?.value) || 0) : 0;
   if (isVented) {
     portGeom = computePortGeometry({
-      portType, numDucts, ductDia, ductThick, slotW, slotH, slotWallThick, t,
+      portType, numDucts, ductDia, ductThick,
+      numSlots: (boxType === 'bass-reflex' && hasCenterDiv && isSlotType) ? 2 : 1,
+      slotW, slotH, slotWallThick, t,
       triCount: (hasCenterDiv && portType === 'triangle') ? (triCount * 2) : triCount,
       triA, triB, Fb, Vb, c: cVal
     });
@@ -581,7 +584,7 @@ function updateWoodlock() {
   const isSideFiring = (boxType === 'bass-reflex' && portRoutingRaw === 'side_firing' && !(portGeom && portGeom.isTri));
   const isSlotFrontReduced = (isVented && !isBp && !isSideFiring && portGeom && portGeom.isSlot);
   const isTriFrontEmbedded = (isVented && !isBp && portGeom && portGeom.isTri);
-  const isSharedSlotVert = (isSharedCenterPort && isSlotType);
+  const isSharedSlotVert = (isSharedCenterPort && isSlotType && slotOrient === 'vertical');
   const isFullExternalFront = (!isFreeAir && !isPlanar && !isSlotFrontReduced && !isTriFrontEmbedded && !isSharedSlotVert);
   const rearH = isFullExternalFront
     ? (isTrap ? (E_ext / Math.cos((angle * Math.PI) / 180.0)) : E_ext)
@@ -867,13 +870,30 @@ function updateWoodlock() {
         pieces.push(pLine);
         portBom.push(pLine);
       } else if (isSharedSlotVert) {
-        const pLine = {
-          kind: 'port', orient: 'DUTO_UNICO_V', name: `Parede Duto Único Vertical [2× B×R]`,
-          qty: 2, w: B, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * B * lvMm) / 1e6,
-          note: `2× MDF ${slotWallThick}mm paralelas no centro (abertura A3=${(slotH * 10).toFixed(0)} mm × Lv=${lvMm} mm)`
-        };
-        pieces.push(pLine);
-        portBom.push(pLine);
+        const portRoutingEffSV = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
+        const depthSV = (portRoutingEffSV === 'l_bend' && portOffsetMm < 0)
+          ? Math.max(40, Math.min(C_top, D_bot) + portOffsetMm)
+          : Math.min(C_top, D_bot);
+        const rpSV = computePortRoutingPlan({
+          portRouting: portRoutingEffSV, portType, slotOrient: 'vertical', A, B,
+          C_min: depthSV, t,
+          lvMm: Math.max(0, lvMm - portOffsetMm), slotHmm: slotH * 10.0, slotWallThick, numDucts: 1, hasCenterDiv: false
+        });
+        if (portRoutingEffSV === 'l_bend' && rpSV.l2Mm >= 10) {
+          const l1Cut = Math.round(rpSV.l1Mm), l2Cut = Math.round(rpSV.l2Mm);
+          const pL1 = { kind: 'port', orient: 'DUTO_UNICO_V', name: `Parede Duto Único Vertical em T — Trecho 1 [2× B×L1]`, qty: 2, w: B, h: l1Cut, t: slotWallThick, bev: 0.0, area: (2.0 * B * l1Cut) / 1e6, note: `2× MDF ${slotWallThick}mm paralelas no centro — Trecho 1: L1 = ${l1Cut} mm (canal constante = ${Math.round(rpSV.clearBackMm)} mm)` };
+          const pL2 = { kind: 'port', orient: 'DUTO_L2', name: `Parede Duto Único Vertical em T — Trecho 2 [2× B×L2]`, qty: 2, w: B, h: l2Cut, t: slotWallThick, bev: isTrap ? bev : 0.0, area: (2.0 * B * l2Cut) / 1e6, note: `2× MDF ${slotWallThick}mm dobra 90° simétrica no fundo: L2 = ${l2Cut} mm (Lv = ${lvMm} mm)` };
+          pieces.push(pL1, pL2);
+          portBom.push(pL1, pL2);
+        } else {
+          const pLine = {
+            kind: 'port', orient: 'DUTO_UNICO_V', name: `Parede Duto Único Vertical [2× B×R]`,
+            qty: 2, w: B, h: lvMm, t: slotWallThick, bev: 0.0, area: (2.0 * B * lvMm) / 1e6,
+            note: `2× MDF ${slotWallThick}mm paralelas no centro (abertura A3=${(slotH * 10).toFixed(0)} mm × Lv=${lvMm} mm)`
+          };
+          pieces.push(pLine);
+          portBom.push(pLine);
+        }
       } else if (isDualVertSlot) {
         const portRoutingEff2V = (boxType === 'bass-reflex') ? portRoutingRaw : 'straight';
         const depth2V = (portRoutingEff2V === 'l_bend' && portOffsetMm < 0)
@@ -1287,7 +1307,7 @@ function updateWoodlock() {
   toggleFieldGroup('planarTargetPeakHz', isPlanar);
   toggleFieldGroup('wlAngle', shape === 'trapezoidal');
   toggleFieldGroup('wlSlotOrient', isSlotType && !isPlanar && !isFreeAir);
-  toggleFieldGroup('wlPortLayout', nDrivers >= 2 && boxType === 'bass-reflex');
+  toggleFieldGroup('wlPortLayout', nDrivers >= 2 && (boxType === 'bass-reflex' || boxType === 'sealed'));
   toggleFieldGroup('wlPortRouting', boxType === 'bass-reflex');
   toggleFieldGroup('wlPortOffset', (isVented || isPlanarVented) && !isFreeAir);
   toggleFieldGroup('wlShape', !isFreeAir);

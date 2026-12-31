@@ -597,7 +597,7 @@ function buildPgsGeometryModel(pack) {
       } else if (isSharedVertP) {
         const slotHole = (pack.baffleHoles || []).find(hl => hl.kind === 'port' && hl.shape === 'slot');
         const a3 = (slotHole && slotHole.w) ? slotHole.w : 70;
-        const [zStartSlot, slotDrawLen] = clampSpan(D_ext + portOff, p.h);
+        const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(D_ext + portOff, p.h, t, ac, pack, { isTrap: isTrapModel, B, C, D });
         const xLeftWall = t + (A - a3 - 2 * p.t) / 2;
         const xRightWall = xLeftWall + p.t + a3;
         origin = [+xLeftWall.toFixed(1), t, +zStartSlot.toFixed(1)];
