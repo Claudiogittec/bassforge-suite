@@ -353,7 +353,8 @@ function updateWoodlock() {
     });
     const lvVentBounds = Math.max(50, Math.round(Math.max(0, planarVentGeom.LvCm || 0) * 10.0));
     const estRearDepthMm = Math.round(((Vb + Vsub + (planarVentGeom.vDuto || 0)) * 1e6) / Math.max(1, A * B));
-    const maxInPlanar = Math.max(t, Math.min(400, estRearDepthMm - 55));
+    const gLimPlanar = Math.max(t, Math.round((planarTg && planarTg.recuoG) ? planarTg.recuoG : t));
+    const maxInPlanar = Math.max(t, Math.min(gLimPlanar, estRearDepthMm - 55));
     const offBounds = getPortOffsetBounds({ boxType, portType: planarVentGeom.portType, lvMm: lvVentBounds, t, maxInMm: maxInPlanar });
     portOffsetMm = Math.max(offBounds.min, Math.min(offBounds.max, portOffsetMm));
     if (portOffsetEl) {
