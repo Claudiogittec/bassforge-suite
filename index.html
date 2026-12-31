@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="d25fcc59424c">
+<meta name="bf-build-id" content="ce4de133ad88">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -117,6 +117,12 @@
   .sb-icon-toggle .sb-icon-pane { opacity: 0.18; transition: opacity 0.12s; }
   .sb-icon-toggle.active { color: var(--accent); background: var(--accent-muted); border-color: var(--accent-border); }
   .sb-icon-toggle.active .sb-icon-pane { opacity: 0.42; }
+  .sb-icon-toggle--sm { width: 22px; height: 22px; }
+  .sb-hdr-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+  .sb-hdr-label { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .sb-ts-link { background: none; border: none; color: var(--accent); font-family: var(--mono); font-size: 11px; font-weight: 600; cursor: pointer; padding: 0 2px; }
+  .sb-ts-link:hover { color: var(--accent-hover); }
+  #driverPreset { width: 100%; height: 28px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; color: var(--text-main); font-size: 11.5px; padding: 3px 7px; }
   .topbar-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .brand-title { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--text-main); letter-spacing: 0.4px; }
   .brand-accent { color: var(--accent); font-weight: 600; }
@@ -1347,6 +1353,7 @@
     .sidebar { width: 100%; height: auto; overflow: visible; border-right: none; border-bottom: 1px solid var(--border); }
     .sidebar.collapsed { height: 0 !important; border-bottom: none !important; }
     .sidebar-rail { display: none; }
+    .sidebar-rail.is-collapsed { display: flex; width: 100%; height: 24px; border-right: none; border-bottom: 1px solid var(--border); }
     main { height: auto; flex: 0 0 auto; width: 100%; min-width: 0; max-width: 100%; overflow: visible; }
     .tabs-bar { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; min-width: 0; max-width: 100%; }
     .tabs-bar [role="tablist"], .tabs-bar > div { flex-shrink: 0; }
@@ -1387,13 +1394,6 @@
 
 <header class="desktop-topbar">
   <div class="brand">
-    <button type="button" class="sb-icon-toggle active" id="tbToggleSidebar" onclick="toggleQuickSidebar()" aria-label="Ocultar / Mostrar Painel Lateral (F9)" aria-expanded="true" title="Ocultar Painel Lateral (F9)">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.3"/>
-        <path class="sb-icon-pane" d="M2.2 3.2H5.6V12.8H2.2C1.9 12.8 1.7 12.6 1.7 12.3V3.7C1.7 3.4 1.9 3.2 2.2 3.2Z" fill="currentColor"/>
-        <line x1="5.8" y1="2.5" x2="5.8" y2="13.5" stroke="currentColor" stroke-width="1.3"/>
-      </svg>
-    </button>
     <svg width="22" height="22" viewBox="0 0 28 28" fill="none" aria-hidden="true">
       <rect x="1" y="1" width="26" height="26" rx="5" fill="#10141b" stroke="#38a3d1" stroke-opacity="0.6" stroke-width="1.4"/>
       <circle cx="14" cy="14" r="7.5" stroke="#38a3d1" stroke-width="1.5"/>
@@ -1508,14 +1508,22 @@
 
 <div class="app-container">
   
-  <!-- PAINEL LATERAL INSPETOR DE PROPRIEDADES (F9) -->
   <aside class="sidebar" id="quickSidebar">
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
-      <span style="font-family:var(--mono); font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.4px;">Transdutor</span>
-      <button type="button" onclick="openConfigModal('modalDriver')" style="background:none; border:none; color:var(--accent); font-family:var(--mono); font-size:11px; font-weight:600; cursor:pointer;">T/S (F2) ▸</button>
+    <div class="sb-hdr-row">
+      <span class="sb-hdr-label">Transdutor</span>
+      <div class="fx-4">
+        <button type="button" class="sb-ts-link" onclick="openConfigModal('modalDriver')">T/S (F2) ▸</button>
+        <button type="button" class="sb-icon-toggle sb-icon-toggle--sm active" id="tbToggleSidebar" onclick="toggleQuickSidebar()" aria-label="Ocultar / Mostrar Painel Lateral (F9)" aria-expanded="true" title="Ocultar Painel Lateral (F9)">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.3"/>
+            <path class="sb-icon-pane" d="M2.2 3.2H5.6V12.8H2.2C1.9 12.8 1.7 12.6 1.7 12.3V3.7C1.7 3.4 1.9 3.2 2.2 3.2Z" fill="currentColor"/>
+            <line x1="5.8" y1="2.5" x2="5.8" y2="13.5" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+        </button>
+      </div>
     </div>
     <div style="margin-bottom:7px;">
-      <select id="driverPreset" aria-label="Selecionar Driver" onchange="loadPreset({ autoDesign: true })" style="width:100%; height:28px; background:var(--bg-input); border:1px solid var(--border); border-radius:4px; color:var(--text-main); font-size:11.5px; padding:3px 7px;">
+      <select id="driverPreset" aria-label="Selecionar Driver" onchange="loadPreset({ autoDesign: true })">
         <optgroup label="Drivers de Referência">
           <option value="bfrd01" selected>BFRD-01 Referência BassForge (300W)</option>
           <option value="ref_freeair">Dayton Audio PCS12-4 (12" · 360W · Free-Air)</option>
@@ -2620,7 +2628,7 @@
       <div data-mpane="pref-sys" class="fx-col" style="display:none;">
         <div class="panel-readout" style="font-family:var(--mono); font-size:11px;">
           <div><b>BassForge SUITE</b> · Versão v2.0.0</div>
-          <div style="color:var(--text-muted); margin-top:2px;">Build: d25fcc59424c · Estágio: v2.0</div>
+          <div style="color:var(--text-muted); margin-top:2px;">Build: ce4de133ad88 · Estágio: v2.0</div>
           <div style="color:var(--text-muted); margin-top:2px;">Preferências salvas localmente no navegador (BASSFORGE_PREFS_V1).</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -2831,7 +2839,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "d25fcc59424c";
+const BF_BUILD_ID = "ce4de133ad88";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});

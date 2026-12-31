@@ -22,13 +22,6 @@
 
 <header class="desktop-topbar">
   <div class="brand">
-    <button type="button" class="sb-icon-toggle active" id="tbToggleSidebar" onclick="toggleQuickSidebar()" aria-label="Ocultar / Mostrar Painel Lateral (F9)" aria-expanded="true" title="Ocultar Painel Lateral (F9)">
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-        <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.3"/>
-        <path class="sb-icon-pane" d="M2.2 3.2H5.6V12.8H2.2C1.9 12.8 1.7 12.6 1.7 12.3V3.7C1.7 3.4 1.9 3.2 2.2 3.2Z" fill="currentColor"/>
-        <line x1="5.8" y1="2.5" x2="5.8" y2="13.5" stroke="currentColor" stroke-width="1.3"/>
-      </svg>
-    </button>
     <svg width="22" height="22" viewBox="0 0 28 28" fill="none" aria-hidden="true">
       <rect x="1" y="1" width="26" height="26" rx="5" fill="#10141b" stroke="#38a3d1" stroke-opacity="0.6" stroke-width="1.4"/>
       <circle cx="14" cy="14" r="7.5" stroke="#38a3d1" stroke-width="1.5"/>
@@ -143,14 +136,22 @@
 
 <div class="app-container">
   
-  <!-- PAINEL LATERAL INSPETOR DE PROPRIEDADES (F9) -->
   <aside class="sidebar" id="quickSidebar">
-    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
-      <span style="font-family:var(--mono); font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.4px;">Transdutor</span>
-      <button type="button" onclick="openConfigModal('modalDriver')" style="background:none; border:none; color:var(--accent); font-family:var(--mono); font-size:11px; font-weight:600; cursor:pointer;">T/S (F2) ▸</button>
+    <div class="sb-hdr-row">
+      <span class="sb-hdr-label">Transdutor</span>
+      <div class="fx-4">
+        <button type="button" class="sb-ts-link" onclick="openConfigModal('modalDriver')">T/S (F2) ▸</button>
+        <button type="button" class="sb-icon-toggle sb-icon-toggle--sm active" id="tbToggleSidebar" onclick="toggleQuickSidebar()" aria-label="Ocultar / Mostrar Painel Lateral (F9)" aria-expanded="true" title="Ocultar Painel Lateral (F9)">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor" stroke-width="1.3"/>
+            <path class="sb-icon-pane" d="M2.2 3.2H5.6V12.8H2.2C1.9 12.8 1.7 12.6 1.7 12.3V3.7C1.7 3.4 1.9 3.2 2.2 3.2Z" fill="currentColor"/>
+            <line x1="5.8" y1="2.5" x2="5.8" y2="13.5" stroke="currentColor" stroke-width="1.3"/>
+          </svg>
+        </button>
+      </div>
     </div>
     <div style="margin-bottom:7px;">
-      <select id="driverPreset" aria-label="Selecionar Driver" onchange="loadPreset({ autoDesign: true })" style="width:100%; height:28px; background:var(--bg-input); border:1px solid var(--border); border-radius:4px; color:var(--text-main); font-size:11.5px; padding:3px 7px;">
+      <select id="driverPreset" aria-label="Selecionar Driver" onchange="loadPreset({ autoDesign: true })">
         <optgroup label="Drivers de Referência">
           <option value="bfrd01" selected>BFRD-01 Referência BassForge (300W)</option>
           <option value="ref_freeair">Dayton Audio PCS12-4 (12" · 360W · Free-Air)</option>
