@@ -218,7 +218,7 @@ function evalBandPassFrequency(m, f) {
 // guia de onda frontal 1D com atenuação visco-térmica e impedância de radiação
 // de Beranek em semi-espaço 2pi, diferenciando Planar Quadrado vs Triângulo/Euclides.
 // =========================================================================
-function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlotPos, recuoGInput, c4Input, zLegInput, planarRearMode }) {
+function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlotPos, recuoGInput, c4Input, zLegInput, planarRearMode, portOffsetMm = 0 }) {
   const A_mm = Math.max(150, parseFloat(A) || 550);
   const B_mm = Math.max(150, parseFloat(B) || 480);
   const t_mm = Math.max(6, parseFloat(t) || 18);
@@ -234,6 +234,10 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
 
   const nBays = (nDrv >= 2) ? 2 : 1;
   const bayA_mm = (nBays === 2) ? Math.max(120, (A_mm - t_mm) / 2.0) : A_mm;
+
+  const inShiftMm = (rearMode !== 'sealed' && Number.isFinite(Number(portOffsetMm)) && Number(portOffsetMm) < 0)
+    ? Math.min(recuoG, -Number(portOffsetMm)) : 0;
+  const mouthFrac = recuoG > 0 ? Math.max(0, 1.0 - inShiftMm / recuoG) : 1.0;
 
   let C4 = null, Z_leg = null, S_side = null, Z_hyp = null;
   let isAutoC4 = true, isAutoZLeg = true;
@@ -261,7 +265,7 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
     Z_leg = isAutoZLeg
       ? Math.round(Math.min(A_mm, B_mm) * 0.22)
       : Math.round(Math.max(20, Math.min(maxZLeg, rawZ)));
-    // Seção octogonal do túnel por baia: A_bay*B - 4*(0.5*zl^2) = A_bay*B - 2*zl^2
+    // Seção octogonal do túnel por baia: A_bay*B - 4*(0.5*zl^2) = A_bay*B - 2*zl^2 (ponderada por mouthFrac no modo Euclides)
     const zlBay = (nBays === 2)
       ? Math.min(Z_leg, isAutoZLeg ? bayA_mm * 0.28 : Math.floor(bayA_mm * 0.45))
       : Z_leg;
@@ -271,8 +275,10 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
     const a_m = bayA_mm / 1000.0;
     const b_m = B_mm / 1000.0;
     const z_m = zlBay / 1000.0;
-    St_bay_m2 = Math.max(0.01, a_m * b_m - 2.0 * z_m * z_m);
-    Pt_bay_m = Math.max(0.2, 2.0 * (a_m - 2.0 * z_m) + 2.0 * (b_m - 2.0 * z_m) + 4.0 * Math.SQRT2 * z_m);
+    const ptOct = Math.max(0.2, 2.0 * (a_m - 2.0 * z_m) + 2.0 * (b_m - 2.0 * z_m) + 4.0 * Math.SQRT2 * z_m);
+    const ptRect = Math.max(0.2, 2.0 * (a_m + b_m));
+    St_bay_m2 = Math.max(0.01, a_m * b_m - mouthFrac * 2.0 * z_m * z_m);
+    Pt_bay_m = mouthFrac * ptOct + (1.0 - mouthFrac) * ptRect;
   } else {
     const rawC4 = parseFloat(c4Input);
     isAutoC4 = !Number.isFinite(rawC4) || rawC4 <= 0;
@@ -280,11 +286,12 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
     C4 = isAutoC4
       ? Math.max(50.0, Math.round(B_mm - Math.min(110, B_mm * 0.18) - t_mm))
       : Math.round(Math.max(50, Math.min(maxC4, rawC4)));
-    // Seção retangular do túnel frontal acima da divisória: bayA x C4
+    // Seção retangular do túnel frontal acima da divisória: bayA x C4 (abre para bayA x B no modo Euclides)
     const a_m = bayA_mm / 1000.0;
+    const b_m = B_mm / 1000.0;
     const c4_m = C4 / 1000.0;
-    St_bay_m2 = Math.max(0.01, a_m * c4_m);
-    Pt_bay_m = Math.max(0.2, 2.0 * (a_m + c4_m));
+    St_bay_m2 = Math.max(0.01, mouthFrac * (a_m * c4_m) + (1.0 - mouthFrac) * (a_m * b_m));
+    Pt_bay_m = Math.max(0.2, mouthFrac * 2.0 * (a_m + c4_m) + (1.0 - mouthFrac) * 2.0 * (a_m + b_m));
   }
 
   const St_total_m2 = St_bay_m2 * nBays;
@@ -800,6 +807,14 @@ function applyPlanarTargetPeak() {
   if (recuoEl) recuoEl.value = String(res.bestG);
   recalculate();
   return res;
+}
+
+function onPortOffsetChange() {
+  if (document.getElementById('boxType')?.value === 'planar') {
+    recalculate();
+  } else {
+    updateWoodlock();
+  }
 }
 
 function onPlanarGeomChange() {

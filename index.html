@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="08450495d3a3">
+<meta name="bf-build-id" content="8db7b55e7aa4">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -1759,7 +1759,7 @@
             </div>
             <div class="form-group">
               <label for="wlPortOffset" id="wlPortOffsetLabel" title="0 mm = faceado com o painel; limites físicos automáticos por tipo de duto">Posição Duto (mm · 0=Faceado)</label>
-              <input type="number" id="wlPortOffset" value="0" min="0" max="300" step="5" onchange="updateWoodlock()">
+              <input type="number" id="wlPortOffset" value="0" min="0" max="300" step="5" onchange="onPortOffsetChange()">
             </div>
             <div class="form-group">
               <label for="wlPortRouting" title="Roteamento interno do duto quando Lv excede a profundidade C">Roteamento do Duto</label>
@@ -2443,7 +2443,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "08450495d3a3";
+const BF_BUILD_ID = "8db7b55e7aa4";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -7028,7 +7028,7 @@ function evalBandPassFrequency(m, f) {
 // guia de onda frontal 1D com atenuação visco-térmica e impedância de radiação
 // de Beranek em semi-espaço 2pi, diferenciando Planar Quadrado vs Triângulo/Euclides.
 // =========================================================================
-function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlotPos, recuoGInput, c4Input, zLegInput, planarRearMode }) {
+function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlotPos, recuoGInput, c4Input, zLegInput, planarRearMode, portOffsetMm = 0 }) {
   const A_mm = Math.max(150, parseFloat(A) || 550);
   const B_mm = Math.max(150, parseFloat(B) || 480);
   const t_mm = Math.max(6, parseFloat(t) || 18);
@@ -7044,6 +7044,10 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
 
   const nBays = (nDrv >= 2) ? 2 : 1;
   const bayA_mm = (nBays === 2) ? Math.max(120, (A_mm - t_mm) / 2.0) : A_mm;
+
+  const inShiftMm = (rearMode !== 'sealed' && Number.isFinite(Number(portOffsetMm)) && Number(portOffsetMm) < 0)
+    ? Math.min(recuoG, -Number(portOffsetMm)) : 0;
+  const mouthFrac = recuoG > 0 ? Math.max(0, 1.0 - inShiftMm / recuoG) : 1.0;
 
   let C4 = null, Z_leg = null, S_side = null, Z_hyp = null;
   let isAutoC4 = true, isAutoZLeg = true;
@@ -7071,7 +7075,7 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
     Z_leg = isAutoZLeg
       ? Math.round(Math.min(A_mm, B_mm) * 0.22)
       : Math.round(Math.max(20, Math.min(maxZLeg, rawZ)));
-    // Seção octogonal do túnel por baia: A_bay*B - 4*(0.5*zl^2) = A_bay*B - 2*zl^2
+    // Seção octogonal do túnel por baia: A_bay*B - 4*(0.5*zl^2) = A_bay*B - 2*zl^2 (ponderada por mouthFrac no modo Euclides)
     const zlBay = (nBays === 2)
       ? Math.min(Z_leg, isAutoZLeg ? bayA_mm * 0.28 : Math.floor(bayA_mm * 0.45))
       : Z_leg;
@@ -7081,8 +7085,10 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
     const a_m = bayA_mm / 1000.0;
     const b_m = B_mm / 1000.0;
     const z_m = zlBay / 1000.0;
-    St_bay_m2 = Math.max(0.01, a_m * b_m - 2.0 * z_m * z_m);
-    Pt_bay_m = Math.max(0.2, 2.0 * (a_m - 2.0 * z_m) + 2.0 * (b_m - 2.0 * z_m) + 4.0 * Math.SQRT2 * z_m);
+    const ptOct = Math.max(0.2, 2.0 * (a_m - 2.0 * z_m) + 2.0 * (b_m - 2.0 * z_m) + 4.0 * Math.SQRT2 * z_m);
+    const ptRect = Math.max(0.2, 2.0 * (a_m + b_m));
+    St_bay_m2 = Math.max(0.01, a_m * b_m - mouthFrac * 2.0 * z_m * z_m);
+    Pt_bay_m = mouthFrac * ptOct + (1.0 - mouthFrac) * ptRect;
   } else {
     const rawC4 = parseFloat(c4Input);
     isAutoC4 = !Number.isFinite(rawC4) || rawC4 <= 0;
@@ -7090,11 +7096,12 @@ function resolvePlanarTunnelGeometry({ A, B, t, nDrivers, planarStyle, planarSlo
     C4 = isAutoC4
       ? Math.max(50.0, Math.round(B_mm - Math.min(110, B_mm * 0.18) - t_mm))
       : Math.round(Math.max(50, Math.min(maxC4, rawC4)));
-    // Seção retangular do túnel frontal acima da divisória: bayA x C4
+    // Seção retangular do túnel frontal acima da divisória: bayA x C4 (abre para bayA x B no modo Euclides)
     const a_m = bayA_mm / 1000.0;
+    const b_m = B_mm / 1000.0;
     const c4_m = C4 / 1000.0;
-    St_bay_m2 = Math.max(0.01, a_m * c4_m);
-    Pt_bay_m = Math.max(0.2, 2.0 * (a_m + c4_m));
+    St_bay_m2 = Math.max(0.01, mouthFrac * (a_m * c4_m) + (1.0 - mouthFrac) * (a_m * b_m));
+    Pt_bay_m = Math.max(0.2, mouthFrac * 2.0 * (a_m + c4_m) + (1.0 - mouthFrac) * 2.0 * (a_m + b_m));
   }
 
   const St_total_m2 = St_bay_m2 * nBays;
@@ -7610,6 +7617,14 @@ function applyPlanarTargetPeak() {
   if (recuoEl) recuoEl.value = String(res.bestG);
   recalculate();
   return res;
+}
+
+function onPortOffsetChange() {
+  if (document.getElementById('boxType')?.value === 'planar') {
+    recalculate();
+  } else {
+    updateWoodlock();
+  }
 }
 
 function onPlanarGeomChange() {
@@ -8455,10 +8470,11 @@ function recalculate(opts = {}) {
   const planarRecuoInput = document.getElementById('wlPlanarRecuoG')?.value;
   const planarC4Input = document.getElementById('wlPlanarC4')?.value;
   const planarZLegInput = document.getElementById('wlPlanarZLeg')?.value;
+  const planarPortOffMm = parseFloat(document.getElementById('wlPortOffset')?.value) || 0;
   const planarTunnelGeom = resolvePlanarTunnelGeometry({
     A: wlAMm, B: wlBMm, t: wlTMm, nDrivers, planarStyle, planarSlotPos,
     recuoGInput: planarRecuoInput, c4Input: planarC4Input, zLegInput: planarZLegInput,
-    planarRearMode
+    planarRearMode, portOffsetMm: planarPortOffMm
   });
   const planarTunnelMm = planarTunnelGeom.recuoG;
   const fQuarterWaveGeo = c / (4.0 * planarTunnelGeom.Leff_m);
@@ -13486,7 +13502,8 @@ function updateWoodlock() {
         recuoGInput: planarRecuoGInput,
         c4Input: planarC4EffInput,
         zLegInput: planarZLegInput,
-        planarRearMode
+        planarRearMode,
+        portOffsetMm
       })
     : null;
   if (planarTg && isPlanarAutoC4) planarTg.isAutoC4 = true; // mantém semântica "auto" no BuildPack
@@ -13549,7 +13566,20 @@ function updateWoodlock() {
     const offLbl = document.getElementById('wlPortOffsetLabel');
     if (offLbl) offLbl.textContent = `Posição Duto (${offBounds.hint})`;
     const intFracPl = (portOffsetMm > 0 && planarVentGeom.LvCm > 0) ? Math.max(0, 1.0 - (portOffsetMm / 10.0) / planarVentGeom.LvCm) : 1.0;
-    Vduto = Math.max(0, (planarVentGeom.vDuto || 0) * intFracPl);
+    const inShiftPl = (portOffsetMm < 0 && planarTg) ? Math.min(planarTg.recuoG || 0, -portOffsetMm) : 0;
+    let extraVdutoPl = 0.0;
+    if (inShiftPl > 0 && planarTg) {
+      if (planarTg.style === 'triangle' && planarTg.Z_leg > 0) {
+        const chQtyPl = hasCenterDiv ? 8 : 4;
+        extraVdutoPl = (inShiftPl * chQtyPl * 0.5 * planarTg.Z_leg * planarTg.Z_leg) / 1e6;
+      } else if (planarTg.style === 'square') {
+        const pBayWPl = hasCenterDiv ? Math.max(50, (A - t) / 2.0) : A;
+        const pBayQtyPl = hasCenterDiv ? 2 : 1;
+        const slotHPl = Math.max(15, B - (planarTg.C4 || B * 0.8) - t);
+        extraVdutoPl = (inShiftPl * pBayQtyPl * pBayWPl * (slotHPl + t)) / 1e6;
+      }
+    }
+    Vduto = Math.max(0, (planarVentGeom.vDuto || 0) * intFracPl + extraVdutoPl);
   } else {
     const offBounds = getPortOffsetBounds({ boxType, portType, lvMm: 0, t });
     portOffsetMm = 0;

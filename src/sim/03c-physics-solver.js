@@ -722,10 +722,11 @@ function recalculate(opts = {}) {
   const planarRecuoInput = document.getElementById('wlPlanarRecuoG')?.value;
   const planarC4Input = document.getElementById('wlPlanarC4')?.value;
   const planarZLegInput = document.getElementById('wlPlanarZLeg')?.value;
+  const planarPortOffMm = parseFloat(document.getElementById('wlPortOffset')?.value) || 0;
   const planarTunnelGeom = resolvePlanarTunnelGeometry({
     A: wlAMm, B: wlBMm, t: wlTMm, nDrivers, planarStyle, planarSlotPos,
     recuoGInput: planarRecuoInput, c4Input: planarC4Input, zLegInput: planarZLegInput,
-    planarRearMode
+    planarRearMode, portOffsetMm: planarPortOffMm
   });
   const planarTunnelMm = planarTunnelGeom.recuoG;
   const fQuarterWaveGeo = c / (4.0 * planarTunnelGeom.Leff_m);

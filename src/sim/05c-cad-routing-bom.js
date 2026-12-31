@@ -301,7 +301,8 @@ function updateWoodlock() {
         recuoGInput: planarRecuoGInput,
         c4Input: planarC4EffInput,
         zLegInput: planarZLegInput,
-        planarRearMode
+        planarRearMode,
+        portOffsetMm
       })
     : null;
   if (planarTg && isPlanarAutoC4) planarTg.isAutoC4 = true; // mantém semântica "auto" no BuildPack
@@ -364,7 +365,20 @@ function updateWoodlock() {
     const offLbl = document.getElementById('wlPortOffsetLabel');
     if (offLbl) offLbl.textContent = `Posição Duto (${offBounds.hint})`;
     const intFracPl = (portOffsetMm > 0 && planarVentGeom.LvCm > 0) ? Math.max(0, 1.0 - (portOffsetMm / 10.0) / planarVentGeom.LvCm) : 1.0;
-    Vduto = Math.max(0, (planarVentGeom.vDuto || 0) * intFracPl);
+    const inShiftPl = (portOffsetMm < 0 && planarTg) ? Math.min(planarTg.recuoG || 0, -portOffsetMm) : 0;
+    let extraVdutoPl = 0.0;
+    if (inShiftPl > 0 && planarTg) {
+      if (planarTg.style === 'triangle' && planarTg.Z_leg > 0) {
+        const chQtyPl = hasCenterDiv ? 8 : 4;
+        extraVdutoPl = (inShiftPl * chQtyPl * 0.5 * planarTg.Z_leg * planarTg.Z_leg) / 1e6;
+      } else if (planarTg.style === 'square') {
+        const pBayWPl = hasCenterDiv ? Math.max(50, (A - t) / 2.0) : A;
+        const pBayQtyPl = hasCenterDiv ? 2 : 1;
+        const slotHPl = Math.max(15, B - (planarTg.C4 || B * 0.8) - t);
+        extraVdutoPl = (inShiftPl * pBayQtyPl * pBayWPl * (slotHPl + t)) / 1e6;
+      }
+    }
+    Vduto = Math.max(0, (planarVentGeom.vDuto || 0) * intFracPl + extraVdutoPl);
   } else {
     const offBounds = getPortOffsetBounds({ boxType, portType, lvMm: 0, t });
     portOffsetMm = 0;
