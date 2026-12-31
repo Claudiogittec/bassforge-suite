@@ -638,7 +638,7 @@ function buildPgsGeometryModel(pack) {
           extraMeta.sideFiring = true;
           ductAxis = '-X';
         } else {
-          const slotFrontEnd = isH ? (D_ext + portOff) : (D_ext - t + portOff);
+          const slotFrontEnd = D_ext + portOff;
           const [zStartSlot, slotDrawLen] = bfClampSlotL1Span(slotFrontEnd, p.h, t, ac, pack, { isTrap: isTrapModel, B, C, D });
           if (isH) {
             const sh = slotHole && slotHole.h ? slotHole.h : 55;
