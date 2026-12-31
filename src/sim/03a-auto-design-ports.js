@@ -1167,6 +1167,16 @@ function onSlotOrientChange() {
   }
 }
 
+function onPortLayoutChange() {
+  syncSlotWidthToBoxSpan();
+  recalculate();
+  autofixWoodlockGeometry('arranjo 2 subs / duto');
+  if (syncSlotWidthToBoxSpan()) {
+    recalculate();
+    updateWoodlock();
+  }
+}
+
 function onPortTypeChange() {
   const topo = document.getElementById('boxType')?.value || 'bass-reflex';
   if (typeof sanitizeTopologyState === 'function') sanitizeTopologyState(topo);
