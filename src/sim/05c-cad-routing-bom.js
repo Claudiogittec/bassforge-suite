@@ -1240,6 +1240,10 @@ function updateWoodlock() {
       <div><b>Chapa MDF &amp; Orçamento:</b> Área=${totalArea.toFixed(3)} m² (${sheetsNeeded.toFixed(2)} chapa 2750×1830) | Peso=<b>${woodWeightKg.toFixed(1)} kg</b> | Custo Est.: <span style="color:var(--warning);font-weight:700;">R$ ${estCost.toFixed(2)}</span></div>
     `;
   }
+  const kpiVtotEl = document.getElementById('kpiVtotVal');
+  if (kpiVtotEl && !isFreeAir && Number.isFinite(VbrutoExact)) {
+    kpiVtotEl.textContent = `${VbrutoExact.toFixed(2)} L`;
+  }
 
   const plTelBox = document.getElementById('planarTelemetryBox');
   if (plTelBox) {
