@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="835031fb2fac">
+<meta name="bf-build-id" content="8d377906adcd">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -2443,7 +2443,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "835031fb2fac";
+const BF_BUILD_ID = "8d377906adcd";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -16074,36 +16074,25 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       });
     } else if (p.triMeta) {
       const tm = p.triMeta;
-      const ta = Math.max(10, tm.triA || 140);
-      const tb = Math.max(10, tm.triB || 140);
-      const lv = Math.max(10, tm.lvMm || p.size[2]);
-      const wT = p.thickness || t;
+      const ta = Math.max(10, tm.triA || 140), tb = Math.max(10, tm.triB || 140);
+      const lv = Math.max(10, tm.lvMm || p.size[2]), wT = p.thickness || t;
+      const offX = wT * Math.hypot(ta, tb) / Math.max(1e-6, tb), offY = wT * Math.hypot(ta, tb) / Math.max(1e-6, ta);
       const portOffTri = Number((pack.acoustics && pack.acoustics.portOffsetMm) || 0);
-      const z1 = D + portOffTri + ez;
-      const z0 = Math.max(t, D + portOffTri - lv) + ez;
-      const clampX = x => Math.max(t, Math.min(t + env.A, x));
-      const clampY = y => Math.max(t, Math.min(t + env.B, y));
+      const z1 = D + portOffTri + ez, z0 = Math.max(t, D + portOffTri - lv) + ez;
       const cItems = (tm.items && tm.items.length) ? tm.items
         : ((tm.corners && tm.corners.length) ? tm.corners : Array.from({ length: tm.count || 4 }, (_, k) => k % 4)).map(ci => ({ ci, x0: 0, x1: env.A }));
       cItems.forEach(it => {
-        const xL = t + it.x0, xR = t + it.x1;
-        const chCorners = [
-          [[xL, t + tb], [xL + ta, t], [tb, ta]],
-          [[xR - ta, t], [xR, t + tb], [-tb, ta]],
-          [[xL, t + env.B - tb], [xL + ta, t + env.B], [tb, -ta]],
-          [[xR - ta, t + env.B], [xR, t + env.B - tb], [-tb, -ta]]
-        ];
-        const [pt1, pt2, norm] = chCorners[Math.abs(parseInt(it.ci) || 0) % 4];
-        const nlen = Math.max(1e-6, Math.hypot(norm[0], norm[1]));
-        const ux = (norm[0] / nlen) * wT;
-        const uy = (norm[1] / nlen) * wT;
-        const quadXY = [
-          [pt1[0] + ex, pt1[1] + ey],
-          [pt2[0] + ex, pt2[1] + ey],
-          [clampX(pt2[0] + ux) + ex, clampY(pt2[1] + uy) + ey],
-          [clampX(pt1[0] + ux) + ex, clampY(pt1[1] + uy) + ey]
-        ];
-        pushPrismFaces(quadXY, z0, z1, rgb, scCol, xray ? 0.72 : 0.96);
+        const xL = t + it.x0, xR = t + it.x1, yB = t, yT = t + env.B;
+        const cX = x => Math.max(xL, Math.min(xR, x)), cY = y => Math.max(yB, Math.min(yT, y));
+        const ci = Math.abs(parseInt(it.ci) || 0) % 4;
+        const q = ci === 0
+          ? [[xL, cY(yB + tb)], [cX(xL + ta), yB], [cX(xL + ta + offX), yB], [xL, cY(yB + tb + offY)]]
+          : (ci === 1
+            ? [[cX(xR - ta), yB], [xR, cY(yB + tb)], [xR, cY(yB + tb + offY)], [cX(xR - ta - offX), yB]]
+            : (ci === 2
+              ? [[xL, cY(yT - tb)], [xL, cY(yT - tb - offY)], [cX(xL + ta + offX), yT], [cX(xL + ta), yT]]
+              : [[xR, cY(yT - tb)], [cX(xR - ta), yT], [cX(xR - ta - offX), yT], [xR, cY(yT - tb - offY)]]));
+        pushPrismFaces(q.map(([px, py]) => [px + ex, py + ey]), z0, z1, rgb, scCol, xray ? 0.72 : 0.96);
       });
     } else if (p.id === 'P_PLANAR_CHAMFER' && ac.planarGeom && ac.planarGeom.Z_leg) {
       const zlBase = ac.planarGeom.Z_leg;
@@ -18517,18 +18506,23 @@ function bfBuildWebglMeshData(pack, geomInput, erInput) {
     } else if (p.triMeta) {
       const tm = p.triMeta, ta = Math.max(10, tm.triA || 140), tb = Math.max(10, tm.triB || 140);
       const lv = Math.max(10, tm.lvMm || p.size[2]), wT = p.thickness || t;
+      const offX = wT * Math.hypot(ta, tb) / Math.max(1e-6, tb), offY = wT * Math.hypot(ta, tb) / Math.max(1e-6, ta);
       const portOffTri = Number((ac && ac.portOffsetMm) || 0);
       const z1 = D + portOffTri + ez, z0 = Math.max(t, D + portOffTri - lv) + ez;
-      const clampX = x => Math.max(t, Math.min(t + env.A, x)), clampY = y => Math.max(t, Math.min(t + env.B, y));
       const cItems = (tm.items && tm.items.length) ? tm.items
         : ((tm.corners && tm.corners.length) ? tm.corners : Array.from({ length: tm.count || 4 }, (_, k) => k % 4)).map(ci => ({ ci, x0: 0, x1: env.A }));
       cItems.forEach(it => {
-        const xL = t + it.x0, xR = t + it.x1;
-        const chC = [[[xL, t + tb], [xL + ta, t], [tb, ta]], [[xR - ta, t], [xR, t + tb], [-tb, ta]], [[xL, t + env.B - tb], [xL + ta, t + env.B], [tb, -ta]], [[xR - ta, t + env.B], [xR, t + env.B - tb], [-tb, -ta]]];
-        const [pt1, pt2, norm] = chC[Math.abs(parseInt(it.ci) || 0) % 4];
-        const nlen = Math.max(1e-6, Math.hypot(norm[0], norm[1]));
-        const ux = (norm[0] / nlen) * wT, uy = (norm[1] / nlen) * wT;
-        pushPrism([[pt1[0] + ex, pt1[1] + ey], [pt2[0] + ex, pt2[1] + ey], [clampX(pt2[0] + ux) + ex, clampY(pt2[1] + uy) + ey], [clampX(pt1[0] + ux) + ex, clampY(pt1[1] + uy) + ey]], z0, z1, rgb, lrgb, cls);
+        const xL = t + it.x0, xR = t + it.x1, yB = t, yT = t + env.B;
+        const cX = x => Math.max(xL, Math.min(xR, x)), cY = y => Math.max(yB, Math.min(yT, y));
+        const ci = Math.abs(parseInt(it.ci) || 0) % 4;
+        const q = ci === 0
+          ? [[xL, cY(yB + tb)], [cX(xL + ta), yB], [cX(xL + ta + offX), yB], [xL, cY(yB + tb + offY)]]
+          : (ci === 1
+            ? [[cX(xR - ta), yB], [xR, cY(yB + tb)], [xR, cY(yB + tb + offY)], [cX(xR - ta - offX), yB]]
+            : (ci === 2
+              ? [[xL, cY(yT - tb)], [xL, cY(yT - tb - offY)], [cX(xL + ta + offX), yT], [cX(xL + ta), yT]]
+              : [[xR, cY(yT - tb)], [cX(xR - ta), yT], [cX(xR - ta - offX), yT], [xR, cY(yT - tb - offY)]]));
+        pushPrism(q.map(([px, py]) => [px + ex, py + ey]), z0, z1, rgb, lrgb, cls);
       });
     } else if (p.id === 'P_PLANAR_CHAMFER' && ac.planarGeom && ac.planarGeom.Z_leg) {
       const zlBase = ac.planarGeom.Z_leg, wT = p.thickness || t;

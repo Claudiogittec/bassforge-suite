@@ -1390,36 +1390,25 @@ function drawWoodlockExploded3D(pack, targetCanvas, explodeRatio = 1.0) {
       });
     } else if (p.triMeta) {
       const tm = p.triMeta;
-      const ta = Math.max(10, tm.triA || 140);
-      const tb = Math.max(10, tm.triB || 140);
-      const lv = Math.max(10, tm.lvMm || p.size[2]);
-      const wT = p.thickness || t;
+      const ta = Math.max(10, tm.triA || 140), tb = Math.max(10, tm.triB || 140);
+      const lv = Math.max(10, tm.lvMm || p.size[2]), wT = p.thickness || t;
+      const offX = wT * Math.hypot(ta, tb) / Math.max(1e-6, tb), offY = wT * Math.hypot(ta, tb) / Math.max(1e-6, ta);
       const portOffTri = Number((pack.acoustics && pack.acoustics.portOffsetMm) || 0);
-      const z1 = D + portOffTri + ez;
-      const z0 = Math.max(t, D + portOffTri - lv) + ez;
-      const clampX = x => Math.max(t, Math.min(t + env.A, x));
-      const clampY = y => Math.max(t, Math.min(t + env.B, y));
+      const z1 = D + portOffTri + ez, z0 = Math.max(t, D + portOffTri - lv) + ez;
       const cItems = (tm.items && tm.items.length) ? tm.items
         : ((tm.corners && tm.corners.length) ? tm.corners : Array.from({ length: tm.count || 4 }, (_, k) => k % 4)).map(ci => ({ ci, x0: 0, x1: env.A }));
       cItems.forEach(it => {
-        const xL = t + it.x0, xR = t + it.x1;
-        const chCorners = [
-          [[xL, t + tb], [xL + ta, t], [tb, ta]],
-          [[xR - ta, t], [xR, t + tb], [-tb, ta]],
-          [[xL, t + env.B - tb], [xL + ta, t + env.B], [tb, -ta]],
-          [[xR - ta, t + env.B], [xR, t + env.B - tb], [-tb, -ta]]
-        ];
-        const [pt1, pt2, norm] = chCorners[Math.abs(parseInt(it.ci) || 0) % 4];
-        const nlen = Math.max(1e-6, Math.hypot(norm[0], norm[1]));
-        const ux = (norm[0] / nlen) * wT;
-        const uy = (norm[1] / nlen) * wT;
-        const quadXY = [
-          [pt1[0] + ex, pt1[1] + ey],
-          [pt2[0] + ex, pt2[1] + ey],
-          [clampX(pt2[0] + ux) + ex, clampY(pt2[1] + uy) + ey],
-          [clampX(pt1[0] + ux) + ex, clampY(pt1[1] + uy) + ey]
-        ];
-        pushPrismFaces(quadXY, z0, z1, rgb, scCol, xray ? 0.72 : 0.96);
+        const xL = t + it.x0, xR = t + it.x1, yB = t, yT = t + env.B;
+        const cX = x => Math.max(xL, Math.min(xR, x)), cY = y => Math.max(yB, Math.min(yT, y));
+        const ci = Math.abs(parseInt(it.ci) || 0) % 4;
+        const q = ci === 0
+          ? [[xL, cY(yB + tb)], [cX(xL + ta), yB], [cX(xL + ta + offX), yB], [xL, cY(yB + tb + offY)]]
+          : (ci === 1
+            ? [[cX(xR - ta), yB], [xR, cY(yB + tb)], [xR, cY(yB + tb + offY)], [cX(xR - ta - offX), yB]]
+            : (ci === 2
+              ? [[xL, cY(yT - tb)], [xL, cY(yT - tb - offY)], [cX(xL + ta + offX), yT], [cX(xL + ta), yT]]
+              : [[xR, cY(yT - tb)], [cX(xR - ta), yT], [cX(xR - ta - offX), yT], [xR, cY(yT - tb - offY)]]));
+        pushPrismFaces(q.map(([px, py]) => [px + ex, py + ey]), z0, z1, rgb, scCol, xray ? 0.72 : 0.96);
       });
     } else if (p.id === 'P_PLANAR_CHAMFER' && ac.planarGeom && ac.planarGeom.Z_leg) {
       const zlBase = ac.planarGeom.Z_leg;
