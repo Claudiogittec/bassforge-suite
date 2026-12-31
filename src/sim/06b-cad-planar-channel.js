@@ -485,10 +485,15 @@ function drawWoodlockCutPlan2D(pack, targetCanvas) {
     ctx.font = 'bold 10.5px var(--mono)';
     ctx.fillText(`${p.qty}x`, (isTrapPoly ? xTopLeft : rx) + 4, ry + 13);
     if ((p.bev || 0) > 0.1 || isTrapPoly) {
-      ctx.textAlign = 'right';
       ctx.fillStyle = '#fbbf24';
       ctx.font = '9.5px var(--mono)';
-      ctx.fillText(`∠${(p.bev || angPlan).toFixed(0)}°`, rx + rw - 4, ry + 13);
+      if (rw < 56) {
+        ctx.textAlign = 'center';
+        ctx.fillText(`∠${(p.bev || angPlan).toFixed(0)}°`, rx + rw / 2, ry - 4);
+      } else {
+        ctx.textAlign = 'right';
+        ctx.fillText(`∠${(p.bev || angPlan).toFixed(0)}°`, rx + rw - 4, ry + 13);
+      }
     }
 
     const cxCell = x0 + cellW / 2;

@@ -427,10 +427,10 @@ function computeWizardPlan() {
       let leg = Math.max(1.5, Math.min(26, Math.round(Math.sqrt((2.0 * spTriTarget) / nTriTotal) * 2) / 2));
       const aCurMm = estAcm * 10, bCurMm = estBcm * 10;
       const tCurMm = parseFloat(document.getElementById('wlThickness')?.value) || 18;
-      const halfW = nDrivers === 2 ? (aCurMm * 0.25) : (aCurMm * 0.5);
-      const halfH = bCurMm * 0.5;
+      const bayW = nDrivers === 2 ? Math.max(100, (aCurMm - tCurMm) * 0.5) : aCurMm;
+      const bayL = Math.min(bayW, bCurMm);
       const rCut = dia * 25.4 * 0.46;
-      const capLegAabb = Math.max(1.5, Math.floor((Math.min(halfW, halfH) - (rCut + 6) / Math.SQRT2 - tCurMm * 0.5) / 5) * 0.5);
+      const capLegAabb = Math.max(1.5, Math.floor((bayL - Math.SQRT2 * (rCut + 6) - tCurMm * Math.SQRT2) / 5) * 0.5);
       const brSpec = (typeof getTopologySpec === 'function') ? getTopologySpec('bass-reflex') : null;
       const capLegSpec = (brSpec && typeof brSpec.maxTriangleLegCm === 'function')
         ? brSpec.maxTriangleLegCm({ A_mm: aCurMm, B_mm: bCurMm, t_mm: tCurMm, nDrivers, flangeOD_mm: dia * 25.4 + 28 })

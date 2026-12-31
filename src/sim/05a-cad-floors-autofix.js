@@ -700,15 +700,17 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
   }
 
   // 4.5. Em resetToMin, evita caixas excessivamente profundas ("túnel fino" C >> B, ex. BP4/BP6 com 160L+)
+  // Exceto em Duto Triângulo (Full Trap), onde A e B devem permanecer no mínimo físico (câmara quadrada / octógono).
   if (opts.resetToMin && lastBuildPack && lastBuildPack.dimensions) {
     floors = lastWoodlockFloors;
     const btReset = String(document.getElementById('boxType')?.value || '').toLowerCase();
+    const isTriReset = (btReset === 'bass-reflex' && (document.getElementById('portType')?.value || '') === 'triangle');
     const isBpReset = (btReset === 'bp4' || btReset === 'bp6');
     const cNow = lastBuildPack.dimensions.C_top || 0;
     const cCap = isBpReset
       ? Math.max(floors.flangeOD + 90, 480)
       : Math.max(580, Math.round(B * 1.55));
-    if (btReset !== 'free-air' && cNow > cCap && lastBuildPack.acoustics && lastBuildPack.acoustics.Vbruto > 0) {
+    if (btReset !== 'free-air' && !isTriReset && cNow > cCap && lastBuildPack.acoustics && lastBuildPack.acoustics.Vbruto > 0) {
       const nDrvReset = Math.max(1, parseInt(document.getElementById('simNumDrivers')?.value) || 1);
       const tReset = lastBuildPack.dimensions.t || 18;
       const divThick = isBpReset ? (nDrvReset === 2 ? 2 * tReset : tReset) : 0;
