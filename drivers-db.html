@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BassForge">
   <meta name="bf-app-version" content="2.0.0">
-  <meta name="bf-build-id" content="1ca3e91b36dc">
+  <meta name="bf-build-id" content="7d3a15a9b525">
   <meta name="bf-contract-stage" content="v2.0">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>BassForge — Banco de Drivers e Auditoria T/S</title>
@@ -23834,6 +23834,17 @@
       return Number.isFinite(n) ? n.toFixed(dec) : fallback;
     }
 
+    function formatZnomCell(d) {
+      const z = Number(d?.znom) || 4;
+      if (Number(d?.coils) === 2) {
+        const dm = String(d?.dvc_meas || 'series').toLowerCase();
+        const zc = dm === 'parallel' ? z * 2 : (dm === 'single' ? z : z / 2);
+        const s = Math.abs(zc - Math.round(zc)) < 0.05 ? String(Math.round(zc)) : zc.toFixed(1);
+        return `${s}+${s}`;
+      }
+      return fmtNumSafe(z, 1);
+    }
+
     function updateCatalogCounters() {
       const n = DRIVER_CATALOG.length;
       const btn = document.getElementById('btn-catalog-open');
@@ -24443,7 +24454,7 @@
             <td class="col-ext">${d.id}</td>
             <td class="col-ext"><span title="${escapeHtmlStr(originTitle)}" style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
             <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}${Number(d.coils) === 2 ? ' <span title="Bobina Dupla (DVC)" style="background:rgba(56,189,248,0.16);color:var(--acc);padding:0 4px;border-radius:2px;font-size:9px;font-weight:700;">DVC</span>' : ''}</td><td class="col-ext">${escapeHtmlStr(d.series || '—')}</td><td class="col-ext">${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
-            <td class="col-ext">${fmtNumSafe(d.znom || 4, 1)}</td><td>${fmtNumSafe(d.pe, 0)}</td><td class="col-ext">${fmtNumSafe(d.sd, 0)}</td><td>${fmtNumSafe(d.fs, 1)}</td><td>${fmtNumSafe(d.vas, 1)}</td><td class="col-ext">${fmtNumSafe(d.qes, 3)}</td><td class="col-ext">${fmtNumSafe(d.qms, 2)}</td>
+            <td class="col-ext">${formatZnomCell(d)}</td><td>${fmtNumSafe(d.pe, 0)}</td><td class="col-ext">${fmtNumSafe(d.sd, 0)}</td><td>${fmtNumSafe(d.fs, 1)}</td><td>${fmtNumSafe(d.vas, 1)}</td><td class="col-ext">${fmtNumSafe(d.qes, 3)}</td><td class="col-ext">${fmtNumSafe(d.qms, 2)}</td>
             <td>${fmtNumSafe(d.xmax, 1)}</td><td>${fmtNumSafe(d.re, 2)}</td><td class="col-ext">${fmtNumSafe(d.le, 2)}</td><td class="col-ext">${fmtNumSafe(d.hvc || 0, 1)}</td><td class="col-ext">${fmtNumSafe(d.hgap || 0, 1)}</td>
             <td class="col-ext">${d.mms_cat > 0 ? fmtNumSafe(d.mms_cat, 1) : '—'}</td><td class="col-ext">${d.bl_cat > 0 ? fmtNumSafe(d.bl_cat, 2) : '—'}</td><td class="col-ext">${fmtNumSafe(d.vsub || CLAudioDatabaseAgent.estimateVsub(d.diameter_in), 1)}</td>
             <td class="calc">${fmtNumSafe(aud.Qts, 3)}</td>
