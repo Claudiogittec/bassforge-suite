@@ -1260,7 +1260,6 @@
           <div style="color:var(--text-muted); margin-top:2px;">Preferências salvas localmente no navegador (BASSFORGE_PREFS_V1).</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="tb-btn" onclick="(() => { const b = document.getElementById('btnPwaUpdate'); if (b && b.style.display !== 'none') b.click(); else if (typeof showToast === 'function') showToast('Atualização automática disponível apenas na versão Web/PWA (HTTPS).', 'info'); })()">Verificar Atualizações</button>
           <button type="button" class="tb-btn" onclick="closeConfigModals(); switchTab('audit')">Abrir Verificação Numérica</button>
         </div>
       </div>
