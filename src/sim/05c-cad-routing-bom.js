@@ -92,126 +92,6 @@ function computePortRoutingPlan(opts) {
   };
 }
 
-function computeSmartPortSuggestion(pack) {
-  if (!pack || !pack.acoustics || pack.acoustics.boxType !== 'bass-reflex') return null;
-  const ac = pack.acoustics;
-  const dims = pack.dimensions || pack.dims || {};
-  const C_avail = Math.max(80, Math.min(dims.C_top || 350, dims.D_bot || 350) - 45);
-  const Vb = ac.Vb || 70;
-  const Fb = ac.Fb || 40;
-  const cVal = getProjectAtmosphere().c;
-  const curVel = (currentCurves && currentCurves.meta && currentCurves.meta.airVel) || 18;
-  const curSp = (pack.acoustics.portGeom && pack.acoustics.portGeom.Sp) || 0.02;
-  const portType = document.getElementById('portType')?.value || 'round';
-  const velMaxSafe = (portType === 'flared') ? 24.0 : 18.5;
-
-  if (portType === 'round' || portType === 'flared') {
-    const curN = parseInt(document.getElementById('numDucts')?.value) || 2;
-    const curD = parseFloat(document.getElementById('ductDia')?.value) || 4;
-    const candidates = [];
-    const dias = [3, 3.5, 4, 4.5, 5, 6];
-    for (let n = 1; n <= 4; n++) {
-      for (const d of dias) {
-        if (n === curN && Math.abs(d - curD) < 0.05) continue;
-        const g = computePortGeometry({ portType, numDucts: n, ductDia: d, ductThick: 1.5, Fb, Vb, c: cVal });
-        const lvMm = g.LvCm * 10;
-        const estVel = curVel * (curSp / Math.max(1e-6, g.Sp));
-        if (lvMm >= 40 && lvMm <= C_avail && estVel <= velMaxSafe * 1.15) {
-          candidates.push({ n, d, lvMm, estVel, score: Math.abs(estVel - velMaxSafe * 0.85) + (lvMm / 500) });
-        }
-      }
-    }
-    candidates.sort((a, b) => a.score - b.score);
-    if (candidates.length) {
-      const best = candidates[0];
-      return {
-        kind: 'round', numDucts: best.n, ductDia: best.d,
-        label: `Ajustar p/ ${best.n}× ${best.d}″ (Lv ${(best.lvMm / 10).toFixed(1)}cm · ${best.estVel.toFixed(1)} m/s)`
-      };
-    }
-  } else if (portType === 'slot' || portType === 'slot_wall') {
-    const wCm = parseFloat(document.getElementById('slotW')?.value) || 35;
-    const curH = parseFloat(document.getElementById('slotH')?.value) || 6;
-    for (let h = curH - 0.5; h >= 2.5; h -= 0.5) {
-      const g = computePortGeometry({ portType, slotW: wCm, slotH: h, slotWallThick: 18, Fb, Vb, c: cVal });
-      const lvMm = g.LvCm * 10;
-      const estVel = curVel * (curSp / Math.max(1e-6, g.Sp));
-      if (lvMm >= 40 && lvMm <= C_avail && estVel <= velMaxSafe * 1.15) {
-        return {
-          kind: 'slot', slotH: +h.toFixed(1),
-          label: `Reduzir Alt. H p/ ${h.toFixed(1)} cm (Lv ${(lvMm / 10).toFixed(1)}cm · ${estVel.toFixed(1)} m/s)`
-        };
-      }
-    }
-  }
-  return null;
-}
-
-function applyPortFix(action) {
-  const pack = lastBuildPack;
-  if (!pack) return;
-  const routeEl = document.getElementById('wlPortRouting');
-  const offEl = document.getElementById('wlPortOffset');
-
-  if (action === 'l_bend') {
-    if (routeEl) routeEl.value = 'l_bend';
-    if (offEl) offEl.value = '0';
-    updateWoodlock();
-    return;
-  }
-  if (action === 'side_firing') {
-    if (routeEl) routeEl.value = 'side_firing';
-    if (offEl) offEl.value = '0';
-    updateWoodlock();
-    return;
-  }
-  if (action === 'slot_l_bend') {
-    const ptEl = document.getElementById('portType');
-    const curSpCm2 = ((pack.acoustics.portGeom && pack.acoustics.portGeom.Sp) || 0.024) * 10000;
-    const A = parseFloat(document.getElementById('wlWidthA')?.value) || 550;
-    const wCm = +(A / 10).toFixed(1);
-    const hCm = Math.max(3.5, Math.min(12.0, +(curSpCm2 / Math.max(10, wCm)).toFixed(1)));
-    if (ptEl) ptEl.value = 'slot_wall';
-    const swEl = document.getElementById('slotW');
-    const shEl = document.getElementById('slotH');
-    if (swEl) swEl.value = wCm.toFixed(1);
-    if (shEl) shEl.value = hCm.toFixed(1);
-    const soEl = document.getElementById('wlSlotOrient');
-    if (soEl) soEl.value = 'horizontal';
-    if (routeEl) routeEl.value = 'l_bend';
-    if (offEl) offEl.value = '0';
-    onPortTypeChange();
-    return;
-  }
-  if (action === 'stretch_depth') {
-    const minA = (lastWoodlockFloors && lastWoodlockFloors.minA) ? lastWoodlockFloors.minA : 400;
-    const minB = (lastWoodlockFloors && lastWoodlockFloors.minB) ? lastWoodlockFloors.minB : 400;
-    const aEl = document.getElementById('wlWidthA');
-    const bEl = document.getElementById('wlHeightB');
-    if (aEl) aEl.value = String(Math.ceil(minA));
-    if (bEl) bEl.value = String(Math.ceil(minB));
-    if (routeEl) routeEl.value = 'straight';
-    updateWoodlock();
-    return;
-  }
-  if (action === 'reduce_area') {
-    const sug = computeSmartPortSuggestion(pack);
-    if (!sug) return;
-    if (sug.kind === 'round') {
-      const nEl = document.getElementById('numDucts');
-      const dEl = document.getElementById('ductDia');
-      if (nEl) nEl.value = String(sug.numDucts);
-      if (dEl) dEl.value = String(sug.ductDia);
-    } else if (sug.kind === 'slot') {
-      const hEl = document.getElementById('slotH');
-      if (hEl) hEl.value = String(sug.slotH);
-    }
-    if (routeEl) routeEl.value = 'straight';
-    if (offEl) offEl.value = '0';
-    recalculate();
-  }
-}
-
 function bfExpandPartCuts(p) {
   if (!p || !Array.isArray(p.asymmetricCut) || !p.asymmetricCut.length) return [p];
   return p.asymmetricCut.map((s, i) => ({
@@ -1333,29 +1213,9 @@ function updateWoodlock() {
       ? (validation.warnCount > 0 ? `Viável com ${validation.warnCount} aviso(s)` : 'Geometria validada para corte e furação')
       : `Exportação bloqueada (${validation.criticalCount} erro(s) crítico(s))`;
     valBox.style.borderColor = hdrColor;
-    const hasDepthErr = validation.issues.some(i => i.code === 'PORT_DEPTH_COLLISION');
-    let quickFixHtml = '';
-    if (hasDepthErr && boxType === 'bass-reflex') {
-      const smartSug = computeSmartPortSuggestion(lastBuildPack);
-      const isRoundNow = (portType === 'round' || portType === 'flared');
-      const btns = [];
-      if (portRouting !== 'l_bend') {
-        btns.push(`<button type="button" class="chart-pill-btn" style="border-color:var(--accent); color:var(--accent);" onclick="applyPortFix('l_bend')">Dobrar em "L" (90°)</button>`);
-      }
-      if (isRoundNow) {
-        btns.push(`<button type="button" class="chart-pill-btn" style="border-color:var(--accent); color:var(--accent);" onclick="applyPortFix('slot_l_bend')">Converter p/ Régua em "L"</button>`);
-      }
-      if (portRouting !== 'side_firing' && A > Math.min(C_top, D_bot) + 15) {
-        btns.push(`<button type="button" class="chart-pill-btn" onclick="applyPortFix('side_firing')">Duto na Lateral (Eixo A)</button>`);
-      }
-      if (smartSug) {
-        btns.push(`<button type="button" class="chart-pill-btn" style="border-color:var(--success); color:var(--success);" onclick="applyPortFix('reduce_area')">${escapeHtmlStr(smartSug.label)}</button>`);
-      }
-      btns.push(`<button type="button" class="chart-pill-btn" onclick="applyPortFix('stretch_depth')">Alongar Profundidade C</button>`);
-      quickFixHtml = `<div style="margin-top:8px; padding-top:7px; border-top:1px dashed rgba(248,113,113,0.35);">` +
-        `<div style="font-size:10px; font-weight:600; color:var(--text-main); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.4px;">Correções sugeridas:</div>` +
-        `<div style="display:flex; flex-wrap:wrap; gap:5px;">${btns.join('')}</div></div>`;
-    }
+    const quickFixHtml = (typeof renderPortFixBarHtml === 'function')
+      ? renderPortFixBarHtml(lastBuildPack, false)
+      : '';
     valBox.innerHTML =
       `<div style="font-weight:600; color:${hdrColor}; margin-bottom:4px;">${hdrText}</div>` +
       validation.issues.map(it => {
@@ -1363,6 +1223,19 @@ function updateWoodlock() {
         const cl = it.level === 'critical' ? '#fca5a5' : (it.level === 'warn' ? '#fde68a' : 'var(--text-muted)');
         return `<div style="color:${cl}; margin-top:2px;"><b>${ic}</b> ${escapeHtmlStr(it.msg)}</div>`;
       }).join('') + quickFixHtml;
+  }
+  const ptFixBox = document.getElementById('portTelemetryBox');
+  if (ptFixBox && typeof renderPortFixBarHtml === 'function') {
+    const oldBar = ptFixBox.querySelector?.('.port-fix-bar');
+    if (oldBar && typeof oldBar.remove === 'function') oldBar.remove();
+    const compactFixHtml = renderPortFixBarHtml(lastBuildPack, true);
+    if (compactFixHtml) {
+      if (typeof ptFixBox.insertAdjacentHTML === 'function') {
+        ptFixBox.insertAdjacentHTML('beforeend', compactFixHtml);
+      } else {
+        ptFixBox.innerHTML = (ptFixBox.innerHTML || '').replace(/<div class="port-fix-bar"[\s\S]*$/i, '') + compactFixHtml;
+      }
+    }
   }
   const btnExpHtml = document.getElementById('btnExportBuildPack');
   const btnExpJson = document.getElementById('btnExportBuildJson');

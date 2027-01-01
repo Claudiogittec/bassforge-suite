@@ -368,7 +368,11 @@ function autoSizeBassReflexPort(velTarget = 17.0, allowFlaredUpgrade = false) {
     const portLayoutNow = document.getElementById('wlPortLayout')?.value || 'independent';
     const isIndepDual = (boxTypeNow === 'bass-reflex' && nDrivers === 2 && portLayoutNow !== 'center_shared');
     const isSharedCenterRound = (nDrivers === 2 && (document.getElementById('wlPortLayout')?.value || 'standard') === 'center_shared' && pType === 'round');
-    const candidates = [[1, 1.5], [1, 2], [2, 1.5], [2, 2], [1, 2.5], [1, 3], [2, 2.5], [2, 3], [1, 4], [1, 5], [1, 6], [2, 4], [2, 5], [1, 8], [2, 6], [3, 4], [3, 5], [2, 8], [3, 6]];
+    // Prioriza medidas comerciais (2", 3", 4", 6", 8") antes de intermediárias (1.5", 2.5", 5")
+    const candidates = [
+      [1, 2], [2, 2], [1, 3], [2, 3], [1, 4], [1, 6], [2, 4], [1, 8], [2, 6], [3, 4], [2, 8], [3, 6],
+      [1, 1.5], [2, 1.5], [1, 2.5], [2, 2.5], [1, 5], [2, 5], [3, 5]
+    ];
     let tier1 = null, tier1b = null, tier2 = null, tier3 = null;
     for (const [tryN, tryD] of candidates) {
       if (isIndepDual && tryN % 2 !== 0) continue;
