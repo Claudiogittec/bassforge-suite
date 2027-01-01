@@ -47,36 +47,62 @@ const PRESETS = {
     Xmax: 19.0, Pe: 800, Vsub: 3.8, type: "bass-reflex", Vb: 70, Fb: 30.0,
     numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 25.0
   },
-  // 6 drivers reais do catálogo ideais por topologia (menu inicial Drivers de Referência)
+  // 10 drivers reais do catálogo — 1 exemplo calibrado por variante principal (menu Drivers de Referência)
   ref_freeair: {
-    name: "Dayton Audio PCS12-4", dia: 12,
-    Fs: 30.0, Qms: 6.4, Qes: 0.75, Re: 3.5, Sd: 487, Vas: 88.9,
-    Xmax: 7.0, Pe: 360, Le: 2.1, Znom: 4, Vsub: 2.5,
-    type: "free-air", preferredTopology: "free-air", Vb: 0, Fb: 30.0,
-    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 50.0, hpfEnabled: true,
+    name: "AE Speakers Dipole15", dia: 15,
+    Fs: 21.7, Qms: 15.2, Qes: 1.0, Re: 12.3, Sd: 855, Vas: 623.0,
+    Xmax: 12.0, Pe: 200, Le: 0.15, Znom: 16, Vsub: 5.0,
+    type: "free-air", preferredTopology: "free-air", shape: "rectangular", Vb: 0, Fb: 21.7,
+    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 34.0, hpfEnabled: true,
     manualTune: true
   },
   ref_sealed: {
     name: "Dayton Audio RSS315HF-4", dia: 12,
     Fs: 25.0, Qms: 3.12, Qes: 0.58, Re: 3.3, Sd: 514.7, Vas: 85.1,
     Xmax: 14.3, Pe: 400, Le: 1.04, Znom: 4, Vsub: 3.0,
-    type: "sealed", preferredTopology: "sealed", Vb: 78.0, Fb: 25.0,
+    type: "sealed", preferredTopology: "sealed", shape: "rectangular", Vb: 78.0, Fb: 25.0,
     numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 25.0, hpfEnabled: true,
+    manualTune: true
+  },
+  ref_sealed_trap: {
+    name: "Dayton Audio Ultimax UM12-22 DVC", dia: 12,
+    Fs: 26.2, Qms: 3.62, Qes: 0.71, Re: 3.2, Sd: 491, Vas: 46.8,
+    Xmax: 19.0, Pe: 600, Le: 1.25, Znom: 4, coils: 2, dvc_meas: "series", Vsub: 3.5,
+    type: "sealed", preferredTopology: "sealed", shape: "trapezoidal", wlAngle: 15, Vb: 45.0, Fb: 26.2,
+    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 24.0, hpfEnabled: true,
     manualTune: true
   },
   ref_br: {
     name: "FaitalPRO 18XL1600", dia: 18,
     Fs: 32.0, Qms: 9.3, Qes: 0.37, Re: 5.4, Sd: 1124, Vas: 184.7,
     Xmax: 12.92, Pe: 1600, Le: 1.45, Znom: 8, Vsub: 9.0,
-    type: "bass-reflex", preferredTopology: "bass-reflex", Vb: 135.0, Fb: 39.0,
+    type: "bass-reflex", preferredTopology: "bass-reflex", shape: "rectangular", Vb: 165.0, Fb: 39.0,
     portType: "flared", numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 33.0, hpfEnabled: true,
+    manualTune: true
+  },
+  ref_br_slot: {
+    name: "JBL 15SWT2200", dia: 15,
+    Fs: 41.0, Qms: 16.32, Qes: 0.45, Re: 3.39, Sd: 814, Vas: 76.3,
+    Xmax: 10.6, Pe: 1100, Le: 2.79, Znom: 4, Vsub: 6.5,
+    type: "bass-reflex", preferredTopology: "bass-reflex", shape: "rectangular", Vb: 108.0, Fb: 44.0,
+    portType: "slot_wall", slotOrient: "horizontal", slotW: 48.0, slotH: 7.5,
+    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 38.0, hpfEnabled: true,
+    manualTune: true
+  },
+  ref_br_tri: {
+    name: "Eighteen Sound 18LW2500", dia: 18,
+    Fs: 34.0, Qms: 6.0, Qes: 0.34, Re: 5.1, Sd: 1130, Vas: 134.0,
+    Xmax: 14.5, Pe: 1600, Le: 2.87, Znom: 4, Vsub: 9.0,
+    type: "bass-reflex", preferredTopology: "bass-reflex", shape: "rectangular", Vb: 155.0, Fb: 40.0,
+    portType: "triangle", triCount: 4, triA: 14.0,
+    numDucts: 1, ductDia: 4.0, ductThick: 1.5, hpf: 34.0, hpfEnabled: true,
     manualTune: true
   },
   ref_bp4: {
     name: "JBL W15GTi-MkII", dia: 15,
     Fs: 25.2, Qms: 7.2, Qes: 0.51, Re: 2.95, Sd: 780, Vas: 132.2,
     Xmax: 20.32, Pe: 800, Le: 1.0, Znom: 4, Vsub: 6.5,
-    type: "bp4", preferredTopology: "bp4", Vb: 60.0, Vr: 105.0, Fb: 37.5,
+    type: "bp4", preferredTopology: "bp4", shape: "rectangular", Vb: 60.0, Vr: 105.0, Fb: 37.5,
     portType: "slot_wall", slotW: 42.0, slotH: 11.0,
     numDucts: 2, ductDia: 4.0, ductThick: 1.5, hpf: 25.0, hpfEnabled: true,
     manualTune: true
@@ -85,18 +111,27 @@ const PRESETS = {
     name: "B&C Speakers 18SW115", dia: 18,
     Fs: 32.0, Qms: 5.6, Qes: 0.32, Re: 5.3, Sd: 1210, Vas: 187.0,
     Xmax: 14.0, Pe: 1700, Le: 1.9, Znom: 8, Vsub: 9.5,
-    type: "bp6", preferredTopology: "bp6", Vb: 82.0, Vr: 160.0, Fb: 56.0, FbVr: 30.5,
-    portType: "flared", numDucts: 3, ductDia: 5.5, numDuctsVr: 3, ductDiaVr: 6.0,
-    ductThick: 1.5, hpf: 25.0, hpfEnabled: true,
+    type: "bp6", preferredTopology: "bp6", shape: "rectangular", Vb: 92.0, Vr: 175.0, Fb: 58.0, FbVr: 31.0,
+    portType: "flared", numDucts: 3, ductDia: 6.0, numDuctsVr: 3, ductDiaVr: 6.0,
+    ductThick: 1.5, hpf: 26.0, hpfEnabled: true,
     manualTune: true
   },
   ref_planar: {
     name: "Eighteen Sound 18iD", dia: 18,
     Fs: 39.0, Qms: 6.0, Qes: 0.26, Re: 1.4, Sd: 1130, Vas: 69.0,
     Xmax: 14.0, Pe: 1800, Le: 1.22, Znom: 2, Vsub: 9.5,
-    type: "planar", preferredTopology: "planar", Vb: 90.0, Fb: 44.0,
+    type: "planar", preferredTopology: "planar", shape: "rectangular", Vb: 90.0, Fb: 44.0,
     planarStyle: "square", planarRearMode: "vented", planarC4: 0, planarG: 0,
     numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 33.0, hpfEnabled: true,
+    manualTune: true
+  },
+  ref_planar_tri: {
+    name: "Celestion TSQ1845", dia: 18,
+    Fs: 35.0, Qms: 8.71, Qes: 0.30, Re: 5.0, Sd: 1134, Vas: 119.3,
+    Xmax: 15.0, Pe: 1800, Le: 3.06, Znom: 4, Vsub: 9.5,
+    type: "planar", preferredTopology: "planar", shape: "rectangular", Vb: 125.0, Fb: 42.0,
+    planarStyle: "triangle", planarRearMode: "vented", planarZLeg: 140, planarG: 0,
+    numDucts: 2, ductDia: 6.0, ductThick: 1.5, hpf: 34.0, hpfEnabled: true,
     manualTune: true
   },
   // BFRD-01: projetado do registro canônico por scripts/build.js.

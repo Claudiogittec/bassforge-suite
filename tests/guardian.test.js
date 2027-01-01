@@ -3645,12 +3645,16 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   // sofrer mutação silenciosa de #tsPe pelo Auto-Design, troca de topologia ou recálculo.
   const refSuite = [
     ['bfrd01',      'bass-reflex', 300],
-    ['ref_freeair', 'free-air',    360],
-    ['ref_sealed',  'sealed',      400],
-    ['ref_br',      'bass-reflex', 1600],
-    ['ref_bp4',     'bp4',         800],
-    ['ref_bp6',     'bp6',         1700],
-    ['ref_planar',  'planar',      1800],
+    ['ref_freeair',     'free-air',    200],
+    ['ref_sealed',      'sealed',      400],
+    ['ref_sealed_trap', 'sealed',      600],
+    ['ref_br',          'bass-reflex', 1600],
+    ['ref_br_slot',     'bass-reflex', 1100],
+    ['ref_br_tri',      'bass-reflex', 1600],
+    ['ref_bp4',         'bp4',         800],
+    ['ref_bp6',         'bp6',         1700],
+    ['ref_planar',      'planar',      1800],
+    ['ref_planar_tri',  'planar',      1800],
   ];
   for (const [key, expectedTopo, expectedPe] of refSuite) {
     s42Els.get('driverPreset').value = key;

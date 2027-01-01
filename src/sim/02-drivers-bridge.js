@@ -975,9 +975,14 @@ function loadPreset(opts = {}) {
   if (p.planarRearMode) setVal('wlPlanarRearMode', p.planarRearMode);
   if (p.planarRadiation) setVal('wlPlanarRadiation', p.planarRadiation);
   if (p.planarC4 != null) setVal('wlPlanarC4', p.planarC4);
+  if (p.planarZLeg != null) setVal('wlPlanarZLeg', p.planarZLeg);
   if (p.planarG != null) setVal('wlPlanarRecuoG', p.planarG);
   if (p.slotW != null) setVal('slotW', p.slotW);
   if (p.slotH != null) setVal('slotH', p.slotH);
+  if (p.triCount != null) setVal('triCount', p.triCount);
+  if (p.triA != null) { setVal('triA', p.triA); setVal('triB', p.triB != null ? p.triB : p.triA); }
+  setVal('wlShape', p.shape || 'rectangular');
+  if (p.wlAngle != null) setVal('wlAngle', p.wlAngle);
   setVal('wlSlotOrient', p.slotOrient || 'horizontal');
   setVal('wlPortRouting', p.portRouting || 'straight');
   setVal('wlThickness', (p.wlThickness != null) ? p.wlThickness : 18);
