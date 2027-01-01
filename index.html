@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="ce4de133ad88">
+<meta name="bf-build-id" content="3491e82cc207">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -1778,7 +1778,7 @@
           <div class="prop-row">
             <label for="roomPlacement">Posição:</label>
             <select id="roomPlacement" onchange="recalculate()">
-              <option value="free">Livre 4π (0 dB)</option>
+              <option value="free">Ar Livre / PA (0 dB)</option>
               <option value="half">Piso / Parede 2π (+3 dB)</option>
               <option value="quarter" selected>Parede + Piso π (+6 dB)</option>
               <option value="corner">Canto π/2 (+9 dB)</option>
@@ -2628,7 +2628,7 @@
       <div data-mpane="pref-sys" class="fx-col" style="display:none;">
         <div class="panel-readout" style="font-family:var(--mono); font-size:11px;">
           <div><b>BassForge SUITE</b> · Versão v2.0.0</div>
-          <div style="color:var(--text-muted); margin-top:2px;">Build: ce4de133ad88 · Estágio: v2.0</div>
+          <div style="color:var(--text-muted); margin-top:2px;">Build: 3491e82cc207 · Estágio: v2.0</div>
           <div style="color:var(--text-muted); margin-top:2px;">Preferências salvas localmente no navegador (BASSFORGE_PREFS_V1).</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -2839,7 +2839,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "ce4de133ad88";
+const BF_BUILD_ID = "3491e82cc207";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -3589,6 +3589,7 @@ function setAnalysisEnvironment(env, opts = {}) {
   if (rowCab) rowCab.style.display = isArch ? 'none' : '';
   if (roomCtrls) roomCtrls.style.display = isArch ? 'flex' : 'none';
   if (typeof updateEnvKpiCard === 'function') updateEnvKpiCard();
+  if (typeof updateEnvInsightChip === 'function') updateEnvInsightChip();
   if (!opts.skipSave) saveUserPrefs();
   if (opts.skipRender) return analysisEnv;
   buildChartGridForEnv();
@@ -9895,10 +9896,13 @@ function generateSimulationData(p) {
     const hpf_db = hpfC.db + lpfC.db;
     const flt_phi = hpfC.phaseRad + lpfC.phaseRad;
 
-    // Ganho de cabine heurístico T_cabin(f) (shelf +12 dB/oitava abaixo de F100) ou perfil medido importado
+    // Ganho de cabine heurístico T_cabin(f) com vazamento físico de cabine (f_leak = 18 Hz) ou perfil medido importado
+    const fLeakCabin = 18.0;
     const t_cabin_db = extRgProfile
       ? evalExtRoomGain(f)
-      : ((f > 0.0) ? 20.0 * Math.log10(1.0 + (Math.SQRT2 - 1.0) * Math.pow(p.F100 / f, 2)) : 0.0);
+      : ((f > 0.0 && p.F100 > 0.0)
+          ? 20.0 * Math.log10(1.0 + (Math.SQRT2 - 1.0) / (Math.pow(f / p.F100, 2) + Math.pow(fLeakCabin / p.F100, 2)))
+          : 0.0);
 
     // Free Air Impedance #3 (Small 1972 RLC motional impedance + semi-indutância Leach Z_L(jw)^n)
     const zLe = evalVoiceCoilInductanceZ(f, p.Le_mH, leExpVal);
@@ -10323,6 +10327,12 @@ function generateSimulationData(p) {
       const rgExt = evalExtRoomGain(f);
       G14_roomGain[i] = rgExt;
       G15_splRoom[i] = G6[i] + rgExt;
+      continue;
+    }
+    // Som Profissional / PA em campo livre (Ar Livre): sem pressurização nem modos de sala fechada
+    if (roomPlace === 'free') {
+      G14_roomGain[i] = 0.0;
+      G15_splRoom[i] = G6[i];
       continue;
     }
     // Waterhouse boundary loading (0 / +3 / +6 / +9 dB)
@@ -23736,8 +23746,37 @@ function updateDesktopStatusBar(s) {
     } else if (s.boxType === 'bass-reflex') {
       tips.push('<span style="color:var(--success);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (≤ 5% Mach · escoamento limpo).</span>');
     }
+    const envTxt = (typeof formatActiveEnvInsight === 'function') ? formatActiveEnvInsight() : '';
+    if (envTxt) tips.push('<span id="insightEnvChip" style="color:var(--accent);">' + envTxt + '</span>');
     insBar.innerHTML = tips.map(t => `<span class="insight-chip">${t}</span>`).join('<span style="color:var(--border-strong);">·</span>');
   }
+}
+
+function formatActiveEnvInsight() {
+  if (typeof importedRoomGainProfile !== 'undefined' && Array.isArray(importedRoomGainProfile) && importedRoomGainProfile.length >= 2) {
+    const nm = (typeof importedRoomGainName === 'string' && importedRoomGainName) ? importedRoomGainName : 'Curva Medida';
+    return '<b>Ambiente</b>: ' + escapeHtmlStr(nm);
+  }
+  const env = (typeof getAnalysisEnv === 'function') ? getAnalysisEnv() : 'automotive';
+  const atmo = (typeof getProjectAtmosphere === 'function') ? getProjectAtmosphere() : { c: 343.24 };
+  if (env === 'architectural') {
+    const pl = document.getElementById('roomPlacement')?.value || 'quarter';
+    if (pl === 'free') return '<b>PA / Ar Livre</b>: Campo livre (0 dB)';
+    const rL = Math.max(2, parseFloat(document.getElementById('roomLen')?.value) || 5.0);
+    const rW = Math.max(2, parseFloat(document.getElementById('roomWid')?.value) || 4.0);
+    const rH = Math.max(2, parseFloat(document.getElementById('roomHgt')?.value) || 2.7);
+    const f1 = atmo.c / (2.0 * Math.max(rL, rW, rH));
+    const pLbl = pl === 'corner' ? 'Canto +9dB' : (pl === 'quarter' ? 'Parede+Piso +6dB' : 'Piso/Parede +3dB');
+    return `<b>Sala</b>: ${rL.toFixed(1)}×${rW.toFixed(1)}×${rH.toFixed(1)}m · f₁ ${f1.toFixed(1)}Hz (${pLbl})`;
+  }
+  const cabM = Math.max(0.5, parseFloat(document.getElementById('cabinLen')?.value) || 3.4);
+  const f100 = atmo.c / cabM;
+  return `<b>Automotivo</b>: Cabine ${cabM.toFixed(1)}m · F100 ${f100.toFixed(0)}Hz`;
+}
+
+function updateEnvInsightChip() {
+  const el = document.getElementById('insightEnvChip');
+  if (el) el.innerHTML = formatActiveEnvInsight();
 }
 
 function openWizardModal() {

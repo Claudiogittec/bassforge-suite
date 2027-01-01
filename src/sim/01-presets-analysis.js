@@ -529,6 +529,7 @@ function setAnalysisEnvironment(env, opts = {}) {
   if (rowCab) rowCab.style.display = isArch ? 'none' : '';
   if (roomCtrls) roomCtrls.style.display = isArch ? 'flex' : 'none';
   if (typeof updateEnvKpiCard === 'function') updateEnvKpiCard();
+  if (typeof updateEnvInsightChip === 'function') updateEnvInsightChip();
   if (!opts.skipSave) saveUserPrefs();
   if (opts.skipRender) return analysisEnv;
   buildChartGridForEnv();

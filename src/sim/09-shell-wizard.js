@@ -330,8 +330,37 @@ function updateDesktopStatusBar(s) {
     } else if (s.boxType === 'bass-reflex') {
       tips.push('<span style="color:var(--success);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (≤ 5% Mach · escoamento limpo).</span>');
     }
+    const envTxt = (typeof formatActiveEnvInsight === 'function') ? formatActiveEnvInsight() : '';
+    if (envTxt) tips.push('<span id="insightEnvChip" style="color:var(--accent);">' + envTxt + '</span>');
     insBar.innerHTML = tips.map(t => `<span class="insight-chip">${t}</span>`).join('<span style="color:var(--border-strong);">·</span>');
   }
+}
+
+function formatActiveEnvInsight() {
+  if (typeof importedRoomGainProfile !== 'undefined' && Array.isArray(importedRoomGainProfile) && importedRoomGainProfile.length >= 2) {
+    const nm = (typeof importedRoomGainName === 'string' && importedRoomGainName) ? importedRoomGainName : 'Curva Medida';
+    return '<b>Ambiente</b>: ' + escapeHtmlStr(nm);
+  }
+  const env = (typeof getAnalysisEnv === 'function') ? getAnalysisEnv() : 'automotive';
+  const atmo = (typeof getProjectAtmosphere === 'function') ? getProjectAtmosphere() : { c: 343.24 };
+  if (env === 'architectural') {
+    const pl = document.getElementById('roomPlacement')?.value || 'quarter';
+    if (pl === 'free') return '<b>PA / Ar Livre</b>: Campo livre (0 dB)';
+    const rL = Math.max(2, parseFloat(document.getElementById('roomLen')?.value) || 5.0);
+    const rW = Math.max(2, parseFloat(document.getElementById('roomWid')?.value) || 4.0);
+    const rH = Math.max(2, parseFloat(document.getElementById('roomHgt')?.value) || 2.7);
+    const f1 = atmo.c / (2.0 * Math.max(rL, rW, rH));
+    const pLbl = pl === 'corner' ? 'Canto +9dB' : (pl === 'quarter' ? 'Parede+Piso +6dB' : 'Piso/Parede +3dB');
+    return `<b>Sala</b>: ${rL.toFixed(1)}×${rW.toFixed(1)}×${rH.toFixed(1)}m · f₁ ${f1.toFixed(1)}Hz (${pLbl})`;
+  }
+  const cabM = Math.max(0.5, parseFloat(document.getElementById('cabinLen')?.value) || 3.4);
+  const f100 = atmo.c / cabM;
+  return `<b>Automotivo</b>: Cabine ${cabM.toFixed(1)}m · F100 ${f100.toFixed(0)}Hz`;
+}
+
+function updateEnvInsightChip() {
+  const el = document.getElementById('insightEnvChip');
+  if (el) el.innerHTML = formatActiveEnvInsight();
 }
 
 function openWizardModal() {

@@ -204,10 +204,13 @@ function generateSimulationData(p) {
     const hpf_db = hpfC.db + lpfC.db;
     const flt_phi = hpfC.phaseRad + lpfC.phaseRad;
 
-    // Ganho de cabine heurístico T_cabin(f) (shelf +12 dB/oitava abaixo de F100) ou perfil medido importado
+    // Ganho de cabine heurístico T_cabin(f) com vazamento físico de cabine (f_leak = 18 Hz) ou perfil medido importado
+    const fLeakCabin = 18.0;
     const t_cabin_db = extRgProfile
       ? evalExtRoomGain(f)
-      : ((f > 0.0) ? 20.0 * Math.log10(1.0 + (Math.SQRT2 - 1.0) * Math.pow(p.F100 / f, 2)) : 0.0);
+      : ((f > 0.0 && p.F100 > 0.0)
+          ? 20.0 * Math.log10(1.0 + (Math.SQRT2 - 1.0) / (Math.pow(f / p.F100, 2) + Math.pow(fLeakCabin / p.F100, 2)))
+          : 0.0);
 
     // Free Air Impedance #3 (Small 1972 RLC motional impedance + semi-indutância Leach Z_L(jw)^n)
     const zLe = evalVoiceCoilInductanceZ(f, p.Le_mH, leExpVal);
@@ -632,6 +635,12 @@ function generateSimulationData(p) {
       const rgExt = evalExtRoomGain(f);
       G14_roomGain[i] = rgExt;
       G15_splRoom[i] = G6[i] + rgExt;
+      continue;
+    }
+    // Som Profissional / PA em campo livre (Ar Livre): sem pressurização nem modos de sala fechada
+    if (roomPlace === 'free') {
+      G14_roomGain[i] = 0.0;
+      G15_splRoom[i] = G6[i];
       continue;
     }
     // Waterhouse boundary loading (0 / +3 / +6 / +9 dB)
