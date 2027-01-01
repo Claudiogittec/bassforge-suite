@@ -15,6 +15,8 @@ function setWoodlock3dMaterial(mat) {
   wl3dMaterial = m;
   const sel = (typeof document !== 'undefined') ? document.getElementById('wl3dMat') : null;
   if (sel && sel.value !== m) sel.value = m;
+  if (typeof saveUserPrefs === 'function') saveUserPrefs();
+  if (typeof syncPrefsModalUI === 'function') syncPrefsModalUI();
   if (typeof renderActiveWoodlockCanvas === 'function') renderActiveWoodlockCanvas();
 }
 

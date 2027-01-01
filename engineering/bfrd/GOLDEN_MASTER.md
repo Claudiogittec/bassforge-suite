@@ -1,10 +1,10 @@
-# GM-BFRD-01-v1 — Golden Master Analítico BassForge
+# GM-BFRD-01-v2 — Golden Master Analítico BassForge
 
-**Contrato:** `GM-BFRD-01-v1`
-**Driver de referência:** `BFRD-01` (`engineering/bfrd/BFRD-01.json`, SPEC v1.0.1)
+**Contrato:** `GM-BFRD-01-v2`
+**Driver de referência:** `BFRD-01` (`engineering/bfrd/BFRD-01.json`, SPEC v2.0)
 **Validador:** `tests/bfrd-golden-master.test.js`
 **Dados:** `engineering/bfrd/reference-projects/**/*.json`
-**Status:** vigente a partir da v1.1.0
+**Status:** vigente na v2.0.0 (ISO 2533 · PAR-FOR-002)
 
 ---
 
@@ -35,15 +35,14 @@ Todos os casos usam exatamente este ambiente, declarado em cada arquivo:
 | Grandeza | Valor | Unidade |
 |---|---|---|
 | `P0` | 101325 | Pa |
-| `rho0` | 1.204 | kg/m³ |
-| `c0` | 343.37 | m/s (ISO 20 °C) |
+| `rho0` | 1.204085 | kg/m³ (ISO 2533 ar seco 20 °C) |
+| `c0` | 343.236761 | m/s (ISO 2533 ar seco 20 °C) |
 | `T` | 20 | °C |
 
-> **Nota de rastreabilidade:** o registro canônico `BFRD-01.json` ainda carrega o ambiente v1.0
-> (`rho0 = 1.2041`, `c0 = 343.2`). A diferença de `rho0·c0²` é de **+0.091%**, o que desloca `Vas`
-> de `0.0289795 m³` para `0.0290058 m³`. O GM-BFRD-01-v1 fixa `1.204 / 343.37`; a convergência do
-> registro para esse mesmo ambiente é item da próxima trilha (exige rebuild de `index.html`, fora
-> do escopo deste contrato).
+> **Nota de rastreabilidade (v2):** a partir do baseline `GM-BFRD-01-v2` (v2.0.0), `BFRD-01.json`,
+> `src/sim/00-constants.js` e todos os 9 projetos de referência em `reference-projects/**/*.json`
+> convergem para o mesmo ambiente ISO 2533 (`rho0 = 1.204085 kg/m³`, `c0 = 343.236761 m/s`,
+> `Vas = 0.0289853875 m³`) e correção cilíndrica `L + k·D` (`PAR-FOR-002`).
 
 ---
 

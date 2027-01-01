@@ -26,11 +26,13 @@ Este documento consolida as **leis físicas, geométricas, de marcenaria CAD e d
    - No 3D (`P_REAR`), todas as 6 faces fecham com espessura inclinada `t / cos(angle)`.
    - `resolveCutPieceHoleLocal` desloca furos em divisórias trapezoidais por `D_bot - C_top`.
 2. **Band-Pass (`bp4` e `bp6`)**:
-   - `portType = 'triangle'` é **bloqueado** em `bp4` e `bp6` (reverte para `'round'`, opção desabilitada).
-   - Em `bp4` 1SUB e `bp6` 1SUB/2SUB com duto quadrado de topo (`slot_wall`), `LADO ESQ/DIR` usa altura estendida `BM = B + t`.
+   - `portType = 'triangle'` e `'slot'` (régua livre) são **bloqueados** em `bp4` e `bp6`; em gabinete **Trapezoidal**, `slot_wall` também é bloqueado e convertido para `'round'` (lei de seção constante em todo o duto).
+   - `airVel` e `airVelVr` são calculados em **RMS** (`maxUp / √2`), garantindo paridade exata entre KPI `VEL. DUTO`, `CAD-06` e o gráfico `#5 Port Air Velocity`.
+   - Em `bp4`/`bp6` Retangular com `slot_wall`, `slotW` sincroniza com `C_top / 10` preservando a área `Sp`; em `bp4` 1SUB e `bp6` 1SUB/2SUB, `LADO ESQ/DIR` usa altura estendida `BM = B + t`.
    - `P_PORT_1` e `P_PORT_REAR` de topo iniciam abaixo de `E_ext - t` e nunca invadem `P_TOP`.
    - Em `bp6` `2SUB`, `numDuctsVr` é forçado par (`>= 2`) e o número de furos `topo` (VF e VR) deve ser idêntico ao `qty` da BOM.
-   - Furos redondos no tampo `topo` não podem colidir com as faixas X das divisórias internas `P_BP_DIVIDER*`.
+   - Furos `round` e `slot` no tampo `topo` não podem colidir com as faixas X das divisórias internas `P_BP_DIVIDER*`.
+   - **Multi-Driver & DVC (`G11_SystemZ`)**: `G11_InBoxZ` e `meta.minEpdrVal` permanecem estritamente por-driver (zero dupla contagem em `08-electrical-dsp.js` e `G6_SPLMaxReal`); a impedância associada vive exclusivamente em `G11_SystemZ` e `meta.assocEpdrMin`.
 3. **Full Trap (`bass-reflex` + `portType = 'triangle'`)**:
    - Padrão inicial de `triCount = 4` cantos **por câmara** (`4` em `1SUB`, `8` distribuídos em 2 câmaras em `2SUB` com `CENTER_DIV`).
    - Física (`computePortGeometry`), furos (`baffleHoles`), BOM (`pieces`), 3D (`triMeta.items`), Blueprint 2D, Cut-Plan 2D, DXF, OBJ e FreeCAD devem refletir exatamente a mesma contagem e coordenadas `[x0, x1]` por câmara.

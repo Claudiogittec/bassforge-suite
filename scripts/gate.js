@@ -47,6 +47,7 @@ const FULL_STEPS = [
   { label: 'cad-protocol-sealed-planar', script: 'tests/cad-protocol-sealed-planar.test.js' },
   { label: 'forensic-lote2-drivers-db', script: 'tests/forensic-lote2-drivers-db.test.js' },
   { label: 'forensic-lote3-metrology-pwa', script: 'tests/forensic-lote3-metrology-pwa.test.js' },
+  { label: 'forensic-pwa-update', script: 'tests/forensic-pwa-update.test.js' },
   { label: 'forensic-lote4-physics-charts', script: 'tests/forensic-lote4-physics-charts.test.js' },
   { label: 'forensic-lote5-cad-ui', script: 'tests/forensic-lote5-cad-ui.test.js' },
   { label: 'forensic-faseA-cad', script: 'tests/forensic-faseA-cad.test.js' },

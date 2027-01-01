@@ -282,14 +282,14 @@ function buildPackHtmlString(pack, chartImages, blueprintDataUrl, explodedDataUr
     <div class="card"><small>Xmax / Pe / Re</small><b>${fmtNumSafe(d.Xmax, 1)} mm · ${fmtNumSafe(d.Pe, 0)} W · ${fmtNumSafe(d.Re, 2)} Ω</b></div>
   </div>
 
-  <h2>2. Resumo Acústico, Filtros e Cotas do Gabinete (MDF ${fmtNumSafe(dm.t, 0)} mm · Laterais Embutidas)</h2>
+  <h2>2. Resumo Acústico, Filtros e Cotas do Gabinete (MDF ${fmtNumSafe(dm.t, 0)} mm${ac.boxType === 'free-air' ? ' · Painel Único' : ' · Laterais Embutidas'})</h2>
   <div class="grid">
-    <div class="card"><small>Volume Útil / Bruto</small><b>${fmtNumSafe(ac.Vb, 1)} L / ${fmtNumSafe(ac.Vbruto, 1)} L</b></div>
+    <div class="card"><small>${ac.boxType === 'free-air' ? 'Regime Acústico' : 'Volume Útil / Bruto'}</small><b>${ac.boxType === 'free-air' ? 'Baffle Infinito (Vb → ∞)' : `${fmtNumSafe(ac.Vb, 1)} L / ${fmtNumSafe(ac.Vbruto, 1)} L`}</b></div>
     <div class="card"><small>${tuneLabel}</small><b>${tuneValue}</b></div>
-    <div class="card"><small>Interno [A × B × C/D]</small><b>${escapeHtmlStr(dm.A)} × ${escapeHtmlStr(dm.B)} × ${escapeHtmlStr(dm.C_top)}/${escapeHtmlStr(dm.D_bot)} mm</b></div>
-    <div class="card"><small>Externo [F × E × Prof]</small><b>${escapeHtmlStr(dm.F_ext)} × ${escapeHtmlStr(dm.E_ext)} × ${escapeHtmlStr(dm.C_ext_top)}/${escapeHtmlStr(dm.D_ext_bot)} mm</b></div>
+    <div class="card"><small>${ac.boxType === 'free-air' ? 'Área Útil [A × B]' : 'Interno [A × B × C/D]'}</small><b>${ac.boxType === 'free-air' ? `${escapeHtmlStr(dm.A)} × ${escapeHtmlStr(dm.B)} mm` : `${escapeHtmlStr(dm.A)} × ${escapeHtmlStr(dm.B)} × ${escapeHtmlStr(dm.C_top)}/${escapeHtmlStr(dm.D_bot)} mm`}</b></div>
+    <div class="card"><small>${ac.boxType === 'free-air' ? 'Painel [F × E × t]' : 'Externo [F × E × Prof]'}</small><b>${ac.boxType === 'free-air' ? `${escapeHtmlStr(dm.F_ext)} × ${escapeHtmlStr(dm.E_ext)} × ${fmtNumSafe(dm.t, 0)} mm` : `${escapeHtmlStr(dm.F_ext)} × ${escapeHtmlStr(dm.E_ext)} × ${escapeHtmlStr(dm.C_ext_top)}/${escapeHtmlStr(dm.D_ext_bot)} mm`}</b></div>
   </div>
-  <div class="meta"><b>Balanço Volumétrico:</b> ${escapeHtmlStr(volBalanceTxt)} &nbsp;|&nbsp; <b>Montagem:</b> ${escapeHtmlStr(mountLabel)}${bpChambersNote}</div>
+  <div class="meta"><b>Balanço Volumétrico:</b> ${ac.boxType === 'free-air' ? 'Baffle Infinito (sem câmara fechada — vedação hermética entre face frontal e traseira)' : escapeHtmlStr(volBalanceTxt)} &nbsp;|&nbsp; <b>Montagem:</b> ${escapeHtmlStr(mountLabel)}${bpChambersNote}</div>
   ${planarNote}
   <div class="meta"><b>Ambiente &amp; DSP:</b> ${escapeHtmlStr(envNote)} &nbsp;|&nbsp; ${escapeHtmlStr((() => { const a = (typeof getProjectAtmosphere === 'function') ? getProjectAtmosphere() : { tempC: 20, c: 343.37, rho: 1.206 }; return `T = ${fmtNumSafe(a.tempC, 1)} °C · c = ${fmtNumSafe(a.c, 2)} m/s · ρ = ${fmtNumSafe(a.rho, 3)} kg/m³`; })())} &nbsp;|&nbsp; ${escapeHtmlStr(hpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(lpfNote)} &nbsp;|&nbsp; ${escapeHtmlStr(dtNote)}</div>
   <div class="meta"><b>Área MDF estimada:</b> ${escapeHtmlStr(dm.totalAreaM2)} m² (~${escapeHtmlStr(dm.sheetsEst)} chapa 2750×1830 mm) &nbsp;|&nbsp; <b>Peso estimado MDF:</b> ${escapeHtmlStr(dm.weightKg)} kg${lvMmVal > 0 ? ` &nbsp;|&nbsp; <b>${pg ? 'Ventilação Traseira Lv_vent' : 'Duto Lv cortado'}:</b> ${escapeHtmlStr(lvCmVal)} cm (${escapeHtmlStr(lvMmVal)} mm) · Sp = ${escapeHtmlStr(ac.SpCm2)} cm²` : ''}</div>

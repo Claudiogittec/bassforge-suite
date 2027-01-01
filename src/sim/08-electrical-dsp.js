@@ -44,7 +44,8 @@ function updateElectrical(fromUser) {
           }
         }
         simN.value = String(nSpk);
-        recalculate();
+        if (typeof onSimNumDriversChange === 'function') onSimNumDriversChange();
+        else recalculate();
         return;
       }
     }

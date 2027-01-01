@@ -1,7 +1,7 @@
 # BassForge SUITE — Mapa Arquitetural, Contratos e Módulos
 
 > **Arquitetura**: Fontes modulares SRP em [`src/`](../src) compiladas pelo montador zero-dependência [`scripts/build.js`](../scripts/build.js) nos artefatos standalone 100% offline [`index.html`](../index.html) (`file://`) e [`drivers-db.html`](../drivers-db.html).  
-> **Gate de Qualidade**: 42+ suítes automatizadas no [`tests/guardian.test.js`](../tests/guardian.test.js), sub-suítes `BFRD-01` e matriz combinatória [`tests/cad-matrix.test.js`](../tests/cad-matrix.test.js) executadas localmente e em CI ([`.github/workflows/guardian.yml`](../.github/workflows/guardian.yml)).
+> **Gate de Qualidade**: 44 suítes automatizadas no [`tests/guardian.test.js`](../tests/guardian.test.js), orquestradas com 49+ etapas em [`scripts/gate.js`](../scripts/gate.js), sub-suítes `BFRD-01` e matriz combinatória [`tests/cad-matrix.test.js`](../tests/cad-matrix.test.js) executadas localmente e em CI ([`.github/workflows/guardian.yml`](../.github/workflows/guardian.yml)).
 
 ---
 
@@ -11,17 +11,18 @@
 BassForge_Kit_Oficial/
 ├── scripts/build.js                   # Montador determinístico (--check; --mirror opcional best-effort)
 ├── src/
-│   ├── data/drivers-catalog.json      # 1.063 transdutores comerciais em JSON estrito
+│   ├── data/drivers-catalog.json      # 1.071 transdutores comerciais (SVC e DVC) em JSON estrito
 │   ├── sim/                           # Simulador Eletroacústico & CAD -> index.html
 │   │   ├── template.html              # Shell DOM + {{INLINE_CSS}} + {{INLINE_JS}}
 │   │   ├── styles.css                 # Folha de estilo dark-lab
 │   │   ├── 00-constants.js            # Constantes físicas únicas (c(T), rho(T), K_SPL)
 │   │   ├── 01-presets-analysis.js     # Presets, CHART_REGISTRY, ENV_PROFILES, restrições, DSP
-│   │   ├── 02-drivers-bridge.js       # Ponte localStorage/#driver=, UI init, tabs
+│   │   ├── 02-drivers-bridge.js       # Ponte localStorage/#driver=, DVC bridge, UI init, tabs
 │   │   ├── topologies/                # Módulos dedicados por topologia (registry, free-air, sealed, bass-reflex, bp4, bp6, planar)
 │   │   ├── 03a-auto-design-ports.js   # Auto-Design, aptidão, dimensionamento & computePortGeometry
 │   │   ├── 03b-physics-bp-planar.js   # Modelos acoplados BP4/BP6 e Planar TMM/ABCD 1D
 │   │   ├── 03c-physics-solver.js      # analyzeTransferAlignment, recalculate, 900 pts (5–20k Hz)
+│   │   ├── 03d-physics-curves.js      # Geração de séries G1–G13, G11_SystemZ, acoplamento f_couple & meta
 │   │   ├── 04-charts-canvas.js        # Engine Canvas 2D, décadas prioritárias 5–20k, A/B, PNG, Auditoria
 │   │   ├── 05a-cad-floors-autofix.js  # Pisos mínimos dinâmicos e autofix geométrico P0
 │   │   ├── 05b-cad-validator.js       # Validador P0/P1, escapeHtmlStr, fmtNumSafe, bordas e colisões 2D
@@ -29,20 +30,22 @@ BassForge_Kit_Oficial/
 │   │   ├── 06-cad-pgs-3d.js           # PGS G01–G12, Nesting 2D, colisões 3D (CAD-03), 3D/2D Renderers
 │   │   ├── 06b-cad-planar-channel.js  # Suíte 41: acousticChannels Planar Rear Vent, G08 obstrução real, G09 3 estados
 │   │   ├── 06c-cad-webgl-3d.js        # Motor WebGL 3D da vista explodida (malha, câmera e fallback headless)
+│   │   ├── 06d-cad-collider.js        # Colisor 3D inteligente (driver×duto, travas×divisórias, resolução)
 │   │   ├── 07a-export-dossier-json.js # Gate CAD-06, Pacote HTML, Dossiê A4 PDF & BuildPack JSON
 │   │   ├── 07b-export-dxf-obj.js      # Exportadores DXF 2D R12, DXF 3D & OBJ 3D (CAD-04/14)
 │   │   ├── 07c-export-freecad.js      # Gerador paramétrico B-Rep FreeCAD (.FCMacro)
-│   │   ├── 08-electrical-dsp.js       # Associações, EPDR SOA, cabos DC/Áudio, Ganho/Zobel & Vol. Reverso
+│   │   ├── 08-electrical-dsp.js       # Associações SVC/DVC, EPDR SOA, cabos DC/Áudio, Ganho/Zobel & Vol. Reverso
 │   │   ├── 08b-zma-metrology.js       # Metrologia ZMA/FRD e extração Thiele-Small
-│   │   └── 09-shell-wizard.js         # Menus desktop, modais, barra de status, Wizard F6 & menu contexto
+│   │   └── 09-shell-wizard.js         # Menus desktop, modais, barra de status, Wizard F6, PWA ETag & menu contexto
 │   └── db/                            # Banco de Drivers -> drivers-db.html
 │       ├── template.html              # Shell + {{INLINE_CSS}} + {{CATALOG_JSON}} + {{INLINE_JS}}
 │       ├── styles.css                 # Folha de estilo Driver Database
-│       └── app.js                     # CLAudioDatabaseAgent, ISO 9613-1, CRUD, TSV/CSV/JSON, PDF A4
+│       └── app.js                     # CLAudioDatabaseAgent, ISO 9613-1, DVC N+N, CRUD, TSV/CSV/JSON, PDF A4
 ├── docs/historico/                    # Documentos de especificação e auditoria histórica
 ├── engineering/ARCHITECTURE.md        # Este documento
 ├── tools/                             # Macros FreeCAD ao vivo (.FCMacro / .py) e geradores CLI
-├── tests/guardian.test.js             # 42+ Suítes de contrato, física, CAD PGS e Blacklist P0/P1
+├── scripts/gate.js                    # Gate unificado de 49+ etapas (build, BFRD, forensic, guardian, cad-matrix)
+├── tests/guardian.test.js             # 44 Suítes de contrato, física, CAD PGS, DVC/acoplamento e Blacklist P0/P1
 ├── tests/cad-matrix.test.js           # Matriz combinatória CAD (172 cenários, INV-01..INV-11)
 ├── tests/bfrd-golden-master.test.js   # Contrato analítico BFRD-01 nas 6 topologias (GM-BFRD-01-v2)
 ├── index.html                         # Build offline compilado

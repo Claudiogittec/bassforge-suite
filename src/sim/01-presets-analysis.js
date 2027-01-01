@@ -684,7 +684,7 @@ function loadUserPrefs() {
     const priceEl = document.getElementById('wlSheetPrice');
     if (priceEl && Number.isFinite(Number(p.wlSheetPrice)) && Number(p.wlSheetPrice) > 0) priceEl.value = String(p.wlSheetPrice);
     const matEl = document.getElementById('wl3dMat');
-    if (matEl && typeof p.wl3dMaterial === 'string' && ['mdf', 'dark', 'wire'].includes(p.wl3dMaterial)) {
+    if (matEl && typeof p.wl3dMaterial === 'string' && ['mdf', 'pu'].includes(p.wl3dMaterial)) {
       matEl.value = p.wl3dMaterial;
       if (typeof wl3dMaterial !== 'undefined') wl3dMaterial = p.wl3dMaterial;
     }
@@ -954,7 +954,7 @@ function applyProjectData(proj, opts = {}) {
     if (el.type === 'checkbox') el.checked = !!flds[id];
     else el.value = flds[id];
   });
-  if (typeof flds.wl3dMat === 'string' && ['mdf', 'dark', 'wire'].includes(flds.wl3dMat) && typeof wl3dMaterial !== 'undefined') {
+  if (typeof flds.wl3dMat === 'string' && ['mdf', 'pu', 'dark', 'wire'].includes(flds.wl3dMat) && typeof wl3dMaterial !== 'undefined') {
     wl3dMaterial = flds.wl3dMat;
   }
 

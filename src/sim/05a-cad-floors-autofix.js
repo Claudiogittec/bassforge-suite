@@ -795,6 +795,43 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
           updateWoodlock();
         }
       }
+      // Se após sincronizar W=C_top ainda houver PORT_DEPTH_COLLISION em BP, eleva B (até 750 mm) ou ajusta slotH preservando Lv > t
+      if (lastBuildPack && lastBuildPack.validation?.issues?.some(i => i.code === 'PORT_DEPTH_COLLISION')) {
+        const acSync = lastBuildPack.acoustics || {};
+        const lvMaxSync = Math.max(acSync.lvMm || 0, btSyncBp === 'bp6' ? (acSync.lvRearMm || 0) : 0);
+        const needB = roundUp5(Math.max(B, lvMaxSync + 55));
+        if (needB > B && needB <= 750) {
+          const prevB = B;
+          B = needB;
+          elB.value = B;
+          changes.push(`B ${prevB.toFixed(0)}→${B} mm (folga duto topo)`);
+          updateWoodlock();
+        } else if (shElBp) {
+          if (B < 650) {
+            const prevB = B;
+            B = 650;
+            elB.value = B;
+            changes.push(`B ${prevB.toFixed(0)}→${B} mm (folga duto topo)`);
+            updateWoodlock();
+          }
+          const tSync = lastBuildPack.dimensions?.t || 18;
+          for (let step = 0; step < 24; step++) {
+            if (!lastBuildPack?.validation?.issues?.some(i => i.code === 'PORT_DEPTH_COLLISION')) break;
+            const curSh = parseFloat(shElBp.value) || 3.0;
+            if (curSh <= 1.2) break;
+            const nextSh = Math.max(1.2, +(curSh - 0.2).toFixed(1));
+            shElBp.value = nextSh.toFixed(1);
+            recalculate();
+            updateWoodlock();
+            if ((lastBuildPack?.acoustics?.lvMm || 0) <= tSync + 2) {
+              shElBp.value = curSh.toFixed(1);
+              recalculate();
+              updateWoodlock();
+              break;
+            }
+          }
+        }
+      }
     }
   }
 
