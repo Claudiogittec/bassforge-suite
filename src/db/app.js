@@ -211,6 +211,25 @@
             DRIVER_CATALOG.forEach(s => {
               if (!s.id) { s.id = ++maxId; seenIds.add(s.id); }
             });
+            let migratedDvc = false;
+            const factoryDvcByKey = new Map();
+            for (const fd of FACTORY_CATALOG) {
+              if (Number(fd.coils) === 2) {
+                factoryDvcByKey.set(CLAudioDatabaseAgent.driverKey(fd.brand, fd.model, fd.znom, fd.reference_id), fd);
+              }
+            }
+            if (factoryDvcByKey.size > 0) {
+              for (let i = 0; i < DRIVER_CATALOG.length; i++) {
+                const rawItem = arr[i];
+                const cur = DRIVER_CATALOG[i];
+                const fd = factoryDvcByKey.get(CLAudioDatabaseAgent.driverKey(cur.brand, cur.model, cur.znom, cur.reference_id));
+                if (fd && (!rawItem || rawItem.coils === undefined)) {
+                  cur.coils = 2;
+                  cur.dvc_meas = fd.dvc_meas || 'series';
+                  migratedDvc = true;
+                }
+              }
+            }
             const savedFactoryCount = Number(parsed?.factoryCount || 0);
             if (arr.length > 0 && savedFactoryCount < FACTORY_CATALOG.length) {
               const existingKeys = new Set(DRIVER_CATALOG.map(x => CLAudioDatabaseAgent.driverKey(x.brand, x.model, x.znom, x.reference_id)));
@@ -224,6 +243,10 @@
                   DRIVER_CATALOG.push(s);
                 }
               }
+              saveCatalogStorage();
+              return;
+            }
+            if (migratedDvc) {
               saveCatalogStorage();
               return;
             }
