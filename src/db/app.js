@@ -391,7 +391,9 @@
     function onCoilTypeChange() {
       const ct = document.getElementById('inp-coil-type');
       const dm = document.getElementById('inp-dvc-meas');
-      if (dm && ct) dm.disabled = (parseInt(ct.value, 10) !== 2);
+      if (dm && ct && parseInt(ct.value, 10) === 2 && !dm.value) {
+        dm.value = 'series';
+      }
       onParamInput();
     }
 
