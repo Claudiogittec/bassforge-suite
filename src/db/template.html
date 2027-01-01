@@ -184,6 +184,24 @@
           </div>
         </div>
 
+        <div class="field-grid-2">
+          <div class="field-group">
+            <label class="field-label" for="inp-coil-type">BOBINA</label>
+            <select id="inp-coil-type" class="field-input" onchange="onCoilTypeChange()">
+              <option value="1" selected>Simples (SVC)</option>
+              <option value="2">Dupla (DVC)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="inp-dvc-meas" title="Como Re e Znom do datasheet/medição foram obtidos em drivers DVC">MEDIÇÃO T/S (SE DVC)</label>
+            <select id="inp-dvc-meas" class="field-input" onchange="onParamInput()" disabled>
+              <option value="series" selected>Bobinas em Série (padrão datasheet)</option>
+              <option value="parallel">Bobinas em Paralelo</option>
+              <option value="single">1 Bobina isolada (por bobina)</option>
+            </select>
+          </div>
+        </div>
+
         <div id="form-validation-msg" class="form-val-msg" role="alert" style="display:none;"></div>
 
         <div>

@@ -414,6 +414,10 @@ function normalizeBridgeDriver(raw) {
   if (d.vsub === undefined && d.Vsub !== undefined) d.vsub = d.Vsub;
   if (d.mms_cat === undefined && d.mms !== undefined) d.mms_cat = d.mms;
   if (d.bl_cat === undefined && d.bl !== undefined) d.bl_cat = d.bl;
+  d.coils = Number(d.coils) === 2 ? 2 : 1;
+  d.dvc_meas = d.coils === 2
+    ? (['series', 'parallel', 'single'].includes(String(d.dvc_meas || '').toLowerCase()) ? String(d.dvc_meas).toLowerCase() : 'series')
+    : 'single';
   d.origin = bfNormalizeDriverOrigin(d.origin);
   if (!d.driverKey) d.driverKey = bfComputeDriverKey(d);
   const prov = bfEvaluateDriverProvenance(d);
@@ -507,8 +511,22 @@ function syncSimLeToElec() {
   if (elLe && isFinite(leVal) && leVal >= 0) elLe.value = leVal;
 }
 
-function syncSimZnomToElec() {
-  const zVal = parseFloat(document.getElementById('tsZnom')?.value);
+function syncSimZnomToElec(coilCfg) {
+  const zValRaw = parseFloat(document.getElementById('tsZnom')?.value);
+  const elCoils = document.getElementById('elCoils');
+  const elCoilMode = document.getElementById('elCoilMode');
+  const isDvc = coilCfg ? (Number(coilCfg.coils) === 2) : (elCoils ? parseInt(elCoils.value, 10) === 2 : false);
+  const dvcMeas = coilCfg && isDvc ? (coilCfg.dvcMeas || 'series') : (typeof activeDriverMeta !== 'undefined' && activeDriverMeta?.dvcMeas ? activeDriverMeta.dvcMeas : 'single');
+  if (coilCfg && elCoils) {
+    elCoils.value = isDvc ? '2' : '1';
+    if (elCoilMode) {
+      elCoilMode.disabled = !isDvc;
+      if (isDvc) elCoilMode.value = (dvcMeas === 'parallel') ? 'parallel' : 'series';
+    }
+  }
+  const zVal = (isDvc && isFinite(zValRaw) && zValRaw > 0)
+    ? (dvcMeas === 'series' ? zValRaw / 2.0 : (dvcMeas === 'parallel' ? zValRaw * 2.0 : zValRaw))
+    : zValRaw;
   const elZ = document.getElementById('elZCoil');
   if (elZ && isFinite(zVal) && zVal > 0) {
     let found = [...elZ.options].some(o => Math.abs(parseFloat(o.value) - zVal) < 0.05);
@@ -572,8 +590,10 @@ function applyDbDriver(rawDrv) {
   setVal('tsCoils', (drv.hvc && drv.hgap) ? `${String(drv.hvc).replace('.', ',')} / ${String(drv.hgap).replace('.', ',')}` : '');
   setVal('tsMmsCat', (drv.mms_cat > 0) ? drv.mms_cat : '');
   setVal('tsBlCat', (drv.bl_cat > 0) ? drv.bl_cat : '');
+  const drvCoils = Number(drv.coils) === 2 ? 2 : 1;
+  const drvDvcMeas = drvCoils === 2 ? (drv.dvc_meas || 'series') : 'single';
   syncSimLeToElec();
-  syncSimZnomToElec();
+  syncSimZnomToElec({ coils: drvCoils, dvcMeas: drvDvcMeas });
   const ampPow = document.getElementById('elAmpPower');
   if (ampPow) ampPow.value = Math.round(Pe * 1.25);
 
@@ -582,6 +602,8 @@ function applyDbDriver(rawDrv) {
   activeDriverMeta = {
     driverKey: drv.driverKey || bfComputeDriverKey(drv),
     origin: drv.origin || 'datasheet',
+    coils: drvCoils,
+    dvcMeas: drvDvcMeas,
     driverProvenanceClass: drv.driverProvenanceClass || 'DRV-A',
     parameterProvenance: drv.parameterProvenance ? Object.assign({}, drv.parameterProvenance) : {},
     isMixedProvenance: Boolean(drv.isMixedProvenance),
@@ -958,8 +980,14 @@ function loadPreset(opts = {}) {
   setVal('tsCoils', '');
   setVal('tsMmsCat', p.mms_cat || '');
   setVal('tsBlCat', p.bl_cat || '');
+  const pCoils = Number(p.coils) === 2 ? 2 : 1;
+  const pDvcMeas = pCoils === 2 ? (p.dvc_meas || 'series') : 'single';
+  if (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) {
+    activeDriverMeta.coils = pCoils;
+    activeDriverMeta.dvcMeas = pDvcMeas;
+  }
   syncSimLeToElec();
-  syncSimZnomToElec();
+  syncSimZnomToElec({ coils: pCoils, dvcMeas: pDvcMeas });
   const ampPowPreset = document.getElementById('elAmpPower');
   if (ampPowPreset) ampPowPreset.value = Math.round((p.Pe || 300) * 1.25);
 

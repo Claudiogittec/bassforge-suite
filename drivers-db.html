@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BassForge">
   <meta name="bf-app-version" content="2.0.0">
-  <meta name="bf-build-id" content="3491e82cc207">
+  <meta name="bf-build-id" content="e6332739f51f">
   <meta name="bf-contract-stage" content="v2.0">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>BassForge — Banco de Drivers e Auditoria T/S</title>
@@ -793,6 +793,24 @@
           <div class="field-group">
             <label class="field-label" for="inp-vsub">VSUB (L)</label>
             <input type="number" id="inp-vsub" class="field-input" value="" min="0" step="0.1" placeholder="Auto" oninput="onParamInput()">
+          </div>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field-group">
+            <label class="field-label" for="inp-coil-type">BOBINA</label>
+            <select id="inp-coil-type" class="field-input" onchange="onCoilTypeChange()">
+              <option value="1" selected>Simples (SVC)</option>
+              <option value="2">Dupla (DVC)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="inp-dvc-meas" title="Como Re e Znom do datasheet/medição foram obtidos em drivers DVC">MEDIÇÃO T/S (SE DVC)</label>
+            <select id="inp-dvc-meas" class="field-input" onchange="onParamInput()" disabled>
+              <option value="series" selected>Bobinas em Série (padrão datasheet)</option>
+              <option value="parallel">Bobinas em Paralelo</option>
+              <option value="single">1 Bobina isolada (por bobina)</option>
+            </select>
           </div>
         </div>
 
@@ -8227,7 +8245,9 @@
     "mms_cat": 74.4,
     "bl_cat": 9.1,
     "origin": "datasheet",
-    "qts": 0.577
+    "qts": 0.577,
+    "coils": 2,
+    "dvc_meas": "series"
   },
   {
     "id": 355,
@@ -8248,7 +8268,9 @@
     "mms_cat": 227,
     "bl_cat": 14.5,
     "origin": "datasheet",
-    "qts": 0.495
+    "qts": 0.495,
+    "coils": 2,
+    "dvc_meas": "series"
   },
   {
     "id": 356,
@@ -8269,7 +8291,9 @@
     "mms_cat": 270,
     "bl_cat": 14.2,
     "origin": "datasheet",
-    "qts": 0.594
+    "qts": 0.594,
+    "coils": 2,
+    "dvc_meas": "series"
   },
   {
     "id": 23,
@@ -23765,7 +23789,11 @@
           _coilsInvalid: Boolean(driver._coilsInvalid),
           mms_cat: num(driver.mms_cat ?? driver.mms, 0),
           bl_cat: num(driver.bl_cat ?? driver.bl, 0),
-          vsub: rawVsub > 0 ? rawVsub : (dia > 0 ? this.estimateVsub(dia) : 0)
+          vsub: rawVsub > 0 ? rawVsub : (dia > 0 ? this.estimateVsub(dia) : 0),
+          coils: Number(driver.coils) === 2 ? 2 : 1,
+          dvc_meas: (Number(driver.coils) === 2)
+            ? (['series', 'parallel', 'single'].includes(String(driver.dvc_meas || '').toLowerCase()) ? String(driver.dvc_meas).toLowerCase() : 'series')
+            : 'single'
         };
       },
       validate(driver) {
@@ -24047,6 +24075,13 @@
       return t === '' ? NaN : Number(t);
     }
 
+    function onCoilTypeChange() {
+      const ct = document.getElementById('inp-coil-type');
+      const dm = document.getElementById('inp-dvc-meas');
+      if (dm && ct) dm.disabled = (parseInt(ct.value, 10) !== 2);
+      onParamInput();
+    }
+
     function getFormValues() {
       const raw = id => document.getElementById(id)?.value;
       const g = id => parseFloat(raw(id)) || 0;
@@ -24084,6 +24119,8 @@
         qes: g('inp-qes'), qms: g('inp-qms'), xmax: g('inp-xmax'), re: g('inp-re'),
         le: leVal, hvc, hgap, _coilsInvalid: coilsInvalid,
         mms_cat: g('inp-mms'), bl_cat: g('inp-bl'), vsub: g('inp-vsub'),
+        coils: parseInt(document.getElementById('inp-coil-type')?.value, 10) === 2 ? 2 : 1,
+        dvc_meas: document.getElementById('inp-dvc-meas')?.value || 'series',
         origin: document.getElementById('inp-origin')?.value || 'datasheet'
       });
     }
@@ -24414,7 +24451,7 @@
           <tr data-id="${d.id}" tabindex="0" class="${isSel ? 'selected' : ''}" onclick="selectRow(${d.id})" ondblclick="selectRow(${d.id}); carregarLinhaSelecionada();" onkeydown="handleDbRowKeydown(event, ${d.id})" title="Setas ↑/↓ para navegar · Duplo clique ou Enter para carregar no formulário">
             <td class="col-ext">${d.id}</td>
             <td class="col-ext"><span title="${escapeHtmlStr(originTitle)}" style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
-            <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}</td><td class="col-ext">${escapeHtmlStr(d.series || '—')}</td><td class="col-ext">${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
+            <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}${Number(d.coils) === 2 ? ' <span title="Bobina Dupla (DVC)" style="background:rgba(56,189,248,0.16);color:var(--acc);padding:0 4px;border-radius:2px;font-size:9px;font-weight:700;">DVC</span>' : ''}</td><td class="col-ext">${escapeHtmlStr(d.series || '—')}</td><td class="col-ext">${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
             <td class="col-ext">${fmtNumSafe(d.znom || 4, 1)}</td><td>${fmtNumSafe(d.pe, 0)}</td><td class="col-ext">${fmtNumSafe(d.sd, 0)}</td><td>${fmtNumSafe(d.fs, 1)}</td><td>${fmtNumSafe(d.vas, 1)}</td><td class="col-ext">${fmtNumSafe(d.qes, 3)}</td><td class="col-ext">${fmtNumSafe(d.qms, 2)}</td>
             <td>${fmtNumSafe(d.xmax, 1)}</td><td>${fmtNumSafe(d.re, 2)}</td><td class="col-ext">${fmtNumSafe(d.le, 2)}</td><td class="col-ext">${fmtNumSafe(d.hvc || 0, 1)}</td><td class="col-ext">${fmtNumSafe(d.hgap || 0, 1)}</td>
             <td class="col-ext">${d.mms_cat > 0 ? fmtNumSafe(d.mms_cat, 1) : '—'}</td><td class="col-ext">${d.bl_cat > 0 ? fmtNumSafe(d.bl_cat, 2) : '—'}</td><td class="col-ext">${fmtNumSafe(d.vsub || CLAudioDatabaseAgent.estimateVsub(d.diameter_in), 1)}</td>
@@ -24569,6 +24606,14 @@
       document.getElementById('inp-bl').value = (d.bl_cat || d.bl) ? (d.bl_cat || d.bl) : '';
       const vsubEl = document.getElementById('inp-vsub');
       if (vsubEl) vsubEl.value = d.vsub > 0 ? d.vsub : '';
+      const ctEl = document.getElementById('inp-coil-type');
+      const dmEl = document.getElementById('inp-dvc-meas');
+      const isDvc = Number(d.coils) === 2;
+      if (ctEl) ctEl.value = isDvc ? '2' : '1';
+      if (dmEl) {
+        dmEl.value = isDvc && ['series', 'parallel', 'single'].includes(String(d.dvc_meas || '').toLowerCase()) ? String(d.dvc_meas).toLowerCase() : 'series';
+        dmEl.disabled = !isDvc;
+      }
       document.getElementById('inp-origin').value = d.origin || 'datasheet';
       applyFormValidationUI({ valid: true, errors: [], invalidIds: [] });
       onParamInput();
@@ -24631,6 +24676,10 @@
       });
       const orig = document.getElementById('inp-origin');
       if (orig) orig.value = 'datasheet';
+      const ctRst = document.getElementById('inp-coil-type');
+      const dmRst = document.getElementById('inp-dvc-meas');
+      if (ctRst) ctRst.value = '1';
+      if (dmRst) { dmRst.value = 'series'; dmRst.disabled = true; }
       editingDriverMeta = null;
       selectedDBId = null;
       updateFormModeBadge();

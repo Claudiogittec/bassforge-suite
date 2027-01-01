@@ -255,7 +255,11 @@ function updateDesktopStatusBar(s) {
               : (s.boxType === 'free-air' ? `Baffle Infinito` : `Caixa Selada (sem duto)`)));
   }
   if (sbEpdr && currentCurves && currentCurves.meta) {
-    sbEpdr.textContent = `EPDR ${currentCurves.meta.minEpdrVal.toFixed(2)}Ω @ ${currentCurves.meta.minEpdrFreq.toFixed(0)}Hz`;
+    const mE = currentCurves.meta;
+    const useAssocE = Number.isFinite(mE.assocZScale) && Math.abs(mE.assocZScale - 1.0) > 1e-4 && Number.isFinite(mE.assocEpdrMin);
+    const epdrShow = useAssocE ? mE.assocEpdrMin : mE.minEpdrVal;
+    const assocTag = (useAssocE && mE.assocLabel) ? ` (${mE.assocLabel})` : '';
+    sbEpdr.textContent = `EPDR ${epdrShow.toFixed(2)}Ω${assocTag} @ ${mE.minEpdrFreq.toFixed(0)}Hz`;
   }
   const sbAtmo = document.getElementById('sbAtmo');
   if (sbAtmo && typeof getProjectAtmosphere === 'function') {
@@ -329,6 +333,11 @@ function updateDesktopStatusBar(s) {
       tips.push('<span style="color:var(--warning);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (5–7% Mach): aceitável na prática sem HPF.</span>');
     } else if (s.boxType === 'bass-reflex') {
       tips.push('<span style="color:var(--success);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (≤ 5% Mach · escoamento limpo).</span>');
+    }
+    const coup = (typeof currentCurves !== 'undefined' && currentCurves?.meta?.coupling) ? currentCurves.meta.coupling : null;
+    if (coup && coup.nDrivers >= 2 && Number.isFinite(coup.fHalf)) {
+      const chLbl = coup.chamberMode === 'single' ? 'Câmara Única' : 'Câmaras Indep.';
+      tips.push(`<span id="insightCouplingChip" title="Acoplamento acústico mútuo (Beranek/Small): +6 dB coerente até λ/2 (d=${(coup.dM * 100).toFixed(0)} cm ${coup.source === 'cad' ? 'CAD' : 'est.'})"><b>Acoplamento ${coup.nDrivers}× (+${coup.gainDb.toFixed(1)} dB · ${chLbl})</b>: ideal ≤ ${coup.fQuarter.toFixed(0)} Hz · λ/2 ~${coup.fHalf.toFixed(0)} Hz</span>`);
     }
     const envTxt = (typeof formatActiveEnvInsight === 'function') ? formatActiveEnvInsight() : '';
     if (envTxt) tips.push('<span id="insightEnvChip" style="color:var(--accent);">' + envTxt + '</span>');

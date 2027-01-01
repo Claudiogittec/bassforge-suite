@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="3491e82cc207">
+<meta name="bf-build-id" content="e6332739f51f">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -2628,7 +2628,7 @@
       <div data-mpane="pref-sys" class="fx-col" style="display:none;">
         <div class="panel-readout" style="font-family:var(--mono); font-size:11px;">
           <div><b>BassForge SUITE</b> · Versão v2.0.0</div>
-          <div style="color:var(--text-muted); margin-top:2px;">Build: 3491e82cc207 · Estágio: v2.0</div>
+          <div style="color:var(--text-muted); margin-top:2px;">Build: e6332739f51f · Estágio: v2.0</div>
           <div style="color:var(--text-muted); margin-top:2px;">Preferências salvas localmente no navegador (BASSFORGE_PREFS_V1).</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -2839,7 +2839,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "3491e82cc207";
+const BF_BUILD_ID = "e6332739f51f";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -3402,15 +3402,19 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     });
   }
 
-  // 8. Estresse SOA no amplificador (ELE-05: EPDR < 0.5*Znom ou < 1.0 Ω)
-  if (Number.isFinite(m.minEpdrVal) && m.minEpdrVal > 0 && m.minEpdrVal < 1e8) {
-    const epdrLimit = Math.max(1.0, (Number.isFinite(m.zNom) && m.zNom > 0) ? 0.5 * m.zNom : 1.0);
-    if (m.minEpdrVal < epdrLimit) {
+  // 8. Estresse SOA no amplificador (ELE-05: EPDR < 0.5*Znom ou < 1.0 Ω; usa conjunto quando associado)
+  const hasAssocEpdr = Number.isFinite(m.assocZScale) && Math.abs(m.assocZScale - 1.0) > 1e-4 && Number.isFinite(m.assocEpdrMin) && m.assocEpdrMin > 0;
+  const epdrCheckVal = hasAssocEpdr ? m.assocEpdrMin : m.minEpdrVal;
+  const zNomRefSoa = hasAssocEpdr ? (Number.isFinite(m.assocZTotal) && m.assocZTotal > 0 ? m.assocZTotal : (m.zNom || 4) * m.assocZScale) : m.zNom;
+  if (Number.isFinite(epdrCheckVal) && epdrCheckVal > 0 && epdrCheckVal < 1e8) {
+    const epdrLimit = Math.max(1.0, (Number.isFinite(zNomRefSoa) && zNomRefSoa > 0) ? 0.5 * zNomRefSoa : 1.0);
+    if (epdrCheckVal < epdrLimit) {
+      const assocSuffix = hasAssocEpdr && m.assocLabel ? ` (${m.assocLabel})` : '';
       out.push({
         id: 'G11', code: 'ELE_EPDR_SOA_STRESS', severity: 'warn',
-        badge: `EPDR ${m.minEpdrVal.toFixed(2)}Ω`, value: m.minEpdrVal, limit: epdrLimit,
+        badge: `EPDR ${epdrCheckVal.toFixed(2)}Ω`, value: epdrCheckVal, limit: epdrLimit,
         freq: Number.isFinite(m.minEpdrFreq) ? m.minEpdrFreq : null,
-        message: `Estresse SOA no amplificador: EPDR mínimo de ${m.minEpdrVal.toFixed(2)} Ω abaixo do limiar de referência (${epdrLimit.toFixed(2)} Ω = 0,5·Z_nom). Confirme o SOA no datasheet do amplificador.`
+        message: `Estresse SOA no amplificador${assocSuffix}: EPDR mínimo de ${epdrCheckVal.toFixed(2)} Ω abaixo do limiar de referência (${epdrLimit.toFixed(2)} Ω = 0,5·Z_nom). Confirme o SOA no datasheet do amplificador.`
       });
     }
   }
@@ -5023,6 +5027,10 @@ function normalizeBridgeDriver(raw) {
   if (d.vsub === undefined && d.Vsub !== undefined) d.vsub = d.Vsub;
   if (d.mms_cat === undefined && d.mms !== undefined) d.mms_cat = d.mms;
   if (d.bl_cat === undefined && d.bl !== undefined) d.bl_cat = d.bl;
+  d.coils = Number(d.coils) === 2 ? 2 : 1;
+  d.dvc_meas = d.coils === 2
+    ? (['series', 'parallel', 'single'].includes(String(d.dvc_meas || '').toLowerCase()) ? String(d.dvc_meas).toLowerCase() : 'series')
+    : 'single';
   d.origin = bfNormalizeDriverOrigin(d.origin);
   if (!d.driverKey) d.driverKey = bfComputeDriverKey(d);
   const prov = bfEvaluateDriverProvenance(d);
@@ -5116,8 +5124,22 @@ function syncSimLeToElec() {
   if (elLe && isFinite(leVal) && leVal >= 0) elLe.value = leVal;
 }
 
-function syncSimZnomToElec() {
-  const zVal = parseFloat(document.getElementById('tsZnom')?.value);
+function syncSimZnomToElec(coilCfg) {
+  const zValRaw = parseFloat(document.getElementById('tsZnom')?.value);
+  const elCoils = document.getElementById('elCoils');
+  const elCoilMode = document.getElementById('elCoilMode');
+  const isDvc = coilCfg ? (Number(coilCfg.coils) === 2) : (elCoils ? parseInt(elCoils.value, 10) === 2 : false);
+  const dvcMeas = coilCfg && isDvc ? (coilCfg.dvcMeas || 'series') : (typeof activeDriverMeta !== 'undefined' && activeDriverMeta?.dvcMeas ? activeDriverMeta.dvcMeas : 'single');
+  if (coilCfg && elCoils) {
+    elCoils.value = isDvc ? '2' : '1';
+    if (elCoilMode) {
+      elCoilMode.disabled = !isDvc;
+      if (isDvc) elCoilMode.value = (dvcMeas === 'parallel') ? 'parallel' : 'series';
+    }
+  }
+  const zVal = (isDvc && isFinite(zValRaw) && zValRaw > 0)
+    ? (dvcMeas === 'series' ? zValRaw / 2.0 : (dvcMeas === 'parallel' ? zValRaw * 2.0 : zValRaw))
+    : zValRaw;
   const elZ = document.getElementById('elZCoil');
   if (elZ && isFinite(zVal) && zVal > 0) {
     let found = [...elZ.options].some(o => Math.abs(parseFloat(o.value) - zVal) < 0.05);
@@ -5181,8 +5203,10 @@ function applyDbDriver(rawDrv) {
   setVal('tsCoils', (drv.hvc && drv.hgap) ? `${String(drv.hvc).replace('.', ',')} / ${String(drv.hgap).replace('.', ',')}` : '');
   setVal('tsMmsCat', (drv.mms_cat > 0) ? drv.mms_cat : '');
   setVal('tsBlCat', (drv.bl_cat > 0) ? drv.bl_cat : '');
+  const drvCoils = Number(drv.coils) === 2 ? 2 : 1;
+  const drvDvcMeas = drvCoils === 2 ? (drv.dvc_meas || 'series') : 'single';
   syncSimLeToElec();
-  syncSimZnomToElec();
+  syncSimZnomToElec({ coils: drvCoils, dvcMeas: drvDvcMeas });
   const ampPow = document.getElementById('elAmpPower');
   if (ampPow) ampPow.value = Math.round(Pe * 1.25);
 
@@ -5191,6 +5215,8 @@ function applyDbDriver(rawDrv) {
   activeDriverMeta = {
     driverKey: drv.driverKey || bfComputeDriverKey(drv),
     origin: drv.origin || 'datasheet',
+    coils: drvCoils,
+    dvcMeas: drvDvcMeas,
     driverProvenanceClass: drv.driverProvenanceClass || 'DRV-A',
     parameterProvenance: drv.parameterProvenance ? Object.assign({}, drv.parameterProvenance) : {},
     isMixedProvenance: Boolean(drv.isMixedProvenance),
@@ -5567,8 +5593,14 @@ function loadPreset(opts = {}) {
   setVal('tsCoils', '');
   setVal('tsMmsCat', p.mms_cat || '');
   setVal('tsBlCat', p.bl_cat || '');
+  const pCoils = Number(p.coils) === 2 ? 2 : 1;
+  const pDvcMeas = pCoils === 2 ? (p.dvc_meas || 'series') : 'single';
+  if (typeof activeDriverMeta !== 'undefined' && activeDriverMeta) {
+    activeDriverMeta.coils = pCoils;
+    activeDriverMeta.dvcMeas = pDvcMeas;
+  }
   syncSimLeToElec();
-  syncSimZnomToElec();
+  syncSimZnomToElec({ coils: pCoils, dvcMeas: pDvcMeas });
   const ampPowPreset = document.getElementById('elAmpPower');
   if (ampPowPreset) ampPowPreset.value = Math.round((p.Pe || 300) * 1.25);
 
@@ -9000,7 +9032,11 @@ function recalculate(opts = {}) {
 
   const portLayoutSim = document.getElementById('wlPortLayout')?.value || 'independent';
   const isSharedCenterRoundSim = (boxType === 'bass-reflex' && nDrivers === 2 && portLayoutSim === 'center_shared' && portType === 'round');
-  const numD = isSharedCenterRoundSim ? 1 : (parseInt(document.getElementById('numDucts').value) || 1);
+  const numDuctsElSim = document.getElementById('numDucts');
+  if (isSharedCenterRoundSim && numDuctsElSim && String(numDuctsElSim.value) !== '1') {
+    numDuctsElSim.value = '1';
+  }
+  const numD = isSharedCenterRoundSim ? 1 : (parseInt(numDuctsElSim?.value) || 1);
   const dDia = parseFloat(document.getElementById('ductDia').value) || 4.0;
   const dThick = parseFloat(document.getElementById('ductThick').value) || 1.5;
   const numDVrRaw = Math.max(1, parseInt(document.getElementById('numDuctsVr')?.value) || 1);
@@ -9488,8 +9524,14 @@ function recalculate(opts = {}) {
   const elCoilModeAmp = document.getElementById('elCoilMode')?.value || 'parallel';
   const elSpkModeElAmp = document.getElementById('elSpkMode');
   const elSpkModeAmp = (elNSpkAmp > 1 && elSpkModeElAmp) ? elSpkModeElAmp.value : 'parallel';
+  const dvcMeasSim = (elCoilsAmp === 2 && typeof activeDriverMeta !== 'undefined' && activeDriverMeta?.coils === 2)
+    ? (activeDriverMeta.dvcMeas || 'single')
+    : 'single';
+  const reCoilAmp = (elCoilsAmp === 2)
+    ? (dvcMeasSim === 'series' ? Re / 2.0 : (dvcMeasSim === 'parallel' ? Re * 2.0 : Re))
+    : Re;
   const zPerSpkAmp = (elCoilsAmp === 1) ? elZCoilAmp : (elCoilModeAmp === 'series' ? elZCoilAmp * 2.0 : elZCoilAmp / 2.0);
-  const rePerSpkAmp = (elCoilsAmp === 1) ? Re : (elCoilModeAmp === 'series' ? Re * 2.0 : Re / 2.0);
+  const rePerSpkAmp = (elCoilsAmp === 1) ? reCoilAmp : (elCoilModeAmp === 'series' ? reCoilAmp * 2.0 : reCoilAmp / 2.0);
   let ampZTotal = zPerSpkAmp / elNSpkAmp;
   let ampReTotal = rePerSpkAmp / elNSpkAmp;
   if (elSpkModeAmp === 'series') {
@@ -9508,7 +9550,53 @@ function recalculate(opts = {}) {
       ampReTotal = rePerSpkAmp * (bS / bP);
     }
   }
-  const ampZScale = applyAmpLimits ? (ampReTotal / Math.max(0.1, Re)) : 1.0;
+  const assocZScale = ampReTotal / Math.max(0.1, Re);
+  const spkModeTxt = elSpkModeAmp === 'series' ? 'Série' : (elSpkModeAmp === 'series-parallel' ? 'Sér.-Par.' : 'Paralelo');
+  const coilModeTxt = elCoilModeAmp === 'series' ? 'DVC Sér.' : 'DVC Par.';
+  const assocLabel = (Math.abs(assocZScale - 1.0) > 1e-4)
+    ? (elNSpkAmp > 1
+        ? `${elNSpkAmp}× ${spkModeTxt}` + (elCoilsAmp === 2 ? ` (${coilModeTxt})` : '')
+        : (elCoilsAmp === 2 ? coilModeTxt : ''))
+    : '';
+  const ampZScale = applyAmpLimits ? assocZScale : 1.0;
+
+  const computeMultiDriverCoupling = () => {
+    if (nDrivers < 2) return null;
+    const isSingle2x = (nDrivers === 2 && portLayoutSim === 'center_shared' && (boxType === 'sealed' || (boxType === 'bass-reflex' && (portType === 'round' || isSlot))));
+    const chamberMode = isSingle2x ? 'single' : 'independent';
+    let dM = 0;
+    let source = 'est';
+    const bpHolesC = (typeof lastBuildPack !== 'undefined' && lastBuildPack?.validation && Array.isArray(lastBuildPack.validation.holes))
+      ? lastBuildPack.validation.holes.filter(h => h.kind === 'driver')
+      : [];
+    if (bpHolesC.length >= 2) {
+      let minDistMm = Infinity;
+      for (let i = 0; i < bpHolesC.length; i++) {
+        for (let j = i + 1; j < bpHolesC.length; j++) {
+          const dist = Math.hypot((bpHolesC[j].xExt || 0) - (bpHolesC[i].xExt || 0), (bpHolesC[j].yExt || 0) - (bpHolesC[i].yExt || 0));
+          if (dist > 40 && dist < minDistMm) minDistMm = dist;
+        }
+      }
+      if (Number.isFinite(minDistMm) && minDistMm < 1e6) {
+        dM = minDistMm / 1000.0;
+        source = 'cad';
+      }
+    }
+    if (!(dM > 0.05)) {
+      dM = Math.max(0.12, diaNom * 0.0254 * 1.15);
+      source = 'est';
+    }
+    return {
+      nDrivers,
+      chamberMode,
+      dM: +dM.toFixed(4),
+      fQuarter: c / (4.0 * dM),
+      fHalf: c / (2.0 * dM),
+      gainDb: 20.0 * Math.log10(nDrivers),
+      source
+    };
+  };
+  const couplingInfo = computeMultiDriverCoupling();
 
   const usePathDelay = !!document.getElementById('simUsePathDelay')?.checked;
   let pathDelayM = 0.0;
@@ -9581,6 +9669,11 @@ function recalculate(opts = {}) {
     ampPowerW,
     ampZTotal,
     ampZScale,
+    assocZScale,
+    assocLabel,
+    assocZTotal: ampZTotal,
+    assocReTotal: ampReTotal,
+    coupling: couplingInfo,
     applyZobel: applyZobelNow,
     zobelR: zobR,
     zobelCUf: zobCUf,
@@ -9625,6 +9718,9 @@ function recalculate(opts = {}) {
   drawAllCharts();
   renderExpanded();
   updateWoodlock();
+  if (nDrivers >= 2 && typeof currentCurves !== 'undefined' && currentCurves?.meta) {
+    currentCurves.meta.coupling = computeMultiDriverCoupling();
+  }
   if (usePathDelay && !opts._skipPathDelaySync && typeof lastBuildPack !== 'undefined' && lastBuildPack?.validation && Array.isArray(lastBuildPack.validation.holes)) {
     const bpHolesAfter = lastBuildPack.validation.holes;
     const hDrvA = bpHolesAfter.find(h => h.kind === 'driver');
@@ -10249,11 +10345,20 @@ function generateSimulationData(p) {
 
   const epdrValid = Number.isFinite(minEpdrVal) && minEpdrVal > 0 && minEpdrVal < 1e8;
   const safeMinEpdr = epdrValid ? minEpdrVal : (Number.isFinite(p.Re) && p.Re > 0 ? p.Re : 0);
+  const assocZScaleVal = (Number.isFinite(p.assocZScale) && p.assocZScale > 0) ? p.assocZScale : 1.0;
+  const hasAssocScale = Math.abs(assocZScaleVal - 1.0) > 1e-4;
+  const assocLabelStr = hasAssocScale ? String(p.assocLabel || '') : '';
+  const assocEpdrMin = hasAssocScale ? (safeMinEpdr * assocZScaleVal) : safeMinEpdr;
+  const assocZTotalVal = (Number.isFinite(p.assocZTotal) && p.assocZTotal > 0) ? p.assocZTotal : (Number.isFinite(p.zNom) && p.zNom > 0 ? p.zNom * assocZScaleVal : null);
+  const assocReTotalVal = (Number.isFinite(p.assocReTotal) && p.assocReTotal > 0) ? p.assocReTotal : (Number.isFinite(p.Re) && p.Re > 0 ? p.Re * assocZScaleVal : null);
+  const G11_systemZ = hasAssocScale ? G11.map(v => v * assocZScaleVal) : null;
   const epdrEl = document.getElementById('kpiEpdrVal');
   const epdrSub = document.getElementById('kpiEpdrSub');
   if (epdrEl && epdrSub) {
-    epdrEl.textContent = safeMinEpdr > 0 ? (safeMinEpdr.toFixed(2) + ' Ω') : '—';
-    epdrSub.textContent = safeMinEpdr > 0 ? ('@ ' + minEpdrFreq.toFixed(0) + ' Hz') : '—';
+    epdrEl.textContent = assocEpdrMin > 0 ? (assocEpdrMin.toFixed(2) + ' Ω') : '—';
+    epdrSub.textContent = assocEpdrMin > 0
+      ? ('@ ' + minEpdrFreq.toFixed(0) + ' Hz' + (hasAssocScale && assocLabelStr ? ` · ${assocLabelStr} (1× ${safeMinEpdr.toFixed(2)}Ω)` : ''))
+      : '—';
   }
 
   // G6_SPLMaxReal: SPL máximo acústico real limitado por min(Pe térmico, Xmax mecânico [, Amplificador V/I/W])
@@ -10437,6 +10542,7 @@ function generateSimulationData(p) {
     G11_Im: G11_im,
     G11_ImAbs: G11_imAbs,
     G11_NoZobel: G11_noZobel,
+    G11_SystemZ: G11_systemZ,
     G12_Phase: G12,
     G13_GroupDelay: G13,
     G14_RoomGain: G14_roomGain,
@@ -10501,6 +10607,12 @@ function generateSimulationData(p) {
       minEpdrFreq: minEpdrFreq,
       minEpdrZMag: epdrValid ? minEpdrZMag : safeMinEpdr,
       minEpdrPhaseDeg: epdrValid ? minEpdrPhaseDeg : 0,
+      assocZScale: assocZScaleVal,
+      assocLabel: assocLabelStr,
+      assocEpdrMin: assocEpdrMin,
+      assocZTotal: assocZTotalVal,
+      assocReTotal: assocReTotalVal,
+      coupling: p.coupling || null,
       passivityOk: passivityOk,
       minZRe: Number.isFinite(minZRawRe) ? minZRawRe : 0,
       minZMag: Number.isFinite(minZMag) ? minZMag : 0,
@@ -11171,7 +11283,13 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     } else if (cfg.id === 'G1' && meta.Pe > 0) {
       hLimits.push({ val: meta.Pe, label: `Pe ${meta.Pe}W`, color: '#f59e0b', dash: [4, 3] });
     } else if ((cfg.id === 'G3' || cfg.id === 'G11') && meta.Re > 0) {
-      hLimits.push({ val: meta.Re, label: `Re ${meta.Re.toFixed(1)}Ω`, color: '#38bdf8', dash: [3, 4] });
+      const useSysRe = (cfg.id === 'G11' && Number.isFinite(meta.assocZScale) && Math.abs(meta.assocZScale - 1.0) > 1e-4 && Number.isFinite(meta.assocReTotal) && meta.assocReTotal > 0);
+      hLimits.push({
+        val: useSysRe ? meta.assocReTotal : meta.Re,
+        label: useSysRe ? `Re tot ${meta.assocReTotal.toFixed(1)}Ω` : `Re ${meta.Re.toFixed(1)}Ω`,
+        color: '#38bdf8',
+        dash: [3, 4]
+      });
     } else if (cfg.id === 'G13') {
       hLimits.push({ val: 20, label: '20 ms (Limiar Audível)', color: '#f59e0b', dash: [4, 3], dangerAbove: true });
     }
@@ -11518,6 +11636,13 @@ function getBp6DualPortVelSeries(cfg) {
       { shortLabel: 'Teto Pe', label: 'Teto Térmico (Pe)', unit: cfg.unit, color: '#94a3b8', dash: [5, 3], values: currentCurves.G6_SPLThermic, primary: false }
     ];
   }
+  if (cfg.id === 'G11' && Array.isArray(currentCurves.G11_SystemZ) && Array.isArray(currentCurves.G11_InBoxZ)) {
+    const assocLbl = currentCurves.meta.assocLabel || 'Conjunto';
+    return [
+      { shortLabel: assocLbl, label: `Z Conjunto (${assocLbl})`, unit: cfg.unit, color: cfg.color, values: currentCurves.G11_SystemZ, primary: true },
+      { shortLabel: '1× Drv', label: 'Z Driver (1×)', unit: cfg.unit, color: '#94a3b8', dash: [5, 3], values: currentCurves.G11_InBoxZ, primary: false }
+    ];
+  }
   if (currentCurves.meta.boxType !== 'bp6') return null;
   if (cfg.id === 'G9' && Array.isArray(currentCurves.G9_PortAirVel_VF) && Array.isArray(currentCurves.G9_PortAirVel_VR)) {
     return [
@@ -11698,6 +11823,12 @@ function drawAllCharts() {
         infoEl.innerHTML = `<span><b style="color:#f97316">Tot ${pkT.maxV.toFixed(1)}</b> · <b style="color:#00d4ff">VF ${pkF.maxV.toFixed(1)}</b> · <b style="color:#a855f7">VR ${pkR.maxV.toFixed(1)}</b> dB</span><span>${hasRefA ? 'A/B · ⤢' : '⤢'}</span>`;
         return;
       }
+      if (bp6VelSeries && c.id === 'G11') {
+        const pkSys = computeVisiblePeak(currentCurves.frequencies, bp6VelSeries[0].values, chartOpts.fMin, chartOpts.fMax);
+        const pkDrv = computeVisiblePeak(currentCurves.frequencies, bp6VelSeries[1].values, chartOpts.fMin, chartOpts.fMax);
+        infoEl.innerHTML = `<span><b style="color:${c.color}">${escapeHtmlStr(bp6VelSeries[0].shortLabel)} ${pkSys.maxV.toFixed(1)}Ω</b> · <b style="color:#94a3b8">1× ${pkDrv.maxV.toFixed(1)}Ω</b></span><span>${hasRefA ? 'A/B · ⤢' : '⤢'}</span>`;
+        return;
+      }
       const pk = computeVisiblePeak(currentCurves.frequencies, currentCurves[c.key], chartOpts.fMin, chartOpts.fMax);
       infoEl.innerHTML = `<span>Pico: <b style="color:${c.color}">${pk.maxV.toFixed(1)} ${c.unit}</b> @ ${pk.maxF.toFixed(0)} Hz</span><span>${hasRefA ? 'A/B Ativo' : 'Passe o cursor'}</span>`;
     };
@@ -11718,6 +11849,10 @@ function drawAllCharts() {
         const loss = vReal - vTh;
         const lossTag = (loss < -0.15) ? ` <span style="color:#f59e0b">(${loss.toFixed(1)}dB Xmax)</span>` : '';
         if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#ef4444">Real:${vReal.toFixed(1)}</span> | <span style="color:#94a3b8">Pe:${vTh.toFixed(1)}</span>${lossTag}${refTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
+      } else if (bp6VelSeries && c.id === 'G11') {
+        const vSys = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
+        const vDrv = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
+        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:${c.color}">${escapeHtmlStr(bp6VelSeries[0].shortLabel)}:${vSys.toFixed(2)}Ω</span> | <span style="color:#94a3b8">1×:${vDrv.toFixed(2)}Ω</span>${refTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
       } else if (bp6VelSeries && c.id === 'G9') {
         const vF = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vR = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
@@ -22203,8 +22338,13 @@ function updateElectrical(fromUser) {
   const coils = parseInt(document.getElementById('elCoils').value) || 1;
   const zCoil = Math.max(0.25, parseFloat(document.getElementById('elZCoil').value) || 8.0);
   const reDriver = Math.max(0.1, parseFloat(document.getElementById('tsRe').value) || 5.1);
-  // ELE-10: reCoil representa a resistência por bobina (sem dupla divisão em DVC paralelo)
-  const reCoil = reDriver;
+  // ELE-10 + DVC: deriva reCoil conforme modo de medição T/S do driver (series/parallel/single)
+  const dvcMeasMeta = (coils === 2 && typeof activeDriverMeta !== 'undefined' && activeDriverMeta?.coils === 2)
+    ? (activeDriverMeta.dvcMeas || 'single')
+    : 'single';
+  const reCoil = (coils === 2)
+    ? (dvcMeasMeta === 'series' ? reDriver / 2.0 : (dvcMeasMeta === 'parallel' ? reDriver * 2.0 : reDriver))
+    : reDriver;
   const coilModeEl = document.getElementById('elCoilMode');
   const spkModeEl = document.getElementById('elSpkMode');
   if (coilModeEl) coilModeEl.disabled = (coils === 1);
@@ -22493,7 +22633,7 @@ function updateElectrical(fromUser) {
       ${dspAlerts}
     `;
   }
-  if (fromUser && document.getElementById('simApplyAmpLimits')?.checked && typeof recalculate === 'function') {
+  if (fromUser && typeof recalculate === 'function') {
     recalculate();
   }
   } finally {
@@ -23671,7 +23811,11 @@ function updateDesktopStatusBar(s) {
               : (s.boxType === 'free-air' ? `Baffle Infinito` : `Caixa Selada (sem duto)`)));
   }
   if (sbEpdr && currentCurves && currentCurves.meta) {
-    sbEpdr.textContent = `EPDR ${currentCurves.meta.minEpdrVal.toFixed(2)}Ω @ ${currentCurves.meta.minEpdrFreq.toFixed(0)}Hz`;
+    const mE = currentCurves.meta;
+    const useAssocE = Number.isFinite(mE.assocZScale) && Math.abs(mE.assocZScale - 1.0) > 1e-4 && Number.isFinite(mE.assocEpdrMin);
+    const epdrShow = useAssocE ? mE.assocEpdrMin : mE.minEpdrVal;
+    const assocTag = (useAssocE && mE.assocLabel) ? ` (${mE.assocLabel})` : '';
+    sbEpdr.textContent = `EPDR ${epdrShow.toFixed(2)}Ω${assocTag} @ ${mE.minEpdrFreq.toFixed(0)}Hz`;
   }
   const sbAtmo = document.getElementById('sbAtmo');
   if (sbAtmo && typeof getProjectAtmosphere === 'function') {
@@ -23745,6 +23889,11 @@ function updateDesktopStatusBar(s) {
       tips.push('<span style="color:var(--warning);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (5–7% Mach): aceitável na prática sem HPF.</span>');
     } else if (s.boxType === 'bass-reflex') {
       tips.push('<span style="color:var(--success);"><b>Duto ' + s.airVel.toFixed(1) + ' m/s</b> (≤ 5% Mach · escoamento limpo).</span>');
+    }
+    const coup = (typeof currentCurves !== 'undefined' && currentCurves?.meta?.coupling) ? currentCurves.meta.coupling : null;
+    if (coup && coup.nDrivers >= 2 && Number.isFinite(coup.fHalf)) {
+      const chLbl = coup.chamberMode === 'single' ? 'Câmara Única' : 'Câmaras Indep.';
+      tips.push(`<span id="insightCouplingChip" title="Acoplamento acústico mútuo (Beranek/Small): +6 dB coerente até λ/2 (d=${(coup.dM * 100).toFixed(0)} cm ${coup.source === 'cad' ? 'CAD' : 'est.'})"><b>Acoplamento ${coup.nDrivers}× (+${coup.gainDb.toFixed(1)} dB · ${chLbl})</b>: ideal ≤ ${coup.fQuarter.toFixed(0)} Hz · λ/2 ~${coup.fHalf.toFixed(0)} Hz</span>`);
     }
     const envTxt = (typeof formatActiveEnvInsight === 'function') ? formatActiveEnvInsight() : '';
     if (envTxt) tips.push('<span id="insightEnvChip" style="color:var(--accent);">' + envTxt + '</span>');

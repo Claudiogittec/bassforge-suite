@@ -557,11 +557,20 @@ function generateSimulationData(p) {
 
   const epdrValid = Number.isFinite(minEpdrVal) && minEpdrVal > 0 && minEpdrVal < 1e8;
   const safeMinEpdr = epdrValid ? minEpdrVal : (Number.isFinite(p.Re) && p.Re > 0 ? p.Re : 0);
+  const assocZScaleVal = (Number.isFinite(p.assocZScale) && p.assocZScale > 0) ? p.assocZScale : 1.0;
+  const hasAssocScale = Math.abs(assocZScaleVal - 1.0) > 1e-4;
+  const assocLabelStr = hasAssocScale ? String(p.assocLabel || '') : '';
+  const assocEpdrMin = hasAssocScale ? (safeMinEpdr * assocZScaleVal) : safeMinEpdr;
+  const assocZTotalVal = (Number.isFinite(p.assocZTotal) && p.assocZTotal > 0) ? p.assocZTotal : (Number.isFinite(p.zNom) && p.zNom > 0 ? p.zNom * assocZScaleVal : null);
+  const assocReTotalVal = (Number.isFinite(p.assocReTotal) && p.assocReTotal > 0) ? p.assocReTotal : (Number.isFinite(p.Re) && p.Re > 0 ? p.Re * assocZScaleVal : null);
+  const G11_systemZ = hasAssocScale ? G11.map(v => v * assocZScaleVal) : null;
   const epdrEl = document.getElementById('kpiEpdrVal');
   const epdrSub = document.getElementById('kpiEpdrSub');
   if (epdrEl && epdrSub) {
-    epdrEl.textContent = safeMinEpdr > 0 ? (safeMinEpdr.toFixed(2) + ' Ω') : '—';
-    epdrSub.textContent = safeMinEpdr > 0 ? ('@ ' + minEpdrFreq.toFixed(0) + ' Hz') : '—';
+    epdrEl.textContent = assocEpdrMin > 0 ? (assocEpdrMin.toFixed(2) + ' Ω') : '—';
+    epdrSub.textContent = assocEpdrMin > 0
+      ? ('@ ' + minEpdrFreq.toFixed(0) + ' Hz' + (hasAssocScale && assocLabelStr ? ` · ${assocLabelStr} (1× ${safeMinEpdr.toFixed(2)}Ω)` : ''))
+      : '—';
   }
 
   // G6_SPLMaxReal: SPL máximo acústico real limitado por min(Pe térmico, Xmax mecânico [, Amplificador V/I/W])
@@ -745,6 +754,7 @@ function generateSimulationData(p) {
     G11_Im: G11_im,
     G11_ImAbs: G11_imAbs,
     G11_NoZobel: G11_noZobel,
+    G11_SystemZ: G11_systemZ,
     G12_Phase: G12,
     G13_GroupDelay: G13,
     G14_RoomGain: G14_roomGain,
@@ -809,6 +819,12 @@ function generateSimulationData(p) {
       minEpdrFreq: minEpdrFreq,
       minEpdrZMag: epdrValid ? minEpdrZMag : safeMinEpdr,
       minEpdrPhaseDeg: epdrValid ? minEpdrPhaseDeg : 0,
+      assocZScale: assocZScaleVal,
+      assocLabel: assocLabelStr,
+      assocEpdrMin: assocEpdrMin,
+      assocZTotal: assocZTotalVal,
+      assocReTotal: assocReTotalVal,
+      coupling: p.coupling || null,
       passivityOk: passivityOk,
       minZRe: Number.isFinite(minZRawRe) ? minZRawRe : 0,
       minZMag: Number.isFinite(minZMag) ? minZMag : 0,

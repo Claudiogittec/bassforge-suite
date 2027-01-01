@@ -342,15 +342,19 @@ function evaluatePhysicalConstraints(curves, fMin, fMax) {
     });
   }
 
-  // 8. Estresse SOA no amplificador (ELE-05: EPDR < 0.5*Znom ou < 1.0 Ω)
-  if (Number.isFinite(m.minEpdrVal) && m.minEpdrVal > 0 && m.minEpdrVal < 1e8) {
-    const epdrLimit = Math.max(1.0, (Number.isFinite(m.zNom) && m.zNom > 0) ? 0.5 * m.zNom : 1.0);
-    if (m.minEpdrVal < epdrLimit) {
+  // 8. Estresse SOA no amplificador (ELE-05: EPDR < 0.5*Znom ou < 1.0 Ω; usa conjunto quando associado)
+  const hasAssocEpdr = Number.isFinite(m.assocZScale) && Math.abs(m.assocZScale - 1.0) > 1e-4 && Number.isFinite(m.assocEpdrMin) && m.assocEpdrMin > 0;
+  const epdrCheckVal = hasAssocEpdr ? m.assocEpdrMin : m.minEpdrVal;
+  const zNomRefSoa = hasAssocEpdr ? (Number.isFinite(m.assocZTotal) && m.assocZTotal > 0 ? m.assocZTotal : (m.zNom || 4) * m.assocZScale) : m.zNom;
+  if (Number.isFinite(epdrCheckVal) && epdrCheckVal > 0 && epdrCheckVal < 1e8) {
+    const epdrLimit = Math.max(1.0, (Number.isFinite(zNomRefSoa) && zNomRefSoa > 0) ? 0.5 * zNomRefSoa : 1.0);
+    if (epdrCheckVal < epdrLimit) {
+      const assocSuffix = hasAssocEpdr && m.assocLabel ? ` (${m.assocLabel})` : '';
       out.push({
         id: 'G11', code: 'ELE_EPDR_SOA_STRESS', severity: 'warn',
-        badge: `EPDR ${m.minEpdrVal.toFixed(2)}Ω`, value: m.minEpdrVal, limit: epdrLimit,
+        badge: `EPDR ${epdrCheckVal.toFixed(2)}Ω`, value: epdrCheckVal, limit: epdrLimit,
         freq: Number.isFinite(m.minEpdrFreq) ? m.minEpdrFreq : null,
-        message: `Estresse SOA no amplificador: EPDR mínimo de ${m.minEpdrVal.toFixed(2)} Ω abaixo do limiar de referência (${epdrLimit.toFixed(2)} Ω = 0,5·Z_nom). Confirme o SOA no datasheet do amplificador.`
+        message: `Estresse SOA no amplificador${assocSuffix}: EPDR mínimo de ${epdrCheckVal.toFixed(2)} Ω abaixo do limiar de referência (${epdrLimit.toFixed(2)} Ω = 0,5·Z_nom). Confirme o SOA no datasheet do amplificador.`
       });
     }
   }

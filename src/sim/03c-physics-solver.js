@@ -654,7 +654,11 @@ function recalculate(opts = {}) {
 
   const portLayoutSim = document.getElementById('wlPortLayout')?.value || 'independent';
   const isSharedCenterRoundSim = (boxType === 'bass-reflex' && nDrivers === 2 && portLayoutSim === 'center_shared' && portType === 'round');
-  const numD = isSharedCenterRoundSim ? 1 : (parseInt(document.getElementById('numDucts').value) || 1);
+  const numDuctsElSim = document.getElementById('numDucts');
+  if (isSharedCenterRoundSim && numDuctsElSim && String(numDuctsElSim.value) !== '1') {
+    numDuctsElSim.value = '1';
+  }
+  const numD = isSharedCenterRoundSim ? 1 : (parseInt(numDuctsElSim?.value) || 1);
   const dDia = parseFloat(document.getElementById('ductDia').value) || 4.0;
   const dThick = parseFloat(document.getElementById('ductThick').value) || 1.5;
   const numDVrRaw = Math.max(1, parseInt(document.getElementById('numDuctsVr')?.value) || 1);
@@ -1142,8 +1146,14 @@ function recalculate(opts = {}) {
   const elCoilModeAmp = document.getElementById('elCoilMode')?.value || 'parallel';
   const elSpkModeElAmp = document.getElementById('elSpkMode');
   const elSpkModeAmp = (elNSpkAmp > 1 && elSpkModeElAmp) ? elSpkModeElAmp.value : 'parallel';
+  const dvcMeasSim = (elCoilsAmp === 2 && typeof activeDriverMeta !== 'undefined' && activeDriverMeta?.coils === 2)
+    ? (activeDriverMeta.dvcMeas || 'single')
+    : 'single';
+  const reCoilAmp = (elCoilsAmp === 2)
+    ? (dvcMeasSim === 'series' ? Re / 2.0 : (dvcMeasSim === 'parallel' ? Re * 2.0 : Re))
+    : Re;
   const zPerSpkAmp = (elCoilsAmp === 1) ? elZCoilAmp : (elCoilModeAmp === 'series' ? elZCoilAmp * 2.0 : elZCoilAmp / 2.0);
-  const rePerSpkAmp = (elCoilsAmp === 1) ? Re : (elCoilModeAmp === 'series' ? Re * 2.0 : Re / 2.0);
+  const rePerSpkAmp = (elCoilsAmp === 1) ? reCoilAmp : (elCoilModeAmp === 'series' ? reCoilAmp * 2.0 : reCoilAmp / 2.0);
   let ampZTotal = zPerSpkAmp / elNSpkAmp;
   let ampReTotal = rePerSpkAmp / elNSpkAmp;
   if (elSpkModeAmp === 'series') {
@@ -1162,7 +1172,53 @@ function recalculate(opts = {}) {
       ampReTotal = rePerSpkAmp * (bS / bP);
     }
   }
-  const ampZScale = applyAmpLimits ? (ampReTotal / Math.max(0.1, Re)) : 1.0;
+  const assocZScale = ampReTotal / Math.max(0.1, Re);
+  const spkModeTxt = elSpkModeAmp === 'series' ? 'Série' : (elSpkModeAmp === 'series-parallel' ? 'Sér.-Par.' : 'Paralelo');
+  const coilModeTxt = elCoilModeAmp === 'series' ? 'DVC Sér.' : 'DVC Par.';
+  const assocLabel = (Math.abs(assocZScale - 1.0) > 1e-4)
+    ? (elNSpkAmp > 1
+        ? `${elNSpkAmp}× ${spkModeTxt}` + (elCoilsAmp === 2 ? ` (${coilModeTxt})` : '')
+        : (elCoilsAmp === 2 ? coilModeTxt : ''))
+    : '';
+  const ampZScale = applyAmpLimits ? assocZScale : 1.0;
+
+  const computeMultiDriverCoupling = () => {
+    if (nDrivers < 2) return null;
+    const isSingle2x = (nDrivers === 2 && portLayoutSim === 'center_shared' && (boxType === 'sealed' || (boxType === 'bass-reflex' && (portType === 'round' || isSlot))));
+    const chamberMode = isSingle2x ? 'single' : 'independent';
+    let dM = 0;
+    let source = 'est';
+    const bpHolesC = (typeof lastBuildPack !== 'undefined' && lastBuildPack?.validation && Array.isArray(lastBuildPack.validation.holes))
+      ? lastBuildPack.validation.holes.filter(h => h.kind === 'driver')
+      : [];
+    if (bpHolesC.length >= 2) {
+      let minDistMm = Infinity;
+      for (let i = 0; i < bpHolesC.length; i++) {
+        for (let j = i + 1; j < bpHolesC.length; j++) {
+          const dist = Math.hypot((bpHolesC[j].xExt || 0) - (bpHolesC[i].xExt || 0), (bpHolesC[j].yExt || 0) - (bpHolesC[i].yExt || 0));
+          if (dist > 40 && dist < minDistMm) minDistMm = dist;
+        }
+      }
+      if (Number.isFinite(minDistMm) && minDistMm < 1e6) {
+        dM = minDistMm / 1000.0;
+        source = 'cad';
+      }
+    }
+    if (!(dM > 0.05)) {
+      dM = Math.max(0.12, diaNom * 0.0254 * 1.15);
+      source = 'est';
+    }
+    return {
+      nDrivers,
+      chamberMode,
+      dM: +dM.toFixed(4),
+      fQuarter: c / (4.0 * dM),
+      fHalf: c / (2.0 * dM),
+      gainDb: 20.0 * Math.log10(nDrivers),
+      source
+    };
+  };
+  const couplingInfo = computeMultiDriverCoupling();
 
   const usePathDelay = !!document.getElementById('simUsePathDelay')?.checked;
   let pathDelayM = 0.0;
@@ -1235,6 +1291,11 @@ function recalculate(opts = {}) {
     ampPowerW,
     ampZTotal,
     ampZScale,
+    assocZScale,
+    assocLabel,
+    assocZTotal: ampZTotal,
+    assocReTotal: ampReTotal,
+    coupling: couplingInfo,
     applyZobel: applyZobelNow,
     zobelR: zobR,
     zobelCUf: zobCUf,
@@ -1279,6 +1340,9 @@ function recalculate(opts = {}) {
   drawAllCharts();
   renderExpanded();
   updateWoodlock();
+  if (nDrivers >= 2 && typeof currentCurves !== 'undefined' && currentCurves?.meta) {
+    currentCurves.meta.coupling = computeMultiDriverCoupling();
+  }
   if (usePathDelay && !opts._skipPathDelaySync && typeof lastBuildPack !== 'undefined' && lastBuildPack?.validation && Array.isArray(lastBuildPack.validation.holes)) {
     const bpHolesAfter = lastBuildPack.validation.holes;
     const hDrvA = bpHolesAfter.find(h => h.kind === 'driver');

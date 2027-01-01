@@ -4294,6 +4294,85 @@ runSuite('43. Auditoria Numérica ao Vivo & Resiliência WebGL (context loss/res
   assert.strictEqual(ev.restoredFailed, false, '43.3: webglcontextrestored deve permitir reconstruir o pipeline');
 });
 
+// SUITE 44: Acoplamento Multi-Driver (Z/EPDR Conjunto, Câmara Única vs Indep., f_couple) & DVC (SVC/DVC)
+runSuite('44. Acoplamento Multi-Driver (Z/EPDR Conjunto, f_couple, Câmara Única/Indep.) & DVC', () => {
+  const { ctx: s44Ctx, elements: s44Els } = buildMockDom(indexHtml);
+
+  // 44.1 Zero regressão em 1× SVC
+  vm.runInContext(`
+    document.getElementById('boxType').value = 'bass-reflex';
+    document.getElementById('simNumDrivers').value = '1';
+    document.getElementById('elNumSpk').value = '1';
+    document.getElementById('elCoils').value = '1';
+    recalculate();
+  `, s44Ctx);
+  const c1 = vm.runInContext('currentCurves', s44Ctx);
+  assert.strictEqual(c1.G11_SystemZ, null, '44.1: 1× SVC não deve gerar G11_SystemZ');
+  approx(c1.meta.assocZScale, 1.0, 1e-6, '44.1: assocZScale em 1× SVC');
+  approx(c1.meta.assocEpdrMin, c1.meta.minEpdrVal, 1e-6, '44.1: assocEpdrMin igual a minEpdrVal em 1× SVC');
+  assert.strictEqual(c1.meta.coupling, null, '44.1: coupling deve ser null para 1× driver');
+
+  // 44.2 2× Paralelo e 2× Série sem dupla contagem na aba Elétrica
+  vm.runInContext(`
+    document.getElementById('simNumDrivers').value = '2';
+    document.getElementById('elNumSpk').value = '2';
+    document.getElementById('elSpkMode').value = 'parallel';
+    document.getElementById('wlPortLayout').value = 'standard';
+    recalculate();
+  `, s44Ctx);
+  const c2p = vm.runInContext('currentCurves', s44Ctx);
+  const el2p = vm.runInContext('lastElectricalAudit', s44Ctx);
+  assert(Array.isArray(c2p.G11_SystemZ) && c2p.G11_SystemZ.length === c2p.G11_InBoxZ.length, '44.2: G11_SystemZ deve existir em 2× Paralelo');
+  approx(c2p.meta.assocZScale, 0.5, 1e-6, '44.2: assocZScale 2× Paralelo');
+  approx(c2p.G11_SystemZ[200], c2p.G11_InBoxZ[200] * 0.5, 1e-5, '44.2: G11_SystemZ = 0.5 * G11_InBoxZ');
+  approx(c2p.meta.assocEpdrMin, c2p.meta.minEpdrVal * 0.5, 1e-5, '44.2: assocEpdrMin = 0.5 * minEpdrVal');
+  if (el2p && el2p.epdrCompat) {
+    approx(el2p.epdrCompat.epdrMinOhm, c2p.meta.assocEpdrMin, 0.01, '44.2: zero dupla contagem entre solver e 08-electrical-dsp');
+  }
+  assert(c2p.meta.coupling && c2p.meta.coupling.nDrivers === 2 && c2p.meta.coupling.chamberMode === 'independent', '44.2: coupling deve reportar independent em standard');
+  assert(c2p.meta.coupling.dM > 0.1 && c2p.meta.coupling.fHalf > 100, '44.2: dM e fHalf válidos');
+  approx(c2p.meta.coupling.fQuarter, c2p.meta.coupling.fHalf * 0.5, 1e-3, '44.2: fQuarter = fHalf / 2');
+
+  // 44.3 2× Série + Câmara Única (center_shared) + sincronia de numDucts=1 em Round
+  vm.runInContext(`
+    document.getElementById('portType').value = 'round';
+    document.getElementById('numDucts').value = '2';
+    document.getElementById('wlPortLayout').value = 'center_shared';
+    document.getElementById('elSpkMode').value = 'series';
+    recalculate();
+  `, s44Ctx);
+  const c2s = vm.runInContext('currentCurves', s44Ctx);
+  approx(c2s.meta.assocZScale, 2.0, 1e-6, '44.3: assocZScale 2× Série');
+  approx(c2s.G11_SystemZ[200], c2s.G11_InBoxZ[200] * 2.0, 1e-5, '44.3: G11_SystemZ = 2.0 * G11_InBoxZ');
+  approx(c2s.meta.assocEpdrMin, c2s.meta.minEpdrVal * 2.0, 1e-5, '44.3: assocEpdrMin = 2.0 * minEpdrVal');
+  assert.strictEqual(c2s.meta.coupling.chamberMode, 'single', '44.3: chamberMode deve ser single em center_shared');
+  assert.strictEqual(String(s44Els.get('numDucts').value), '1', '44.3: BR 2× Round Câmara Única deve sincronizar numDucts=1');
+
+  // 44.4 DVC (Ultimax UM10-22 DVC: coils=2, dvc_meas='series', znom=4, Re=3.2) -> 4x exato entre Série (4Ω) e Paralelo (1Ω)
+  vm.runInContext(`
+    document.getElementById('simNumDrivers').value = '1';
+    document.getElementById('elNumSpk').value = '1';
+    applyDbDriver({
+      brand: 'Dayton Audio', model: 'Ultimax UM10-22 DVC', diameter_in: 10,
+      znom: 4, re: 3.2, fs: 28.9, vas: 35.4, qes: 0.59, qms: 4.5,
+      pe: 500, sd: 314, xmax: 19, le: 2.8, coils: 2, dvc_meas: 'series', origin: 'datasheet'
+    });
+  `, s44Ctx);
+  assert.strictEqual(String(s44Els.get('elCoils').value), '2', '44.4: DVC deve setar elCoils=2');
+  approx(parseFloat(s44Els.get('elZCoil').value), 2.0, 0.05, '44.4: DVC 4Ω medido em série deve setar elZCoil=2Ω por bobina');
+  assert.strictEqual(String(s44Els.get('elCoilMode').value), 'series', '44.4: DVC medido em série deve abrir em elCoilMode=series');
+  const cDvcSer = vm.runInContext('currentCurves', s44Ctx);
+  approx(cDvcSer.meta.assocZScale, 1.0, 1e-6, '44.4: DVC em série (igual medição) deve ter assocZScale=1.0');
+  vm.runInContext(`
+    document.getElementById('elCoilMode').value = 'parallel';
+    updateElectrical(true);
+  `, s44Ctx);
+  const cDvcPar = vm.runInContext('currentCurves', s44Ctx);
+  approx(cDvcPar.meta.assocZScale, 0.25, 1e-6, '44.4: DVC em paralelo (2+2 -> 1Ω) deve ter assocZScale=0.25 (fator 4×)');
+  approx(cDvcPar.meta.assocReTotal, 0.8, 0.02, '44.4: DVC paralelo deve resultar em Re_tot=0.80Ω');
+  approx(cDvcPar.meta.assocEpdrMin, cDvcPar.meta.minEpdrVal * 0.25, 1e-5, '44.4: EPDR DVC paralelo = 0.25 × EPDR série');
+});
+
 // BFRD-01 catálogo canônico (sub-suíte externa).
 {
   const catalogTest = require('./bfrd-catalog.test.js');

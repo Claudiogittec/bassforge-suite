@@ -639,7 +639,13 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     } else if (cfg.id === 'G1' && meta.Pe > 0) {
       hLimits.push({ val: meta.Pe, label: `Pe ${meta.Pe}W`, color: '#f59e0b', dash: [4, 3] });
     } else if ((cfg.id === 'G3' || cfg.id === 'G11') && meta.Re > 0) {
-      hLimits.push({ val: meta.Re, label: `Re ${meta.Re.toFixed(1)}Ω`, color: '#38bdf8', dash: [3, 4] });
+      const useSysRe = (cfg.id === 'G11' && Number.isFinite(meta.assocZScale) && Math.abs(meta.assocZScale - 1.0) > 1e-4 && Number.isFinite(meta.assocReTotal) && meta.assocReTotal > 0);
+      hLimits.push({
+        val: useSysRe ? meta.assocReTotal : meta.Re,
+        label: useSysRe ? `Re tot ${meta.assocReTotal.toFixed(1)}Ω` : `Re ${meta.Re.toFixed(1)}Ω`,
+        color: '#38bdf8',
+        dash: [3, 4]
+      });
     } else if (cfg.id === 'G13') {
       hLimits.push({ val: 20, label: '20 ms (Limiar Audível)', color: '#f59e0b', dash: [4, 3], dangerAbove: true });
     }
@@ -986,6 +992,13 @@ function getBp6DualPortVelSeries(cfg) {
       { shortLabel: 'Teto Pe', label: 'Teto Térmico (Pe)', unit: cfg.unit, color: '#94a3b8', dash: [5, 3], values: currentCurves.G6_SPLThermic, primary: false }
     ];
   }
+  if (cfg.id === 'G11' && Array.isArray(currentCurves.G11_SystemZ) && Array.isArray(currentCurves.G11_InBoxZ)) {
+    const assocLbl = currentCurves.meta.assocLabel || 'Conjunto';
+    return [
+      { shortLabel: assocLbl, label: `Z Conjunto (${assocLbl})`, unit: cfg.unit, color: cfg.color, values: currentCurves.G11_SystemZ, primary: true },
+      { shortLabel: '1× Drv', label: 'Z Driver (1×)', unit: cfg.unit, color: '#94a3b8', dash: [5, 3], values: currentCurves.G11_InBoxZ, primary: false }
+    ];
+  }
   if (currentCurves.meta.boxType !== 'bp6') return null;
   if (cfg.id === 'G9' && Array.isArray(currentCurves.G9_PortAirVel_VF) && Array.isArray(currentCurves.G9_PortAirVel_VR)) {
     return [
@@ -1166,6 +1179,12 @@ function drawAllCharts() {
         infoEl.innerHTML = `<span><b style="color:#f97316">Tot ${pkT.maxV.toFixed(1)}</b> · <b style="color:#00d4ff">VF ${pkF.maxV.toFixed(1)}</b> · <b style="color:#a855f7">VR ${pkR.maxV.toFixed(1)}</b> dB</span><span>${hasRefA ? 'A/B · ⤢' : '⤢'}</span>`;
         return;
       }
+      if (bp6VelSeries && c.id === 'G11') {
+        const pkSys = computeVisiblePeak(currentCurves.frequencies, bp6VelSeries[0].values, chartOpts.fMin, chartOpts.fMax);
+        const pkDrv = computeVisiblePeak(currentCurves.frequencies, bp6VelSeries[1].values, chartOpts.fMin, chartOpts.fMax);
+        infoEl.innerHTML = `<span><b style="color:${c.color}">${escapeHtmlStr(bp6VelSeries[0].shortLabel)} ${pkSys.maxV.toFixed(1)}Ω</b> · <b style="color:#94a3b8">1× ${pkDrv.maxV.toFixed(1)}Ω</b></span><span>${hasRefA ? 'A/B · ⤢' : '⤢'}</span>`;
+        return;
+      }
       const pk = computeVisiblePeak(currentCurves.frequencies, currentCurves[c.key], chartOpts.fMin, chartOpts.fMax);
       infoEl.innerHTML = `<span>Pico: <b style="color:${c.color}">${pk.maxV.toFixed(1)} ${c.unit}</b> @ ${pk.maxF.toFixed(0)} Hz</span><span>${hasRefA ? 'A/B Ativo' : 'Passe o cursor'}</span>`;
     };
@@ -1186,6 +1205,10 @@ function drawAllCharts() {
         const loss = vReal - vTh;
         const lossTag = (loss < -0.15) ? ` <span style="color:#f59e0b">(${loss.toFixed(1)}dB Xmax)</span>` : '';
         if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:#ef4444">Real:${vReal.toFixed(1)}</span> | <span style="color:#94a3b8">Pe:${vTh.toFixed(1)}</span>${lossTag}${refTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
+      } else if (bp6VelSeries && c.id === 'G11') {
+        const vSys = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
+        const vDrv = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);
+        if (infoEl) infoEl.innerHTML = `<span style="color:var(--accent)"><b>${pinTag}${f.toFixed(1)}Hz</b> <span style="color:${c.color}">${escapeHtmlStr(bp6VelSeries[0].shortLabel)}:${vSys.toFixed(2)}Ω</span> | <span style="color:#94a3b8">1×:${vDrv.toFixed(2)}Ω</span>${refTag}</span><span>${pinned ? 'Soltar' : 'Fixar'}</span>`;
       } else if (bp6VelSeries && c.id === 'G9') {
         const vF = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[0].values, f);
         const vR = interpolateSeriesAtFreq(currentCurves.frequencies, bp6VelSeries[1].values, f);

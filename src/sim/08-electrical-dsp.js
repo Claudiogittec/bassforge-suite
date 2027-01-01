@@ -52,8 +52,13 @@ function updateElectrical(fromUser) {
   const coils = parseInt(document.getElementById('elCoils').value) || 1;
   const zCoil = Math.max(0.25, parseFloat(document.getElementById('elZCoil').value) || 8.0);
   const reDriver = Math.max(0.1, parseFloat(document.getElementById('tsRe').value) || 5.1);
-  // ELE-10: reCoil representa a resistência por bobina (sem dupla divisão em DVC paralelo)
-  const reCoil = reDriver;
+  // ELE-10 + DVC: deriva reCoil conforme modo de medição T/S do driver (series/parallel/single)
+  const dvcMeasMeta = (coils === 2 && typeof activeDriverMeta !== 'undefined' && activeDriverMeta?.coils === 2)
+    ? (activeDriverMeta.dvcMeas || 'single')
+    : 'single';
+  const reCoil = (coils === 2)
+    ? (dvcMeasMeta === 'series' ? reDriver / 2.0 : (dvcMeasMeta === 'parallel' ? reDriver * 2.0 : reDriver))
+    : reDriver;
   const coilModeEl = document.getElementById('elCoilMode');
   const spkModeEl = document.getElementById('elSpkMode');
   if (coilModeEl) coilModeEl.disabled = (coils === 1);
@@ -342,7 +347,7 @@ function updateElectrical(fromUser) {
       ${dspAlerts}
     `;
   }
-  if (fromUser && document.getElementById('simApplyAmpLimits')?.checked && typeof recalculate === 'function') {
+  if (fromUser && typeof recalculate === 'function') {
     recalculate();
   }
   } finally {

@@ -102,7 +102,11 @@
           _coilsInvalid: Boolean(driver._coilsInvalid),
           mms_cat: num(driver.mms_cat ?? driver.mms, 0),
           bl_cat: num(driver.bl_cat ?? driver.bl, 0),
-          vsub: rawVsub > 0 ? rawVsub : (dia > 0 ? this.estimateVsub(dia) : 0)
+          vsub: rawVsub > 0 ? rawVsub : (dia > 0 ? this.estimateVsub(dia) : 0),
+          coils: Number(driver.coils) === 2 ? 2 : 1,
+          dvc_meas: (Number(driver.coils) === 2)
+            ? (['series', 'parallel', 'single'].includes(String(driver.dvc_meas || '').toLowerCase()) ? String(driver.dvc_meas).toLowerCase() : 'series')
+            : 'single'
         };
       },
       validate(driver) {
@@ -384,6 +388,13 @@
       return t === '' ? NaN : Number(t);
     }
 
+    function onCoilTypeChange() {
+      const ct = document.getElementById('inp-coil-type');
+      const dm = document.getElementById('inp-dvc-meas');
+      if (dm && ct) dm.disabled = (parseInt(ct.value, 10) !== 2);
+      onParamInput();
+    }
+
     function getFormValues() {
       const raw = id => document.getElementById(id)?.value;
       const g = id => parseFloat(raw(id)) || 0;
@@ -421,6 +432,8 @@
         qes: g('inp-qes'), qms: g('inp-qms'), xmax: g('inp-xmax'), re: g('inp-re'),
         le: leVal, hvc, hgap, _coilsInvalid: coilsInvalid,
         mms_cat: g('inp-mms'), bl_cat: g('inp-bl'), vsub: g('inp-vsub'),
+        coils: parseInt(document.getElementById('inp-coil-type')?.value, 10) === 2 ? 2 : 1,
+        dvc_meas: document.getElementById('inp-dvc-meas')?.value || 'series',
         origin: document.getElementById('inp-origin')?.value || 'datasheet'
       });
     }
@@ -751,7 +764,7 @@
           <tr data-id="${d.id}" tabindex="0" class="${isSel ? 'selected' : ''}" onclick="selectRow(${d.id})" ondblclick="selectRow(${d.id}); carregarLinhaSelecionada();" onkeydown="handleDbRowKeydown(event, ${d.id})" title="Setas ↑/↓ para navegar · Duplo clique ou Enter para carregar no formulário">
             <td class="col-ext">${d.id}</td>
             <td class="col-ext"><span title="${escapeHtmlStr(originTitle)}" style="background:${origBg};color:${origFg};padding:1px 5px;border-radius:2px;font-size:10px;font-weight:600;">${origCode}</span></td>
-            <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}</td><td class="col-ext">${escapeHtmlStr(d.series || '—')}</td><td class="col-ext">${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
+            <td><b>${escapeHtmlStr(d.brand)}</b></td><td>${escapeHtmlStr(d.model)}${Number(d.coils) === 2 ? ' <span title="Bobina Dupla (DVC)" style="background:rgba(56,189,248,0.16);color:var(--acc);padding:0 4px;border-radius:2px;font-size:9px;font-weight:700;">DVC</span>' : ''}</td><td class="col-ext">${escapeHtmlStr(d.series || '—')}</td><td class="col-ext">${escapeHtmlStr(d.year || 2024)}</td><td>${fmtNumSafe(d.diameter_in, 1)}″</td>
             <td class="col-ext">${fmtNumSafe(d.znom || 4, 1)}</td><td>${fmtNumSafe(d.pe, 0)}</td><td class="col-ext">${fmtNumSafe(d.sd, 0)}</td><td>${fmtNumSafe(d.fs, 1)}</td><td>${fmtNumSafe(d.vas, 1)}</td><td class="col-ext">${fmtNumSafe(d.qes, 3)}</td><td class="col-ext">${fmtNumSafe(d.qms, 2)}</td>
             <td>${fmtNumSafe(d.xmax, 1)}</td><td>${fmtNumSafe(d.re, 2)}</td><td class="col-ext">${fmtNumSafe(d.le, 2)}</td><td class="col-ext">${fmtNumSafe(d.hvc || 0, 1)}</td><td class="col-ext">${fmtNumSafe(d.hgap || 0, 1)}</td>
             <td class="col-ext">${d.mms_cat > 0 ? fmtNumSafe(d.mms_cat, 1) : '—'}</td><td class="col-ext">${d.bl_cat > 0 ? fmtNumSafe(d.bl_cat, 2) : '—'}</td><td class="col-ext">${fmtNumSafe(d.vsub || CLAudioDatabaseAgent.estimateVsub(d.diameter_in), 1)}</td>
@@ -906,6 +919,14 @@
       document.getElementById('inp-bl').value = (d.bl_cat || d.bl) ? (d.bl_cat || d.bl) : '';
       const vsubEl = document.getElementById('inp-vsub');
       if (vsubEl) vsubEl.value = d.vsub > 0 ? d.vsub : '';
+      const ctEl = document.getElementById('inp-coil-type');
+      const dmEl = document.getElementById('inp-dvc-meas');
+      const isDvc = Number(d.coils) === 2;
+      if (ctEl) ctEl.value = isDvc ? '2' : '1';
+      if (dmEl) {
+        dmEl.value = isDvc && ['series', 'parallel', 'single'].includes(String(d.dvc_meas || '').toLowerCase()) ? String(d.dvc_meas).toLowerCase() : 'series';
+        dmEl.disabled = !isDvc;
+      }
       document.getElementById('inp-origin').value = d.origin || 'datasheet';
       applyFormValidationUI({ valid: true, errors: [], invalidIds: [] });
       onParamInput();
@@ -968,6 +989,10 @@
       });
       const orig = document.getElementById('inp-origin');
       if (orig) orig.value = 'datasheet';
+      const ctRst = document.getElementById('inp-coil-type');
+      const dmRst = document.getElementById('inp-dvc-meas');
+      if (ctRst) ctRst.value = '1';
+      if (dmRst) { dmRst.value = 'series'; dmRst.disabled = true; }
       editingDriverMeta = null;
       selectedDBId = null;
       updateFormModeBadge();
