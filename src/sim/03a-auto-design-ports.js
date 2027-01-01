@@ -127,6 +127,8 @@ function selectAlignmentCandidate(candidates, topology, profile) {
 function chooseBestTopologyForDriver({ Fs, Qes, Qms, Qts, EBP }) {
   const q = Number.isFinite(Qts) ? Qts : ((Qms * Qes) / Math.max(1e-6, Qms + Qes));
   const ebp = Number.isFinite(EBP) ? EBP : (Fs / Math.max(0.05, Qes));
+  // Drivers de alto Qts (Open-Baffle / Free-Air / tampão de porta-malas) geram pico alto e caixa gigante em selada
+  if (q >= 0.80 && ebp < 50) return 'free-air';
   if (ebp < 50 || q >= 0.55) return 'sealed';
   return 'bass-reflex';
 }
@@ -584,8 +586,8 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm, extraOpts = {}) {
   const fHiSearch = (boxType === 'free-air')
     ? Math.min(140, Math.max(fallback + 20, Math.round(fRef * 2.5)))
     : (boxType === 'sealed')
-      ? Math.min(140, Math.max(fallback + 10, Math.round(fRef * 1.15)))
-      : Math.min(140, Math.max(fallback + 6, Math.round(fRef * 0.95)));
+      ? Math.min(140, Math.max(fallback + 10, Math.round(fRef * 1.35)))
+      : Math.min(140, Math.max(fallback + 6, Math.round(fRef * 1.05)));
   let bestTestedHz = fHiSearch;
   let bestTestedPeak = Infinity;
   let bestTestedFreq = freqs[0];
@@ -755,8 +757,8 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
       autoDesignVbRef = plan.Vb;
       recalculate({ skipUi: true });
     }
-  } else if (opts.enableHpfIfNeeded && boxType === 'sealed' && Qts <= 0.65 && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
-    // Etapa 2.5b (Selada): se excursão na banda útil (acima de 0.85·Fc) excede Xmax, enrijece Vb preservando Qtc <= 1.05
+  } else if (opts.enableHpfIfNeeded && boxType === 'sealed' && Qts <= 0.80 && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
+    // Etapa 2.5b (Selada): se excursão na banda útil (acima de 0.85·Fc) excede Xmax, enrijece Vb preservando Qtc <= 1.08
     const getSealedPeak = () => {
       const fcCur = currentCurves.meta?.fc || Fs;
       let pk = 0;
@@ -774,7 +776,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
         const tryVb = Math.max(minVbSealed, +(plan.Vb * sv).toFixed(1));
         if (tryVb >= plan.Vb - 0.2) continue;
         const qtcTry = Qts * Math.sqrt(1.0 + Vas / tryVb);
-        if (qtcTry > 1.05) continue;
+        if (qtcTry > 1.08) continue;
         if (vbEl) vbEl.value = tryVb.toFixed(1);
         recalculate({ skipUi: true });
         const pkTry = getSealedPeak();
@@ -783,7 +785,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
           foundS = true;
           break;
         }
-        if (pkTry < bestPkS && qtcTry <= 0.95) {
+        if (pkTry < bestPkS && qtcTry <= 0.98) {
           bestPkS = pkTry;
           bestVbS = tryVb;
         }
@@ -804,6 +806,56 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   if (boxType === 'bass-reflex') {
     autoSizeBassReflexPort(plan.velTarget, allowPortUpgrade);
     recalculate({ skipUi: true });
+
+    // Etapa 2.8 (Expansão Aerodinâmica de Vb): em drivers de alta potência/motor forte que colapsam no piso mínimo
+    // de volume e estouram o limite de velocidade do ar no duto (chuffing crítico), expande Vb progressivamente
+    // preservando Xpk <= Xmax e ripple <= +3.5 dB para dar profundidade ao duto e atingir escoamento limpo.
+    const curAirVel = currentCurves?.meta?.airVel || 0;
+    const curVelLim = currentCurves?.meta?.velLimit || 24.0;
+    if (allowPortUpgrade && curAirVel > curVelLim && vbEl) {
+      const getBrPassPk = () => {
+        if (!currentCurves || !Array.isArray(currentCurves.G8_ConeExcursion)) return 0;
+        let pk = 0;
+        const fMinP = Math.max(15, (currentCurves.meta?.Fb || plan.Fb) * 1.05);
+        for (let i = 0; i < currentCurves.frequencies.length; i++) {
+          const f = currentCurves.frequencies[i];
+          if (f >= fMinP && f <= 260 && currentCurves.G8_ConeExcursion[i] > pk) pk = currentCurves.G8_ConeExcursion[i];
+        }
+        return pk;
+      };
+      const origVbAero = plan.Vb;
+      const origPortAero = document.getElementById('portType')?.value || 'round';
+      const origPassPkAero = getBrPassPk();
+      const maxXpkGuard = Math.max(Xmax_mm, origPassPkAero * 1.02);
+      const maxVbAero = Math.min(360.0 * nDrivers, Math.max(120.0 * nDrivers, Vas * 2.5));
+      let bestAero = { vb: origVbAero, vel: curAirVel, port: origPortAero, improved: false };
+      for (const mult of [1.22, 1.45, 1.72, 2.05, 2.45]) {
+        const tryVb = Math.min(maxVbAero, +(origVbAero * mult).toFixed(1));
+        if (tryVb <= origVbAero + 1.0) continue;
+        vbEl.value = tryVb.toFixed(1);
+        autoDesignVbRef = tryVb;
+        const ptElA = document.getElementById('portType');
+        if (ptElA) ptElA.value = 'round';
+        autoSizeBassReflexPort(plan.velTarget, true);
+        recalculate({ skipUi: true });
+        const velTry = currentCurves?.meta?.airVel || Infinity;
+        const limTry = currentCurves?.meta?.velLimit || 24.0;
+        const pkTry = getBrPassPk();
+        const respPkTry = Math.max(0, analyzeTransferAlignment({ boxType: 'bass-reflex', Fs, Qts, alpha: Vas / tryVb, Fb: plan.Fb, QL }).peakDb || 0);
+        if (pkTry <= maxXpkGuard && respPkTry <= 3.5 && velTry < bestAero.vel) {
+          bestAero = { vb: tryVb, vel: velTry, port: ptElA?.value || 'round', improved: true };
+          if (velTry <= limTry) break;
+        }
+      }
+      plan.Vb = bestAero.vb;
+      vbEl.value = plan.Vb.toFixed(1);
+      syncSliderRange('vbRange', plan.Vb, 5);
+      autoDesignVbRef = plan.Vb;
+      const ptElFinal = document.getElementById('portType');
+      if (ptElFinal) ptElFinal.value = bestAero.improved ? 'round' : origPortAero;
+      autoSizeBassReflexPort(plan.velTarget, bestAero.improved ? true : allowPortUpgrade);
+      recalculate({ skipUi: true });
+    }
   } else if (boxType === 'planar' && !isPlanarSealedAuto && (document.getElementById('wlPlanarStyle')?.value || 'square') === 'round') {
     const ptElPl = document.getElementById('portType');
     const prevPtPl = ptElPl ? ptElPl.value : 'round';

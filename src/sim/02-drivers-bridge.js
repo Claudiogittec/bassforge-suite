@@ -595,7 +595,26 @@ function applyDbDriver(rawDrv) {
   syncSimLeToElec();
   syncSimZnomToElec({ coils: drvCoils, dvcMeas: drvDvcMeas });
   const ampPow = document.getElementById('elAmpPower');
-  if (ampPow) ampPow.value = Math.round(Pe * 1.25);
+  const recAmpW = Math.round(Pe * 1.25);
+  if (ampPow) ampPow.value = recAmpW;
+  // Auto-ajusta a bitola comercial do cabo de força para a potência do driver selecionado (evita falso ELECTRICAL_CRITICAL)
+  const pwrGaugeEl = document.getElementById('elPwrGauge');
+  if (pwrGaugeEl && typeof computeNormativeAmpacityA === 'function') {
+    const vBat = Math.max(10, parseFloat(document.getElementById('elVbat')?.value) || 12.6);
+    const pwrLen = Math.max(0.1, parseFloat(document.getElementById('elPwrLen')?.value) || 4.5);
+    const iMaxEst = recAmpW / (vBat * 0.82);
+    const rho25 = 0.017241 * (1.0 + 0.00393 * 5.0);
+    const gauges = [10, 16, 21, 35, 50, 70];
+    let chosenGauge = 70;
+    for (const g of gauges) {
+      const vDropPct = ((iMaxEst * (rho25 * 2.0 * pwrLen) / g) / vBat) * 100.0;
+      if (iMaxEst <= computeNormativeAmpacityA(g) && vDropPct <= 4.5) {
+        chosenGauge = g;
+        break;
+      }
+    }
+    pwrGaugeEl.value = String(chosenGauge);
+  }
 
   const nome = drv.name || `${drv.brand || ''} ${drv.model || ''}`.trim() || 'Driver DB';
   activeDbDriverName = nome;
@@ -642,6 +661,7 @@ function applyDbDriver(rawDrv) {
   if (typeof setLinkwitzEnabled === 'function') setLinkwitzEnabled(false, false);
   lastActiveTopology = bestTopo;
   isAutoTune = true;
+  if (typeof updateElectrical === 'function') updateElectrical();
   if (typeof runAutoDesignForCurrentState === 'function') {
     runAutoDesignForCurrentState('db', { enableHpfIfNeeded: true });
   } else {

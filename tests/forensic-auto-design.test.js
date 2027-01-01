@@ -261,6 +261,73 @@ test('AUTO-007: JBL 15SWT2200 musical auto-design keeps round port <=7% Mach and
   assert.strictEqual(plan.peLimitMech, null, `Expected peLimitMech=null (full 1100W), got ${plan.peLimitMech}`);
 });
 
+test('AUTO-008: high-Qts open-baffle drivers (Qts >= 0.80, EBP < 50) auto-select free-air topology', () => {
+  const { sb } = runSimScript();
+  assert.strictEqual(sb.chooseBestTopologyForDriver({ Fs: 21.7, Qes: 0.99, Qms: 19.0, Qts: 0.94, EBP: 22 }), 'free-air');
+  assert.strictEqual(sb.chooseBestTopologyForDriver({ Fs: 32.0, Qes: 1.88, Qms: 8.5, Qts: 1.54, EBP: 17 }), 'free-air');
+  assert.strictEqual(sb.chooseBestTopologyForDriver({ Fs: 35.0, Qes: 0.72, Qms: 6.0, Qts: 0.64, EBP: 48 }), 'sealed');
+  assert.strictEqual(sb.chooseBestTopologyForDriver({ Fs: 41.0, Qes: 0.45, Qms: 16.3, Qts: 0.44, EBP: 91 }), 'bass-reflex');
+});
+
+test('AUTO-009: Stage 2.8 aerodynamic Vb expansion eliminates critical port chuffing on high-power low-Qts 12" pro woofer', () => {
+  const { sb, ctx } = runSimScript();
+  const doc = sb.document;
+  doc.getElementById('boxType').value = 'bass-reflex';
+  doc.getElementById('simNumDrivers').value = '1';
+  doc.getElementById('autoDesignProfile').value = 'musical';
+  doc.getElementById('portType').value = 'round';
+  doc.getElementById('qlInput').value = '7';
+  doc.getElementById('tempInput').value = '20';
+  doc.getElementById('cabinLen').value = '3.4';
+  doc.getElementById('wlThickness').value = '18';
+  // FaitalPRO 12RS1066-like high-power low-Qts 12"
+  doc.getElementById('tsFs').value = '42';
+  doc.getElementById('tsQes').value = '0.34';
+  doc.getElementById('tsQms').value = '11.0';
+  doc.getElementById('tsVas').value = '48';
+  doc.getElementById('tsSd').value = '531';
+  doc.getElementById('tsXmax').value = '12.45';
+  doc.getElementById('tsPe').value = '1000';
+  doc.getElementById('tsRe').value = '5.1';
+  doc.getElementById('tsLe').value = '1.8';
+  doc.getElementById('tsDia').value = '12';
+  doc.getElementById('tsVsub').value = '3.5';
+  doc.getElementById('tsZnom').value = '8';
+
+  sb.runAutoDesignForCurrentState('db', { enableHpfIfNeeded: true });
+  const cur = vm.runInContext('currentCurves', ctx);
+  const airVel = cur.meta?.airVel || 0;
+  const velLim = cur.meta?.velLimit || 24.0;
+  const vb = parseFloat(doc.getElementById('vbInput').value);
+  assert(vb > 30.5, `Expected aerodynamic Vb expansion above 30L floor, got ${vb}L`);
+  assert(airVel <= velLim, `Expected airVel (${airVel.toFixed(1)} m/s) <= velLim (${velLim} m/s)`);
+});
+
+test('AUTO-010: applyDbDriver auto-sizes power cable gauge and syncs electrical audit before auto-design', () => {
+  const { sb, ctx } = runSimScript();
+  const doc = sb.document;
+  doc.getElementById('autoDesignProfile').value = 'musical';
+  doc.getElementById('simNumDrivers').value = '1';
+  doc.getElementById('qlInput').value = '7';
+  doc.getElementById('tempInput').value = '20';
+  doc.getElementById('cabinLen').value = '3.4';
+  doc.getElementById('wlThickness').value = '18';
+  doc.getElementById('elVbat').value = '12.6';
+  doc.getElementById('elPwrLen').value = '4.5';
+  doc.getElementById('elZCoil').options = [{ value: '2' }, { value: '4' }, { value: '8' }];
+  doc.getElementById('elZCoil').selectedIndex = 1;
+  doc.getElementById('elZCoil').value = '4';
+
+  sb.applyDbDriver({
+    brand: 'JBL', model: '15SWT2200', diameter_in: 15, znom: 4, pe: 1100,
+    fs: 41, qes: 0.45, qms: 16.32, vas: 76.3, sd: 814, xmax: 10.6, re: 3.39, le: 2.79, vsub: 6.5
+  });
+  const gauge = parseFloat(doc.getElementById('elPwrGauge').value);
+  const plan = vm.runInContext('lastAutoDesignPlan', ctx);
+  assert(gauge >= 50, `Expected power gauge >= 50 mm2 for 1375W amp, got ${gauge}`);
+  assert(!plan.violatedBarriers.includes('ELECTRICAL_CRITICAL'), `Unexpected ELECTRICAL_CRITICAL: ${plan.violatedBarriers}`);
+});
+
 console.log('');
 console.log(`RESULTADO: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

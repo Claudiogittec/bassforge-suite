@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="0be81d4cc17e">
+<meta name="bf-build-id" content="d43c3b166934">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -2628,7 +2628,7 @@
       <div data-mpane="pref-sys" class="fx-col" style="display:none;">
         <div class="panel-readout" style="font-family:var(--mono); font-size:11px;">
           <div><b>BassForge SUITE</b> · Versão v2.0.0</div>
-          <div style="color:var(--text-muted); margin-top:2px;">Build: 0be81d4cc17e · Estágio: v2.0</div>
+          <div style="color:var(--text-muted); margin-top:2px;">Build: d43c3b166934 · Estágio: v2.0</div>
           <div style="color:var(--text-muted); margin-top:2px;">Preferências salvas localmente no navegador (BASSFORGE_PREFS_V1).</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -2839,7 +2839,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "0be81d4cc17e";
+const BF_BUILD_ID = "d43c3b166934";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -5208,7 +5208,26 @@ function applyDbDriver(rawDrv) {
   syncSimLeToElec();
   syncSimZnomToElec({ coils: drvCoils, dvcMeas: drvDvcMeas });
   const ampPow = document.getElementById('elAmpPower');
-  if (ampPow) ampPow.value = Math.round(Pe * 1.25);
+  const recAmpW = Math.round(Pe * 1.25);
+  if (ampPow) ampPow.value = recAmpW;
+  // Auto-ajusta a bitola comercial do cabo de força para a potência do driver selecionado (evita falso ELECTRICAL_CRITICAL)
+  const pwrGaugeEl = document.getElementById('elPwrGauge');
+  if (pwrGaugeEl && typeof computeNormativeAmpacityA === 'function') {
+    const vBat = Math.max(10, parseFloat(document.getElementById('elVbat')?.value) || 12.6);
+    const pwrLen = Math.max(0.1, parseFloat(document.getElementById('elPwrLen')?.value) || 4.5);
+    const iMaxEst = recAmpW / (vBat * 0.82);
+    const rho25 = 0.017241 * (1.0 + 0.00393 * 5.0);
+    const gauges = [10, 16, 21, 35, 50, 70];
+    let chosenGauge = 70;
+    for (const g of gauges) {
+      const vDropPct = ((iMaxEst * (rho25 * 2.0 * pwrLen) / g) / vBat) * 100.0;
+      if (iMaxEst <= computeNormativeAmpacityA(g) && vDropPct <= 4.5) {
+        chosenGauge = g;
+        break;
+      }
+    }
+    pwrGaugeEl.value = String(chosenGauge);
+  }
 
   const nome = drv.name || `${drv.brand || ''} ${drv.model || ''}`.trim() || 'Driver DB';
   activeDbDriverName = nome;
@@ -5255,6 +5274,7 @@ function applyDbDriver(rawDrv) {
   if (typeof setLinkwitzEnabled === 'function') setLinkwitzEnabled(false, false);
   lastActiveTopology = bestTopo;
   isAutoTune = true;
+  if (typeof updateElectrical === 'function') updateElectrical();
   if (typeof runAutoDesignForCurrentState === 'function') {
     runAutoDesignForCurrentState('db', { enableHpfIfNeeded: true });
   } else {
@@ -6053,6 +6073,8 @@ function selectAlignmentCandidate(candidates, topology, profile) {
 function chooseBestTopologyForDriver({ Fs, Qes, Qms, Qts, EBP }) {
   const q = Number.isFinite(Qts) ? Qts : ((Qms * Qes) / Math.max(1e-6, Qms + Qes));
   const ebp = Number.isFinite(EBP) ? EBP : (Fs / Math.max(0.05, Qes));
+  // Drivers de alto Qts (Open-Baffle / Free-Air / tampão de porta-malas) geram pico alto e caixa gigante em selada
+  if (q >= 0.80 && ebp < 50) return 'free-air';
   if (ebp < 50 || q >= 0.55) return 'sealed';
   return 'bass-reflex';
 }
@@ -6510,8 +6532,8 @@ function computeOptimalHpfHz(boxType, Fb, FbVr, fc, Xmax_mm, extraOpts = {}) {
   const fHiSearch = (boxType === 'free-air')
     ? Math.min(140, Math.max(fallback + 20, Math.round(fRef * 2.5)))
     : (boxType === 'sealed')
-      ? Math.min(140, Math.max(fallback + 10, Math.round(fRef * 1.15)))
-      : Math.min(140, Math.max(fallback + 6, Math.round(fRef * 0.95)));
+      ? Math.min(140, Math.max(fallback + 10, Math.round(fRef * 1.35)))
+      : Math.min(140, Math.max(fallback + 6, Math.round(fRef * 1.05)));
   let bestTestedHz = fHiSearch;
   let bestTestedPeak = Infinity;
   let bestTestedFreq = freqs[0];
@@ -6681,8 +6703,8 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
       autoDesignVbRef = plan.Vb;
       recalculate({ skipUi: true });
     }
-  } else if (opts.enableHpfIfNeeded && boxType === 'sealed' && Qts <= 0.65 && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
-    // Etapa 2.5b (Selada): se excursão na banda útil (acima de 0.85·Fc) excede Xmax, enrijece Vb preservando Qtc <= 1.05
+  } else if (opts.enableHpfIfNeeded && boxType === 'sealed' && Qts <= 0.80 && currentCurves && Array.isArray(currentCurves.G8_ConeExcursion)) {
+    // Etapa 2.5b (Selada): se excursão na banda útil (acima de 0.85·Fc) excede Xmax, enrijece Vb preservando Qtc <= 1.08
     const getSealedPeak = () => {
       const fcCur = currentCurves.meta?.fc || Fs;
       let pk = 0;
@@ -6700,7 +6722,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
         const tryVb = Math.max(minVbSealed, +(plan.Vb * sv).toFixed(1));
         if (tryVb >= plan.Vb - 0.2) continue;
         const qtcTry = Qts * Math.sqrt(1.0 + Vas / tryVb);
-        if (qtcTry > 1.05) continue;
+        if (qtcTry > 1.08) continue;
         if (vbEl) vbEl.value = tryVb.toFixed(1);
         recalculate({ skipUi: true });
         const pkTry = getSealedPeak();
@@ -6709,7 +6731,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
           foundS = true;
           break;
         }
-        if (pkTry < bestPkS && qtcTry <= 0.95) {
+        if (pkTry < bestPkS && qtcTry <= 0.98) {
           bestPkS = pkTry;
           bestVbS = tryVb;
         }
@@ -6730,6 +6752,56 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   if (boxType === 'bass-reflex') {
     autoSizeBassReflexPort(plan.velTarget, allowPortUpgrade);
     recalculate({ skipUi: true });
+
+    // Etapa 2.8 (Expansão Aerodinâmica de Vb): em drivers de alta potência/motor forte que colapsam no piso mínimo
+    // de volume e estouram o limite de velocidade do ar no duto (chuffing crítico), expande Vb progressivamente
+    // preservando Xpk <= Xmax e ripple <= +3.5 dB para dar profundidade ao duto e atingir escoamento limpo.
+    const curAirVel = currentCurves?.meta?.airVel || 0;
+    const curVelLim = currentCurves?.meta?.velLimit || 24.0;
+    if (allowPortUpgrade && curAirVel > curVelLim && vbEl) {
+      const getBrPassPk = () => {
+        if (!currentCurves || !Array.isArray(currentCurves.G8_ConeExcursion)) return 0;
+        let pk = 0;
+        const fMinP = Math.max(15, (currentCurves.meta?.Fb || plan.Fb) * 1.05);
+        for (let i = 0; i < currentCurves.frequencies.length; i++) {
+          const f = currentCurves.frequencies[i];
+          if (f >= fMinP && f <= 260 && currentCurves.G8_ConeExcursion[i] > pk) pk = currentCurves.G8_ConeExcursion[i];
+        }
+        return pk;
+      };
+      const origVbAero = plan.Vb;
+      const origPortAero = document.getElementById('portType')?.value || 'round';
+      const origPassPkAero = getBrPassPk();
+      const maxXpkGuard = Math.max(Xmax_mm, origPassPkAero * 1.02);
+      const maxVbAero = Math.min(360.0 * nDrivers, Math.max(120.0 * nDrivers, Vas * 2.5));
+      let bestAero = { vb: origVbAero, vel: curAirVel, port: origPortAero, improved: false };
+      for (const mult of [1.22, 1.45, 1.72, 2.05, 2.45]) {
+        const tryVb = Math.min(maxVbAero, +(origVbAero * mult).toFixed(1));
+        if (tryVb <= origVbAero + 1.0) continue;
+        vbEl.value = tryVb.toFixed(1);
+        autoDesignVbRef = tryVb;
+        const ptElA = document.getElementById('portType');
+        if (ptElA) ptElA.value = 'round';
+        autoSizeBassReflexPort(plan.velTarget, true);
+        recalculate({ skipUi: true });
+        const velTry = currentCurves?.meta?.airVel || Infinity;
+        const limTry = currentCurves?.meta?.velLimit || 24.0;
+        const pkTry = getBrPassPk();
+        const respPkTry = Math.max(0, analyzeTransferAlignment({ boxType: 'bass-reflex', Fs, Qts, alpha: Vas / tryVb, Fb: plan.Fb, QL }).peakDb || 0);
+        if (pkTry <= maxXpkGuard && respPkTry <= 3.5 && velTry < bestAero.vel) {
+          bestAero = { vb: tryVb, vel: velTry, port: ptElA?.value || 'round', improved: true };
+          if (velTry <= limTry) break;
+        }
+      }
+      plan.Vb = bestAero.vb;
+      vbEl.value = plan.Vb.toFixed(1);
+      syncSliderRange('vbRange', plan.Vb, 5);
+      autoDesignVbRef = plan.Vb;
+      const ptElFinal = document.getElementById('portType');
+      if (ptElFinal) ptElFinal.value = bestAero.improved ? 'round' : origPortAero;
+      autoSizeBassReflexPort(plan.velTarget, bestAero.improved ? true : allowPortUpgrade);
+      recalculate({ skipUi: true });
+    }
   } else if (boxType === 'planar' && !isPlanarSealedAuto && (document.getElementById('wlPlanarStyle')?.value || 'square') === 'round') {
     const ptElPl = document.getElementById('portType');
     const prevPtPl = ptElPl ? ptElPl.value : 'round';
