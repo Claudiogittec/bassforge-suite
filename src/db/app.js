@@ -422,11 +422,46 @@
       return t === '' ? NaN : Number(t);
     }
 
+    function parseZnomText(raw) {
+      const s = String(raw ?? '').trim().replace(/,/g, '.');
+      if (!s) return { znom: 0, isPlus: false };
+      if (s.includes('+')) {
+        const parts = s.split('+').map(x => parseFloat(x.trim()));
+        if (parts.length === 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1]) && parts[0] > 0 && parts[1] > 0) {
+          return { znom: parts[0] + parts[1], isPlus: true };
+        }
+        return { znom: 0, isPlus: true };
+      }
+      const n = parseFloat(s);
+      return { znom: Number.isFinite(n) ? n : 0, isPlus: false };
+    }
+
+    function onZnomInput() {
+      const zEl = document.getElementById('inp-znom');
+      const ct = document.getElementById('inp-coil-type');
+      const dm = document.getElementById('inp-dvc-meas');
+      if (zEl && ct && String(zEl.value || '').includes('+')) {
+        ct.value = '2';
+        if (dm && !dm.value) dm.value = 'series';
+      }
+      onParamInput();
+    }
+
     function onCoilTypeChange() {
       const ct = document.getElementById('inp-coil-type');
       const dm = document.getElementById('inp-dvc-meas');
-      if (dm && ct && parseInt(ct.value, 10) === 2 && !dm.value) {
-        dm.value = 'series';
+      const zEl = document.getElementById('inp-znom');
+      const isDvc = ct && parseInt(ct.value, 10) === 2;
+      if (dm && isDvc && !dm.value) dm.value = 'series';
+      if (zEl) {
+        const parsed = parseZnomText(zEl.value);
+        if (isDvc && !parsed.isPlus && parsed.znom > 0) {
+          const zc = parsed.znom / 2;
+          const zs = Math.abs(zc - Math.round(zc)) < 0.05 ? String(Math.round(zc)) : zc.toFixed(1);
+          zEl.value = `${zs}+${zs}`;
+        } else if (!isDvc && parsed.isPlus && parsed.znom > 0) {
+          zEl.value = Math.abs(parsed.znom - Math.round(parsed.znom)) < 0.05 ? String(Math.round(parsed.znom)) : parsed.znom.toFixed(1);
+        }
       }
       onParamInput();
     }
@@ -455,6 +490,9 @@
       const rawLe = String(raw('inp-le') ?? '').trim();
       const leVal = rawLe === '' ? undefined : rawLe;
 
+      const zParsed = parseZnomText(raw('inp-znom'));
+      const coilsFinal = (zParsed.isPlus || parseInt(document.getElementById('inp-coil-type')?.value, 10) === 2) ? 2 : 1;
+
       return CLAudioDatabaseAgent.sanitize({
         id: editingDriverMeta?.id || 0,
         reference_id: editingDriverMeta?.reference_id || '',
@@ -463,13 +501,13 @@
         validated_domains: editingDriverMeta?.validated_domains || [],
         pending_domains: editingDriverMeta?.pending_domains || [],
         brand: t('inp-brand'), model: t('inp-model'), series: t('inp-series'),
-        year: g('inp-year'), diameter_in: g('inp-dia'), znom: g('inp-znom'),
+        year: g('inp-year'), diameter_in: g('inp-dia'), znom: zParsed.znom,
         pe: g('inp-pe'), sd: g('inp-sd'), fs: g('inp-fs'), vas: g('inp-vas'),
         qes: g('inp-qes'), qms: g('inp-qms'), xmax: g('inp-xmax'), re: g('inp-re'),
         le: leVal, hvc, hgap, _coilsInvalid: coilsInvalid,
         mms_cat: g('inp-mms'), bl_cat: g('inp-bl'), vsub: g('inp-vsub'),
-        coils: parseInt(document.getElementById('inp-coil-type')?.value, 10) === 2 ? 2 : 1,
-        dvc_meas: document.getElementById('inp-dvc-meas')?.value || 'series',
+        coils: coilsFinal,
+        dvc_meas: zParsed.isPlus ? 'series' : (document.getElementById('inp-dvc-meas')?.value || 'series'),
         origin: document.getElementById('inp-origin')?.value || 'datasheet'
       });
     }
@@ -940,7 +978,7 @@
       document.getElementById('inp-series').value = d.series || '';
       document.getElementById('inp-year').value = numOrEmpty(d.year);
       document.getElementById('inp-dia').value = numOrEmpty(d.diameter_in);
-      document.getElementById('inp-znom').value = numOrEmpty(d.znom);
+      document.getElementById('inp-znom').value = Number(d.coils) === 2 ? formatZnomCell(d) : numOrEmpty(d.znom);
       document.getElementById('inp-pe').value = numOrEmpty(d.pe);
       document.getElementById('inp-sd').value = numOrEmpty(d.sd);
       document.getElementById('inp-fs').value = numOrEmpty(d.fs);
