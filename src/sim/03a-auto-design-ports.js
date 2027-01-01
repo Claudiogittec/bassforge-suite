@@ -939,7 +939,7 @@ function onAutoDesignProfileChange() {
   runAutoDesignForCurrentState('profile', { enableHpfIfNeeded: true });
 }
 
-function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
+function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false, preserveManualSlot = false) {
   if (topo !== 'bp4' && topo !== 'bp6') return;
   const pEl = document.getElementById('portType');
   let pType = pEl ? pEl.value : 'round';
@@ -992,11 +992,11 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
     }
     const bpCTopMm = (typeof lastBuildPack !== 'undefined' && lastBuildPack?.dimensions?.C_top > 0)
       ? lastBuildPack.dimensions.C_top : 0;
-    const bpCTopCm = bpCTopMm > 0 ? Math.max(15, Math.min(58, Math.round((bpCTopMm / 10.0) * 2) / 2)) : 0;
-    const swNew = (bpCTopCm > 0 && (targetArea / bpCTopCm) >= 1.5)
+    const bpCTopCm = bpCTopMm > 0 ? Math.max(15, Math.min(80, Math.round((bpCTopMm / 10.0) * 2) / 2)) : 0;
+    const swNew = (bpCTopCm > 0)
       ? bpCTopCm
-      : Math.max(10, Math.min(48, Math.round(Math.sqrt(targetArea * 3.5) * 2) / 2));
-    const shNew = Math.max(1.2, Math.min(18, Math.round((targetArea / swNew) * 2) / 2));
+      : Math.max(15, Math.min(48, Math.round(Math.sqrt(targetArea * 3.5) * 2) / 2));
+    const shNew = Math.max(1.8, Math.min(18, Math.round((targetArea / swNew) * 2) / 2));
     const pgF = computePortGeometry({ portType: slotType, slotW: swNew, slotH: shNew, Fb, Vb, c: cVal });
     const pgR = (topo === 'bp6') ? computePortGeometry({ portType: slotType, slotW: swNew, slotH: shNew, Fb: FbVr, Vb: Vr, c: cVal }) : null;
     const velF = maxUpf / Math.max(1e-6, pgF.Sp);
@@ -1092,8 +1092,8 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
       const minLvSlotCm = Math.max(2.0, ((parseFloat(document.getElementById('wlThickness')?.value) || 18) / 10.0) + 0.2);
       if (resetCount || pgF.LvCm < minLvSlotCm || pgF.LvCm > maxSafeLv || (pgR && (pgR.LvCm < minLvSlotCm || pgR.LvCm > maxSafeLv)) || velF > velWarn5 * 1.15 || velR > velWarn5 * 1.15) {
         const sl = solveBpSlot(pType);
-        if (!sl.lvOk && (topo === 'bp4' || topo === 'bp6') && pEl) {
-          // Régua única em BP não satisfaz Lv > t: promove para dutos independentes flared
+        if (!preserveManualSlot && !sl.lvOk && (topo === 'bp4' || topo === 'bp6') && pEl) {
+          // Régua única em BP não satisfaz Lv > t: promove para dutos independentes flared (exceto seleção manual do usuário)
           pEl.value = 'flared';
           autoSizeBandPassPorts(topo, true, false);
           return;
@@ -1248,7 +1248,7 @@ function onPortTypeChange() {
   recalculate();
   if (topo === 'bp4' || topo === 'bp6') {
     const allowUpgrade = !(pType === 'slot' || pType === 'slot_wall');
-    autoSizeBandPassPorts(topo, true, allowUpgrade);
+    autoSizeBandPassPorts(topo, true, allowUpgrade, !allowUpgrade);
   }
   autofixWoodlockGeometry(`duto ${pType}`);
 }

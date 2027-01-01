@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="BassForge">
 <meta name="bf-app-version" content="2.0.0">
-<meta name="bf-build-id" content="e6332739f51f">
+<meta name="bf-build-id" content="ed300898fd2b">
 <meta name="bf-contract-stage" content="v2.0">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect x='1' y='1' width='26' height='26' rx='6' fill='%2310141b' stroke='%2338a3d1' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='7.5' fill='none' stroke='%2338a3d1' stroke-width='1.6'/%3E%3Ccircle cx='14' cy='14' r='3' fill='%2338a3d1'/%3E%3C/svg%3E">
@@ -2628,7 +2628,7 @@
       <div data-mpane="pref-sys" class="fx-col" style="display:none;">
         <div class="panel-readout" style="font-family:var(--mono); font-size:11px;">
           <div><b>BassForge SUITE</b> · Versão v2.0.0</div>
-          <div style="color:var(--text-muted); margin-top:2px;">Build: e6332739f51f · Estágio: v2.0</div>
+          <div style="color:var(--text-muted); margin-top:2px;">Build: ed300898fd2b · Estágio: v2.0</div>
           <div style="color:var(--text-muted); margin-top:2px;">Preferências salvas localmente no navegador (BASSFORGE_PREFS_V1).</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -2839,7 +2839,7 @@
 <script>
 "use strict";
 const BF_APP_VERSION = "2.0.0";
-const BF_BUILD_ID = "e6332739f51f";
+const BF_BUILD_ID = "ed300898fd2b";
 const BF_CONTRACT_STAGE = "v2.0";
 const BFRD01_RECORD = Object.freeze({"schema":"bassforge-bfrd-reference/v1","id":"BFRD-01","name":"BassForge Reference Driver 01","brand":"BassForge","model":"BFRD-01","classification":"synthetic_reference","spec_class":"provisional","record_version":"1.0.0","spec_version":"1.0.1","contract_version":"1.0","status":"frozen","freeze_date":"2026-12-12","validated_domains":["electromechanical_linear","acoustic_linear"],"pending_domains":["thermal","nonlinear","mechanical_limit","experimental_measurement"],"source":{"spec_path":"engineering/bfrd/BFRD-01-SPEC.md","spec_git_blob_sha1":"a6402e1989de8e47abae2e4046f313fd546091d2","contract_path":"engineering/bfrd/BFRD-01-CONTRACT.md","contract_git_blob_sha1":"d25cad74c01f2b7d7b1bcff03298a4d0f64229f3"},"environment":{"P0":{"value":101325,"unit":"Pa"},"rho0":{"value":1.204085,"unit":"kg/m3"},"c0":{"value":343.236761,"unit":"m/s"},"T":{"value":20,"unit":"degC"}},"params":{"Fs":{"value":30,"unit":"Hz"},"Re":{"value":5.8,"unit":"ohm"},"Qes":{"value":0.42,"unit":"1"},"Qms":{"value":4,"unit":"1"},"Mms":{"value":0.15,"unit":"kg"},"Sd":{"value":0.033,"unit":"m2"},"Xmax":{"value":0.01,"unit":"m"},"Le":{"value":0.0008,"unit":"H"},"BL":{"value":19.7599,"unit":"T.m"}},"metadata":{"nominal_impedance":{"value":8,"unit":"ohm","role":"metadata_only"},"rated_power_rms":{"value":300,"unit":"W","role":"provisional_design_hypothesis_not_thermal_limit"},"nominal_diameter":{"value":10,"unit":"in","role":"nominal_cad_size_not_effective_piston_diameter"}},"simulator_box":{"type":"bass-reflex","Vb":{"value":30,"unit":"L"},"Fb":{"value":30.5,"unit":"Hz"},"portType":"slot_wall","slotW":{"value":28.4,"unit":"cm"},"slotH":{"value":2.5,"unit":"cm"},"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":{"value":460,"unit":"mm"},"wlHeightB":{"value":284,"unit":"mm"},"wlThickness":{"value":18,"unit":"mm"},"numDucts":1,"ductDiameter":{"value":3.937,"unit":"in"},"ductWall":{"value":1.5,"unit":"in"},"hpf":{"value":26,"unit":"Hz"},"hpfType":"BW24","hpfEnabled":true,"Vsub":{"value":2.5,"unit":"L"},"Ql":{"value":7,"unit":"1"},"manualTune":true}});
 const BFRD01_PRESET = Object.freeze({"name":"BassForge Reference Driver 01 (BFRD-01)","dia":10,"Fs":30,"Qms":4,"Qes":0.42,"Re":5.8,"Sd":330,"Vas":28.985387503067905,"Xmax":10,"Pe":300,"Vsub":2.5,"type":"bass-reflex","Vb":30,"Fb":30.5,"numDucts":1,"ductDia":3.937,"ductThick":1.5,"hpf":26,"Le":0.8,"Znom":8,"ql":7,"mms_cat":150,"bl_cat":19.7599,"manualTune":true,"portType":"slot_wall","slotW":28.4,"slotH":2.5,"slotOrient":"vertical","portRouting":"l_bend","wlWidthA":460,"wlHeightB":284,"wlThickness":18,"hpfType":"BW24","hpfEnabled":true});
@@ -6865,7 +6865,7 @@ function onAutoDesignProfileChange() {
   runAutoDesignForCurrentState('profile', { enableHpfIfNeeded: true });
 }
 
-function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
+function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false, preserveManualSlot = false) {
   if (topo !== 'bp4' && topo !== 'bp6') return;
   const pEl = document.getElementById('portType');
   let pType = pEl ? pEl.value : 'round';
@@ -6918,11 +6918,11 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
     }
     const bpCTopMm = (typeof lastBuildPack !== 'undefined' && lastBuildPack?.dimensions?.C_top > 0)
       ? lastBuildPack.dimensions.C_top : 0;
-    const bpCTopCm = bpCTopMm > 0 ? Math.max(15, Math.min(58, Math.round((bpCTopMm / 10.0) * 2) / 2)) : 0;
-    const swNew = (bpCTopCm > 0 && (targetArea / bpCTopCm) >= 1.5)
+    const bpCTopCm = bpCTopMm > 0 ? Math.max(15, Math.min(80, Math.round((bpCTopMm / 10.0) * 2) / 2)) : 0;
+    const swNew = (bpCTopCm > 0)
       ? bpCTopCm
-      : Math.max(10, Math.min(48, Math.round(Math.sqrt(targetArea * 3.5) * 2) / 2));
-    const shNew = Math.max(1.2, Math.min(18, Math.round((targetArea / swNew) * 2) / 2));
+      : Math.max(15, Math.min(48, Math.round(Math.sqrt(targetArea * 3.5) * 2) / 2));
+    const shNew = Math.max(1.8, Math.min(18, Math.round((targetArea / swNew) * 2) / 2));
     const pgF = computePortGeometry({ portType: slotType, slotW: swNew, slotH: shNew, Fb, Vb, c: cVal });
     const pgR = (topo === 'bp6') ? computePortGeometry({ portType: slotType, slotW: swNew, slotH: shNew, Fb: FbVr, Vb: Vr, c: cVal }) : null;
     const velF = maxUpf / Math.max(1e-6, pgF.Sp);
@@ -7018,8 +7018,8 @@ function autoSizeBandPassPorts(topo, resetCount = false, allowUpgrade = false) {
       const minLvSlotCm = Math.max(2.0, ((parseFloat(document.getElementById('wlThickness')?.value) || 18) / 10.0) + 0.2);
       if (resetCount || pgF.LvCm < minLvSlotCm || pgF.LvCm > maxSafeLv || (pgR && (pgR.LvCm < minLvSlotCm || pgR.LvCm > maxSafeLv)) || velF > velWarn5 * 1.15 || velR > velWarn5 * 1.15) {
         const sl = solveBpSlot(pType);
-        if (!sl.lvOk && (topo === 'bp4' || topo === 'bp6') && pEl) {
-          // Régua única em BP não satisfaz Lv > t: promove para dutos independentes flared
+        if (!preserveManualSlot && !sl.lvOk && (topo === 'bp4' || topo === 'bp6') && pEl) {
+          // Régua única em BP não satisfaz Lv > t: promove para dutos independentes flared (exceto seleção manual do usuário)
           pEl.value = 'flared';
           autoSizeBandPassPorts(topo, true, false);
           return;
@@ -7174,7 +7174,7 @@ function onPortTypeChange() {
   recalculate();
   if (topo === 'bp4' || topo === 'bp6') {
     const allowUpgrade = !(pType === 'slot' || pType === 'slot_wall');
-    autoSizeBandPassPorts(topo, true, allowUpgrade);
+    autoSizeBandPassPorts(topo, true, allowUpgrade, !allowUpgrade);
   }
   autofixWoodlockGeometry(`duto ${pType}`);
 }
@@ -8854,14 +8854,25 @@ function recalculate(opts = {}) {
   if (portVrSec) portVrSec.style.display = (boxType === 'bp6') ? 'flex' : 'none';
 
   const portTypeEl = document.getElementById('portType');
+  const isTrapShapeBp = (document.getElementById('wlShape')?.value === 'trapezoidal');
   if (portTypeEl && portTypeEl.options) {
     Array.from(portTypeEl.options).forEach(opt => {
-      if (opt && opt.value === 'triangle') {
+      if (!opt) return;
+      if (opt.value === 'triangle') {
         opt.disabled = isBP;
         opt.hidden = isBP;
+      } else if (opt.value === 'slot') {
+        opt.disabled = isBP;
+        opt.hidden = isBP;
+      } else if (opt.value === 'slot_wall') {
+        const blockBpTrapSlot = isBP && isTrapShapeBp;
+        opt.disabled = blockBpTrapSlot;
+        opt.hidden = blockBpTrapSlot;
       }
     });
     if (isBP && portTypeEl.value === 'triangle') portTypeEl.value = 'round';
+    if (isBP && portTypeEl.value === 'slot') portTypeEl.value = isTrapShapeBp ? 'round' : 'slot_wall';
+    if (isBP && isTrapShapeBp && portTypeEl.value === 'slot_wall') portTypeEl.value = 'round';
   }
   const portType = portTypeEl?.value || 'round';
   const isSlot = (portType === 'slot' || portType === 'slot_wall');
@@ -9303,7 +9314,7 @@ function recalculate(opts = {}) {
       });
       const kVelRef = Math.sqrt(c / (2.0 * Math.PI * rho));
       airVelVr = (bpEval && Number.isFinite(bpEval.maxUpr))
-        ? (bpEval.maxUpr / Math.max(1e-6, portGeomVr.Sp))
+        ? ((bpEval.maxUpr / Math.SQRT2) / Math.max(1e-6, portGeomVr.Sp))
         : (kVelRef * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeomVr.Sp) * Math.max(1.0, FbVr)));
     }
     DeqIn = portGeom.DeqIn;
@@ -9315,7 +9326,7 @@ function recalculate(opts = {}) {
 
     const kVelMain = Math.sqrt(c / (2.0 * Math.PI * rho));
     airVel = (isBP && bpEval && Number.isFinite(bpEval.maxUpf))
-      ? (bpEval.maxUpf / Math.max(1e-6, portGeom.Sp))
+      ? ((bpEval.maxUpf / Math.SQRT2) / Math.max(1e-6, portGeom.Sp))
       : ((boxType === 'planar' && planarEval && Number.isFinite(planarEval.maxUp))
         ? (planarEval.maxUp / Math.max(1e-6, portGeom.Sp))
         : ((boxType === 'bass-reflex' && brEvalRef && Number.isFinite(brEvalRef.maxUp) && brEvalRef.maxUp > 0)
@@ -12587,6 +12598,19 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
 
   // 3. Revalida; em BP4/BP6 dutos descem do tampo ao longo de B (cresce B se PORT_DEPTH_COLLISION); em dutada frontal/divisória BP reduz A/B p/ crescer C
   updateWoodlock();
+  if (lastBuildPack && (boxTypeS === 'bp4' || boxTypeS === 'bp6') && lastBuildPack.dimensions?.C_top > 620) {
+    // Evita gabinete "corredor" (C > 620 mm) em BP4/BP6 ao escalar volume (ex.: 1x -> 2x): expande A proporcionalmente
+    const vEstMm3 = A * B * lastBuildPack.dimensions.C_top;
+    const cIdealBp = Math.max(420, (lastBuildPack.validation?.flangeOD || 280) + 120);
+    const aIdeal = Math.min(1400, Math.max(floors.minA, roundUp5(vEstMm3 / Math.max(1, B * cIdealBp))));
+    if (aIdeal > A + 10) {
+      const prevA = A;
+      A = aIdeal;
+      elA.value = A;
+      changes.push(`A ${prevA.toFixed(0)}→${A} mm (proporção C)`);
+      updateWoodlock();
+    }
+  }
   if (lastBuildPack && !lastBuildPack.validation.valid) {
     const boxTypeP = String(document.getElementById('boxType')?.value || '').toLowerCase();
     const isBpActive = (boxTypeP === 'bp4' || boxTypeP === 'bp6');
@@ -12624,8 +12648,8 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
           for (let step = 0; step < 16; step++) {
             if (!hasPortDepthErr()) break;
             const curSh = parseFloat(shEl.value) || 6;
-            if (curSh <= 1.2) break;
-            const nextSh = Math.max(1.2, Math.round((curSh - 0.5) * 2) / 2);
+            if (curSh <= 1.8) break;
+            const nextSh = Math.max(1.8, Math.round((curSh - 0.5) * 2) / 2);
             shEl.value = nextSh.toFixed(1);
             recalculate();
             updateWoodlock();
@@ -12666,7 +12690,14 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
     const needsMoreDepth = () => isBpActive ? hasBpDivDepthErr() : (hasPortDepthErr() || hasBpDivDepthErr());
     let hasDepthErr = needsMoreDepth();
     if (hasDepthErr && A > floors.minA) {
-      const targetA = roundUp5(floors.minA);
+      let targetA = roundUp5(floors.minA);
+      if (isBpActive && hasBpDivDepthErr() && lastBuildPack?.dimensions?.C_top > 0) {
+        // Reduz A apenas o necessário para C_top acomodar a flange do driver na divisória (evita gabinete corredor)
+        const vEstMm3 = A * B * lastBuildPack.dimensions.C_top;
+        const cNeedBp = Math.max(260, (lastBuildPack.validation?.flangeOD || 280) + 55);
+        const aExact = roundUp5(Math.floor(vEstMm3 / Math.max(1, B * cNeedBp)));
+        targetA = Math.min(A - 5, Math.max(roundUp5(floors.minA), aExact));
+      }
       if (targetA < A) {
         const prevA = A;
         A = targetA;
@@ -12941,6 +12972,32 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
           updateWoodlock();
         } else {
           changes.push(`A→${A} mm (proporção C≤${cCap} mm)`);
+        }
+      }
+    }
+  }
+
+  // 4.6. Em BP4/BP6 Retangular com Duto Régua (Topo), sincroniza slotW = C_top/10 após estabilizar A/B/C preservando área Sp
+  {
+    const btSyncBp = String(document.getElementById('boxType')?.value || '').toLowerCase();
+    if ((btSyncBp === 'bp4' || btSyncBp === 'bp6') && lastBuildPack
+        && (document.getElementById('portType')?.value === 'slot_wall')
+        && (document.getElementById('wlShape')?.value !== 'trapezoidal')) {
+      const swElBp = document.getElementById('slotW');
+      const shElBp = document.getElementById('slotH');
+      const cTopBpMm = lastBuildPack.dimensions?.C_top || 0;
+      if (swElBp && cTopBpMm >= 150 && cTopBpMm <= 750) {
+        const targetSwCm = +(cTopBpMm / 10.0).toFixed(1);
+        const curSwCm = parseFloat(swElBp.value) || targetSwCm;
+        if (Math.abs(curSwCm - targetSwCm) > 0.3) {
+          const curShCm = parseFloat(shElBp?.value) || 4.0;
+          const curArea = Math.max(25, curSwCm * curShCm);
+          const nextShCm = Math.max(1.5, Math.min(18.0, +(curArea / targetSwCm).toFixed(1)));
+          swElBp.value = targetSwCm.toFixed(1);
+          if (shElBp) shElBp.value = nextShCm.toFixed(1);
+          changes.push(`Duto BP W→${targetSwCm.toFixed(1)} cm (= C_top)`);
+          recalculate();
+          updateWoodlock();
         }
       }
     }
@@ -13593,6 +13650,15 @@ function validateBuildGeometry(opts) {
           h.collision = true;
           hasBorderError = true;
         }
+        if (isBp && bpChambers) {
+          const divBands = bpChambers.dualDiv
+            ? [[bpChambers.A_rear_side, bpChambers.A_rear_side + t], [A - bpChambers.A_rear_side - t, A - bpChambers.A_rear_side]]
+            : [[bpChambers.A_rear, bpChambers.A_rear + t]];
+          if (divBands.some(([dx0, dx1]) => h.xInt + h.w / 2 > dx0 + 0.5 && h.xInt - h.w / 2 < dx1 - 0.5)) {
+            h.collision = true;
+            hasBorderError = true;
+          }
+        }
       }
       return;
     }
@@ -14225,7 +14291,13 @@ function updateWoodlock() {
   const VsubRaw = (parseFloat(document.getElementById('tsVsub').value) || 9.0) * nDrivers;
   const Vsub = (isFreeAir || mountMode === 'inverted') ? 0.0 : VsubRaw;
   const cVal = getProjectAtmosphere().c;
-  const portType = document.getElementById('portType')?.value || 'round';
+  const portTypeEl = document.getElementById('portType');
+  let portType = portTypeEl?.value || 'round';
+  if (isBp && shape === 'trapezoidal' && (portType === 'slot' || portType === 'slot_wall')) {
+    if (portTypeEl) portTypeEl.value = 'round';
+    if (typeof recalculate === 'function') { recalculate(); return; }
+    portType = 'round';
+  }
   const isSlotType = (portType === 'slot' || portType === 'slot_wall');
   const isBpSlot = (isBp && isSlotType);
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || (isSlotType && slotOrient === 'vertical')));
@@ -16098,6 +16170,7 @@ function buildPgsGeometryModel(pack) {
       if (isBpTopSlotP) {
         const isRearTop = p.orient === 'DUTO_BP_TOP_VR';
         const wallH = Math.min(B - 40, p.h);
+        if (p.h > B - 40 + 0.5) extraMeta.bpSlotClamped = true;
         const yTopSlot = Math.max(t, (E - t) + portOff - wallH);
         const zBackSlot = isTrapModel ? +(t + Math.max(0, D - C) * Math.max(0, Math.min(1, (yTopSlot - t) / Math.max(1, B)))).toFixed(1) : t;
         const zLenSlot = +Math.max(20, (D_ext - t) - zBackSlot).toFixed(1);
@@ -17256,14 +17329,17 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   ctx.fillText(pg ? 'CORTE LATERAL PLANAR (C + Guia G = CG)' : (isFaView ? 'CORTE LATERAL (BAFFLE PLANO)' : ((g.bpChambers && g.bpChambers.isBp) ? 'CORTE LATERAL (Lv vs B)' : 'CORTE LATERAL (Lv vs C)')), sideX0, 18);
   ctx.fillStyle = '#38bdf8';
   ctx.font = '10px var(--mono)';
-  ctx.fillText(pg ? `C=${pg.C_chamber.toFixed(0)}+G=${pg.recuoG} → CG=${pg.CG.toFixed(0)}mm` : (isFaView ? `MDF=${g.t.toFixed(0)}mm` : `C=${g.C_top.toFixed(0)}mm`), sideX0 + 6, sideY0 + 14);
+  const isBpSideLbl = !!(g.bpChambers && g.bpChambers.isBp);
+  const sideLblY = isBpSideLbl ? (sideY0 + hExtPx - 18) : (sideY0 + 14);
+  const sideLblY2 = isBpSideLbl ? (sideY0 + hExtPx - 6) : (sideY0 + 27);
+  ctx.fillText(pg ? `C=${pg.C_chamber.toFixed(0)}+G=${pg.recuoG} → CG=${pg.CG.toFixed(0)}mm` : (isFaView ? `MDF=${g.t.toFixed(0)}mm` : `C=${g.C_top.toFixed(0)}mm`), sideX0 + 6, sideLblY);
   if (pg) {
     ctx.fillStyle = pg.rearMode === 'sealed' ? '#c4b5fd' : '#5eead4';
     const pgSub = pg.rearMode === 'sealed' ? 'Selada + Guia λ/4' : `Vent Lv=${pg.Lv_vent_mm}mm`;
     ctx.fillText(pg.style === 'square' ? `C4=${pg.C4}mm · ${pgSub}` : `Z_leg=${pg.Z_leg}mm · ${pgSub}`, sideX0 + 6, sideY0 + 27);
   } else if (g.isVented && g.validation) {
     ctx.fillStyle = g.validation.clearanceMm < 40 ? '#f87171' : '#4ade80';
-    ctx.fillText(`Folga=${g.validation.clearanceMm.toFixed(0)}mm`, sideX0 + 6, sideY0 + 27);
+    ctx.fillText(`Folga=${g.validation.clearanceMm.toFixed(0)}mm`, sideX0 + 6, sideLblY2);
   }
   ctx.fillStyle = '#38bdf8';
   ctx.fillText(`E=${g.E_ext.toFixed(0)}mm (B=${g.B.toFixed(0)})`, sideX0, sideY0 + hExtPx + 15);
@@ -17336,17 +17412,27 @@ function drawWoodlockBlueprint(g, targetCanvas) {
       ctx.strokeRect(div2X, sideY0 + tPx, divW, ePx - 2 * tPx);
       ctx.fillStyle = '#c4b5fd';
       ctx.font = 'bold 9px var(--mono)';
-      ctx.fillText(`VR1`, frontX0 + tPx + 4, sideY0 + tPx + 12);
-      ctx.fillText(`VF=${g.bpChambers.A_front.toFixed(0)}`, div1X + divW + 4, sideY0 + tPx + 12);
-      ctx.fillText(`VR2`, div2X + divW + 4, sideY0 + tPx + 12);
+      ctx.save();
+      ctx.textAlign = 'center';
+      const yLblTop = sideY0 + tPx + 12;
+      const yLblMid = sideY0 + ePx / 2;
+      const wVr1 = div1X - (frontX0 + tPx);
+      const wVf = div2X - (div1X + divW);
+      const wVr2 = (frontX0 + fPx - tPx) - (div2X + divW);
+      ctx.fillText('VR1', frontX0 + tPx + wVr1 / 2, yLblTop);
+      ctx.fillText(wVf >= 56 ? `VF=${g.bpChambers.A_front.toFixed(0)}` : 'VF', div1X + divW + wVf / 2, wVf >= 34 ? yLblTop : yLblMid);
+      ctx.fillText('VR2', div2X + divW + wVr2 / 2, yLblTop);
+      ctx.restore();
     } else {
       const divX = frontX0 + tPx + g.bpChambers.A_rear * scaleFront;
       ctx.fillRect(divX, sideY0 + tPx, divW, ePx - 2 * tPx);
       ctx.strokeRect(divX, sideY0 + tPx, divW, ePx - 2 * tPx);
       ctx.fillStyle = '#c4b5fd';
       ctx.font = 'bold 9px var(--mono)';
-      ctx.fillText(`VR: A=${g.bpChambers.A_rear.toFixed(0)}mm`, frontX0 + tPx + 4, sideY0 + tPx + 12);
-      ctx.fillText(`VF: G=${g.bpChambers.A_front.toFixed(0)}mm`, divX + divW + 4, sideY0 + tPx + 12);
+      const wVr = divX - (frontX0 + tPx);
+      const wVf = (frontX0 + fPx - tPx) - (divX + divW);
+      ctx.fillText(wVr >= 78 ? `VR: A=${g.bpChambers.A_rear.toFixed(0)}mm` : 'VR', frontX0 + tPx + 4, sideY0 + tPx + 12);
+      ctx.fillText(wVf >= 78 ? `VF: G=${g.bpChambers.A_front.toFixed(0)}mm` : 'VF', divX + divW + 4, sideY0 + tPx + 12);
     }
   }
 

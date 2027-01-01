@@ -476,14 +476,25 @@ function recalculate(opts = {}) {
   if (portVrSec) portVrSec.style.display = (boxType === 'bp6') ? 'flex' : 'none';
 
   const portTypeEl = document.getElementById('portType');
+  const isTrapShapeBp = (document.getElementById('wlShape')?.value === 'trapezoidal');
   if (portTypeEl && portTypeEl.options) {
     Array.from(portTypeEl.options).forEach(opt => {
-      if (opt && opt.value === 'triangle') {
+      if (!opt) return;
+      if (opt.value === 'triangle') {
         opt.disabled = isBP;
         opt.hidden = isBP;
+      } else if (opt.value === 'slot') {
+        opt.disabled = isBP;
+        opt.hidden = isBP;
+      } else if (opt.value === 'slot_wall') {
+        const blockBpTrapSlot = isBP && isTrapShapeBp;
+        opt.disabled = blockBpTrapSlot;
+        opt.hidden = blockBpTrapSlot;
       }
     });
     if (isBP && portTypeEl.value === 'triangle') portTypeEl.value = 'round';
+    if (isBP && portTypeEl.value === 'slot') portTypeEl.value = isTrapShapeBp ? 'round' : 'slot_wall';
+    if (isBP && isTrapShapeBp && portTypeEl.value === 'slot_wall') portTypeEl.value = 'round';
   }
   const portType = portTypeEl?.value || 'round';
   const isSlot = (portType === 'slot' || portType === 'slot_wall');
@@ -925,7 +936,7 @@ function recalculate(opts = {}) {
       });
       const kVelRef = Math.sqrt(c / (2.0 * Math.PI * rho));
       airVelVr = (bpEval && Number.isFinite(bpEval.maxUpr))
-        ? (bpEval.maxUpr / Math.max(1e-6, portGeomVr.Sp))
+        ? ((bpEval.maxUpr / Math.SQRT2) / Math.max(1e-6, portGeomVr.Sp))
         : (kVelRef * Math.sqrt(no_frac * Pe) / (Math.max(1e-6, portGeomVr.Sp) * Math.max(1.0, FbVr)));
     }
     DeqIn = portGeom.DeqIn;
@@ -937,7 +948,7 @@ function recalculate(opts = {}) {
 
     const kVelMain = Math.sqrt(c / (2.0 * Math.PI * rho));
     airVel = (isBP && bpEval && Number.isFinite(bpEval.maxUpf))
-      ? (bpEval.maxUpf / Math.max(1e-6, portGeom.Sp))
+      ? ((bpEval.maxUpf / Math.SQRT2) / Math.max(1e-6, portGeom.Sp))
       : ((boxType === 'planar' && planarEval && Number.isFinite(planarEval.maxUp))
         ? (planarEval.maxUp / Math.max(1e-6, portGeom.Sp))
         : ((boxType === 'bass-reflex' && brEvalRef && Number.isFinite(brEvalRef.maxUp) && brEvalRef.maxUp > 0)

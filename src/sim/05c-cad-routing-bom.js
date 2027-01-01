@@ -254,7 +254,13 @@ function updateWoodlock() {
   const VsubRaw = (parseFloat(document.getElementById('tsVsub').value) || 9.0) * nDrivers;
   const Vsub = (isFreeAir || mountMode === 'inverted') ? 0.0 : VsubRaw;
   const cVal = getProjectAtmosphere().c;
-  const portType = document.getElementById('portType')?.value || 'round';
+  const portTypeEl = document.getElementById('portType');
+  let portType = portTypeEl?.value || 'round';
+  if (isBp && shape === 'trapezoidal' && (portType === 'slot' || portType === 'slot_wall')) {
+    if (portTypeEl) portTypeEl.value = 'round';
+    if (typeof recalculate === 'function') { recalculate(); return; }
+    portType = 'round';
+  }
   const isSlotType = (portType === 'slot' || portType === 'slot_wall');
   const isBpSlot = (isBp && isSlotType);
   const isSharedCenterPort = (boxType === 'bass-reflex' && nDrivers === 2 && portLayout === 'center_shared' && (portType === 'round' || (isSlotType && slotOrient === 'vertical')));

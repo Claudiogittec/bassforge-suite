@@ -142,10 +142,14 @@ for (const topo of ['bp4', 'bp6']) {
               }
             }
 
-            // I-03: Zero joint gaps for slot_wall top openings & front baffle
+            // I-03: Zero joint gaps for slot_wall top openings & front baffle (rectangular only; trapezoidal converts slot_wall -> round)
+            const effPortType = doc.getElementById('portType').value;
+            if (portType === 'slot_wall' && isTrap) {
+              assert.strictEqual(effPortType, 'round', `${tag} I-03: trapezoidal BP must convert slot_wall -> round (got ${effPortType})`);
+            }
             const front = solids.find(s => s.id === 'P_FRONT_BAFFLE');
             const tops = solids.filter(s => s.id.startsWith('P_TOP'));
-            if (portType === 'slot_wall') {
+            if (effPortType === 'slot_wall') {
               assert(front && Math.abs((front.origin[1] + front.size[1]) - env.E) <= 0.6, `${tag} I-03: P_FRONT_BAFFLE top must reach E=${env.E}`);
               for (const tp of tops) {
                 assert(Math.abs((tp.origin[2] + tp.size[2]) - (env.D_ext - t)) <= 0.6, `${tag} I-03: ${tp.id} zMax must sit flush at D_ext-t=${env.D_ext - t}`);
@@ -159,16 +163,16 @@ for (const topo of ['bp4', 'bp6']) {
                 });
                 assert(aligned, `${tag} I-03: ${pt.id} x=[${pxL.toFixed(1)}..${pxR.toFixed(1)}] not flush with P_TOP`);
               }
-              if (isTrap) {
-                const bpTopPieces = (bp.pieces || []).filter(pc => pc.orient === 'DUTO_BP_TOP' || pc.orient === 'DUTO_BP_TOP_VR');
-                for (const pc of bpTopPieces) {
-                  assert(Math.abs(pc.bev - (env.angle || 15)) <= 0.1, `${tag} BOM: ${pc.orient} bev=${pc.bev} expected ${env.angle || 15}`);
-                  assert(pc.note && pc.note.includes('C_topo=') && pc.note.includes('C_base='), `${tag} BOM: ${pc.orient} missing C_topo/C_base note`);
-                  const lvEff = Math.min(env.B, pc.h);
-                  const expectedCBase = +(env.C + (env.D - env.C) * (lvEff / Math.max(1, env.B))).toFixed(1);
-                  assert(Math.abs(pc.w - expectedCBase) <= 0.2, `${tag} BOM: ${pc.orient} w=${pc.w} expected cBase=${expectedCBase}`);
-                }
-              }
+              // Sync check: slotW must match C_top/10 within 0.5 cm
+              const swCm = parseFloat(doc.getElementById('slotW').value) || 0;
+              assert(Math.abs(swCm - (env.C / 10.0)) <= 0.5, `${tag} I-03: slotW=${swCm} cm != C_top/10=${(env.C / 10.0).toFixed(1)} cm`);
+            }
+            // I-05 (RMS velocity parity): meta.airVel must match G9_PortVel RMS peak (not sqrt2 inflated)
+            const curvesCheck = vm.runInContext('currentCurves', sb);
+            const g9Peak = Math.max(...((curvesCheck && curvesCheck.G9_PortVel) || [0]));
+            const metaAirVel = (curvesCheck && curvesCheck.meta && curvesCheck.meta.airVel) || 0;
+            if (g9Peak > 0.5 && metaAirVel > 0.5) {
+              assert(Math.abs(metaAirVel - g9Peak) <= Math.max(0.8, g9Peak * 0.04), `${tag} I-05: meta.airVel=${metaAirVel.toFixed(2)} != G9_PortVel RMS peak=${g9Peak.toFixed(2)}`);
             }
 
             // I-04: BOM piece count matches PGS part count

@@ -579,6 +579,7 @@ function buildPgsGeometryModel(pack) {
       if (isBpTopSlotP) {
         const isRearTop = p.orient === 'DUTO_BP_TOP_VR';
         const wallH = Math.min(B - 40, p.h);
+        if (p.h > B - 40 + 0.5) extraMeta.bpSlotClamped = true;
         const yTopSlot = Math.max(t, (E - t) + portOff - wallH);
         const zBackSlot = isTrapModel ? +(t + Math.max(0, D - C) * Math.max(0, Math.min(1, (yTopSlot - t) / Math.max(1, B)))).toFixed(1) : t;
         const zLenSlot = +Math.max(20, (D_ext - t) - zBackSlot).toFixed(1);
@@ -1737,14 +1738,17 @@ function drawWoodlockBlueprint(g, targetCanvas) {
   ctx.fillText(pg ? 'CORTE LATERAL PLANAR (C + Guia G = CG)' : (isFaView ? 'CORTE LATERAL (BAFFLE PLANO)' : ((g.bpChambers && g.bpChambers.isBp) ? 'CORTE LATERAL (Lv vs B)' : 'CORTE LATERAL (Lv vs C)')), sideX0, 18);
   ctx.fillStyle = '#38bdf8';
   ctx.font = '10px var(--mono)';
-  ctx.fillText(pg ? `C=${pg.C_chamber.toFixed(0)}+G=${pg.recuoG} → CG=${pg.CG.toFixed(0)}mm` : (isFaView ? `MDF=${g.t.toFixed(0)}mm` : `C=${g.C_top.toFixed(0)}mm`), sideX0 + 6, sideY0 + 14);
+  const isBpSideLbl = !!(g.bpChambers && g.bpChambers.isBp);
+  const sideLblY = isBpSideLbl ? (sideY0 + hExtPx - 18) : (sideY0 + 14);
+  const sideLblY2 = isBpSideLbl ? (sideY0 + hExtPx - 6) : (sideY0 + 27);
+  ctx.fillText(pg ? `C=${pg.C_chamber.toFixed(0)}+G=${pg.recuoG} → CG=${pg.CG.toFixed(0)}mm` : (isFaView ? `MDF=${g.t.toFixed(0)}mm` : `C=${g.C_top.toFixed(0)}mm`), sideX0 + 6, sideLblY);
   if (pg) {
     ctx.fillStyle = pg.rearMode === 'sealed' ? '#c4b5fd' : '#5eead4';
     const pgSub = pg.rearMode === 'sealed' ? 'Selada + Guia λ/4' : `Vent Lv=${pg.Lv_vent_mm}mm`;
     ctx.fillText(pg.style === 'square' ? `C4=${pg.C4}mm · ${pgSub}` : `Z_leg=${pg.Z_leg}mm · ${pgSub}`, sideX0 + 6, sideY0 + 27);
   } else if (g.isVented && g.validation) {
     ctx.fillStyle = g.validation.clearanceMm < 40 ? '#f87171' : '#4ade80';
-    ctx.fillText(`Folga=${g.validation.clearanceMm.toFixed(0)}mm`, sideX0 + 6, sideY0 + 27);
+    ctx.fillText(`Folga=${g.validation.clearanceMm.toFixed(0)}mm`, sideX0 + 6, sideLblY2);
   }
   ctx.fillStyle = '#38bdf8';
   ctx.fillText(`E=${g.E_ext.toFixed(0)}mm (B=${g.B.toFixed(0)})`, sideX0, sideY0 + hExtPx + 15);
@@ -1817,17 +1821,27 @@ function drawWoodlockBlueprint(g, targetCanvas) {
       ctx.strokeRect(div2X, sideY0 + tPx, divW, ePx - 2 * tPx);
       ctx.fillStyle = '#c4b5fd';
       ctx.font = 'bold 9px var(--mono)';
-      ctx.fillText(`VR1`, frontX0 + tPx + 4, sideY0 + tPx + 12);
-      ctx.fillText(`VF=${g.bpChambers.A_front.toFixed(0)}`, div1X + divW + 4, sideY0 + tPx + 12);
-      ctx.fillText(`VR2`, div2X + divW + 4, sideY0 + tPx + 12);
+      ctx.save();
+      ctx.textAlign = 'center';
+      const yLblTop = sideY0 + tPx + 12;
+      const yLblMid = sideY0 + ePx / 2;
+      const wVr1 = div1X - (frontX0 + tPx);
+      const wVf = div2X - (div1X + divW);
+      const wVr2 = (frontX0 + fPx - tPx) - (div2X + divW);
+      ctx.fillText('VR1', frontX0 + tPx + wVr1 / 2, yLblTop);
+      ctx.fillText(wVf >= 56 ? `VF=${g.bpChambers.A_front.toFixed(0)}` : 'VF', div1X + divW + wVf / 2, wVf >= 34 ? yLblTop : yLblMid);
+      ctx.fillText('VR2', div2X + divW + wVr2 / 2, yLblTop);
+      ctx.restore();
     } else {
       const divX = frontX0 + tPx + g.bpChambers.A_rear * scaleFront;
       ctx.fillRect(divX, sideY0 + tPx, divW, ePx - 2 * tPx);
       ctx.strokeRect(divX, sideY0 + tPx, divW, ePx - 2 * tPx);
       ctx.fillStyle = '#c4b5fd';
       ctx.font = 'bold 9px var(--mono)';
-      ctx.fillText(`VR: A=${g.bpChambers.A_rear.toFixed(0)}mm`, frontX0 + tPx + 4, sideY0 + tPx + 12);
-      ctx.fillText(`VF: G=${g.bpChambers.A_front.toFixed(0)}mm`, divX + divW + 4, sideY0 + tPx + 12);
+      const wVr = divX - (frontX0 + tPx);
+      const wVf = (frontX0 + fPx - tPx) - (divX + divW);
+      ctx.fillText(wVr >= 78 ? `VR: A=${g.bpChambers.A_rear.toFixed(0)}mm` : 'VR', frontX0 + tPx + 4, sideY0 + tPx + 12);
+      ctx.fillText(wVf >= 78 ? `VF: G=${g.bpChambers.A_front.toFixed(0)}mm` : 'VF', divX + divW + 4, sideY0 + tPx + 12);
     }
   }
 

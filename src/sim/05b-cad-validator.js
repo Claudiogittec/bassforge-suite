@@ -597,6 +597,15 @@ function validateBuildGeometry(opts) {
           h.collision = true;
           hasBorderError = true;
         }
+        if (isBp && bpChambers) {
+          const divBands = bpChambers.dualDiv
+            ? [[bpChambers.A_rear_side, bpChambers.A_rear_side + t], [A - bpChambers.A_rear_side - t, A - bpChambers.A_rear_side]]
+            : [[bpChambers.A_rear, bpChambers.A_rear + t]];
+          if (divBands.some(([dx0, dx1]) => h.xInt + h.w / 2 > dx0 + 0.5 && h.xInt - h.w / 2 < dx1 - 0.5)) {
+            h.collision = true;
+            hasBorderError = true;
+          }
+        }
       }
       return;
     }

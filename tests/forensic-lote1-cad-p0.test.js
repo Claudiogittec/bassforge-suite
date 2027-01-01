@@ -514,36 +514,21 @@ test('CAD-JOINERY-08: BP4/BP6 slot_wall stays inside trapezoidal rear plane, has
         const bp = vm.runInContext('lastBuildPack', sandbox);
         const pgs = vm.runInContext('buildPgsGeometryModel(lastBuildPack)', sandbox);
         const tag = `${topo.toUpperCase()}/slot_wall/${shape}/${n}x`;
-        const p1 = pgs.parts.find(p => p.id === 'P_PORT_1');
-        assert(p1 && p1.bpTopSlot === true, `${tag}: P_PORT_1 must have bpTopSlot === true`);
-        if (topo === 'bp6') {
-          const pr = pgs.parts.find(p => p.id === 'P_PORT_REAR');
-          assert(pr && pr.bpTopSlot === true, `${tag}: P_PORT_REAR must have bpTopSlot === true`);
-        }
-        assertNoPanelOverlaps(pgs, tag);
+        const effPort = d.getElementById('portType').value;
         if (shape === 'trapezoidal') {
-          const t = bp.dimensions.t;
-          const B = bp.dimensions.B;
-          const C = bp.dimensions.C_top;
-          const D = bp.dimensions.D_bot;
-          const ports = pgs.parts.filter(p => p.bpTopSlot);
-          for (const pp of ports) {
-            const zSlopeMin = t + Math.max(0, D - C) * Math.max(0, Math.min(1, (pp.origin[1] - t) / Math.max(1, B)));
-            assert(pp.origin[2] >= zSlopeMin - 0.6, `${tag}: ${pp.id} origin[2]=${pp.origin[2]} protrudes past slanted rear wall (${zSlopeMin.toFixed(1)})`);
-          }
+          // Lei de seção constante: Band-Pass Trapezoidal não permite duto régua no topo (converte p/ redondo)
+          assert.strictEqual(effPort, 'round', `${tag}: trapezoidal BP must convert slot_wall -> round (got ${effPort})`);
+          assertNoPanelOverlaps(pgs, tag);
           const mesh = vm.runInContext('bfBuildWebglMeshData(lastBuildPack, buildPgsGeometryModel(lastBuildPack), 0)', sandbox);
           assert(mesh && mesh.triPos && mesh.triPos.length > 0, `${tag}: WebGL mesh must be generated`);
-          const zRb = t;
-          const angRad = ((bp.dimensions.angle || 15) * Math.PI) / 180;
-          const tRearZ = t / Math.max(0.5, Math.cos(angRad));
-          const E = bp.dimensions.E || (B + 2 * t);
-          for (let i = 0; i < mesh.triPos.length; i += 3) {
-            const vy = mesh.triPos[i + 1];
-            const vz = mesh.triPos[i + 2];
-            if (vy >= t + 5 && vy <= E - t - 5) {
-              assert(vz >= zRb - tRearZ - 1.0, `${tag}: vertex y=${vy.toFixed(1)} z=${vz.toFixed(1)} protrudes behind rear wall (${(zRb - tRearZ).toFixed(1)})`);
-            }
+        } else {
+          const p1 = pgs.parts.find(p => p.id === 'P_PORT_1');
+          assert(p1 && p1.bpTopSlot === true, `${tag}: P_PORT_1 must have bpTopSlot === true`);
+          if (topo === 'bp6') {
+            const pr = pgs.parts.find(p => p.id === 'P_PORT_REAR');
+            assert(pr && pr.bpTopSlot === true, `${tag}: P_PORT_REAR must have bpTopSlot === true`);
           }
+          assertNoPanelOverlaps(pgs, tag);
         }
       }
     }

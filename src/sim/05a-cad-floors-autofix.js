@@ -393,6 +393,19 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
 
   // 3. Revalida; em BP4/BP6 dutos descem do tampo ao longo de B (cresce B se PORT_DEPTH_COLLISION); em dutada frontal/divisória BP reduz A/B p/ crescer C
   updateWoodlock();
+  if (lastBuildPack && (boxTypeS === 'bp4' || boxTypeS === 'bp6') && lastBuildPack.dimensions?.C_top > 620) {
+    // Evita gabinete "corredor" (C > 620 mm) em BP4/BP6 ao escalar volume (ex.: 1x -> 2x): expande A proporcionalmente
+    const vEstMm3 = A * B * lastBuildPack.dimensions.C_top;
+    const cIdealBp = Math.max(420, (lastBuildPack.validation?.flangeOD || 280) + 120);
+    const aIdeal = Math.min(1400, Math.max(floors.minA, roundUp5(vEstMm3 / Math.max(1, B * cIdealBp))));
+    if (aIdeal > A + 10) {
+      const prevA = A;
+      A = aIdeal;
+      elA.value = A;
+      changes.push(`A ${prevA.toFixed(0)}→${A} mm (proporção C)`);
+      updateWoodlock();
+    }
+  }
   if (lastBuildPack && !lastBuildPack.validation.valid) {
     const boxTypeP = String(document.getElementById('boxType')?.value || '').toLowerCase();
     const isBpActive = (boxTypeP === 'bp4' || boxTypeP === 'bp6');
@@ -430,8 +443,8 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
           for (let step = 0; step < 16; step++) {
             if (!hasPortDepthErr()) break;
             const curSh = parseFloat(shEl.value) || 6;
-            if (curSh <= 1.2) break;
-            const nextSh = Math.max(1.2, Math.round((curSh - 0.5) * 2) / 2);
+            if (curSh <= 1.8) break;
+            const nextSh = Math.max(1.8, Math.round((curSh - 0.5) * 2) / 2);
             shEl.value = nextSh.toFixed(1);
             recalculate();
             updateWoodlock();
@@ -472,7 +485,14 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
     const needsMoreDepth = () => isBpActive ? hasBpDivDepthErr() : (hasPortDepthErr() || hasBpDivDepthErr());
     let hasDepthErr = needsMoreDepth();
     if (hasDepthErr && A > floors.minA) {
-      const targetA = roundUp5(floors.minA);
+      let targetA = roundUp5(floors.minA);
+      if (isBpActive && hasBpDivDepthErr() && lastBuildPack?.dimensions?.C_top > 0) {
+        // Reduz A apenas o necessário para C_top acomodar a flange do driver na divisória (evita gabinete corredor)
+        const vEstMm3 = A * B * lastBuildPack.dimensions.C_top;
+        const cNeedBp = Math.max(260, (lastBuildPack.validation?.flangeOD || 280) + 55);
+        const aExact = roundUp5(Math.floor(vEstMm3 / Math.max(1, B * cNeedBp)));
+        targetA = Math.min(A - 5, Math.max(roundUp5(floors.minA), aExact));
+      }
       if (targetA < A) {
         const prevA = A;
         A = targetA;
@@ -747,6 +767,32 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
           updateWoodlock();
         } else {
           changes.push(`A→${A} mm (proporção C≤${cCap} mm)`);
+        }
+      }
+    }
+  }
+
+  // 4.6. Em BP4/BP6 Retangular com Duto Régua (Topo), sincroniza slotW = C_top/10 após estabilizar A/B/C preservando área Sp
+  {
+    const btSyncBp = String(document.getElementById('boxType')?.value || '').toLowerCase();
+    if ((btSyncBp === 'bp4' || btSyncBp === 'bp6') && lastBuildPack
+        && (document.getElementById('portType')?.value === 'slot_wall')
+        && (document.getElementById('wlShape')?.value !== 'trapezoidal')) {
+      const swElBp = document.getElementById('slotW');
+      const shElBp = document.getElementById('slotH');
+      const cTopBpMm = lastBuildPack.dimensions?.C_top || 0;
+      if (swElBp && cTopBpMm >= 150 && cTopBpMm <= 750) {
+        const targetSwCm = +(cTopBpMm / 10.0).toFixed(1);
+        const curSwCm = parseFloat(swElBp.value) || targetSwCm;
+        if (Math.abs(curSwCm - targetSwCm) > 0.3) {
+          const curShCm = parseFloat(shElBp?.value) || 4.0;
+          const curArea = Math.max(25, curSwCm * curShCm);
+          const nextShCm = Math.max(1.5, Math.min(18.0, +(curArea / targetSwCm).toFixed(1)));
+          swElBp.value = targetSwCm.toFixed(1);
+          if (shElBp) shElBp.value = nextShCm.toFixed(1);
+          changes.push(`Duto BP W→${targetSwCm.toFixed(1)} cm (= C_top)`);
+          recalculate();
+          updateWoodlock();
         }
       }
     }
