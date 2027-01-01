@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BassForge">
   <meta name="bf-app-version" content="2.0.0">
-  <meta name="bf-build-id" content="1e6912bb0dbf">
+  <meta name="bf-build-id" content="109f9dd5f441">
   <meta name="bf-contract-stage" content="v2.0">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>BassForge — Banco de Drivers e Auditoria T/S</title>
@@ -25101,7 +25101,7 @@
         <div role="button" tabindex="0" style="background:var(--bg2); border:1px solid var(--bdr); border-radius:4px; padding:9px 10px; display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="selectCatalogDriverById(${d.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCatalogDriverById(${d.id});}">
           <div>
             <div style="font-weight:600; color:var(--txt); font-family:var(--mono); font-size:11.5px;">${escapeHtmlStr(d.brand)} ${escapeHtmlStr(d.model)}</div>
-            <div style="font-size:11px; color:var(--txt3); font-family:var(--mono); font-variant-numeric:tabular-nums;">${fmtNumSafe(d.diameter_in, 1)}″ · ${fmtNumSafe(d.znom || 4, 1)}Ω · ${fmtNumSafe(d.pe, 0)}W RMS</div>
+            <div style="font-size:11px; color:var(--txt3); font-family:var(--mono); font-variant-numeric:tabular-nums;">${fmtNumSafe(d.diameter_in, 1)}″ · ${formatZnomCell(d)}Ω${Number(d.coils) === 2 ? ' (DVC)' : ''} · ${fmtNumSafe(d.pe, 0)}W RMS</div>
           </div>
           <div style="text-align:right; font-family:var(--mono); font-size:11px; color:var(--acc); font-variant-numeric:tabular-nums;">
             Fs ${fmtNumSafe(d.fs, 1)} Hz<br>Qts ${fmtNumSafe(d.qes > 0 && d.qms > 0 ? (d.qes * d.qms) / (d.qes + d.qms) : 0, 3)}
@@ -25131,7 +25131,7 @@
             </div>
             <div style="display:grid; grid-template-columns:2fr 1fr 1fr; background:#f8fafc; border-top:1px solid #cbd5e1; font-family:monospace; font-size:10px;">
               <div style="padding:6px 10px; border-right:1px solid #cbd5e1;"><span style="display:block;color:#64748b;font-size:8.5px;text-transform:uppercase;">Transdutor</span><b>${escapeHtmlStr(d.brand)} ${escapeHtmlStr(d.model)} (${fmtNumSafe(d.diameter_in, 1)}″)</b></div>
-              <div style="padding:6px 10px; border-right:1px solid #cbd5e1;"><span style="display:block;color:#64748b;font-size:8.5px;text-transform:uppercase;">Impedância / Potência</span><b>${fmtNumSafe(d.znom, 1)} Ω · ${fmtNumSafe(d.pe, 0)} W RMS</b></div>
+              <div style="padding:6px 10px; border-right:1px solid #cbd5e1;"><span style="display:block;color:#64748b;font-size:8.5px;text-transform:uppercase;">Impedância / Potência</span><b>${formatZnomCell(d)} Ω${Number(d.coils) === 2 ? ' (DVC)' : ''} · ${fmtNumSafe(d.pe, 0)} W RMS</b></div>
               <div style="padding:6px 10px;"><span style="display:block;color:#64748b;font-size:8.5px;text-transform:uppercase;">EBP / Qts</span><b>${fmtNumSafe(a.EBP, 1)} · Qts ${fmtNumSafe(a.Qts, 3)}</b></div>
             </div>
           </div>
