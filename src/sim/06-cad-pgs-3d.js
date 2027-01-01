@@ -470,6 +470,7 @@ function buildPgsGeometryModel(pack) {
   const isBp6ParSlot = !!(isBpSlotModel && ac.bpChambers && ac.bpChambers.isBp6Parallel);
   const isBpDualSlot = !!(isBpSlotModel && ac.bpChambers && ac.bpChambers.dualDiv);
   const bpSlotW = (ac.bpChambers && ac.bpChambers.slotWidthMm) ? ac.bpChambers.slotWidthMm : 60;
+  const bpSlotWVr = (ac.bpChambers && ac.bpChambers.slotWidthVrMm) ? ac.bpChambers.slotWidthVrMm : bpSlotW;
   let battenIdx = 0;
   let portIdx = 0;
   (pack.pieces || []).forEach(p => {
@@ -583,10 +584,10 @@ function buildPgsGeometryModel(pack) {
         const yTopSlot = Math.max(t, (E - t) + portOff - wallH);
         const zBackSlot = isTrapModel ? +(t + Math.max(0, D - C) * Math.max(0, Math.min(1, (yTopSlot - t) / Math.max(1, B)))).toFixed(1) : t;
         const zLenSlot = +Math.max(20, (D_ext - t) - zBackSlot).toFixed(1);
-        const wX = isRearTop ? (t + bpSlotW) : (F - t - bpSlotW - p.t);
+        const wX = isRearTop ? (t + bpSlotWVr) : (F - t - bpSlotW - p.t);
         if (isBpDualSlot) {
-          const xL = isRearTop ? (t + bpSlotW) : (F / 2 - bpSlotW / 2 - p.t);
-          const xR = isRearTop ? (F - t - bpSlotW - p.t) : (F / 2 + bpSlotW / 2);
+          const xL = isRearTop ? (t + bpSlotWVr) : (F / 2 - bpSlotW / 2 - p.t);
+          const xR = isRearTop ? (F - t - bpSlotWVr - p.t) : (F / 2 + bpSlotW / 2);
           origin = [+xL.toFixed(1), +yTopSlot.toFixed(1), zBackSlot];
           extraMeta.sharedCenterSlot = { xLeft: +xL.toFixed(1), xRight: +xR.toFixed(1) };
         } else origin = [+wX.toFixed(1), +yTopSlot.toFixed(1), zBackSlot];
@@ -735,11 +736,11 @@ function buildPgsGeometryModel(pack) {
         ? ac.bpChambers.topPanel.panels : null;
       const topX = topPanelsMeta && topPanelsMeta.length
         ? +(topPanelsMeta[0].x).toFixed(1)
-        : (isBp6ParSlot ? +(t + bpSlotW).toFixed(1) : 0);
+        : (isBp6ParSlot ? +(t + bpSlotWVr).toFixed(1) : 0);
       id = 'P_TOP'; origin = [topX, E - t, topZ]; size = [+p.w.toFixed(1), t, +p.h.toFixed(1)]; explodeDir = [0, 1, 0]; explodeDist = +(expBase * 0.9).toFixed(1); assemblyOrder = 6; frontFace = '-Y';
       if (isBpDualSlot) {
         extraMeta.topSplit = {
-          xLeft: topPanelsMeta && topPanelsMeta[0] ? +(topPanelsMeta[0].x).toFixed(1) : (isBp6ParSlot ? +(t + bpSlotW).toFixed(1) : 0),
+          xLeft: topPanelsMeta && topPanelsMeta[0] ? +(topPanelsMeta[0].x).toFixed(1) : (isBp6ParSlot ? +(t + bpSlotWVr).toFixed(1) : 0),
           xRight: topPanelsMeta && topPanelsMeta[1] ? +(topPanelsMeta[1].x).toFixed(1) : +(F / 2 + bpSlotW / 2).toFixed(1)
         };
       }

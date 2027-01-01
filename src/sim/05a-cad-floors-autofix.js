@@ -772,7 +772,7 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
     }
   }
 
-  // 4.6. Em BP4/BP6 Retangular com Duto Régua (Topo), sincroniza slotW = C_top/10 após estabilizar A/B/C preservando área Sp
+  // 4.6. Em BP4/BP6 Retangular com Duto Régua (Topo), sincroniza slotW = C_top/10 após estabilizar A/B/C preservando área Sp (VF e VR independentes em BP6)
   {
     const btSyncBp = String(document.getElementById('boxType')?.value || '').toLowerCase();
     if ((btSyncBp === 'bp4' || btSyncBp === 'bp6') && lastBuildPack
@@ -780,6 +780,7 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         && (document.getElementById('wlShape')?.value !== 'trapezoidal')) {
       const swElBp = document.getElementById('slotW');
       const shElBp = document.getElementById('slotH');
+      const shVrElBp = document.getElementById('slotHVr');
       const cTopBpMm = lastBuildPack.dimensions?.C_top || 0;
       if (swElBp && cTopBpMm >= 150 && cTopBpMm <= 750) {
         const targetSwCm = +(cTopBpMm / 10.0).toFixed(1);
@@ -787,15 +788,21 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
         if (Math.abs(curSwCm - targetSwCm) > 0.3) {
           const curShCm = parseFloat(shElBp?.value) || 4.0;
           const curArea = Math.max(25, curSwCm * curShCm);
-          const nextShCm = Math.max(1.5, Math.min(18.0, +(curArea / targetSwCm).toFixed(1)));
+          const nextShCm = Math.max(1.5, Math.min(20.0, +(curArea / targetSwCm).toFixed(1)));
           swElBp.value = targetSwCm.toFixed(1);
           if (shElBp) shElBp.value = nextShCm.toFixed(1);
+          if (btSyncBp === 'bp6' && shVrElBp) {
+            const curShVrCm = parseFloat(shVrElBp.value) || curShCm;
+            const curAreaVr = Math.max(25, curSwCm * curShVrCm);
+            const nextShVrCm = Math.max(1.5, Math.min(20.0, +(curAreaVr / targetSwCm).toFixed(1)));
+            shVrElBp.value = nextShVrCm.toFixed(1);
+          }
           changes.push(`Duto BP W→${targetSwCm.toFixed(1)} cm (= C_top)`);
           recalculate();
           updateWoodlock();
         }
       }
-      // Se após sincronizar W=C_top ainda houver PORT_DEPTH_COLLISION em BP, eleva B (até 750 mm) ou ajusta slotH preservando Lv > t
+      // Se após sincronizar W=C_top ainda houver PORT_DEPTH_COLLISION em BP, eleva B (até 750 mm) ou ajusta slotH / slotHVr independentemente preservando Lv > t
       if (lastBuildPack && lastBuildPack.validation?.issues?.some(i => i.code === 'PORT_DEPTH_COLLISION')) {
         const acSync = lastBuildPack.acoustics || {};
         const lvMaxSync = Math.max(acSync.lvMm || 0, btSyncBp === 'bp6' ? (acSync.lvRearMm || 0) : 0);
@@ -806,7 +813,7 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
           elB.value = B;
           changes.push(`B ${prevB.toFixed(0)}→${B} mm (folga duto topo)`);
           updateWoodlock();
-        } else if (shElBp) {
+        } else {
           if (B < 650) {
             const prevB = B;
             B = 650;
@@ -815,21 +822,31 @@ function autofixWoodlockGeometry(reason = '', opts = {}) {
             updateWoodlock();
           }
           const tSync = lastBuildPack.dimensions?.t || 18;
-          for (let step = 0; step < 24; step++) {
-            if (!lastBuildPack?.validation?.issues?.some(i => i.code === 'PORT_DEPTH_COLLISION')) break;
-            const curSh = parseFloat(shElBp.value) || 3.0;
-            if (curSh <= 1.2) break;
-            const nextSh = Math.max(1.2, +(curSh - 0.2).toFixed(1));
-            shElBp.value = nextSh.toFixed(1);
-            recalculate();
-            updateWoodlock();
-            if ((lastBuildPack?.acoustics?.lvMm || 0) <= tSync + 2) {
-              shElBp.value = curSh.toFixed(1);
+          const trimOne = (elTarget, isRear) => {
+            if (!elTarget) return;
+            for (let step = 0; step < 40; step++) {
+              if (!lastBuildPack?.validation?.issues?.some(i => i.code === 'PORT_DEPTH_COLLISION')) break;
+              const lvCur = isRear ? (lastBuildPack?.acoustics?.lvRearMm || 0) : (lastBuildPack?.acoustics?.lvMm || 0);
+              const bNow = lastBuildPack?.dimensions?.B || B;
+              if (lvCur <= bNow - 55) break;
+              const rawSh = parseFloat(elTarget.value);
+              const curSh = (Number.isFinite(rawSh) && rawSh >= 1.2) ? rawSh : (parseFloat(shElBp?.value) || 6.0);
+              if (curSh <= 1.2) break;
+              const nextSh = Math.max(1.2, +(curSh - 0.3).toFixed(1));
+              elTarget.value = nextSh.toFixed(1);
               recalculate();
               updateWoodlock();
-              break;
+              const lvAfter = isRear ? (lastBuildPack?.acoustics?.lvRearMm || 0) : (lastBuildPack?.acoustics?.lvMm || 0);
+              if (lvAfter <= tSync + 2) {
+                elTarget.value = curSh.toFixed(1);
+                recalculate();
+                updateWoodlock();
+                break;
+              }
             }
-          }
+          };
+          if (btSyncBp === 'bp6' && shVrElBp) trimOne(shVrElBp, true);
+          trimOne(shElBp, false);
         }
       }
     }

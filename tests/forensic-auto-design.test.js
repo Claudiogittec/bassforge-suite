@@ -445,6 +445,50 @@ test('AUTO-013: Smart Port Solver handles BP6 VF/VR commercial ports and never p
   if (vfSol) assert([2, 3, 4, 6, 8].includes(vfSol.ductDia), `Expected commercial BP6 VF diameter, got ${vfSol.ductDia}"`);
 });
 
+test('AUTO-014: BP6 rectangular slot_wall supports independent slotHVr (Oversound 18 SUB 800 XT -> 0 CAD errors)', () => {
+  const { sb, ctx } = runSimScript();
+  const doc = sb.document;
+  doc.getElementById('simNumDrivers').value = '1';
+  doc.getElementById('qlInput').value = '7';
+  doc.getElementById('tempInput').value = '20';
+  doc.getElementById('cabinLen').value = '3.4';
+  doc.getElementById('hpfType').value = 'LR24';
+  doc.getElementById('wlThickness').value = '18';
+  doc.getElementById('boxType').value = 'bp6';
+  doc.getElementById('wlShape').value = 'rectangular';
+  doc.getElementById('portType').value = 'slot_wall';
+  doc.getElementById('wlSlotOrient').value = 'horizontal';
+  doc.getElementById('tsFs').value = '40';
+  doc.getElementById('tsQms').value = '7.2';
+  doc.getElementById('tsQes').value = '0.45';
+  doc.getElementById('tsVas').value = '185';
+  doc.getElementById('tsSd').value = '1240';
+  doc.getElementById('tsXmax').value = '9.75';
+  doc.getElementById('tsRe').value = '5.1';
+  doc.getElementById('tsLe').value = '2.1';
+  doc.getElementById('tsZnom').value = '8';
+  doc.getElementById('tsPe').value = '800';
+  doc.getElementById('tsDia').value = '18';
+  doc.getElementById('tsVsub').value = '9.0';
+  doc.getElementById('vrInput').value = '126.3';
+  doc.getElementById('fbVrInput').value = '45.87';
+  doc.getElementById('vbInput').value = '57.53';
+  doc.getElementById('fbInput').value = '100.3';
+  doc.getElementById('slotW').value = '50.0';
+  doc.getElementById('slotH').value = '13.7';
+  doc.getElementById('slotHVr').value = '7.3';
+  doc.getElementById('hpfCutoff').value = '38';
+  sb.setHpfEnabled(true, false);
+  sb.setTuningMode(false);
+  sb.autofixWoodlockGeometry('oversound bp6 independent slot', { resetToMin: true });
+  const bp = vm.runInContext('lastBuildPack', ctx);
+  assert.strictEqual(bp.validation.valid, true, `Expected valid BP6 slot_wall CAD, got ${JSON.stringify(bp.validation.issues)}`);
+  assert(bp.acoustics.bpChambers.slotWidthMm > bp.acoustics.bpChambers.slotWidthVrMm + 30,
+    `Expected independent VF/VR slot widths, got VF=${bp.acoustics.bpChambers.slotWidthMm} vs VR=${bp.acoustics.bpChambers.slotWidthVrMm}`);
+  assert(bp.acoustics.lvRearMm > 80 && bp.acoustics.lvRearMm < 300,
+    `Expected realistic VR slot length, got ${bp.acoustics.lvRearMm} mm`);
+});
+
 console.log('');
 console.log(`RESULTADO: ${passed} passed, ${failed} failed`);
 process.exit(failed > 0 ? 1 : 0);

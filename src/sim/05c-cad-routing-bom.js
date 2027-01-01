@@ -156,6 +156,8 @@ function updateWoodlock() {
   const ductThickVr = Math.max(0.5, parseFloat(document.getElementById('ductThickVr')?.value) || 1.5);
   const slotW = parseFloat(document.getElementById('slotW')?.value) || 35.0;
   const slotH = parseFloat(document.getElementById('slotH')?.value) || 6.0;
+  const slotHVrRaw = parseFloat(document.getElementById('slotHVr')?.value);
+  const slotHVr = (isBp6Parallel && Number.isFinite(slotHVrRaw) && slotHVrRaw >= 1.0) ? slotHVrRaw : slotH;
   const slotWallThick = parseFloat(document.getElementById('slotWallThick')?.value) || 18.0;
   const triCount = parseInt(document.getElementById('triCount')?.value) || 4;
   const triA = parseFloat(document.getElementById('triA')?.value) || 14.0;
@@ -229,7 +231,7 @@ function updateWoodlock() {
     if (isBp6Parallel && VbpRear > 0) {
       portGeomRear = computePortGeometry({
         portType: isSlotType ? portType : (portType === 'flared' ? 'flared' : 'round'),
-        numDucts: numDuctsVr, ductDia: ductDiaVr, ductThick: ductThickVr, slotW, slotH, slotWallThick, t,
+        numDucts: numDuctsVr, ductDia: ductDiaVr, ductThick: ductThickVr, slotW, slotH: slotHVr, slotWallThick, t,
         triCount, triA, triB, Fb: fbVr, Vb: VbpRear, c: cVal
       });
       const intFracR = (portOffsetMm > 0 && portGeomRear.LvCm > 0) ? Math.max(0, 1.0 - (portOffsetMm / 10.0) / portGeomRear.LvCm) : 1.0;
@@ -359,7 +361,7 @@ function updateWoodlock() {
     const A_rear_side = dualDiv ? +(A_rear / 2.0).toFixed(1) : A_rear;
     bpChambers = {
       A_rear, A_front, A_rear_side, dualDiv, t, isBp: true, isBp6Parallel, isBpSlot,
-      lvRearMm: lvRearMmCanon, slotWidthMm: +(slotH * 10.0).toFixed(1)
+      lvRearMm: lvRearMmCanon, slotWidthMm: +(slotH * 10.0).toFixed(1), slotWidthVrMm: +(slotHVr * 10.0).toFixed(1)
     };
   }
   let C_top = C_medExact;
@@ -499,20 +501,21 @@ function updateWoodlock() {
   const baseDepthCut = isFullExternalFront ? D_bot : D_ext_bot;
   const frontQty = (isSharedSlotVert || isSplitSlotHorizFront || isSplitTriFront || (isPlanar && hasCenterDiv)) ? 2 : 1;
   const bpSlotPortW = slotH * 10.0;
+  const bpSlotPortWVr = slotHVr * 10.0;
   const isBpDualSlot = !!(isBpSlot && bpChambers && bpChambers.dualDiv);
   const topQty = isBpDualSlot ? 2 : 1;
   const topW = isBpDualSlot
-    ? Math.max(80.0, (F_ext - bpSlotPortW - (isBp6Parallel ? (2.0 * bpSlotPortW + 2.0 * t) : 0.0)) / 2.0)
+    ? Math.max(80.0, (F_ext - bpSlotPortW - (isBp6Parallel ? (2.0 * bpSlotPortWVr + 2.0 * t) : 0.0)) / 2.0)
     : (isBpSlot
-        ? Math.max(100.0, F_ext - (isBp6Parallel ? (2.0 * bpSlotPortW + 2.0 * t) : (bpSlotPortW + t)))
+        ? Math.max(100.0, F_ext - (isBp6Parallel ? (bpSlotPortW + bpSlotPortWVr + 2.0 * t) : (bpSlotPortW + t)))
         : F_ext);
   // Lote 3 (item 3): FONTE ÚNICA do Tampo Superior Reduzido [F2]. BOM (05c), PGS/3D (06) e
   // DXF/OBJ (07b) consomem este descritor, garantindo mesma largura e mesmo offset X.
   const bpTopPanelsRaw = isBpSlot
     ? (isBpDualSlot
-        ? [{ x: isBp6Parallel ? (t + bpSlotPortW) : 0, w: topW },
+        ? [{ x: isBp6Parallel ? (t + bpSlotPortWVr) : 0, w: topW },
            { x: (F_ext / 2.0) + (bpSlotPortW / 2.0), w: topW }]
-        : [{ x: isBp6Parallel ? (t + bpSlotPortW) : 0, w: topW }])
+        : [{ x: isBp6Parallel ? (t + bpSlotPortWVr) : 0, w: topW }])
     : null;
   if (bpTopPanelsRaw && bpChambers) {
     bpChambers.topPanel = {

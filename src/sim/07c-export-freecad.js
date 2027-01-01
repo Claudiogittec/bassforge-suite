@@ -504,7 +504,8 @@ def build_all():
             qty = max(1, int(p.get("qty", 1)))
             bp_ch = ac.get("bpChambers")
             bp_slot_w = float(bp_ch.get("slotWidthMm") or 60.0) if (bp_ch and bp_ch.get("isBpSlot")) else 0.0
-            pad_l = (bp_slot_w + t) if (bp_ch and bp_ch.get("isBpSlot") and bp_ch.get("isBp6Parallel")) else 0.0
+            bp_slot_w_vr = float(bp_ch.get("slotWidthVrMm") or bp_slot_w) if (bp_ch and bp_ch.get("isBpSlot")) else 0.0
+            pad_l = (bp_slot_w_vr + t) if (bp_ch and bp_ch.get("isBpSlot") and bp_ch.get("isBp6Parallel")) else 0.0
             pad_r = (bp_slot_w + t) if (bp_ch and bp_ch.get("isBpSlot")) else 0.0
             if bp_ch and bp_ch.get("dualDiv") and bp_ch.get("A_rear_side"):
                 a_rs = float(bp_ch["A_rear_side"])

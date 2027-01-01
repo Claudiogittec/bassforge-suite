@@ -504,6 +504,20 @@ function recalculate(opts = {}) {
   const pSlotPosVis = (document.getElementById('wlPlanarSlotPos')?.value === 'top') ? 'top' : 'bottom';
   if (portVrHdr) portVrHdr.textContent = 'Câmara Traseira (VR — Paralela)';
   if (portVrRound) portVrRound.style.display = (boxType === 'bp6' && !isSlot) ? 'flex' : 'none';
+  let portVrSlot = document.getElementById('portVrSlotFields');
+  if (!portVrSlot && portVrSec && typeof document.createElement === 'function') {
+    portVrSlot = document.createElement('div');
+    portVrSlot.id = 'portVrSlotFields';
+    portVrSlot.className = 'fx-col-5';
+    portVrSlot.style.display = 'none';
+    portVrSlot.innerHTML = '<div class="prop-row"><label for="slotHVr">Alt. H VR (cm):</label><input type="number" id="slotHVr" value="7.5" min="1.2" step="0.5" oninput="recalculate()"></div>';
+    if (portVrRound && portVrRound.parentNode === portVrSec && typeof portVrSec.insertBefore === 'function') {
+      portVrSec.insertBefore(portVrSlot, portVrRound.nextSibling);
+    } else if (typeof portVrSec.appendChild === 'function') {
+      portVrSec.appendChild(portVrSlot);
+    }
+  }
+  if (portVrSlot) portVrSlot.style.display = (boxType === 'bp6' && isSlot) ? 'flex' : 'none';
   const portTypeRow = document.getElementById('portTypeRow');
   const planarVentHdr = document.getElementById('planarVentHeader');
   const roundFields = document.getElementById('portRoundFields');
@@ -678,6 +692,8 @@ function recalculate(opts = {}) {
   const dThickVr = Math.max(0.5, parseFloat(document.getElementById('ductThickVr')?.value) || 1.5);
   const slotW = parseFloat(document.getElementById('slotW')?.value) || 35.0;
   const slotH = parseFloat(document.getElementById('slotH')?.value) || 6.0;
+  const slotHVrRaw = parseFloat(document.getElementById('slotHVr')?.value);
+  const slotHVr = (boxType === 'bp6' && Number.isFinite(slotHVrRaw) && slotHVrRaw >= 1.0) ? slotHVrRaw : slotH;
   const slotWallThick = parseFloat(document.getElementById('slotWallThick')?.value) || 18.0;
   const triCount = parseInt(document.getElementById('triCount')?.value) || 4;
   const triA = parseFloat(document.getElementById('triA')?.value) || 14.0;
@@ -932,7 +948,7 @@ function recalculate(opts = {}) {
       vrPortType = isSlot ? portType : (portType === 'flared' ? 'flared' : 'round');
       portGeomVr = computePortGeometry({
         portType: vrPortType, numDucts: numDVr, ductDia: dDiaVr, ductThick: dThickVr,
-        slotW, slotH, slotWallThick, triCount, triA, triB, Fb: FbVr, Vb: Vr, c
+        slotW, slotH: slotHVr, slotWallThick, triCount, triA, triB, Fb: FbVr, Vb: Vr, c
       });
       const kVelRef = Math.sqrt(c / (2.0 * Math.PI * rho));
       airVelVr = (bpEval && Number.isFinite(bpEval.maxUpr))
