@@ -32,6 +32,7 @@ const SIM_MODULES = [
   '03b-physics-bp-planar.js',
   '03c-physics-solver.js',
   '03d-physics-curves.js',
+  '03e-enclosure-optimizer.js',
   '04-charts-canvas.js',
   '05a-cad-floors-autofix.js',
   '05b-cad-validator.js',

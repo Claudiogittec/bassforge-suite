@@ -146,6 +146,24 @@ function synthesizeOptimalEnclosure(params) {
   const cRef = (typeof speedOfSound === 'function') ? speedOfSound(params.tempC ?? 20) : 343.37;
   const velWarn5 = cRef * 0.05;
   const velTarget = profile === 'subgrave' ? +(velWarn5 * 0.88).toFixed(1) : (profile === 'spl' ? +(velWarn5 * 1.12).toFixed(1) : +velWarn5.toFixed(1));
+
+  // Otimizador físico multi-variável unificado (03e-enclosure-optimizer.js)
+  if (typeof runPhysicsEnclosureOptimizer === 'function' && (boxType === 'bp6' || boxType === 'bp4' || boxType === 'bass-reflex' || boxType === 'sealed')) {
+    const optRes = runPhysicsEnclosureOptimizer(params);
+    if (optRes) {
+      return {
+        Vb: optRes.Vb,
+        Vr: optRes.Vr,
+        Fb: optRes.Fb,
+        FbVr: optRes.FbVr,
+        velTarget,
+        alignTag: optRes.alignTag,
+        optMetrics: optRes.optMetrics,
+        alignmentMode: 'physics_optimizer'
+      };
+    }
+  }
+
   let Vb = Vas * 0.8;
   let Vr = 0;
   let Fb = Fs;
@@ -663,10 +681,23 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   autoDesignNominalPe = peNominal;
 
   const dia = Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12);
+  const Re_nom = Math.max(0.2, parseFloat(document.getElementById('tsRe')?.value) || 4.0);
+  const Re = Re_nom * (1.0 + 0.00393 * deltaT);
+  const Le_mH = Math.max(0, parseFloat(document.getElementById('tsLe')?.value) || 0);
+  const leExp = Math.max(0.1, parseFloat(document.getElementById('tsLeExp')?.value) || 1.0);
+  const Sd_m2 = Math.max(1e-4, ((parseFloat(document.getElementById('tsSd')?.value) || 500) * nDrivers) / 10000.0);
+  const PeTot = peNominal * nDrivers;
+  const curPortType = document.getElementById('portType')?.value || 'round';
   const tempC = getProjectAtmosphere().tempC;
   const planarRearMode = (document.getElementById('wlPlanarRearMode')?.value === 'sealed') ? 'sealed' : 'vented';
   const isPlanarSealedAuto = (boxType === 'planar' && planarRearMode === 'sealed');
-  const plan = synthesizeOptimalEnclosure({ Fs, Qes, Qms, Qts, Vas, QL, nDrivers, dia, tempC, boxType, planarRearMode, profile });
+  if (typeof ensureOptimizerTargetsUi === 'function') ensureOptimizerTargetsUi();
+  if (typeof syncOptimizerTargetsVisibility === 'function') syncOptimizerTargetsVisibility(boxType);
+  const plan = synthesizeOptimalEnclosure({
+    Fs, Qes, Qms, Qts, Vas, QL, nDrivers, dia, tempC, boxType, planarRearMode, profile,
+    Re, Le_mH, leExp, Sd_m2, Pe: PeTot, Xmax_mm, portType: curPortType,
+    useMultiVarBr: true
+  });
 
   if (opts.enableHpfIfNeeded && typeof setHpfEnabled === 'function') {
     setHpfEnabled(false, false);
@@ -696,7 +727,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
 
   autoDesignExactFb = (boxType === 'bass-reflex' || (boxType === 'planar' && !isPlanarSealedAuto)) ? plan.Fb : null;
   autoDesignVbRef = (boxType === 'bass-reflex' || (boxType === 'planar' && !isPlanarSealedAuto)) ? plan.Vb : null;
-  isAutoTune = true;
+  isAutoTune = (boxType === 'bass-reflex' || (boxType === 'planar' && !isPlanarSealedAuto));
   recalculate({ skipUi: true });
 
   // Etapa 2.5 (Refino Mecânico de Excursão na Banda Útil — "Camelo Equilibrado"):
@@ -868,7 +899,9 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
     if (ptElPl) ptElPl.value = prevPtPl;
     recalculate();
   } else if (boxType === 'bp4' || boxType === 'bp6') {
-    autoSizeBandPassPorts(boxType, true, allowPortUpgrade);
+    const curPtBp = document.getElementById('portType')?.value || 'round';
+    const keepManualSlotBp = (source === 'manual' || source === 'profile' || source === 'bp_synth') && (curPtBp === 'slot' || curPtBp === 'slot_wall');
+    autoSizeBandPassPorts(boxType, true, allowPortUpgrade && !keepManualSlotBp, keepManualSlotBp);
   }
 
   // Calcula HPF subsônico ótimo com simetria de dois picos (pico esquerdo equilibrado com pico direito <= 92% Xmax)
@@ -958,7 +991,7 @@ function runAutoDesignForCurrentState(source = 'manual', opts = {}) {
   }
 
   autofixWoodlockGeometry(`auto-design ${boxType}/${profile}`, { resetToMin: true });
-  if (boxType === 'bass-reflex' && document.getElementById('portType')?.value === 'slot_wall' && syncSlotWidthToBoxSpan()) {
+  if ((boxType === 'bass-reflex' || boxType === 'bp4' || boxType === 'bp6') && document.getElementById('portType')?.value === 'slot_wall' && syncSlotWidthToBoxSpan()) {
     recalculate();
     updateWoodlock();
   }
@@ -1181,6 +1214,7 @@ function selectTopology(topo) {
   }
   if (typeof bumpProjectStateRev === 'function') bumpProjectStateRev('alignment');
   if (typeof sanitizeTopologyState === 'function') sanitizeTopologyState(topo);
+  if (typeof syncOptimizerTargetsVisibility === 'function') syncOptimizerTargetsVisibility(topo);
   const vbEl = document.getElementById('vbInput');
   const vrEl = document.getElementById('vrInput');
   const fbEl = document.getElementById('fbInput');
@@ -1265,6 +1299,14 @@ function syncSlotWidthToBoxSpan() {
   const newSh = Math.max(minSh, Math.min(18.0, Math.round((curArea / targetSwCm) * 2) / 2));
   swEl.value = targetSwCm.toFixed(1);
   shEl.value = newSh.toFixed(1);
+  if (boxType === 'bp6') {
+    const shVrEl = document.getElementById('slotHVr');
+    const curShVr = parseFloat(shVrEl?.value);
+    if (shVrEl && Number.isFinite(curShVr) && curShVr >= 1.2) {
+      const newShVr = Math.max(minSh, Math.min(20.0, Math.round(((curSw * curShVr) / targetSwCm) * 2) / 2));
+      shVrEl.value = newShVr.toFixed(1);
+    }
+  }
   return true;
 }
 
@@ -1296,6 +1338,7 @@ function onPortLayoutChange() {
 function onPortTypeChange() {
   const topo = document.getElementById('boxType')?.value || 'bass-reflex';
   if (typeof sanitizeTopologyState === 'function') sanitizeTopologyState(topo);
+  if (typeof syncOptimizerTargetsVisibility === 'function') syncOptimizerTargetsVisibility(topo);
   const pType = document.getElementById('portType')?.value || 'round';
   if (pType === 'triangle') {
     const tcEl = document.getElementById('triCount');

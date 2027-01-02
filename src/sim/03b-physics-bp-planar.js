@@ -920,25 +920,46 @@ function applyBandPassSynthesis() {
     }
   } else {
     const preset = document.getElementById('bpAlignPreset')?.value || 'bp6_flat';
-    const qScaleBp6 = Math.max(0.60, Math.min(1.35, Math.pow(Qts / 0.36, 1.35)));
-    const vasScaledBp6 = Vas * qScaleBp6;
-    // BP6 Paralela (ambas câmaras dutadas ao exterior: VR maior/grave, VF menor/médio-grave)
-    if (preset === 'bp6_ext') {
-      Vr = Math.max(5.0, vasScaledBp6 * 1.15);
-      Vf = Math.max(3.0, vasScaledBp6 * 0.52);
-      FbVr = Math.max(18.0, Fs * 0.76);
-      Fb = FbVr * 1.95;
-    } else if (preset === 'bp6_spl') {
-      Vr = Math.max(5.0, vasScaledBp6 * 0.65);
-      Vf = Math.max(3.0, vasScaledBp6 * 0.34);
-      FbVr = Math.max(20.0, Fs * 1.02);
-      Fb = FbVr * 1.75;
+    const profMap = preset === 'bp6_ext' ? 'subgrave' : (preset === 'bp6_spl' ? 'spl' : 'musical');
+    const optBp6 = (typeof runPhysicsEnclosureOptimizer === 'function') ? runPhysicsEnclosureOptimizer({
+      boxType: 'bp6',
+      profile: profMap,
+      Fs, Qms, Qes, Qts, Vas,
+      Re: Math.max(0.2, (parseFloat(document.getElementById('tsRe')?.value) || 4.0) * (1.0 + 0.00393 * deltaT)),
+      Le_mH: Math.max(0, parseFloat(document.getElementById('tsLe')?.value) || 0),
+      leExp: Math.max(0.1, parseFloat(document.getElementById('tsLeExp')?.value) || 1.0),
+      Sd_m2: Math.max(1e-4, ((parseFloat(document.getElementById('tsSd')?.value) || 500) * nDrivers) / 10000.0),
+      Pe: Math.max(10, (parseFloat(document.getElementById('tsPe')?.value) || 500) * nDrivers),
+      Xmax_mm: Math.max(1.0, parseFloat(document.getElementById('tsXmax')?.value) || 10),
+      QL: Math.max(3.0, parseFloat(document.getElementById('qlInput')?.value) || 7.0),
+      nDrivers,
+      dia: Math.max(4, parseFloat(document.getElementById('tsDia')?.value) || 12),
+      portType: document.getElementById('portType')?.value || 'round'
+    }) : null;
+    if (optBp6) {
+      Vr = optBp6.Vr;
+      Vf = optBp6.Vb;
+      FbVr = optBp6.FbVr;
+      Fb = optBp6.Fb;
     } else {
-      // bp6_flat (Quasi-Plana Paralela)
-      Vr = Math.max(5.0, vasScaledBp6 * 0.88);
-      Vf = Math.max(3.0, vasScaledBp6 * 0.44);
-      FbVr = Math.max(18.0, Fs * 0.86);
-      Fb = FbVr * 1.85;
+      const qScaleBp6 = Math.max(0.60, Math.min(1.35, Math.pow(Qts / 0.36, 1.35)));
+      const vasScaledBp6 = Vas * qScaleBp6;
+      if (preset === 'bp6_ext') {
+        Vr = Math.max(5.0, vasScaledBp6 * 1.15);
+        Vf = Math.max(3.0, vasScaledBp6 * 0.52);
+        FbVr = Math.max(18.0, Fs * 0.76);
+        Fb = FbVr * 1.95;
+      } else if (preset === 'bp6_spl') {
+        Vr = Math.max(5.0, vasScaledBp6 * 0.65);
+        Vf = Math.max(3.0, vasScaledBp6 * 0.34);
+        FbVr = Math.max(20.0, Fs * 1.02);
+        Fb = FbVr * 1.75;
+      } else {
+        Vr = Math.max(5.0, vasScaledBp6 * 0.88);
+        Vf = Math.max(3.0, vasScaledBp6 * 0.44);
+        FbVr = Math.max(18.0, Fs * 0.86);
+        Fb = FbVr * 1.85;
+      }
     }
   }
 
@@ -958,6 +979,12 @@ function applyBandPassSynthesis() {
   }
   isAutoTune = (boxType === 'bp4');
   recalculate();
-  autoSizeBandPassPorts(boxType, true);
+  const ptSynth = document.getElementById('portType')?.value || 'round';
+  const keepSlotSynth = (ptSynth === 'slot' || ptSynth === 'slot_wall');
+  autoSizeBandPassPorts(boxType, true, !keepSlotSynth, keepSlotSynth);
   autofixWoodlockGeometry('síntese Band-Pass', { resetToMin: true });
+  if (ptSynth === 'slot_wall' && typeof syncSlotWidthToBoxSpan === 'function' && syncSlotWidthToBoxSpan()) {
+    recalculate();
+    updateWoodlock();
+  }
 }
