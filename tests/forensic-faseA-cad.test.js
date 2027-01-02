@@ -74,9 +74,11 @@ function test(name, fn) {
 
 console.log('Running Forensic Fase A & CAD User-Bug Tests...');
 
-test('Module Size Cap: src/sim/06-cad-pgs-3d.js <= 107,520 B', () => {
+test('Module Size Cap: src/sim/06-cad-pgs-3d.js & 06e-cad-views-2d-3d.js <= 107,520 B', () => {
   const sz = fs.statSync(path.join(ROOT, 'src/sim/06-cad-pgs-3d.js')).size;
+  const szE = fs.statSync(path.join(ROOT, 'src/sim/06e-cad-views-2d-3d.js')).size;
   assert(sz <= 107520, `06-cad-pgs-3d.js size ${sz} exceeds 107,520 B`);
+  assert(szE <= 107520, `06e-cad-views-2d-3d.js size ${szE} exceeds 107,520 B`);
 });
 
 test('BF-FOR-001: Normative ampacity NBR 5410 Tab. 36 B1 / IEC 60364-5-52', () => {
@@ -134,9 +136,9 @@ test('BF-FOR-011: Forensic suites integrated into scripts/gate.js FULL_STEPS', (
 });
 
 test('CAD-BUG-01: Raio-X getFaceCutoutLoops renders front slot cutout & matches WebGL 34-deg perspective camera', () => {
-  const src06 = fs.readFileSync(path.join(ROOT, 'src/sim/06-cad-pgs-3d.js'), 'utf8');
-  assert(src06.includes("c.partId === 'P_FRONT_BAFFLE' && c.shape === 'slot'"), 'Raio-X front face projects slot cutouts');
-  assert(src06.includes('camDist - rz') && src06.includes('h * 0.47'), 'Raio-X uses WebGL-matched 34-deg perspective camera');
+  const src06e = fs.readFileSync(path.join(ROOT, 'src/sim/06e-cad-views-2d-3d.js'), 'utf8');
+  assert(src06e.includes("c.partId === 'P_FRONT_BAFFLE' && c.shape === 'slot'"), 'Raio-X front face projects slot cutouts');
+  assert(src06e.includes('camDist - rz') && src06e.includes('h * 0.47'), 'Raio-X uses WebGL-matched 34-deg perspective camera');
 });
 
 test('CAD-BUG-02: 2x drivers independent chambers reject odd round port count & auto-design skips odd counts', () => {

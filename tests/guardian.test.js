@@ -3976,7 +3976,7 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   assert(pl2Div.h >= pl2Div.CG + pl2Div.t - 0.5, `42.10: Planar 2SUB CENTER_DIV BOM (${pl2Div.h}) deve incluir recuoG + t (>= ${pl2Div.CG + pl2Div.t})`);
 
   // 5) isShellPartId usa P_BASE e P_REAR (sem P_BOTTOM/P_BACK)
-  const pgsSrc = fs.readFileSync(path.join(ROOT, 'src', 'sim', '06-cad-pgs-3d.js'), 'utf8');
+  const pgsSrc = fs.readFileSync(path.join(ROOT, 'src', 'sim', '06e-cad-views-2d-3d.js'), 'utf8');
   assert(pgsSrc.includes("pid === 'P_BASE' || pid === 'P_REAR'") && !pgsSrc.includes("'P_BOTTOM'") && !pgsSrc.includes("'P_BACK'"),
     '42.10: isShellPartId deve usar P_BASE e P_REAR');
 
@@ -4033,8 +4033,9 @@ runSuite('42. Preset load contract (manualTune preserva type/Vb/Fb/dutos/QL)', (
   assert(trapDivHole.shift > 5, '42.11: Trapézio BP4 deve ter D_bot - C_top > 5 mm');
   approx(trapDivHole.loc.y, trapDivHole.xInt + trapDivHole.shift, 0.2, '42.11: resolveCutPieceHoleLocal deve deslocar furo da divisória trapezoidal por D_bot - C_top');
 
-  // Tamanho modular de 06 e 06b abaixo do teto de 107.520 B
+  // Tamanho modular de 06, 06e e 06b abaixo do teto de 107.520 B
   assert(fs.statSync(path.join(ROOT, 'src', 'sim', '06-cad-pgs-3d.js')).size < 107520, '42.11: 06-cad-pgs-3d.js < 107520 B');
+  assert(fs.statSync(path.join(ROOT, 'src', 'sim', '06e-cad-views-2d-3d.js')).size < 107520, '42.11: 06e-cad-views-2d-3d.js < 107520 B');
   assert(fs.statSync(path.join(ROOT, 'src', 'sim', '06b-cad-planar-channel.js')).size < 107520, '42.11: 06b-cad-planar-channel.js < 107520 B');
 
   // 42.12: Full Trap inicia com triCount=4 por câmara (4 em 1SUB, 8 em 2SUB com CENTER_DIV)

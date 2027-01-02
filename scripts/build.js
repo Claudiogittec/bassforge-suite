@@ -39,6 +39,7 @@ const SIM_MODULES = [
   '05c-cad-routing-bom.js',
   '05d-port-solver.js',
   '06-cad-pgs-3d.js',
+  '06e-cad-views-2d-3d.js',
   '06b-cad-planar-channel.js',
   '06d-cad-collider.js',
   '06c-cad-webgl-3d.js',
