@@ -674,49 +674,77 @@ function drawLogChart(canvas, freqs, values, cfg, options = {}) {
     ctx.fillText(lim.label, padL + pw - 5, lblY);
   });
 
-  // Faixa visual da banda útil (-3 dB) em #1 Normalized Amplitude (FL–FH em BP4/BP6 ou F3 em Selada/Dutada/Planar)
-  if (chartOpts.showLimits && cfg.id === 'G4' && Number.isFinite(meta.F3) && meta.F3 > 0) {
-    const isBpBand = (meta.boxType === 'bp4' || meta.boxType === 'bp6');
-    const fLoBand = meta.F3;
-    const fHiBand = (isBpBand && Number.isFinite(meta.FH) && meta.FH > fLoBand) ? meta.FH : null;
-    const xLoRaw = xMap(fLoBand);
-    const xHiRaw = fHiBand ? xMap(fHiBand) : (padL + pw);
-    const xLoCl = Math.max(padL, Math.min(padL + pw, xLoRaw));
-    const xHiCl = Math.max(padL, Math.min(padL + pw, xHiRaw));
-    const yM3 = Math.max(padT, Math.min(padT + ph, yMap(-3)));
-    if (xHiCl > xLoCl + 4) {
-      ctx.fillStyle = 'rgba(34, 197, 94, 0.08)';
-      ctx.fillRect(xLoCl, padT, xHiCl - xLoCl, Math.max(0, yM3 - padT));
-      const drawBandPin = (xPos, fVal, tag, alignSide) => {
-        if (xPos < padL + 1 || xPos > padL + pw - 1) return;
-        ctx.strokeStyle = 'rgba(34, 197, 94, 0.65)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath();
-        ctx.moveTo(xPos, yM3);
-        ctx.lineTo(xPos, padT + ph);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = '#22c55e';
-        ctx.beginPath();
-        ctx.arc(xPos, yM3, isExpanded ? 3.5 : 2.6, 0, Math.PI * 2);
-        ctx.fill();
-        const lbl = `${tag} ${Math.round(fVal)}Hz`;
-        ctx.font = `700 ${isExpanded ? 9.5 : 8}px ${CHART_FONT_MONO}`;
-        const tw = ctx.measureText(lbl).width;
-        const bx = alignSide === 'right'
-          ? Math.max(padL + 2, xPos - tw - 7)
-          : Math.min(padL + pw - tw - 7, xPos + 3);
-        const by = padT + ph - (isExpanded ? 15 : 13);
-        ctx.fillStyle = 'rgba(6, 9, 15, 0.86)';
-        ctx.fillRect(bx, by, tw + 5, isExpanded ? 12 : 10);
-        ctx.fillStyle = '#4ade80';
-        ctx.textAlign = 'left';
-        ctx.fillText(lbl, bx + 2.5, by + (isExpanded ? 9 : 8));
-      };
-      const tightBp = fHiBand && (xHiCl - xLoCl < (isExpanded ? 120 : 88));
-      drawBandPin(xLoCl, fLoBand, isBpBand ? 'FL' : 'F3', tightBp ? 'right' : 'left');
-      if (fHiBand) drawBandPin(xHiCl, fHiBand, 'FH', tightBp ? 'left' : 'right');
+  // Faixa visual da banda útil (-3 dB) em #1 Normalized Amplitude — lê cruzamentos reais de G4_NormAmp (inclui HPF, LPF, Le e BP)
+  if (chartOpts.showLimits && cfg.id === 'G4' && Array.isArray(currentCurves?.G4_NormAmp) && Array.isArray(currentCurves?.frequencies)) {
+    const g4Arr = currentCurves.G4_NormAmp;
+    const fArr = currentCurves.frequencies;
+    let pkIdx = -1, pkVal = -Infinity;
+    for (let i = 0; i < g4Arr.length; i++) {
+      if (fArr[i] >= 8 && fArr[i] <= 2000 && Number.isFinite(g4Arr[i]) && g4Arr[i] > pkVal) {
+        pkVal = g4Arr[i];
+        pkIdx = i;
+      }
+    }
+    if (pkIdx >= 0 && pkVal >= -3.0) {
+      let fLoBand = null;
+      for (let i = 1; i <= pkIdx; i++) {
+        if (g4Arr[i - 1] < -3.0 && g4Arr[i] >= -3.0) {
+          const frac = (-3.0 - g4Arr[i - 1]) / Math.max(1e-9, g4Arr[i] - g4Arr[i - 1]);
+          fLoBand = Math.exp(Math.log(fArr[i - 1]) + frac * (Math.log(fArr[i]) - Math.log(fArr[i - 1])));
+        }
+      }
+      if (!Number.isFinite(fLoBand) && Number.isFinite(meta.F3) && meta.F3 > 0) fLoBand = meta.F3;
+      let fHiBand = null;
+      for (let i = pkIdx + 1; i < g4Arr.length; i++) {
+        if (g4Arr[i - 1] >= -3.0 && g4Arr[i] < -3.0) {
+          const frac = (g4Arr[i - 1] - (-3.0)) / Math.max(1e-9, g4Arr[i - 1] - g4Arr[i]);
+          fHiBand = Math.exp(Math.log(fArr[i - 1]) + frac * (Math.log(fArr[i]) - Math.log(fArr[i - 1])));
+          break;
+        }
+      }
+      if (Number.isFinite(fLoBand) && fLoBand > 0) {
+        const xLoRaw = xMap(fLoBand);
+        const xHiRaw = fHiBand ? xMap(fHiBand) : (padL + pw);
+        const xLoCl = Math.max(padL, Math.min(padL + pw, xLoRaw));
+        const xHiCl = Math.max(padL, Math.min(padL + pw, xHiRaw));
+        const yM3 = Math.max(padT, Math.min(padT + ph, yMap(-3)));
+        if (xHiCl > xLoCl + 4) {
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.08)';
+          ctx.fillRect(xLoCl, padT, xHiCl - xLoCl, Math.max(0, yM3 - padT));
+          const drawBandPin = (xPos, fVal, tag, alignSide) => {
+            if (xPos < padL + 1 || xPos > padL + pw - 1) return;
+            ctx.strokeStyle = 'rgba(34, 197, 94, 0.65)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(xPos, yM3);
+            ctx.lineTo(xPos, padT + ph);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.arc(xPos, yM3, isExpanded ? 3.5 : 2.6, 0, Math.PI * 2);
+            ctx.fill();
+            const fTxt = fVal >= 1000 ? `${(fVal / 1000).toFixed(1)}k` : `${Math.round(fVal)}Hz`;
+            const lbl = `${tag} ${fTxt}`;
+            ctx.font = `700 ${isExpanded ? 9.5 : 8}px ${CHART_FONT_MONO}`;
+            const tw = ctx.measureText(lbl).width;
+            const bx = alignSide === 'right'
+              ? Math.max(padL + 2, xPos - tw - 7)
+              : Math.min(padL + pw - tw - 7, xPos + 3);
+            const by = padT + (isExpanded ? 4 : 3);
+            ctx.fillStyle = 'rgba(6, 9, 15, 0.86)';
+            ctx.fillRect(bx, by, tw + 5, isExpanded ? 12 : 10);
+            ctx.fillStyle = '#4ade80';
+            ctx.textAlign = 'left';
+            ctx.fillText(lbl, bx + 2.5, by + (isExpanded ? 9 : 8));
+          };
+          const hasVisibleHi = Boolean(fHiBand && xHiRaw <= padL + pw - 2);
+          const tightBand = hasVisibleHi && (xHiCl - xLoCl < (isExpanded ? 120 : 88));
+          drawBandPin(xLoCl, fLoBand, hasVisibleHi ? 'FL' : 'F3', tightBand ? 'right' : 'left');
+          if (hasVisibleHi) drawBandPin(xHiCl, fHiBand, 'FH', tightBand ? 'left' : 'right');
+        }
+      }
     }
   }
 
