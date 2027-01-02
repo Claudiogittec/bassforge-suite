@@ -7,8 +7,8 @@ Este arquivo define os **contratos obrigatórios** para qualquer humano ou agent
 ## 1. Arquitetura Modular + Build Offline
 
 - **Fonte da verdade (`src/`)**: os módulos ficam organizados em `src/` por responsabilidade única (todos `< 105 KB` em código), compilados sem dependências externas pelo script `scripts/build.js`:
-  - `src/sim/` (`template.html`, `styles.css`, `00-constants.js`, `01-presets-analysis.js` .. `09-shell-wizard.js`, `topologies/`, total 27 módulos JS — 20 em `src/sim/` + 7 em `topologies/`) ➔ gera `index.html` (**Simulador Eletroacústico**)
-  - `src/db/` (`template.html`, `styles.css`, `app.js`) + `src/data/drivers-catalog.json` (1.063 comerciais + `BFRD-01` = 1.064 drivers) ➔ gera `drivers-db.html` (**Banco de Drivers**)
+  - `src/sim/` (`template.html`, `styles.css`, `00-constants.js`, `01-presets-analysis.js` .. `09-shell-wizard.js`, `topologies/`, total 31 módulos JS — 24 em `src/sim/` + 7 em `topologies/`) ➔ gera `index.html` (**Simulador Eletroacústico**)
+  - `src/db/` (`template.html`, `styles.css`, `app.js`) + `src/data/drivers-catalog.json` (1.070 comerciais + `BFRD-01` = 1.071 drivers) ➔ gera `drivers-db.html` (**Banco de Drivers**)
 - **Nunca editar os HTMLs gerados diretamente**: altere sempre os arquivos em `src/` e execute `node scripts/build.js` para regerar `index.html` e `drivers-db.html`. Opcionalmente, `node scripts/build.js --mirror` também sincroniza os artefatos com o espelho local `../bassforge-pro-x/` quando esse diretório existir (best-effort: se ausente, emite aviso e o build conclui sem espelhar).
 - **Compatibilidade `file://` obrigatória**: ambos os HTMLs compilados continuam 100% standalone zero-dependência e devem abrir diretamente no navegador sem servidor HTTP.
 - **Preservação**: nunca deletar ou sobrescrever arquivos em diretórios de arquivo histórico (`_arquivo*`).
@@ -17,7 +17,7 @@ Este arquivo define os **contratos obrigatórios** para qualquer humano ou agent
 
 ## 2. Contratos Físicos e Matemáticos (Inegociáveis)
 
-1. **Golden Master Analítico Primário (`BFRD-01`, contrato `GM-BFRD-01-v1`)**:
+1. **Golden Master Analítico Primário (`BFRD-01`, contrato `GM-BFRD-01-v2`)**:
    - Referência sintética 100% fechada matematicamente nas 6 topologias suportadas (`engineering/bfrd/GOLDEN_MASTER.md` e `tests/bfrd-golden-master.test.js`).
 2. **Fixture Secundário de Regressão (`Oversound 18 SUB 800 XT`, `Vb = 130 L`, `QL = 15`, `2×6" round`)**:
    - Sintonia automática: `Fb = Fs · α^0.31 = 44.62 Hz` (`± 0.02 Hz`)

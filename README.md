@@ -8,7 +8,7 @@ Suíte web autônoma (zero instalação / HTML5 + ES6 puro) para engenharia de g
 ## Demo Online (GitHub Pages)
 
 - **Simulador Eletroacústico**: https://claudiogittec.github.io/bassforge-suite/
-- **Banco Oficial de Drivers (1.064 transdutores: 1.063 comerciais + BFRD-01)**: https://claudiogittec.github.io/bassforge-suite/drivers-db.html
+- **Banco Oficial de Drivers (1.071 transdutores: 1.070 comerciais + BFRD-01)**: https://claudiogittec.github.io/bassforge-suite/drivers-db.html
 
 > Também funciona **100% offline** abrindo `index.html` ou `drivers-db.html` diretamente via `file://`.
 
@@ -19,7 +19,7 @@ Suíte web autônoma (zero instalação / HTML5 + ES6 puro) para engenharia de g
 O código-fonte vive em módulos focados (`< 105 KB` cada) sob [`src/`](./src) e é compilado pelo montador zero-dependência [`scripts/build.js`](./scripts/build.js) nos dois artefatos portáteis 100% offline (`file://`):
 
 * **[`index.html`](./index.html) — Simulador Eletroacústico** (`src/sim/*`)
-  * **Driver Inicial & Curadoria**: inicia com o driver canônico **`BFRD-01`** (`engineering/bfrd/BFRD-01.json`) e traz menu curado com **6 drivers de referência do catálogo** (1 por topologia) no seletor inicial.
+  * **Driver Inicial & Curadoria**: inicia com o driver canônico **`BFRD-01`** (`engineering/bfrd/BFRD-01.json`) e traz menu curado com **10 exemplos calibrados do catálogo** (1 por variante de gabinete) no seletor inicial.
   * **6 Topologias Fechadas (`Selada · Dutada · BP4 · BP6 Paralela · Planar Horn [Square / Triangle-Euclides] · Free-Air`)**: matriz de aptidão por driver via `EBP`, `Qts` e diâmetro, suporte a múltiplos alto-falantes (`1x` a `16x`), **Auto-Design** (`Musical`, `Subgrave`, `SPL`) e compressão térmica (`ΔT`). *(Nota de produto: `BP6 Série` foi descontinuada e removida.)*
   * **Assistente Guiado de Projeto (`F6`)** e **Filtros Complexos HPF/LPF** (Butterworth, Linkwitz-Riley, Bessel de 6 a 48 dB/oitava com fase e Group Delay exatos).
   * **Aerodinâmica avançada de dutos**: cilíndrico padrão (`k=0.732`), Flared/Aeroport (`k=0.850`), **régua livre**, **régua em parede** (`k=1.343`) e **triângulo de canto** (`1–4` cantos), com ressonância de tubo de órgão (`f₁`), `j·ω·Le` na impedância complexa e roteamento **Reto / Duto em L (90°) / Side-Firing**.
@@ -28,18 +28,18 @@ O código-fonte vive em módulos focados (`< 105 KB` cada) sob [`src/`](./src) e
   * **Engenharia Elétrica & DSP**: associação de bobinas/subs sincronizada (`1–16`), EPDR (AES), estresse SOA, bitola de cabos DC (loop `2×L`, ampacidade, fusível ANL), cabo de áudio (`DF_eff`), ganho RMS / Limiter / Crossover 12 dB / Zobel e temperatura estimada da bobina por multímetro.
 
 * **[`drivers-db.html`](./drivers-db.html) — Banco de Drivers** (`src/db/*` + `src/data/drivers-catalog.json`)
-  * Catálogo oficial embutido com **1.064 transdutores (1.063 comerciais + BFRD-01)**, auditoria cruzada ISO 9613-1 @ 20 °C, filtros paramétricos combinados, importação/exportação `TSV / CSV / JSON`, relatório PDF A4 e ponte direta para o simulador (`localStorage` + `#driver=`).
+  * Catálogo oficial embutido com **1.071 transdutores (1.070 comerciais + BFRD-01)**, auditoria cruzada ISO 2533 @ 20 °C, suporte SVC/DVC (`N+N`), filtros paramétricos combinados, importação/exportação `TSV / CSV / JSON`, relatório PDF A4 e ponte direta para o simulador (`localStorage` + `#driver=`).
 
 * **[`tools/bfrd-reference/`](./tools/bfrd-reference) — Solver Independente BFRD-01 & Projetos Canônicos**
   * Solver físico independente em Node puro (zero imports de `src/`), validando as **6 topologias fechadas** contra modelos analíticos e passividade (`Re(Z) >= 0`).
-  * **7 Projetos Canônicos** em [`engineering/bfrd/reference-projects/`](./engineering/bfrd/reference-projects) (`SEALED-001`, `SEALED-002`, `BR-001`, `BP4-001`, `BP6-P-001`, `PLANAR-SQ-001`, `PLANAR-TRI-001`) e relatório consolidado [`comparison-report.json`](./engineering/bfrd/reference-projects/validation/comparison-report.json).
+  * **9 Projetos Canônicos** em [`engineering/bfrd/reference-projects/`](./engineering/bfrd/reference-projects) (`FREE-AIR-001`, `SEALED-001`, `SEALED-002`, `BR-001`, `BP4-001`, `BP6-P-001`, `PLANAR-SQ-001`, `PLANAR-TRI-001`, `PLANAR-SEALED-001`) e relatório consolidado [`comparison-report.json`](./engineering/bfrd/reference-projects/validation/comparison-report.json).
 
 ---
 
 ## Reprodutibilidade & Verificação (Clone Limpo)
 
 ```bash
-# Gate completo (build --check + version-info + suítes BFRD + forenses v1.5 + Guardian + CAD — 45 etapas)
+# Gate completo (build --check + version-info + suítes BFRD + forenses + Guardian + CAD — 50 etapas)
 npm test
 
 # Ou equivalente explícito:
@@ -50,11 +50,11 @@ node scripts/gate.js
 # Inspecionar versão, build id determinístico, estágio BFRD e SHA do git
 node scripts/version-info.js show
 
-# Validar contrato físico BFRD-01 e solver independente (6 topologias + 7 projetos canônicos)
+# Validar contrato físico BFRD-01 e solver independente (6 topologias + 9 projetos canônicos)
 node scripts/gate.js --bfrd
 node tools/bfrd-reference/generate-report.js
 
-# Rodar todas as 43 suítes do BassForge Engineering Guardian (+ 4 sub-suítes BFRD-01 e suítes forenses v1.5 no gate)
+# Rodar todas as 44 suítes do BassForge Engineering Guardian (+ 4 sub-suítes BFRD-01 e suítes forenses no gate)
 node tests/guardian.test.js
 ```
 

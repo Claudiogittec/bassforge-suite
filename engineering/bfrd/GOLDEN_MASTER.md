@@ -1,7 +1,7 @@
 # GM-BFRD-01-v2 — Golden Master Analítico BassForge
 
 **Contrato:** `GM-BFRD-01-v2`
-**Driver de referência:** `BFRD-01` (`engineering/bfrd/BFRD-01.json`, SPEC v2.0)
+**Driver de referência:** `BFRD-01` (`engineering/bfrd/BFRD-01.json`, SPEC v1.0.1 · CONTRACT v2.0)
 **Validador:** `tests/bfrd-golden-master.test.js`
 **Dados:** `engineering/bfrd/reference-projects/**/*.json`
 **Status:** vigente na v2.0.0 (ISO 2533 · PAR-FOR-002)
@@ -62,7 +62,7 @@ Valores congelados sob REF_ENV:
 |---|---|
 | `Qts` | `0.38009049773755654` |
 | `Cms` | `1.876318216e-4 m/N` |
-| `Vas` | `0.02900584743991654 m³` |
+| `Vas` | `0.0289853875 m³` |
 
 Duas convenções de duto coexistem no repositório e são **deliberadamente preservadas** aqui,
 porque são as mesmas que o solver de referência usa:
@@ -119,7 +119,7 @@ possui caso de referência — o teste falha se o identificador da topologia sé
   "name": "...",
   "category": "sealed",
   "topology": "sealed",
-  "contract": "GM-BFRD-01-v1",
+  "contract": "GM-BFRD-01-v2",
   "driver": { "id": "BFRD-01", "spec_version": "1.0.1", "spec_hash": "<sha256>" },
   "environment": { "P0": {...}, "rho0": {...}, "c0": {...}, "T": {...} },
   "test_case": {
@@ -188,3 +188,4 @@ não consiga mascarar a divergência.
 | Versão | Data | Mudança |
 |---|---|---|
 | `GM-BFRD-01-v1` | 2026-12-14 | Criação. 9 casos, 6 topologias, âncora movida de fixture comercial para `BFRD-01`; variante BP6 Série removida do contrato; planar com flare real e submodo selado; hashes de spec e de expectativa verificados. |
+| `GM-BFRD-01-v2` | 2026-12-27 | Convergência atmosférica ISO 2533 (`ρ0 = 1.204085 kg/m³`, `c0 = 343.236761 m/s`, `Vas = 0.0289853875 m³`), correção cilíndrica `L + k·D` (`PAR-FOR-002`) e paridade de flare ABCD no Planar (`PAR-FOR-004`). |

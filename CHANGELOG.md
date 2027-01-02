@@ -7,6 +7,21 @@ versionamento semântico. Artefatos são HTML autocontidos, sem dependências de
 
 ## [Não lançado]
 
+### Adicionado
+- **Otimizador Físico Multi-Variável (`src/sim/03e-enclosure-optimizer.js`)**: síntese acoplada para BP6 (4D: `VR`, `VF`, `FbR`, `FbF`), BP4 (3D: `VR`, `VF`, `Fb`), Bass-Reflex (2D) e Selada (1D) com barreira rígida de `Xmax`, piso geométrico 3D de divisória, metas opcionais (`FL`, `FH`, `F3`, `Vol. Máx`) e preservação do tipo de duto escolhido (`slot_wall`, `round`, `flared`, etc.).
+- **Smart Port Solver (`src/sim/05d-port-solver.js`)**: resolução automática de problemas aerodinâmicos e geométricos de dutos priorizando diâmetros comerciais em dutos circulares, além de suporte a duto régua e triângulo de canto.
+- **BP6 com altura independente no duto traseiro (`slotHVr`)**: suporte completo em física (`03a`/`03b`), CAD 2D/3D (`05c`/`06`/`06c`) e exportador FreeCAD (`07c`), com agrupamento visual dedicado para câmaras `VF` e `VR` nas abas `Caixa` e `Duto`.
+- **Faixa útil `-3 dB` em Band-Pass (`#1 Normalized Amplitude`)**: destaque sombreado da banda passante com marcações `FL`/`FH` alinhadas no topo exclusivamente para `BP4`/`BP6`.
+- **Curadoria de 10 exemplos calibrados do catálogo**: 1 driver real por variante de gabinete no seletor de presets.
+- **Suporte completo SVC/DVC (`N+N`) e acoplamento multi-driver**: entrada direta `2+2`, `4+4`, `8+8` no Banco de Drivers, migração automática de metadados DVC, exibição no relatório PDF A4 e sincronização de impedância/EPDR/`f_couple` no Simulador.
+- **Assembly Engine v1.0 & paridade CAD 50/50**: 50 moldes de gabinete provados em FreeCAD 1.1.4, protocolos `BF-CAD-PROT` (Selada, Dutada, BP4/BP6, Planar/Free-Air), Planar Euclides com recuo de duto acoplado ao TMM e slider em tempo real de `Pico λ/4 (Hz)`.
+- **Regressão PWA (`PWA-UPD-01..05`)**: detecção de deploy de mesma versão via `ETag`/`Last-Modified` em `index.html`, manifesto *network-first* e ação de verificação centralizada no menu `Ajuda`.
+
+### Alterado / Refatorado
+- **Modularização CAD abaixo do teto de 105 KB (`Suite 32`)**: extração de `src/sim/06e-cad-views-2d-3d.js` (~54 KB) a partir de `src/sim/06-cad-pgs-3d.js` (~51 KB) e normalização da indentação de `src/sim/template.html` (`107.392 B → 100.385 B`, ~7 KB de folga).
+- **Reorganização da interface desktop**: menu superior unificado, modal consolidado de Preferências, botão de recolher painel lateral ao lado de `Transdutor / T/S (F2)`, bloqueio de drivers `INCONSISTENTE (> 10%)` na ponte DB→Simulador e acabamento padrão MDF / PU Preto com Raio-X desligado por padrão.
+- **Alinhamento documental**: sincronização de `AGENTS.md`, `README.md`, `engineering/ARCHITECTURE.md` e `engineering/bfrd/GOLDEN_MASTER.md` com o estado real (`31` módulos JS em `src/sim/`, `1.071` drivers, `50` etapas no `gate.js` e baseline `GM-BFRD-01-v2`).
+
 ---
 
 ## [2.0.0] — 2026-12-27 (major — paridade física v2.0 e baseline `GM-BFRD-01-v2`)

@@ -1,7 +1,7 @@
 # BassForge SUITE — Mapa Arquitetural, Contratos e Módulos
 
 > **Arquitetura**: Fontes modulares SRP em [`src/`](../src) compiladas pelo montador zero-dependência [`scripts/build.js`](../scripts/build.js) nos artefatos standalone 100% offline [`index.html`](../index.html) (`file://`) e [`drivers-db.html`](../drivers-db.html).  
-> **Gate de Qualidade**: 44 suítes automatizadas no [`tests/guardian.test.js`](../tests/guardian.test.js), orquestradas com 49+ etapas em [`scripts/gate.js`](../scripts/gate.js), sub-suítes `BFRD-01` e matriz combinatória [`tests/cad-matrix.test.js`](../tests/cad-matrix.test.js) executadas localmente e em CI ([`.github/workflows/guardian.yml`](../.github/workflows/guardian.yml)).
+> **Gate de Qualidade**: 44 suítes automatizadas no [`tests/guardian.test.js`](../tests/guardian.test.js), orquestradas com 50 etapas em [`scripts/gate.js`](../scripts/gate.js), sub-suítes `BFRD-01` e matriz combinatória [`tests/cad-matrix.test.js`](../tests/cad-matrix.test.js) executadas localmente e em CI ([`.github/workflows/guardian.yml`](../.github/workflows/guardian.yml)).
 
 ---
 
@@ -11,7 +11,7 @@
 BassForge_Kit_Oficial/
 ├── scripts/build.js                   # Montador determinístico (--check; --mirror opcional best-effort)
 ├── src/
-│   ├── data/drivers-catalog.json      # 1.071 transdutores comerciais (SVC e DVC) em JSON estrito
+│   ├── data/drivers-catalog.json      # 1.070 transdutores comerciais (SVC e DVC) + BFRD-01 no build = 1.071
 │   ├── sim/                           # Simulador Eletroacústico & CAD -> index.html
 │   │   ├── template.html              # Shell DOM + {{INLINE_CSS}} + {{INLINE_JS}}
 │   │   ├── styles.css                 # Folha de estilo dark-lab
@@ -23,11 +23,14 @@ BassForge_Kit_Oficial/
 │   │   ├── 03b-physics-bp-planar.js   # Modelos acoplados BP4/BP6 e Planar TMM/ABCD 1D
 │   │   ├── 03c-physics-solver.js      # analyzeTransferAlignment, recalculate, 900 pts (5–20k Hz)
 │   │   ├── 03d-physics-curves.js      # Geração de séries G1–G13, G11_SystemZ, acoplamento f_couple & meta
+│   │   ├── 03e-enclosure-optimizer.js # Otimizador físico multi-variável (BP6/BP4/BR/Selada) com metas opcionais
 │   │   ├── 04-charts-canvas.js        # Engine Canvas 2D, décadas prioritárias 5–20k, A/B, PNG, Auditoria
 │   │   ├── 05a-cad-floors-autofix.js  # Pisos mínimos dinâmicos e autofix geométrico P0
 │   │   ├── 05b-cad-validator.js       # Validador P0/P1, escapeHtmlStr, fmtNumSafe, bordas e colisões 2D
 │   │   ├── 05c-cad-routing-bom.js     # Roteamento Reto/L-Port/Side-Firing, quick-fix, BOM & updateWoodlock
-│   │   ├── 06-cad-pgs-3d.js           # PGS G01–G12, Nesting 2D, colisões 3D (CAD-03), 3D/2D Renderers
+│   │   ├── 05d-port-solver.js         # Smart Port Solver (priorização de dutos comerciais redondos/slot/triângulo)
+│   │   ├── 06-cad-pgs-3d.js           # Motor PGS G01–G12, Nesting 2D, colisões 3D (CAD-03) & validação geométrica
+│   │   ├── 06e-cad-views-2d-3d.js     # Renderers 2D Blueprint / 3D Canvas Explodido, órbita e controles de vista
 │   │   ├── 06b-cad-planar-channel.js  # Suíte 41: acousticChannels Planar Rear Vent, G08 obstrução real, G09 3 estados
 │   │   ├── 06c-cad-webgl-3d.js        # Motor WebGL 3D da vista explodida (malha, câmera e fallback headless)
 │   │   ├── 06d-cad-collider.js        # Colisor 3D inteligente (driver×duto, travas×divisórias, resolução)
@@ -44,7 +47,7 @@ BassForge_Kit_Oficial/
 ├── docs/historico/                    # Documentos de especificação e auditoria histórica
 ├── engineering/ARCHITECTURE.md        # Este documento
 ├── tools/                             # Macros FreeCAD ao vivo (.FCMacro / .py) e geradores CLI
-├── scripts/gate.js                    # Gate unificado de 49+ etapas (build, BFRD, forensic, guardian, cad-matrix)
+├── scripts/gate.js                    # Gate unificado de 50 etapas (build, BFRD, forensic, guardian, cad-matrix)
 ├── tests/guardian.test.js             # 44 Suítes de contrato, física, CAD PGS, DVC/acoplamento e Blacklist P0/P1
 ├── tests/cad-matrix.test.js           # Matriz combinatória CAD (172 cenários, INV-01..INV-11)
 ├── tests/bfrd-golden-master.test.js   # Contrato analítico BFRD-01 nas 6 topologias (GM-BFRD-01-v2)
