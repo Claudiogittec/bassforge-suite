@@ -471,8 +471,22 @@ function recalculate(opts = {}) {
       onBpAlignPresetChange();
     }
   }
-  if (vbLbl) vbLbl.textContent = isBP ? 'Câm. Front. VF (L):' : 'Vol. Vb (L):';
-  if (portVfHdr) portVfHdr.style.display = isBP ? 'block' : 'none';
+  if (vbLbl) vbLbl.textContent = isBP ? 'Vol. VF (L):' : 'Vol. Vb (L):';
+  const fbLbl = document.getElementById('fbInputLabel');
+  if (fbLbl) fbLbl.textContent = isBP ? 'Sint. VF (Hz):' : 'Sintonia Fb (Hz):';
+  const boxVfHdr = document.getElementById('boxVfHeader');
+  if (boxVfHdr) {
+    boxVfHdr.style.display = isBP ? 'block' : 'none';
+    boxVfHdr.textContent = (boxType === 'bp6') ? 'Câmara Frontal (VF — Alta)' : 'Câmara Frontal (VF — Dutada)';
+  }
+  const boxVrHdr = document.getElementById('boxVrHeader');
+  if (boxVrHdr) {
+    boxVrHdr.textContent = (boxType === 'bp6') ? 'Câmara Traseira (VR — Baixa)' : 'Câmara Traseira (VR — Selada)';
+  }
+  if (portVfHdr) {
+    portVfHdr.style.display = isBP ? 'block' : 'none';
+    portVfHdr.textContent = (boxType === 'bp6') ? 'Duto Frontal (VF — Alta)' : 'Duto Frontal (VF)';
+  }
   if (portVrSec) portVrSec.style.display = (boxType === 'bp6') ? 'flex' : 'none';
 
   const portTypeEl = document.getElementById('portType');
@@ -502,7 +516,7 @@ function recalculate(opts = {}) {
   const isPlanarBox = (boxType === 'planar');
   const pStyleVis = document.getElementById('wlPlanarStyle')?.value || 'square';
   const pSlotPosVis = (document.getElementById('wlPlanarSlotPos')?.value === 'top') ? 'top' : 'bottom';
-  if (portVrHdr) portVrHdr.textContent = 'Câmara Traseira (VR — Paralela)';
+  if (portVrHdr) portVrHdr.textContent = 'Duto Traseiro (VR — Baixa)';
   if (portVrRound) portVrRound.style.display = (boxType === 'bp6' && !isSlot) ? 'flex' : 'none';
   let portVrSlot = document.getElementById('portVrSlotFields');
   if (!portVrSlot && portVrSec && typeof document.createElement === 'function') {

@@ -173,7 +173,7 @@
     </div>
     <div id="dbDriverBadge" class="badge-db-active" style="display:none;"></div>
 
-    <!-- PÍLULAS DE TOPOLOGIAS DISPONÍVEIS / APTIDÃO DO DRIVER -->
+    <!-- PÍLULAS TOPOLOGIAS -->
     <div class="topo-pills" id="topoSuitPills" role="group" aria-label="Topologias recomendadas para este driver">
       <button type="button" class="topo-pill" data-topo="sealed" onclick="selectTopology('sealed')"><span class="topo-dot">●</span>Selada</button>
       <button type="button" class="topo-pill active" data-topo="bass-reflex" onclick="selectTopology('bass-reflex')"><span class="topo-dot">●</span>Dutada</button>
@@ -237,16 +237,29 @@
           <button type="button" id="btnAutoDesign" class="btn" style="width:100%; height:26px; margin:4px 0 3px; background:var(--accent-muted); border-color:var(--accent-border); color:var(--accent);" onclick="runAutoDesignForCurrentState('manual', { enableHpfIfNeeded: true })">Dimensionar Caixa</button>
           <div id="autoDesignStatus" style="font-family:var(--mono); font-size:11px; font-variant-numeric:tabular-nums; color:var(--text-muted); line-height:1.35; margin-bottom:6px; display:none;"></div>
         </div>
+        <div id="boxVfHeader" class="port-subhdr" style="display:none;margin-top:4px;">VF</div>
         <div class="prop-row" id="rowVbInput">
           <label for="vbInput" id="vbInputLabel">Vol. Vb (L):</label>
           <input type="number" id="vbInput" value="130" step="0.1" oninput="onVbInputChange(this.value)">
         </div>
         <input type="range" id="vbRange" class="prop-slider" min="20" max="350" step="1" value="130" aria-label="Ajuste deslizante do volume Vb (L)" oninput="onVbRangeChange(this.value)">
 
-        <!-- CONTROLES EXTRAS PARA BAND-PASS (BP4 / BP6) -->
-        <div id="bpControls" style="display:none; flex-direction:column; gap:5px; padding:5px 0; border-top:1px dashed var(--border); border-bottom:1px dashed var(--border);">
+        <div id="fbControlGroup">
           <div class="prop-row">
-            <label for="vrInput">Câm. VR (L):</label>
+            <label for="fbInput" id="fbInputLabel">Sintonia Fb (Hz):</label>
+            <div class="fx-4">
+              <input type="number" id="fbInput" value="44.62" step="0.01" oninput="onFbInputChange(this.value)">
+              <button type="button" id="fbLockBtn" class="fb-lock-btn" onclick="setTuningMode(!isAutoTune)" title="Alternar Sintonia Automática (α^0.31) / Manual">AUTO</button>
+            </div>
+          </div>
+          <input type="range" id="fbRange" class="prop-slider" min="20" max="80" step="0.1" value="44.62" aria-label="Ajuste deslizante da sintonia Fb (Hz)" oninput="onFbRangeChange(this.value)">
+        </div>
+
+        <!-- BAND-PASS (BP4 / BP6) -->
+        <div id="bpControls" style="display:none; flex-direction:column; gap:5px; padding:6px 0 5px; margin-top:4px; border-top:1px dashed var(--border); border-bottom:1px dashed var(--border);">
+          <div id="boxVrHeader" class="port-subhdr" style="color:var(--lab);">VR</div>
+          <div class="prop-row">
+            <label for="vrInput" id="vrInputLabel">Vol. VR (L):</label>
             <input type="number" id="vrInput" value="60" min="5" step="0.1" oninput="onVrInputChange(this.value)">
           </div>
           <input type="range" id="vrRange" class="prop-slider" min="10" max="300" step="1" value="60" aria-label="Ajuste deslizante do volume traseiro VR (L)" oninput="onVrRangeChange(this.value)">
@@ -261,7 +274,7 @@
             <input type="range" id="fbVrRange" class="prop-slider" min="15" max="90" step="0.5" value="35" aria-label="Ajuste deslizante da sintonia traseira FbVR (Hz)" oninput="onFbVrRangeChange(this.value)">
           </div>
 
-          <!-- SÍNTESE PARAMÉTRICA BAND-PASS (Q't, S, DF, Pa) -->
+          <!-- SÍNTESE BP -->
           <div id="bpSynthSection" style="display:flex; flex-direction:column; gap:4px; margin-top:3px; padding-top:5px; border-top:1px dashed var(--border);">
             <div class="prop-row">
               <label for="bpAlignPreset">Síntese BP:</label>
@@ -288,17 +301,6 @@
             </div>
             <div id="bpTelemetryBox" class="telemetry-box"></div>
           </div>
-        </div>
-
-        <div id="fbControlGroup">
-          <div class="prop-row">
-            <label for="fbInput">Sintonia Fb (Hz):</label>
-            <div class="fx-4">
-              <input type="number" id="fbInput" value="44.62" step="0.01" oninput="onFbInputChange(this.value)">
-              <button type="button" id="fbLockBtn" class="fb-lock-btn" onclick="setTuningMode(!isAutoTune)" title="Alternar Sintonia Automática (α^0.31) / Manual">AUTO</button>
-            </div>
-          </div>
-          <input type="range" id="fbRange" class="prop-slider" min="20" max="80" step="0.1" value="44.62" aria-label="Ajuste deslizante da sintonia Fb (Hz)" oninput="onFbRangeChange(this.value)">
         </div>
         <span id="vbValBadge" style="display:none;"></span>
         <span id="fbValBadge" style="display:none;"></span>
@@ -512,7 +514,7 @@
         </div>
         <div id="portTelemetryBox" class="telemetry-box"></div>
 
-        <!-- GERENCIAMENTO INDEPENDENTE DE DUTO DA CÂMARA TRASEIRA VR (BP6) -->
+        <!-- DUTO VR (BP6) -->
         <div id="portVrSection" style="display:none; flex-direction:column; gap:5px; margin-top:7px; padding-top:7px; border-top:1px dashed var(--border);">
           <div id="portVrHeader" style="font-size:11px; font-weight:700; color:var(--lab); letter-spacing:0.4px; text-transform:uppercase; padding-bottom:2px;">Câmara Traseira (VR)</div>
           <div id="portVrRoundFields" class="fx-col-5">
